@@ -404,7 +404,9 @@ class VorlageTest {
                 // 13.12.2026, R49 Bahn G: die Ueberfaelle.
                 "UeberfallSatz",
                 // 19.12.2026, R56 J56: die Auskunft (/frage).
-                "KiSatz"));
+                "KiSatz",
+                // 23.12.2026, R61b: die Ankunftshaeuser.
+                "AnkunftsSatz"));
         Set<String> gefuehrt = new LinkedHashSet<>();
         Sprachschluessel.bereiche().forEach(bereich ->
                 gefuehrt.add(bereich.getSimpleName()));

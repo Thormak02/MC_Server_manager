@@ -348,4 +348,20 @@ class InselbuchTest {
                 buch.nehmen(WELT, bert, mitte(1), mitte(1), 1).bescheid(),
                 "wer keine Schuld hat, kauft weiter");
     }
+
+    @Test
+    @DisplayName("R61b - freie Inseln nahe der Mitte: ohne Ankunftsinsel und vergebene, und jede"
+            + " davon ist wirklich zu nehmen")
+    void freieNaheDerMitte() {
+        buch.nehmen(WELT, bert, mitte(1), mitte(0), 9);
+        java.util.List<int[]> freie = buch.freieNahe(WELT, 7);
+        assertEquals(7, freie.size());
+        for (int[] feld : freie) {
+            assertEquals(1, Math.max(Math.abs(feld[0]), Math.abs(feld[1])));
+            assertEquals(Inselbuch.Bescheid.ERTEILT,
+                    buch.nehmen(WELT, anna, mitte(feld[0]), mitte(feld[1]), 9).bescheid());
+        }
+        assertEquals(2, Math.max(Math.abs(buch.freieNahe(WELT, 1).get(0)[0]),
+                Math.abs(buch.freieNahe(WELT, 1).get(0)[1])), "dann der zweite Ring");
+    }
 }

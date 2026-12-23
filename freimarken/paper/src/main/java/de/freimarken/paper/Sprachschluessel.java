@@ -121,7 +121,9 @@ final class Sprachschluessel {
             // [R49 G] Die Ueberfaelle.
             UeberfallSatz.class,
             // [R56 J56] Die Auskunft (/frage).
-            KiSatz.class);
+            KiSatz.class,
+            // [R61b] Die Ankunftshaeuser.
+            AnkunftsSatz.class);
 
     /** Alle Saetze, aus ALLEN Bereichen - einmal gebaut, unveraenderlich. */
     private static final List<Satz> ALLE = sammle();

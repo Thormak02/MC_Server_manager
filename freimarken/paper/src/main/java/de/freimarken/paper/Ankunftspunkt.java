@@ -94,6 +94,9 @@ final class Ankunftspunkt {
      */
     private static final Set<Material> SCHAEDLICH = EnumSet.of(
             Material.WATER, Material.LAVA, Material.FIRE, Material.SOUL_FIRE,
+            // Sie stehen immer unter Wasser [R61b] - sonst taugt der Meeresgrund im Tang.
+            Material.KELP, Material.KELP_PLANT, Material.SEAGRASS, Material.TALL_SEAGRASS,
+            Material.BUBBLE_COLUMN,
             Material.MAGMA_BLOCK, Material.CACTUS, Material.POWDER_SNOW,
             Material.SWEET_BERRY_BUSH, Material.WITHER_ROSE, Material.CAMPFIRE,
             Material.SOUL_CAMPFIRE, Material.POINTED_DRIPSTONE);
@@ -175,7 +178,7 @@ final class Ankunftspunkt {
     }
 
     /** Taugt die hoechste Stelle dieser Spalte? */
-    private static Optional<Stand> inSpalte(Weltgriff griff, int x, int z) {
+    static Optional<Stand> inSpalte(Weltgriff griff, int x, int z) {
         if (griff.decke() != OHNE_DECKE) {
             return unterDerDecke(griff, x, z);
         }

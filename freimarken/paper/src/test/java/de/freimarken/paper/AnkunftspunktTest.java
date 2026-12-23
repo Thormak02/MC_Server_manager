@@ -151,6 +151,9 @@ class AnkunftspunktTest {
         assertTrue(Ankunftspunkt.schaedlich(Material.POWDER_SNOW));
         assertTrue(Ankunftspunkt.schaedlich(Material.WATER),
                 "Wasser ist nicht fest - ohne diesen Eintrag waere Altfurt 0/0 gueltig");
+        // [R61b] Tang und Seegras stehen immer unter Wasser.
+        assertTrue(Ankunftspunkt.schaedlich(Material.TALL_SEAGRASS));
+        assertTrue(Ankunftspunkt.schaedlich(Material.KELP_PLANT));
         assertTrue(!Ankunftspunkt.schaedlich(Material.SHORT_GRASS));
         assertTrue(!Ankunftspunkt.schaedlich(null));
     }

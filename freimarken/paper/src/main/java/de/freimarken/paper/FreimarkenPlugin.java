@@ -5932,13 +5932,14 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // Die Hoechstzahl kommt als Abfrage und nicht als Zahl: Sie steht in der
             // Absage "du hast genug", und ein Neuladen muss sie erreichen. Was ein RANG
             // daraufsetzt, holt der Befehl selbst aus den Rechten.
-            angemeldet.addAll(verzeichnis.register(
-                    new WerderBefehle(inselbuch, kasse, sprache,
+            werderBefehle = new WerderBefehle(inselbuch, kasse, sprache,
                             inselbuch == null ? "" : weltschluessel(inselwelt),
                             inselwelt,
                             () -> wirtschaft.werte().inseln().hoechstzahl(),
                             () -> wirtschaft.werte().rangWerbung())
-                            .mitUmbenennung(umbenennbefehl).werder(),
+                            .mitUmbenennung(umbenennbefehl)
+                            .mitWahl(grundwahl, () -> welten.get(inselwelt));
+            angemeldet.addAll(verzeichnis.register(werderBefehle.werder(),
                     sprache.wort(BundSatz.BEFEHL_WERDER, Einsatz.keine()),
                     List.of()));
 
@@ -5960,9 +5961,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
                                     WolkeBefehle.ARGUMENT,
                                     reise.weltname(ziel.getWorld(), WolkeBefehle.ARGUMENT),
                                     null, bezahlt
-                                            ? List.of(new Reise.Zahler(wer,
+                                            ? reise.zumEigenen(wer, ziel.getWorld(),
                                                     de.freimarken.kern.Reisekostenwerte.Weg
-                                                            .WOLKE_HEIM))
+                                                            .WOLKE_HEIM)
                                             : Reise.FREI, Reise.NACHHER_NICHTS),
                             wolkenbuch == null ? "" : weltschluessel(wolkenwelt),
                             () -> wirtschaft.werte().wolken().hoechstzahl(),
@@ -7336,6 +7337,17 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 wolkenbuch, wolkenbuch == null ? null : weltschluessel(wolkenwelt));
         warpBefehle = new WarpBefehle(warpverzeichnis, welten, reise, sprache,
                 freistadtbuch, welten.get(freistadtwelt), heimatBefehle);
+        weitreise = new Weitreise(reise, sprache, this::imAnkunftshaus, this::farmwelt,
+                (welt, ort) -> sicherungAn(welt.key().asString(), ort[0], ort[1]).isPresent(),
+                Chunkbereit.server(getLogger()), Ankunftspunkt::griffAuf, Math::random,
+                System::currentTimeMillis, getLogger());
+        warpBefehle.gibWeitreise(weitreise);
+        grundwahl = new Grundwahl(reise, sprache, kasse::guthaben,
+                Chunkbereit.server(getLogger()), Ankunftspunkt::griffAuf,
+                bis -> java.util.concurrent.ThreadLocalRandom.current().nextInt(bis));
+        if (befehle != null) {
+            befehle.gibWahl(grundwahl);
+        }
         rueckwegBefehle = new RueckwegBefehle(rueckweg, reise, sprache);
         anfragenBefehle = new AnfragenBefehle(offeneAnfragen, reise, sprache);
         getServer().getPluginManager().registerEvents(
@@ -8414,6 +8426,68 @@ public final class FreimarkenPlugin extends JavaPlugin {
         getServer().getScheduler().runTaskTimer(this, ankunftsschutz::takt, 20L, 20L);
         getLogger().info("Ankunftshaeuser: " + haeuser.size() + " stehen und sind geschuetzt.");
         richteWesenruheEin();
+        richteAnkunftsfigurenEin(haeuser);
+    }
+
+    /** Heimreise und zufaelliges Feld [R61b] - ab richteReisenEin. */
+    private Grundwahl grundwahl;
+    /** "Weit hinaus" [R61b] - ab richteReisenEin. */
+    private Weitreise weitreise;
+    /** {@code /werder} - ab der Befehlsanmeldung, also nach dem Start. */
+    private WerderBefehle werderBefehle;
+
+    /** Farmwelten sind die mit gewachsenem Boden - das End nicht: ringsum ist Leere. */
+    private boolean farmwelt(World welt) {
+        for (Ankunftshaus haus : Ankunftshaus.values()) {
+            Weltangabe angabe = angaben.get(haus.welt());
+            if (angabe != null && welt.equals(welten.get(haus.welt()))) {
+                Ankunftshaus.Lage lage = Ankunftshaus.lage(angabe.art(), angabe.umgebung());
+                return lage == Ankunftshaus.Lage.GELAENDE || lage == Ankunftshaus.Lage.NETHER;
+            }
+        }
+        return false;
+    }
+
+    /** Die Figuren in den Ankunftshaeusern und ihr Menue [R61b] - je stehendes Haus eine. */
+    private void richteAnkunftsfigurenEin(Map<World, Ankunftsort> haeuser) {
+        if (ortsmenues == null || ortsfiguren == null) {
+            return;
+        }
+        Spaeter spaeter = (ticks, was) ->
+                getServer().getScheduler().runTaskLater(this, was, ticks)::cancel;
+        Dialogeingabe fenster = new Dialogeingabe(sprache, spaeter, getLogger()).mitSperre(this::adresssperre);
+        Weltangabe heim = angaben.get(ankunftsweltName);
+        ortsmenues.melde(Ankunftsfiguren.MENUE, new Ankunftsmenue(
+                () -> befehle == null ? null : befehle.grund(),
+                () -> werderBefehle == null ? null : werderBefehle.grund(),
+                () -> java.util.Optional.ofNullable(wolkenbuch).map(wolke ->
+                        new Ankunftsmenue.Wolken(wer -> wolke.inselnVon(
+                                weltschluessel(wolkenwelt), wer), wolke::preis)),
+                () -> java.util.Optional.ofNullable(freistadtbuch).map(stadtbuch ->
+                        new Ankunftsmenue.Staedte(
+                                wer -> stadtbuch.staedte(weltschluessel(freistadtwelt)).stream()
+                                        .filter(stadt -> wer.equals(stadt.eigentuemer()))
+                                        .map(Parzelle::name).toList(),
+                                () -> verteiler == null ? List.of() : verteiler.namen(),
+                                () -> wirtschaft.werte().reisekosten().preis(
+                                        de.freimarken.kern.Reisekostenwerte.Weg.WARP_FREISTADT,
+                                        "", ankunftsweltName),
+                                stadtbuch::preis,
+                                (wer, figur) -> Ankunftsmenue.frageStadtname(wer, figur,
+                                        fenster, spaeter, ortsmenues::oeffneSeite))),
+                figur -> weitreise != null && weitreise.gilt(welten.get(figur.welt())),
+                ankunftsweltName, heim == null ? ankunftsweltName : heim.anzeige(), sprache),
+                WarpBefehle.RECHT_REISEN);
+        List<Figurenliste.Figur> figuren = new ArrayList<>();
+        for (Ankunftshaus haus : Ankunftshaus.values()) {
+            Ankunftsort ort = haeuser.get(welten.get(haus.welt()));
+            if (ort != null) {
+                figuren.add(Ankunftsfiguren.figur(haus, ort));
+            }
+        }
+        getLogger().info("Figuren in den Ankunftshaeusern: " + ortsfiguren
+                .stelleAnkunftsfiguren(figuren) + " von " + figuren.size()
+                + " gestellt (die anderen beim Laden ihres Chunks).");
     }
 
     /** Keine wilden Wesen auf den Ankunftsfeldern und in der Markstadt [23.12.2026]. */

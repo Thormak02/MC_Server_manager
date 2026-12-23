@@ -2,6 +2,7 @@ package de.freimarken.paper;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
@@ -243,6 +244,27 @@ final class ParzellenBefehle {
                 .executes(fuerParzelle(this::zeigeInfo))
                 .then(Commands.literal("info").executes(fuerParzelle(this::zeigeInfo)))
                 .then(Commands.literal("nehmen").executes(fuerParzelle(this::nehmen)))
+                .then(Commands.literal(Grundwahl.HEIM)
+                        .executes(fuerParzelle(wer -> mitWahl(wer, w -> w.heim(wer, grund()))))
+                        .then(Commands.argument("x", IntegerArgumentType.integer())
+                                .then(Commands.argument("z", IntegerArgumentType.integer())
+                                        .executes(z -> gesperrt(z) ? Command.SINGLE_SUCCESS
+                                                : mitNummer(z, (wer, px, pz) -> mitWahl(wer,
+                                                        w -> w.heim(wer, grund(), px, pz)))))))
+                .then(Commands.literal(Grundwahl.ZUFALL)
+                        .executes(fuerParzelle(wer -> mitWahl(wer, w -> w.frage(wer, grund()))))
+                        // Anzahl und Preis aus der Frage: siehe Grundwahl.
+                        .then(Commands.literal(Grundwahl.BESTAETIGEN)
+                                .then(Commands.argument("anzahl", IntegerArgumentType.integer(0))
+                                        .then(Commands.argument("preis",
+                                                        LongArgumentType.longArg(0L))
+                                                .executes(z -> fuerParzelle(wer -> mitWahl(wer,
+                                                        w -> w.nimm(wer, grund(),
+                                                                IntegerArgumentType.getInteger(
+                                                                        z, "anzahl"),
+                                                                LongArgumentType.getLong(
+                                                                        z, "preis"))))
+                                                        .run(z))))))
                 .then(Commands.literal("liste").executes(fuerParzelle(this::zeigeListe)))
                 .then(Commands.literal("mitbauer")
                         .executes(fuerParzelle(this::zeigeMitbauer))
@@ -821,10 +843,13 @@ final class ParzellenBefehle {
         if (hier.isEmpty()) {
             return;
         }
-        Location ort = hier.get();
+        nimmBei(spieler, hier.get().getBlockX(), hier.get().getBlockZ());
+    }
+
+    /** Nimmt die Parzelle an dieser Weltkoordinate und sagt das Ergebnis; leer ohne Kauf. */
+    private Optional<Parzelle> nimmBei(Player spieler, int blockX, int blockZ) {
         int hoechstzahl = hoechstzahl(spieler);
-        var entscheid = buch.nehmen(welt, spieler.getUniqueId(),
-                ort.getBlockX(), ort.getBlockZ(), hoechstzahl);
+        var entscheid = buch.nehmen(welt, spieler.getUniqueId(), blockX, blockZ, hoechstzahl);
 
         switch (entscheid.bescheid()) {
             case ERTEILT -> {
@@ -836,7 +861,7 @@ final class ParzellenBefehle {
                                 ? 0L : buch.kasse().guthaben(spieler.getUniqueId()))
                         .forEach(spieler::sendMessage);
             }
-            case KEINE_PARZELLE -> (buch.reserviert(welt, ort.getBlockX(), ort.getBlockZ())
+            case KEINE_PARZELLE -> (buch.reserviert(welt, blockX, blockZ)
                     ? ankunftshausZeilen(sprache) : nehmenKeinBaulandZeilen(sprache))
                     .forEach(spieler::sendMessage);
             case SCHON_VERGEBEN -> nehmenSchonVergebenZeilen(sprache,
@@ -853,7 +878,109 @@ final class ParzellenBefehle {
             default -> nehmenSonstZeilen(sprache, entscheid.bescheid())
                     .forEach(spieler::sendMessage);
         }
+        return entscheid.bescheid() == Besitzbuch.Bescheid.ERTEILT
+                ? entscheid.parzelle() : Optional.empty();
     }
+
+    /** Heimreise und zufaellige Parzelle [R61b] - {@code null}, solange die Reise fehlt. */
+    private volatile Grundwahl wahl;
+
+    /** Die Grundwahl hereingeben - einmal beim Start, wenn es die Reise gibt. */
+    void gibWahl(Grundwahl neu) {
+        this.wahl = neu;
+    }
+
+    private void mitWahl(Player spieler, Consumer<Grundwahl> tat) {
+        Grundwahl da = wahl;
+        if (da == null) {
+            sprache.sende(spieler, AnkunftsSatz.GESTOERT, Einsatz.keine());
+            return;
+        }
+        tat.accept(da);
+    }
+
+    /** Die Parzellen fuer {@link Grundwahl} und das Menue im Ankunftshaus. */
+    Grundwahl.Grund grund() {
+        return parzellengrund;
+    }
+
+    private final Grundwahl.Grund parzellengrund = new Grundwahl.Grund() {
+        @Override
+        public AnkunftsSatz wort() {
+            return AnkunftsSatz.WORT_PARZELLE;
+        }
+
+        @Override
+        public String befehl() {
+            return "parzelle";
+        }
+
+        @Override
+        public boolean da() {
+            return rasterSperre == null && wahl != null;
+        }
+
+        @Override
+        public List<Parzelle> meine(UUID wer) {
+            return buch.parzellenVon(welt, wer);
+        }
+
+        @Override
+        public int anzahl(UUID wer) {
+            return buch.anzahlVon(welt, wer);
+        }
+
+        @Override
+        public long preis(UUID wer) {
+            return buch.preisDerNaechsten(welt, wer);
+        }
+
+        @Override
+        public int hoechstens(Player wer) {
+            return hoechstzahl(wer);
+        }
+
+        /** {@code /parzelle nehmen} fragt kein Recht. */
+        @Override
+        public boolean darfNehmen(Player wer) {
+            return true;
+        }
+
+        @Override
+        public List<int[]> freie(int anzahl) {
+            return buch.freieNahe(welt, anzahl);
+        }
+
+        @Override
+        public Optional<Parzelle> nimm(Player wer, int feldX, int feldZ) {
+            return nimmBei(wer, buch.plan().mitteX(feldX), buch.plan().mitteZ(feldZ));
+        }
+
+        @Override
+        public void sagGenug(Player wer) {
+            nehmenGrenzeZeilen(sprache, hoechstzahl(wer), wirtschaft.werte().rangWerbung())
+                    .forEach(wer::sendMessage);
+        }
+
+        @Override
+        public Location mitte(int feldX, int feldZ) {
+            return new Location(markstadt, buch.plan().mitteX(feldX) + 0.5,
+                    Stadtboden.BODEN + 1, buch.plan().mitteZ(feldZ) + 0.5);
+        }
+
+        /** Steht in der Mitte ein Haus, dann der Weg an der Suedseite statt auf dem Dach. */
+        @Override
+        public List<int[]> ausweichen(int feldX, int feldZ) {
+            Rasterplan plan = buch.plan();
+            return List.of(new int[] {plan.mitteX(feldX),
+                    plan.ursprungZ(feldZ) + plan.parzellenTiefe() + 1});
+        }
+
+        @Override
+        public boolean steht(Player wer) {
+            return ortInMarkstadt(wer).isPresent();
+        }
+    };
 
     /**
      * Die Parzelle gehoert jetzt ihm - die Nummer und die Rechnung.

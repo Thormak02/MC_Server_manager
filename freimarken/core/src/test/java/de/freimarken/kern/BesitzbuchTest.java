@@ -994,6 +994,36 @@ class BesitzbuchTest {
     }
 
     @Test
+    @DisplayName("R61b - freie Parzellen nahe der Mitte: ohne reservierte und vergebene, von innen"
+            + " nach aussen, nie jenseits der Grenze; der naechste Preis ist der des Nehmens")
+    void freieNaheDerMitte() {
+        buch.gibReservierung((x, z) -> x == 0 && z == 0);
+        assertEquals(0L, buch.preisDerNaechsten(WELT, anna));
+        assertEquals(ERTEILT, buch.nehmen(WELT, anna, mitte(1), 10, VIELE).bescheid());
+
+        List<int[]> freie = buch.freieNahe(WELT, 7);
+        assertEquals(7, freie.size());
+        assertTrue(freie.stream().allMatch(f -> Math.max(Math.abs(f[0]), Math.abs(f[1])) == 1),
+                "der erste Ring hat acht Felder, eines ist vergeben");
+        assertFalse(freie.stream().anyMatch(f -> f[0] == 1 && f[1] == 0));
+        var grenze = buch.grenze();
+        int alle = (grenze.bisX() - grenze.vonX() + 1) * (grenze.bisZ() - grenze.vonZ() + 1);
+        List<int[]> jede = buch.freieNahe(WELT, alle + 50);
+        assertEquals(alle - 2, jede.size());
+        assertTrue(jede.stream().allMatch(f -> grenze.enthaeltParzelle(f[0], f[1])));
+
+        long preis = buch.preisDerNaechsten(WELT, anna);
+        assertTrue(preis > 0L);
+        int[] feld = freie.get(3);
+        var entscheid = buch.nehmen(WELT, anna, buch.plan().mitteX(feld[0]),
+                buch.plan().mitteZ(feld[1]), VIELE);
+        assertEquals(ERTEILT, entscheid.bescheid());
+        assertEquals(preis, entscheid.kosten());
+        assertEquals(feld[0], entscheid.parzelle().orElseThrow().x());
+        assertEquals(feld[1], entscheid.parzelle().orElseThrow().z());
+    }
+
+    @Test
     @DisplayName("Reserviert und schon vergeben: der Besitz bleibt ganz - erst nach dem Aufgeben greift es")
     void reservierungLaesstAltbesitz() {
         buch.nehmen(WELT, anna, 10, 10, VIELE);

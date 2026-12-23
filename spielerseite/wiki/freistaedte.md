@@ -11,7 +11,7 @@ Die **Regeln** deiner Stadt setzt der Besitzer mit `/freistadt regeln <Text>` (b
 ## Eine Freistadt gründen
 
 - Gründen darf, wer den Rang **Bürger** erreicht hat.
-- Die Gründung kostet Mark (Vorgabe: 400.000 Mark). Gegründet wird im **Bundesratshaus** in Altfurt oder mit `/freistadt gruenden <name>`.
+- Die Gründung kostet Mark (Vorgabe: 400.000 Mark). Gegründet wird im **Bundesratshaus** in Altfurt, bei Stadtschreiberin Adelheid im Ankunftshaus der Freistädte oder mit `/freistadt gruenden <name>`.
 - Jede Freistadt bekommt ein festes Feld in der Welt der Freistädte. Das Feld ist in **Zellen** eingeteilt, und mit jeder Ausbaustufe wächst die nutzbare Fläche ringweise nach außen.
 
 ## Das Stadtmenü
@@ -125,7 +125,7 @@ Bürger einer Mitgliedsstadt (Besitzer, Mitbauer oder mit eigenem Grundstück) r
 
 In jede Freistadt kommst du über das Portal im **Nordtor** (östliche Nische) oder mit `/warp freistadt <name>` (kostet eine kleine Reisegebühr, siehe [Reisen](/wiki/reisen)).
 
-Das Portal bringt dich ins [Ankunftshaus](/wiki/reisen#wo-du-ankommst) auf dem **Ankunftsfeld**. Vor dem Haus schwebt der **Verteiler**: eine Tafel mit allen Freistädten, die einen Teleporter haben (Regeltext und mindestens ein Stadtbürger). Ein Rechtsklick auf die Tafel schickt dir dieselbe Liste in den Chat. Klickst du dort auf einen Namen, reist du mit `/warp freistadt <name>` hin, zu denselben Kosten wie von Hand. Die Tafel wird alle paar Minuten neu gelesen; eine neue Stadt erscheint also nicht sofort.
+Das Portal bringt dich ins [Ankunftshaus](/wiki/reisen#wo-du-ankommst) auf dem **Ankunftsfeld**. Vor dem Haus schwebt der **Verteiler**: eine Tafel mit allen Freistädten, die einen Teleporter haben (Regeltext und mindestens ein Stadtbürger). Ein Rechtsklick auf die Tafel schickt dir dieselbe Liste in den Chat. Klickst du dort auf einen Namen, reist du mit `/warp freistadt <name>` hin, zu denselben Kosten wie von Hand. Die Tafel wird alle paar Minuten neu gelesen; eine neue Stadt erscheint also nicht sofort. Dieselben Städte zeigt dir Stadtschreiberin Adelheid im Haus; von dort reist du in deine **eigene** Stadt kostenlos.
 
 ## Wenn niemand mehr kommt
 

@@ -22,7 +22,8 @@ In den Farmwelten (Kornmark, Stollenberg) gehört niemandem etwas – dort wird 
 
 Die Markstadt ist in gleich große Felder aufgeteilt (Vorgabe: **24 × 32 Blöcke** je Parzelle, dazwischen ein Weg mit Mauern). Das Portal liegt im **Nordtor** von Altfurt (westliche Nische). Auf deiner Parzelle baust nur du – und wen du einlädst.
 
-- **Die erste Parzelle ist gratis.** Stell dich auf ein freies Feld und nimm es mit `/parzelle nehmen`.
+- **Die erste Parzelle ist gratis.** Am schnellsten geht es im [Ankunftshaus](/wiki/reisen#wo-du-ankommst): Parzellenmeisterin Hedwig gibt dir eine zufällige nahe der Mitte und bringt dich gleich hin (in der Markstadt auch `/parzelle zufall`). Willst du selbst aussuchen, stell dich auf ein freies Feld und nimm es mit `/parzelle nehmen`.
+- `/parzelle heim` bringt dich auf deine Parzelle (Vorgabe: 150 Mark; aus dem Ankunftshaus der Markstadt kostenlos). Hast du mehrere, wähle bei Hedwig oder tippe die Nummer dazu, zum Beispiel `/parzelle heim 3 -2`.
 - In der Markstadt erscheinen von selbst weder Monster noch Tiere. Tiere, die du mitbringst oder züchtest, bleiben. Ein Monster bleibt nur mit Namensschild.
 - Parzelle 0/0 ist nicht zu haben: Dort steht das [Ankunftshaus](/wiki/reisen#wo-du-ankommst).
 - Weitere Parzellen kosten Mark (Vorgabe: 25.000 Mark). Wie viele du haben darfst, hängt von deinem **Rang** ab (`/rang`).

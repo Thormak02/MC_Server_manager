@@ -1,6 +1,7 @@
 package de.freimarken.kern;
 
 import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -175,6 +176,36 @@ public final class Besitzbuch {
      */
     public List<Parzelle> parzellenVon(String welt, UUID spieler) {
         return lager.vonSpieler(welt, spieler);
+    }
+
+    /** Wie viele Parzellen er hat - dieselbe Zahl, nach der {@link #nehmen} den Preis rechnet. */
+    public int anzahlVon(String welt, UUID spieler) {
+        return lager.anzahlVon(welt, spieler);
+    }
+
+    /** Was seine NAECHSTE Parzelle jetzt kostet [R61b]. */
+    public long preisDerNaechsten(String welt, UUID spieler) {
+        return wirtschaft.werte().preise().preisFuerNaechste(anzahlVon(welt, spieler));
+    }
+
+    /**
+     * Die naechsten {@code anzahl} freien Parzellen von der Mitte nach aussen, je als
+     * {@code [x, z]} [R61b] - ohne reservierte. EIN Griff in die Ablage; vergeben wird erst
+     * mit {@link #nehmen}, und dort gilt jeder Riegel noch einmal.
+     */
+    public List<int[]> freieNahe(String welt, int anzahl) {
+        Set<Long> belegt = new HashSet<>();
+        for (Parzelle vorhanden : lager.besitzIn(welt, Art.PARZELLE)) {
+            belegt.add(schluessel(vorhanden.x(), vorhanden.z()));
+        }
+        int weiteste = Math.max(Math.max(grenze.bisX(), -grenze.vonX()),
+                Math.max(grenze.bisZ(), -grenze.vonZ()));
+        return Feldfenster.ringweise(weiteste, anzahl, (x, z) -> grenze.enthaeltParzelle(x, z)
+                && !reservierung.gesperrt(x, z) && !belegt.contains(schluessel(x, z)));
+    }
+
+    private static long schluessel(int x, int z) {
+        return ((long) x << 32) ^ (z & 0xFFFFFFFFL);
     }
 
     /** Die Parzelle an dieser WELTkoordinate, falls dort ueberhaupt Bauland ist. */

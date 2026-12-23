@@ -53,6 +53,8 @@ final class Ortsfiguren implements Listener {
     private volatile List<Figurenliste.Figur> figuren = List.of();
     /** Die Ratsherren der Freistaedte [E13] - gestellt wie die Liste. */
     private volatile List<Figurenliste.Figur> stadtfiguren = List.of();
+    /** Die Figuren der Ankunftshaeuser [R61b] - fest im Programm, einmal beim Start. */
+    private volatile List<Figurenliste.Figur> ankunftsfiguren = List.of();
     private final Map<String, Villager> gestellt = new HashMap<>();
     /** Ratsherren mit belegtem Ort, schon beklagt [E15] - eine Klage je Stadt und Start. */
     private final java.util.Set<String> geklagt =
@@ -95,7 +97,24 @@ final class Ortsfiguren implements Listener {
                 return f;
             }
         }
+        for (Figurenliste.Figur f : ankunftsfiguren) {
+            if (f.id().equals(id)) {
+                return f;
+            }
+        }
         return zweiteQuelle.apply(id);
+    }
+
+    /** Nimmt die Figuren der Ankunftshaeuser und stellt sie - einmal beim Start [R61b]. */
+    int stelleAnkunftsfiguren(List<Figurenliste.Figur> neu) {
+        this.ankunftsfiguren = List.copyOf(neu);
+        int gestellt = 0;
+        for (Figurenliste.Figur f : ankunftsfiguren) {
+            if (stelle(f)) {
+                gestellt++;
+            }
+        }
+        return gestellt;
     }
 
     /** Ob dieses Wesen eine unserer Figuren ist - die eine Frage aller Empfaenger. */
@@ -115,6 +134,9 @@ final class Ortsfiguren implements Listener {
         }
         // Die Ratsherren hat beende() mitgenommen - sie bleiben, also wieder hin [E13].
         for (Figurenliste.Figur f : stadtfiguren) {
+            stelle(f);
+        }
+        for (Figurenliste.Figur f : ankunftsfiguren) {
             stelle(f);
         }
         return gestellt;
@@ -190,6 +212,7 @@ final class Ortsfiguren implements Listener {
     private List<Figurenliste.Figur> alle() {
         List<Figurenliste.Figur> alle = new ArrayList<>(figuren);
         alle.addAll(stadtfiguren);
+        alle.addAll(ankunftsfiguren);
         return alle;
     }
 

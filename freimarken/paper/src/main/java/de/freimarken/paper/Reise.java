@@ -156,6 +156,16 @@ final class Reise {
         this.imAnkunftshaus = frage;
     }
 
+    /**
+     * Wer die Fahrt zum EIGENEN Grund zahlt [R61b]: aus dem Ankunftshaus derselben Welt
+     * niemand - dorthin bringt der Warp, und der ist schon bezahlt. Sonst {@code wer}.
+     */
+    List<Zahler> zumEigenen(Player wer, World zielwelt, Reisekostenwerte.Weg weg) {
+        Location hier = wer.getLocation();
+        return zielwelt != null && zielwelt.equals(hier.getWorld()) && imAnkunftshaus.test(hier)
+                ? FREI : List.of(new Zahler(wer, weg));
+    }
+
     /** Ab Werk kennt die Reise keinen Anzeigenamen - Saetze nennen dann den Schluessel. */
     static final Function<World, String> OHNE_WELTNAMEN = welt -> null;
 

@@ -8645,6 +8645,97 @@ class BildGleichTest {
         assertEquals(13, tabelleK48().size());
     }
 
+    /** [R61b] Die Ankunftshaeuser: Figur, Heimreise, zufaelliges Feld, Weit hinaus. */
+    static List<Zeile> tabelleR61b() {
+        return List.of(
+                new Zeile(AnkunftsSatz.GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDas ist gerade nicht lesbar - versuch es gleich noch einmal."),
+                new Zeile(AnkunftsSatz.HEIM_KEINE, 1L, Einsatz.von("was", "Parzelle"),
+                        "&#e3c57eDu hast hier noch keine Parzelle."),
+                new Zeile(AnkunftsSatz.HEIM_FREMD, 1L, Einsatz.von("was", "Parzelle").mit("feld", "3/-2"),
+                        "&#d9564dDie Parzelle 3/-2 gehoert dir nicht."),
+                new Zeile(AnkunftsSatz.FRAGE_GRATIS, 1L, Einsatz.von("was", "Parzelle"),
+                        "&#a5b4bfEine zufaellige Parzelle nahe der Mitte - sie kostet dich nichts."),
+                new Zeile(AnkunftsSatz.FRAGE_PREIS, 1L, Einsatz.von("was", "Insel").mit("preis", "75.000 Mark").mit("guthaben", "80.000 Mark"),
+                        "&#a5b4bfEine zufaellige Insel nahe der Mitte fuer 75.000 Mark - du hast 80.000 Mark."),
+                new Zeile(AnkunftsSatz.FRAGE_KLICK, 1L, Einsatz.keine(),
+                        "&#73bf96[Ja, nehmen]"),
+                new Zeile(AnkunftsSatz.FRAGE_HOVER, 1L, Einsatz.keine(),
+                        "&#a5b4bfKlick: nehmen und hinreisen"),
+                new Zeile(AnkunftsSatz.VERALTET, 1L, Einsatz.keine(),
+                        "&#e3c57eDiese Frage gilt nicht mehr - Anzahl oder Preis haben sich geaendert. Es wurde nichts gebucht."),
+                new Zeile(AnkunftsSatz.KEIN_FELD, 1L, Einsatz.von("was", "Parzelle"),
+                        "&#e3c57eGerade ist keine Parzelle frei."),
+                new Zeile(AnkunftsSatz.WEIT_NUR_HAUS, 1L, Einsatz.keine(),
+                        "&#e3c57eWeit hinaus geht es nur aus dem Ankunftshaus einer Farmwelt."),
+                new Zeile(AnkunftsSatz.WEIT_WARTEN, 1L, Einsatz.von("sekunden", "42"),
+                        "&#e3c57eWeit hinaus geht es fuer dich in 42 s wieder."),
+                new Zeile(AnkunftsSatz.WEIT_SUCHT, 1L, Einsatz.keine(),
+                        "&#a5b4bfIch suche dir einen Platz weit draussen ..."),
+                new Zeile(AnkunftsSatz.WEIT_NICHTS, 1L, Einsatz.keine(),
+                        "&#e3c57eDiesmal war kein guter Platz dabei - versuch es in einer Minute noch einmal."),
+                new Zeile(AnkunftsSatz.M_KEINE_NAME, 1L, Einsatz.von("was", "Parzelle"),
+                        "&#6e7a82Noch keine Parzelle"),
+                new Zeile(AnkunftsSatz.M_KEINE_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfNimm dir gleich hier deine erste."),
+                new Zeile(AnkunftsSatz.M_HEIM_NAME, 1L, Einsatz.von("was", "Parzelle").mit("feld", "3/-2"),
+                        "&#c6a15bParzelle 3/-2"),
+                new Zeile(AnkunftsSatz.M_HEIM_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfKlick: hinreisen - von hier aus kostenlos"),
+                new Zeile(AnkunftsSatz.M_LISTE_NAME, 1L, Einsatz.von("anzahl", "3"),
+                        "&#c6a15bDeine Felder (3)"),
+                new Zeile(AnkunftsSatz.M_LISTE_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfKlick: auswaehlen, wohin du reist"),
+                new Zeile(AnkunftsSatz.M_ZUFALL_NAME, 1L, Einsatz.von("was", "Parzelle"),
+                        "&#73bf96Zufaellige Parzelle nehmen"),
+                new Zeile(AnkunftsSatz.M_ZUFALL_GRATIS, 1L, Einsatz.keine(),
+                        "&#a5b4bfNahe der Mitte, kostet dich nichts"),
+                new Zeile(AnkunftsSatz.M_ZUFALL_PREIS, 1L, Einsatz.von("preis", "25.000 Mark"),
+                        "&#a5b4bfNahe der Mitte, fuer 25.000 Mark"),
+                new Zeile(AnkunftsSatz.M_ZUFALL_GENUG, 1L, Einsatz.von("hoechste", "2"),
+                        "&#6e7a82Mehr als 2 erlaubt dein Rang noch nicht."),
+                new Zeile(AnkunftsSatz.M_JA_NAME, 1L, Einsatz.keine(),
+                        "&#73bf96Ja, nehmen"),
+                new Zeile(AnkunftsSatz.M_JA_GRATIS, 1L, Einsatz.keine(),
+                        "&#a5b4bfKostet nichts. Danach reist du gleich hin."),
+                new Zeile(AnkunftsSatz.M_JA_PREIS, 1L, Einsatz.von("preis", "25.000 Mark"),
+                        "&#a5b4bfBezahlt werden 25.000 Mark. Danach reist du gleich hin."),
+                new Zeile(AnkunftsSatz.M_SELBST_NAME, 1L, Einsatz.keine(),
+                        "&#c6a15bLieber selbst aussuchen"),
+                new Zeile(AnkunftsSatz.M_SELBST_ERKLAERUNG, 1L, Einsatz.von("befehl", "parzelle nehmen"),
+                        "&#a5b4bfGeh hin, stell dich darauf und tippe /parzelle nehmen"),
+                new Zeile(AnkunftsSatz.M_WOLKE_NAME, 1L, Einsatz.keine(),
+                        "&#73bf96Wolkeninsel nehmen"),
+                new Zeile(AnkunftsSatz.M_STADT_NAME, 1L, Einsatz.von("name", "rabenau"),
+                        "&#c6a15brabenau"),
+                new Zeile(AnkunftsSatz.M_STADT_ERKLAERUNG, 1L, Einsatz.von("preis", "150 Mark"),
+                        "&#a5b4bfKlick: hinreisen (Reise: 150 Mark)"),
+                new Zeile(AnkunftsSatz.M_STAEDTE_NAME, 1L, Einsatz.von("anzahl", "4"),
+                        "&#c6a15bAlle Freistaedte (4)"),
+                new Zeile(AnkunftsSatz.M_STAEDTE_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfStaedte, die Besucher empfangen"),
+                new Zeile(AnkunftsSatz.M_GRUENDEN_NAME, 1L, Einsatz.keine(),
+                        "&#73bf96Freistadt gruenden"),
+                new Zeile(AnkunftsSatz.M_GRUENDEN_ERKLAERUNG, 1L, Einsatz.von("preis", "400.000 Mark"),
+                        "&#a5b4bfKostet 400.000 Mark. Erst der Name, dann die Rueckfrage im Chat."),
+                new Zeile(AnkunftsSatz.FENSTER_TITEL, 1L, Einsatz.keine(),
+                        "&#c6a15bEine Freistadt gruenden"),
+                new Zeile(AnkunftsSatz.FENSTER_FELD, 1L, Einsatz.keine(),
+                        "&#a5b4bfWie soll sie heissen?"),
+                new Zeile(AnkunftsSatz.M_WEIT_NAME, 1L, Einsatz.keine(),
+                        "&#73bf96Weit hinaus"),
+                new Zeile(AnkunftsSatz.M_WEIT_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfAn eine zufaellige Stelle weit draussen, kostenlos. Zurueck: /warp oder /zurueck"),
+                new Zeile(AnkunftsSatz.M_ENDE_NAME, 1L, Einsatz.keine(),
+                        "&#6e7a82Weit hinaus geht es hier nicht"),
+                new Zeile(AnkunftsSatz.M_ENDE_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfRund um die Insel ist nur Leere."),
+                new Zeile(AnkunftsSatz.M_ALTFURT_NAME, 1L, Einsatz.von("welt", "Altfurt"),
+                        "&#c6a15bZurueck nach Altfurt"),
+                new Zeile(AnkunftsSatz.M_ALTFURT_ERKLAERUNG, 1L, Einsatz.keine(),
+                        "&#a5b4bfImmer kostenlos"));
+    }
+
     @ParameterizedTest(name = "11 - {0}")
     @MethodSource({"tabelle", "tabelleBahnA", "tabelleGedenken", "tabelleBahnE", "tabelleBahnB",
             "tabelleHeirat", "tabelleBuendnisKasse", "tabelleSchutz", "tabelleBahnF40",
@@ -8653,7 +8744,8 @@ class BildGleichTest {
             "tabelleBahnK44", "tabelleShopmeldungK44", "tabelleGegnerQ45", "tabelleBahnV45",
             "tabelleK48", "tabelleB48", "tabelleD49", "tabelleE49", "tabelleC49", "tabelleF49",
             "tabelleG49", "tabelleF49b", "tabelleF49c", "tabelleG49b", "tabelleA50", "tabelleB50",
-            "tabelleF50", "tabelleB52", "tabelleR53", "tabelleJ56"})
+            "tabelleF50", "tabelleB52", "tabelleR53", "tabelleJ56",
+            "tabelleR61b"})
     @DisplayName("11 - jede Zeile der Tabelle ist zeichengleich dem heutigen Bild")
     void bildIstZeichengleich(Zeile zeile) {
         Sprache sprache = Sprachprobe.spracheAusDemJar();
@@ -8718,6 +8810,7 @@ class BildGleichTest {
         tabelleB50().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R50 B50]
         tabelleB52().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R52 B52]
         tabelleR53().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R53 R53]
+        tabelleR61b().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R61b]
         tabelleJ56().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R56 J56]
         tabelleF50().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R50 F50]
         // assertEquals auf die MENGE und nicht contains: Rot, wenn ein Schluessel keine

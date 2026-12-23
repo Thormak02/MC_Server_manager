@@ -48,6 +48,8 @@ final class Einzeiler {
             // FRAGE steht ausdruecklich nicht hier - sie darf mehrzeilig sein, wie der
             // Regeltext, den sie begleitet.
             AnmeldeSatz.ANNEHMEN, AnmeldeSatz.KOPF, AnmeldeSatz.SPAETER,
+            // [R61b] Der Schwebetext an "[Ja, nehmen]".
+            AnkunftsSatz.FRAGE_HOVER,
             BlockSatz.KOPF_ORT, BlockSatz.KOPF_SPIELER, BlockSatz.LEER_ORT,
             BlockSatz.LEER_SPIELER, BlockSatz.ZEILE, BlockSatz.ZEILE_ABGEWIESEN,
             BlockSatz.ZEILE_MIT_ORT, BlockSatz.ZEILE_MIT_ORT_ABGEWIESEN,

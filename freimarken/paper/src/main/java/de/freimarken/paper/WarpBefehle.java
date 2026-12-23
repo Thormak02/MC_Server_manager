@@ -124,6 +124,12 @@ final class WarpBefehle {
                                             StringArgumentType.getString(z, "stadt"));
                                     return Command.SINGLE_SUCCESS;
                                 })));
+        // "Weit hinaus" [R61b]: aus dem Ankunftshaus einer Farmwelt an eine zufaellige Stelle.
+        wurzel.then(Commands.literal(Weitreise.ARGUMENT)
+                .executes(z -> {
+                    reiseWeit(z.getSource().getExecutor());
+                    return Command.SINGLE_SUCCESS;
+                }));
         if (heimat != null) {
             heimat.haengeEigeneAn(wurzel, de.freimarken.kern.Heimatwerte.Art.WARP);
             wurzel.then(heimat.spielerZweig());
@@ -222,7 +228,25 @@ final class WarpBefehle {
                         plan.feldMitte(stadt.z()) + 0.5),
                 sprache.wort(ReiseSatz.WARP_STADT_AUFSCHRIFT,
                         Einsatz.von("name", stadt.name())), null,
-                List.of(new Reise.Zahler(spieler, Reisekostenwerte.Weg.WARP_FREISTADT)));
+                stadt.gehoert(spieler.getUniqueId())
+                        ? reise.zumEigenen(spieler, freistadtwelt,
+                                Reisekostenwerte.Weg.WARP_FREISTADT)
+                        : List.of(new Reise.Zahler(spieler, Reisekostenwerte.Weg.WARP_FREISTADT)));
+    }
+
+    /** "Weit hinaus" [R61b] - {@code null} in Proben. */
+    private Weitreise weitreise;
+
+    /** Die Weitreise hereingeben - einmal beim Start. */
+    void gibWeitreise(Weitreise neu) {
+        this.weitreise = neu;
+    }
+
+    /** {@code /warp weit}. */
+    void reiseWeit(Object empfaenger) {
+        if (empfaenger instanceof Player spieler && weitreise != null) {
+            weitreise.los(spieler);
+        }
     }
 
     /**

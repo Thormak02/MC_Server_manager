@@ -344,6 +344,8 @@ class GrenzeTest {
             // Gegner [Q45]: Ankuendigung, Sieg, Rueckzug, Leine, Netz, Lockmittel - alle
             // durch dasselbe private sende().
             "Gegnerwache.java",
+            // [R61b] Heimreise, zufaelliges Feld, "Weit hinaus".
+            "Grundwahl.java", "Weitreise.java",
             // /lockmittel [Q45 G3]: Preisliste und Kauf - durch ein privates sende().
             "LockmittelBefehle.java",
             // /ueberfall [R49b G49b]: die Seite im Chat - durch ein privates sende().
@@ -742,7 +744,11 @@ class GrenzeTest {
             // Rueckfrage und der Kauf. 51 -> 55 mit der Kosmetik [K4]: der Kauf mit der
             // Stadt, die Kosmetiktafel, das Anlegen und das Ablegen.
             // 57 -> 58 mit der Parzelle des Ankunftshauses in info [R61a].
-            Map.entry("ParzellenBefehle.java", 58),
+            // 58 -> 59: die Heimreise ohne Reise ist "gestoert" [R61b].
+            Map.entry("ParzellenBefehle.java", 59),
+            // [R61b] Die Grundwahl: ihre Saetze, die anklickbare Zeile, das Reiserecht.
+            Map.entry("Grundwahl.java", 3),
+            Map.entry("Weitreise.java", 1),
             Map.entry("Portalwache.java", 1),
             Map.entry("HilfeBefehle.java", 1),
             Map.entry("MenueBefehle.java", 1),
@@ -965,7 +971,8 @@ class GrenzeTest {
             Map.entry("muenzverlaufZeilen", 1),
                     Map.entry("nehmenAusserhalbZeilen", 1),
                     Map.entry("nehmenErteiltZeilen", 1),
-                    Map.entry("nehmenGrenzeZeilen", 1),
+                    // 2: beim Nehmen und vor der Frage nach einer zufaelligen [R61b].
+                    Map.entry("nehmenGrenzeZeilen", 2),
                     Map.entry("nehmenKeinBaulandZeilen", 1),
                     Map.entry("nehmenSchonVergebenZeilen", 1),
                     Map.entry("nehmenSonstZeilen", 1),
@@ -6719,6 +6726,14 @@ class GrenzeTest {
                                 + "parzelle()>\"parzelle\">\"mitbauer\">\"hinzu\"; "
                                 + "parzelle()>\"parzelle\">\"mitbauer\">\"weg\"; "
                                 + "parzelle()>\"parzelle\">\"nehmen\"; "
+                                // [R61b] Heimreise und zufaellige Parzelle.
+                                + "parzelle()>\"parzelle\">Grundwahl.HEIM; "
+                                + "parzelle()>\"parzelle\">Grundwahl.HEIM>\"x\"; "
+                                + "parzelle()>\"parzelle\">Grundwahl.HEIM>\"x\">\"z\"; "
+                                + "parzelle()>\"parzelle\">Grundwahl.ZUFALL; "
+                                + "parzelle()>\"parzelle\">Grundwahl.ZUFALL>Grundwahl.BESTAETIGEN; "
+                                + "parzelle()>\"parzelle\">Grundwahl.ZUFALL>Grundwahl.BESTAETIGEN>\"anzahl\"; "
+                                + "parzelle()>\"parzelle\">Grundwahl.ZUFALL>Grundwahl.BESTAETIGEN>\"anzahl\">\"preis\"; "
                                 + "postenName()>\"posten\"; "
                                 + "tauschZweig()>\"tauschen\"; "
                                 + "tauschZweig()>\"tauschen\">\"kaufen\"; "
@@ -6944,7 +6959,8 @@ class GrenzeTest {
                 Map.entry("WarpBefehle",
                         "warp()>\"warp\"; warp()>\"warp\">\"freistadt\"; "
                                 + "warp()>\"warp\">\"freistadt\">\"stadt\"; "
-                                + "warp()>\"warp\">\"ziel\""),
+                                + "warp()>\"warp\">\"ziel\"; "
+                                + "warp()>\"warp\">Weitreise.ARGUMENT"),
                 // 06.12.2026: /weg - die Liste, das Literal aus und das Zielwort, jedes mit
                 // eigenem executes.
                 Map.entry("WegBefehle",
@@ -6972,7 +6988,15 @@ class GrenzeTest {
                                 + "werder()>ARGUMENT>\"name\">\"neuer\"; "
                                 + "werder()>ARGUMENT>\"name\">\"neuer\">\"bestaetigen\"; "
                                 + "werder()>ARGUMENT>ARGUMENT_HAFEN; "
-                                + "werder()>ARGUMENT>ARGUMENT_HAFEN>\"nehmen\""),
+                                + "werder()>ARGUMENT>ARGUMENT_HAFEN>\"nehmen\"; "
+                                // [R61b] Heimreise und zufaellige Insel.
+                                + "werder()>ARGUMENT>Grundwahl.HEIM; "
+                                + "werder()>ARGUMENT>Grundwahl.HEIM>\"x\"; "
+                                + "werder()>ARGUMENT>Grundwahl.HEIM>\"x\">\"z\"; "
+                                + "werder()>ARGUMENT>Grundwahl.ZUFALL; "
+                                + "werder()>ARGUMENT>Grundwahl.ZUFALL>Grundwahl.BESTAETIGEN; "
+                                + "werder()>ARGUMENT>Grundwahl.ZUFALL>Grundwahl.BESTAETIGEN>\"anzahl\"; "
+                                + "werder()>ARGUMENT>Grundwahl.ZUFALL>Grundwahl.BESTAETIGEN>\"anzahl\">\"preis\""),
                 Map.entry("ChronikBefehle",
                         "chronik()>\"chronik\"; chronik()>\"chronik\">\"entfernen\"; "
                                 + "chronik()>\"chronik\">\"entfernen\">\"nummer\"; "
@@ -7534,6 +7558,11 @@ class GrenzeTest {
                         "werder()>ARGUMENT=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT); "
                                 + "werder()>ARGUMENT>ARGUMENT_HAFEN>\"nehmen\"=qu"
+                                + "elle -> q"
+                                + "uelle.getSender().hasPermission(RECHT_NEHMEN"
+                                + "); "
+                                // [R61b] Der zufaellige Kauf unter demselben Recht.
+                                + "werder()>ARGUMENT>Grundwahl.ZUFALL=qu"
                                 + "elle -> q"
                                 + "uelle.getSender().hasPermission(RECHT_NEHMEN"
                                 + ")"),

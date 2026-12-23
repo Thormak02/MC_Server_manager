@@ -354,6 +354,10 @@ class ReisekostenTest {
         assertTrue(warp.contains("new Reise.Zahler(spieler, Reisekostenwerte.Weg.WARP_WELT)"));
         assertTrue(warp.contains(
                 "new Reise.Zahler(spieler, Reisekostenwerte.Weg.WARP_FREISTADT)"));
+        // [R61b] Zum eigenen Grund zahlt nur der nicht, der im Ankunftshaus steht.
+        assertTrue(warp.contains("reise.zumEigenen(spieler, freistadtwelt,"));
+        assertTrue(quelle("FreimarkenPlugin.java").contains(
+                "bezahlt\n                                            ? reise.zumEigenen(wer, ziel.getWorld(),"));
         assertTrue(quelle("RueckwegBefehle.java").contains(
                 "new Reise.Zahler(spieler, Reisekostenwerte.Weg.ZURUECK)"));
         assertTrue(quelle("AnfragenBefehle.java").contains(

@@ -14,7 +14,7 @@ Willkommen im Freimarkenbund! Du kommst mitten auf dem **Bundesmarkt von Altfurt
 ![Die Marktmitte von Altfurt: eine bunte Übersichtstafel in den Torfarben, ein Sockel mit Laterne und dahinter der belebte Platz mit Marktständen.](/statisch/bilder/orte/stadtfuehrerin.webp)
 
 1. **Mach den Rundgang.** Die Stadtführerin Gertrud begleitet dich gern – sprich sie an, oder starte ihn mit `/rundgang`. Der Rundgang führt dich mit einer leuchtenden Spur an allen wichtigen Häusern und Portalen vorbei. Unterbrechen und neu starten kannst du ihn mit `/rundgang`. Ohne Rundgang wirst du nicht Siedler.
-2. **Hol dir eine Parzelle.** Deine erste Parzelle in der Markstadt kostet nichts. Geh durch das Nordtor in die Markstadt und nimm dir eine mit `/parzelle nehmen`. Mehr dazu unter [Grundstücke](/wiki/grundstuecke).
+2. **Hol dir eine Parzelle.** Deine erste Parzelle in der Markstadt kostet nichts. Geh durch das Nordtor in die Markstadt. Im Ankunftshaus gibt dir Parzellenmeisterin Hedwig eine zufällige und bringt dich gleich hin. Du kannst auch selbst eine aussuchen und mit `/parzelle nehmen` nehmen. Mehr dazu unter [Grundstücke](/wiki/grundstuecke).
 3. **Wähle einen Beruf.** Im Zunfthaus erfährst du, welche Berufe es gibt. Mit einem Beruf verdienst du Mark mit dem, was du ohnehin gern tust: graben, Holz schlagen, ernten, angeln, jagen oder bauen. Siehe [Berufe](/wiki/berufe).
 4. **Schau auf dein Geld.** `/mark` zeigt dein Guthaben. Zum Start bekommst du ein Startguthaben (Vorgabe: 50.000 Mark). Was Mark und Goldmark sind, steht unter [Geld](/wiki/geld).
 5. **Lies die Regeln.** `/regeln` zeigt sie im Spiel, kurz gefasst auch [hier im Wiki](/wiki/regeln).

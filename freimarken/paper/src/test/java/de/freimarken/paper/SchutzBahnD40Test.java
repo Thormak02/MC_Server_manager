@@ -197,7 +197,8 @@ class SchutzBahnD40Test {
         int fenster = plugin.split("new Dialogeingabe\\(", -1).length - 1;
         int gesperrt = plugin.split("getLogger\\(\\)\\)\\.mitSperre\\(this::adresssperre\\)",
                 -1).length - 1;
-        assertEquals(8, fenster);
+        // 8 -> 9: der Stadtname im Ankunftshaus der Freistaedte [R61b].
+        assertEquals(9, fenster);
         assertEquals(fenster, gesperrt);
         assertTrue(plugin.contains(".zweitkonten(),"));
         // Nach der Strafwache angemeldet: eine stumme Zeile ist dann schon abgesagt.

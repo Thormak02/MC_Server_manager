@@ -61,7 +61,7 @@ public final class Inselbuch {
             return bescheid == Bescheid.ERTEILT;
         }
 
-        static Entscheid nein(Bescheid grund) {
+        public static Entscheid nein(Bescheid grund) {
             return new Entscheid(grund, 0L, Optional.empty());
         }
 
@@ -210,6 +210,13 @@ public final class Inselbuch {
     /** Der Schreibweg fuer {@link Umbenennung} [J7] - mit Riegel auf den alten Namen. */
     public boolean umbenennen(Parzelle insel, String alt, String neu) {
         return lager.umbenennen(insel.id(), alt, neu);
+    }
+
+    /** Die naechsten {@code anzahl} freien Inseln von der Mitte nach aussen [R61b]. */
+    public List<int[]> freieNahe(String welt, int anzahl) {
+        return grenze.fenster().freieFelder(lager.besitzIn(welt, Art.WERDER).stream()
+                .map(insel -> new int[] {insel.x(), insel.z()}).toList(),
+                Inselplan.ANKUNFTSINSEL, anzahl);
     }
 
     /** Alle Inseln dieses Spielers, nach Lage sortiert. */

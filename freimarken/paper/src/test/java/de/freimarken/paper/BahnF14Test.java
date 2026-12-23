@@ -51,6 +51,10 @@ class BahnF14Test {
                     "ja laut Paper, nur Rechnung", "nein")),
             // Die Erstattung ueber die Reisekasse laeuft im Rueckruf von teleportAsync; C14
             // leitet ihn per isPrimaryThread oder runTask in den Hauptfaden (31qu-13/14).
+            // [R61b] getChunkAtAsync: laut Paper auf dem Hauptfaden erfuellt.
+            Map.entry("Chunkbereit.java", new Urteil("whenComplete",
+                    "ja - Paper erfuellt getChunkAtAsync auf dem Hauptfaden",
+                    "ja - Weitreise fragt die Hochwald-Sicherung, auf dem Hauptfaden")),
             Map.entry("Reise.java", new Urteil("whenComplete",
                     "ja (umgeleitet)", "ja (Reisekasse erstatte)")),
             Map.entry("Handelsvollzug.java", new Urteil("handle", KEIN_FUTURE, "-")),

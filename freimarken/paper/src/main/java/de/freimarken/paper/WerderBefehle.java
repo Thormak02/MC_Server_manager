@@ -1,6 +1,8 @@
 package de.freimarken.paper;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -10,10 +12,14 @@ import de.freimarken.kern.Parzelle;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 
 /**
@@ -136,6 +142,28 @@ final class WerderBefehle {
                                         .executes(z -> benenne(z,
                                                 StringArgumentType.getString(z, "neuer"),
                                                 true)))))
+                .then(Commands.literal(Grundwahl.HEIM)
+                        .executes(z -> mitWahl(z, (w, wer) -> w.heim(wer, grund())))
+                        .then(Commands.argument("x", IntegerArgumentType.integer())
+                                .then(Commands.argument("z", IntegerArgumentType.integer())
+                                        .executes(z -> mitWahl(z, (w, wer) -> w.heim(wer,
+                                                grund(),
+                                                IntegerArgumentType.getInteger(z, "x"),
+                                                IntegerArgumentType.getInteger(z, "z")))))))
+                .then(Commands.literal(Grundwahl.ZUFALL)
+                        .requires(quelle -> quelle.getSender().hasPermission(RECHT_NEHMEN))
+                        .executes(z -> mitWahl(z, (w, wer) -> w.frage(wer, grund())))
+                        // Anzahl und Preis aus der Frage: siehe Grundwahl.
+                        .then(Commands.literal(Grundwahl.BESTAETIGEN)
+                                .then(Commands.argument("anzahl", IntegerArgumentType.integer(0))
+                                        .then(Commands.argument("preis",
+                                                        LongArgumentType.longArg(0L))
+                                                .executes(z -> mitWahl(z, (w, wer) -> w.nimm(wer,
+                                                        grund(),
+                                                        IntegerArgumentType.getInteger(z,
+                                                                "anzahl"),
+                                                        LongArgumentType.getLong(z,
+                                                                "preis"))))))))
                 .then(Commands.literal(ARGUMENT_HAFEN)
                         .executes(this::zeigeHier)
                         .then(Commands.literal("nehmen")
@@ -219,17 +247,140 @@ final class WerderBefehle {
         if (ort == null) {
             return Command.SINGLE_SUCCESS;
         }
-        int erlaubt = Rangzahl.ausRecht(spieler, RECHT_ANZAHL, RECHT_EXTRA_ANZAHL,
-                hoechstzahl.getAsInt());
+        nimmBei(spieler, ort.getBlockX(), ort.getBlockZ());
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** Nimmt die Insel an dieser Weltkoordinate und sagt das Ergebnis; leer ohne Kauf. */
+    private Optional<Parzelle> nimmBei(Player spieler, int blockX, int blockZ) {
+        int erlaubt = erlaubt(spieler);
         long guthaben = kasse.guthaben(spieler.getUniqueId());
 
         Inselbuch.Entscheid entscheid = buch.nehmen(weltschluessel,
-                spieler.getUniqueId(), ort.getBlockX(), ort.getBlockZ(), erlaubt);
+                spieler.getUniqueId(), blockX, blockZ, erlaubt);
 
         sende(spieler, Werdertext.nehmenZeilen(sprache, entscheid, erlaubt, guthaben,
                 rangWerbung.get(), Spielername::von));
+        return entscheid.erteilt() ? entscheid.insel() : Optional.empty();
+    }
+
+    private int erlaubt(Player spieler) {
+        return Rangzahl.ausRecht(spieler, RECHT_ANZAHL, RECHT_EXTRA_ANZAHL,
+                hoechstzahl.getAsInt());
+    }
+
+    /** Heimreise und zufaellige Insel [R61b] - {@code null} ohne Reise. */
+    private Grundwahl wahl;
+
+    /** Die Welt der Inseln - sie kann in einem Lauf fehlen. */
+    private Supplier<World> inselwelt = () -> null;
+
+    /** Grundwahl und Welt hereingeben - einmal beim Bauen. */
+    WerderBefehle mitWahl(Grundwahl neu, Supplier<World> welt) {
+        this.wahl = neu;
+        this.inselwelt = welt;
+        return this;
+    }
+
+    private int mitWahl(CommandContext<CommandSourceStack> zusammenhang,
+                        BiConsumer<Grundwahl, Player> tat) {
+        Player spieler = spielerAus(zusammenhang);
+        if (spieler == null) {
+            return 0;
+        }
+        if (!grund().da()) {
+            sende(spieler, Werdertext.keineWeltZeilen(sprache));
+            return Command.SINGLE_SUCCESS;
+        }
+        tat.accept(wahl, spieler);
         return Command.SINGLE_SUCCESS;
     }
+
+    /** Die Meerinseln fuer {@link Grundwahl} und das Menue im Ankunftshaus. */
+    Grundwahl.Grund grund() {
+        return inselgrund;
+    }
+
+    private final Grundwahl.Grund inselgrund = new Grundwahl.Grund() {
+        @Override
+        public AnkunftsSatz wort() {
+            return AnkunftsSatz.WORT_INSEL;
+        }
+
+        @Override
+        public String befehl() {
+            return ARGUMENT;
+        }
+
+        @Override
+        public boolean da() {
+            return buch != null && !weltschluessel.isEmpty() && wahl != null
+                    && inselwelt.get() != null;
+        }
+
+        @Override
+        public List<Parzelle> meine(UUID wer) {
+            return buch.inselnVon(weltschluessel, wer);
+        }
+
+        @Override
+        public int anzahl(UUID wer) {
+            return buch.anzahlVon(weltschluessel, wer);
+        }
+
+        @Override
+        public long preis(UUID wer) {
+            return buch.preis();
+        }
+
+        @Override
+        public int hoechstens(Player wer) {
+            return erlaubt(wer);
+        }
+
+        @Override
+        public boolean darfNehmen(Player wer) {
+            return wer.hasPermission(RECHT_NEHMEN);
+        }
+
+        @Override
+        public List<int[]> freie(int anzahl) {
+            return buch.freieNahe(weltschluessel, anzahl);
+        }
+
+        @Override
+        public Optional<Parzelle> nimm(Player wer, int feldX, int feldZ) {
+            return nimmBei(wer, buch.plan().feldMitte(feldX), buch.plan().feldMitte(feldZ));
+        }
+
+        @Override
+        public void sagGenug(Player wer) {
+            sende(wer, Werdertext.nehmenZeilen(sprache, Inselbuch.Entscheid.nein(
+                            Inselbuch.Bescheid.GRENZE_ERREICHT), erlaubt(wer), 0L,
+                    rangWerbung.get(), Spielername::von));
+        }
+
+        @Override
+        public Location mitte(int feldX, int feldZ) {
+            return new Location(inselwelt.get(), buch.plan().feldMitte(feldX) + 0.5,
+                    Inselboden.BODEN + 1, buch.plan().feldMitte(feldZ) + 0.5);
+        }
+
+        /** Steht in der Mitte ein Haus, dann der Strand statt des Daches. */
+        @Override
+        public List<int[]> ausweichen(int feldX, int feldZ) {
+            int x = buch.plan().feldMitte(feldX);
+            int z = buch.plan().feldMitte(feldZ);
+            int weit = buch.plan().kuesteRadius() - buch.plan().strandBreite();
+            return List.of(new int[] {x, z + weit}, new int[] {x, z - weit},
+                    new int[] {x + weit, z}, new int[] {x - weit, z});
+        }
+
+        @Override
+        public boolean steht(Player wer) {
+            return ortInHafenwerder(wer) != null;
+        }
+    };
 
     /** Der Ablauf fuers Umbenennen [J7] - ohne ihn sagt /werder name "gestoert". */
     private Umbenennbefehl umbenennen;

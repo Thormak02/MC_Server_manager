@@ -1,5 +1,6 @@
 package de.freimarken.kern;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -144,30 +145,48 @@ public record Feldfenster(Feldrechnung rechnung, int felderJeAchse) {
      * @return das Feld als {@code [x, z]}, oder leer, wenn die Welt voll ist
      */
     public Optional<int[]> freiesFeld(List<int[]> belegte, int ankunftsfeld) {
+        return freieFelder(belegte, ankunftsfeld, 1).stream().findFirst();
+    }
+
+    /**
+     * Die naechsten {@code anzahl} freien Felder in derselben Reihenfolge [R61b] - daraus
+     * zieht das Ankunftshaus sein zufaelliges Feld: zufaellig, aber nahe der Mitte.
+     */
+    public List<int[]> freieFelder(List<int[]> belegte, int ankunftsfeld, int anzahl) {
         boolean[][] belegt = new boolean[felderJeAchse][felderJeAchse];
         for (int[] feld : belegte) {
             if (enthaeltFeld(feld[0], feld[1])) {
                 belegt[feld[0] - von()][feld[1] - von()] = true;
             }
         }
-        int weiteste = Math.max(bis(), -von());
+        return ringweise(Math.max(bis(), -von()), anzahl, (x, z) -> enthaeltFeld(x, z)
+                && !(x == ankunftsfeld && z == ankunftsfeld)
+                && !belegt[x - von()][z - von()]);
+    }
+
+    /** Ob dieses Feld genommen werden soll. */
+    interface Feldfrage {
+        boolean taugt(int feldX, int feldZ);
+    }
+
+    /** Die ersten {@code anzahl} Felder, die taugen - Ring um Ring von 0/0 nach aussen. */
+    static List<int[]> ringweise(int weiteste, int anzahl, Feldfrage frage) {
+        List<int[]> gefunden = new ArrayList<>();
         for (int ring = 0; ring <= weiteste; ring++) {
             for (int x = -ring; x <= ring; x++) {
                 for (int z = -ring; z <= ring; z++) {
                     // Nur der RAND des Rings - was weiter innen liegt, war schon dran.
-                    if (Math.max(Math.abs(x), Math.abs(z)) != ring) {
+                    if (Math.max(Math.abs(x), Math.abs(z)) != ring || !frage.taugt(x, z)) {
                         continue;
                     }
-                    if (!enthaeltFeld(x, z) || (x == ankunftsfeld && z == ankunftsfeld)) {
-                        continue;
+                    if (gefunden.size() >= anzahl) {
+                        return gefunden;
                     }
-                    if (!belegt[x - von()][z - von()]) {
-                        return Optional.of(new int[] {x, z});
-                    }
+                    gefunden.add(new int[] {x, z});
                 }
             }
         }
-        return Optional.empty();
+        return gefunden;
     }
 
     /** Liegt dieses Feld in der Welt? */

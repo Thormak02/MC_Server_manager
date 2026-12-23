@@ -23,6 +23,17 @@ In jeder Welt außer Altfurt steht ein kleines **Ankunftshaus**. Dort kommst du 
 - Haus und Vorplatz gehören allen: Bauen, abbauen und Kisten öffnen geht dort nicht.
 - Solange du im Haus oder auf dem Vorplatz stehst, nimmst du keinen Schaden – und kannst selbst niemandem schaden. Monster lassen dich in Ruhe.
 - Auch im Nether und im Ende kommst du in einem festen Haus an. Erst vor der Tür wird es gefährlich.
+- In jedem Haus steht ein **Dorfbewohner**. Ein Rechtsklick öffnet sein Menü:
+
+| Wo | Was er dir anbietet |
+|---|---|
+| Markstadt, Hafenwerder | zu deiner Parzelle oder Insel; eine zufällige nahe der Mitte nehmen |
+| Wolkenwerder | auf deine Wolkeninsel; eine nehmen |
+| Freistädte | in deine Stadt; alle Städte ansehen; eine Stadt gründen |
+| Farmwelten und Nether | **Weit hinaus**: an eine zufällige Stelle weit draußen, kostenlos (auch `/warp weit`) |
+| überall | kostenlos zurück nach Altfurt |
+
+Aus dem Ankunftshaus ist die Reise zu deinem **eigenen** Grund in derselben Welt **kostenlos**. „Weit hinaus“ geht nur aus dem Haus und höchstens einmal je Minute; im Ende gibt es das nicht. Zurück kommst du mit `/warp altfurt`.
 
 ## Teleports, die kosten
 
@@ -35,7 +46,9 @@ In jeder Welt außer Altfurt steht ein kleines **Ankunftshaus**. Dort kommst du 
 | `/zurueck` | zurück zum letzten Ort – nach Tod, Reise oder Teleport | 250 Mark |
 | `/zuhause` | zu deinem Heimatpunkt | 150 Mark |
 | zu einem eigenen Warp | zu deinem Warp | 200 Mark |
-| `/wolke heim` | auf deine Wolkeninsel | 150 Mark |
+| `/wolke heim` | auf deine Wolkeninsel | 150 Mark, aus dem Ankunftshaus dort kostenlos |
+| `/parzelle heim` | auf deine Parzelle in der Markstadt | 150 Mark, aus dem Ankunftshaus dort kostenlos |
+| `/werder heim` | auf deine Meerinsel | 150 Mark, aus dem Ankunftshaus dort kostenlos |
 
 Sitzt du dabei auf deinem eigenen Pferd aus dem Stall, kommt es mit, wenn du es am Ziel auch rufen könntest; sonst bleibt es im Stall. Mehr unter [Pferd und Stall](/wiki/pferd-und-stall#mit-dem-pferd-reisen). Auf jedem anderen Reittier steigst du vor der Reise ab.
 

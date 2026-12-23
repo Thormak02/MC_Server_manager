@@ -8389,4 +8389,100 @@ ki:
     zu-lang: "<hinweis>[Auskunft]</hinweis> <fliesstext>Die Antwort wurde zu lang - frag bitte genauer.</fliesstext>"
     stoerung: "<hinweis>[Auskunft]</hinweis> <fliesstext>Gerade keine Antwort moeglich - versuch es spaeter. Die Frage zaehlt nicht.</fliesstext>"
 
+# DIE ANKUNFTSHAEUSER [R61b]: die Figur im Haus, die Reise zum eigenen Feld, ein zufaelliges
+#   Feld nehmen und "Weit hinaus" in den Farmwelten.
+ankunft:
+  wort:
+    # Eingesetzt als {was}.
+    parzelle: "Parzelle"
+    insel: "Insel"
+  # Der Name des Reiseziels in den Saetzen der Reise.
+  # {was} {feld}
+  ziel: "{was} {feld}"
+  weit:
+    ziel: "Weit draussen"
+    # /warp weit.
+    nur-haus: "<hinweis>Weit hinaus geht es nur aus dem Ankunftshaus einer Farmwelt.</hinweis>"
+    # {sekunden}
+    warten: "<hinweis>Weit hinaus geht es fuer dich in {sekunden} s wieder.</hinweis>"
+    sucht: "<fliesstext>Ich suche dir einen Platz weit draussen ...</fliesstext>"
+    nichts: "<hinweis>Diesmal war kein guter Platz dabei - versuch es in einer Minute noch einmal.</hinweis>"
+  gestoert: "<warnung>Das ist gerade nicht lesbar - versuch es gleich noch einmal.</warnung>"
+  heim:
+    # /parzelle heim und /werder heim.
+    # {was}
+    keine: "<hinweis>Du hast hier noch keine {was}.</hinweis>"
+    # {was} {feld}
+    fremd: "<warnung>Die {was} {feld} gehoert dir nicht.</warnung>"
+  frage:
+    # /parzelle zufall und /werder zufall: erst die Frage, genommen wird mit dem Klick.
+    # {was}
+    gratis: "<fliesstext>Eine zufaellige {was} nahe der Mitte - sie kostet dich nichts.</fliesstext>"
+    # {was} {preis} {guthaben}
+    preis: "<fliesstext>Eine zufaellige {was} nahe der Mitte fuer {preis} - du hast {guthaben}.</fliesstext>"
+    klick: "<bestaetigung>[Ja, nehmen]</bestaetigung>"
+    hover: "<fliesstext>Klick: nehmen und hinreisen</fliesstext>"
+    # Kommt auch beim zweiten Klick auf dieselbe Frage.
+    veraltet: "<hinweis>Diese Frage gilt nicht mehr - Anzahl oder Preis haben sich geaendert. Es wurde nichts gebucht.</hinweis>"
+    # {was}
+    kein-feld: "<hinweis>Gerade ist keine {was} frei.</hinweis>"
+  menue:
+    keine:
+      # DAS MENUE der Figur im Ankunftshaus.
+      # {was}
+      name: "<gedaempft>Noch keine {was}</gedaempft>"
+      erklaerung: "<fliesstext>Nimm dir gleich hier deine erste.</fliesstext>"
+    heim:
+      # {was} {feld}
+      name: "<kopf>{was} {feld}</kopf>"
+      erklaerung: "<fliesstext>Klick: hinreisen - von hier aus kostenlos</fliesstext>"
+    liste:
+      # {anzahl}
+      name: "<kopf>Deine Felder ({anzahl})</kopf>"
+      erklaerung: "<fliesstext>Klick: auswaehlen, wohin du reist</fliesstext>"
+    zufall:
+      # {was}
+      name: "<bestaetigung>Zufaellige {was} nehmen</bestaetigung>"
+      gratis: "<fliesstext>Nahe der Mitte, kostet dich nichts</fliesstext>"
+      # {preis}
+      preis: "<fliesstext>Nahe der Mitte, fuer {preis}</fliesstext>"
+      # {hoechste}
+      genug: "<gedaempft>Mehr als {hoechste} erlaubt dein Rang noch nicht.</gedaempft>"
+    ja:
+      name: "<bestaetigung>Ja, nehmen</bestaetigung>"
+      gratis: "<fliesstext>Kostet nichts. Danach reist du gleich hin.</fliesstext>"
+      # {preis}
+      preis: "<fliesstext>Bezahlt werden {preis}. Danach reist du gleich hin.</fliesstext>"
+    selbst:
+      name: "<kopf>Lieber selbst aussuchen</kopf>"
+      # {befehl}
+      erklaerung: "<fliesstext>Geh hin, stell dich darauf und tippe /{befehl}</fliesstext>"
+    wolke:
+      name: "<bestaetigung>Wolkeninsel nehmen</bestaetigung>"
+    stadt:
+      # {name}
+      name: "<kopf>{name}</kopf>"
+      # {preis}
+      erklaerung: "<fliesstext>Klick: hinreisen (Reise: {preis})</fliesstext>"
+    staedte:
+      # {anzahl}
+      name: "<kopf>Alle Freistaedte ({anzahl})</kopf>"
+      erklaerung: "<fliesstext>Staedte, die Besucher empfangen</fliesstext>"
+    gruenden:
+      name: "<bestaetigung>Freistadt gruenden</bestaetigung>"
+      # {preis}
+      erklaerung: "<fliesstext>Kostet {preis}. Erst der Name, dann die Rueckfrage im Chat.</fliesstext>"
+      titel: "<kopf>Eine Freistadt gruenden</kopf>"
+      feld: "<fliesstext>Wie soll sie heissen?</fliesstext>"
+    weit:
+      name: "<bestaetigung>Weit hinaus</bestaetigung>"
+      erklaerung: "<fliesstext>An eine zufaellige Stelle weit draussen, kostenlos. Zurueck: /warp oder /zurueck</fliesstext>"
+    ende:
+      name: "<gedaempft>Weit hinaus geht es hier nicht</gedaempft>"
+      erklaerung: "<fliesstext>Rund um die Insel ist nur Leere.</fliesstext>"
+    altfurt:
+      # {welt}
+      name: "<kopf>Zurueck nach {welt}</kopf>"
+      erklaerung: "<fliesstext>Immer kostenlos</fliesstext>"
+
 # BAHN-J56: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile

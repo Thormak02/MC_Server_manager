@@ -14,7 +14,8 @@ In beiden Welten kommst du im [Ankunftshaus](/wiki/reisen#wo-du-ankommst) an. Es
 
 Hafenwerder ist eine Welt aus Inseln im offenen Meer. Das Portal liegt im **Hafenhaus** von Altfurt.
 
-- `/werder` zeigt freie Inseln und deine eigene. Dort nimmst du dir auch eine.
+- `/werder` zeigt deine Inseln. Eine neue nimmst du dir bei Hafenlotsin Frauke im Ankunftshaus: eine zufällige nahe der Mitte, und sie bringt dich gleich hin (in Hafenwerder auch `/werder zufall`). Suchst du lieber selbst, stell dich auf eine freie Insel und tippe `/werder hafen nehmen`.
+- `/werder heim` bringt dich auf deine Insel (Vorgabe: 150 Mark; aus dem Ankunftshaus von Hafenwerder kostenlos).
 - Eine Meerinsel kostet Mark (Vorgabe: 75.000 Mark). Wie viele du haben darfst, hängt von deinem Rang ab.
 - Auf der Insel baust nur du. Explosionen und Feuer richten keinen Schaden an.
 - Hafenwerder ist ein Ort für Fischer – die Gewässer haben ihre eigenen Fänge.
@@ -32,7 +33,7 @@ Wolkenwerder ist eine Welt aus schwebenden Inseln über dem Nichts. Das Portal l
 - **Erze aus dem Generator:** Wer einen Bruchsteingenerator baut, bekommt manchmal Erz statt Bruchstein. Je höher die Stufe deiner Insel, desto öfter.
 - **Aufgaben und Punkte:** Für erfüllte Aufgaben und für das, was du baust, sammelt deine Insel Punkte und steigt in Stufen auf.
 - **Biom wechseln:** Gegen eine Gebühr (Vorgabe: 2.000 Mark) wechselst du das Biom deiner Insel.
-- `/wolke heim` bringt dich zurück auf deine Insel (Vorgabe: 150 Mark, wie ein Heimatpunkt).
+- `/wolke heim` bringt dich zurück auf deine Insel (Vorgabe: 150 Mark, wie ein Heimatpunkt; aus dem Ankunftshaus von Wolkenwerder kostenlos). Wolkenlotse Kaspar im Ankunftshaus bringt dich ebenfalls hin.
 - Wolkeninseln kosten keine Grundsteuer (Vorgabe).
 
 > Pass am Rand auf: Unter Wolkenwerder ist nichts. Wer fällt, verliert, was er bei sich trägt.
