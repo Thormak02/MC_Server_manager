@@ -352,17 +352,90 @@ def test_40a_2_ab_lohn_und_einstellungen(tmp_path, client):
     assert xray["engine-mode"] == 3 and xray["max-block-height"] == 40
 
 
-def test_40a_2_ohne_paper_datei_wird_nichts_angelegt(tmp_path, client):
-    """[40a-2] Paper legt die Datei beim ersten Start an - der Manager nicht."""
+def test_40a_2_ohne_paper_datei_wird_sie_mit_anti_xray_angelegt(tmp_path, client):
+    """[A59] Fehlt die Datei (erster Start), legt der Manager sie an: nur
+    anticheat.anti-xray, kein _version (Paper ergaenzt den Rest selbst)."""
     from app.services import betrieb_service as b
 
     server, db = _paper_server(tmp_path, "xray-neu", 25966, welt=False)
     try:
         satz = b.setze_anti_xray(db, server)
+        soll = b.anti_xray_werte(db, server)
     finally:
         db.close()
-    assert "gibt es noch nicht" in satz
+    assert "angelegt" in satz, satz
+    daten = yaml.safe_load((Path(server.base_path) / b.PAPER_WELT).read_text(
+        encoding="utf-8"))
+    assert daten == {"anticheat": {"anti-xray": soll}}
+    assert "_version" not in daten
+
+
+def test_a59_schalter_aus_legt_keine_datei_an(tmp_path, client):
+    from app.services import betrieb_service as b
+
+    server, db = _paper_server(tmp_path, "xray-neu-aus", 25971, welt=False)
+    try:
+        werte = {k: str(int(v)) if isinstance(v, bool) else str(v)
+                 for k, v in b.alle(db).items()}
+        werte.pop("anti_xray")
+        b.speichere(db, werte)
+        b.vor_dem_start(db, server)
+    finally:
+        db.close()
     assert not (Path(server.base_path) / b.PAPER_WELT).exists()
+
+
+def test_a59_vor_dem_start_legt_die_datei_an_und_meldet_es(tmp_path, client):
+    """[A59] Der Weg des Server-Starts: Datei fehlt, Schalter an -> angelegt + Startzeile."""
+    from app.services import betrieb_service as b
+
+    server, db = _paper_server(tmp_path, "xray-haken-neu", 25975, welt=False)
+    try:
+        zeilen = b.vor_dem_start(db, server)
+        soll = b.anti_xray_werte(db, server)
+    finally:
+        db.close()
+    assert any("Anti-Xray angelegt" in z for z in zeilen), zeilen
+    daten = yaml.safe_load((Path(server.base_path) / b.PAPER_WELT).read_text(
+        encoding="utf-8"))
+    assert daten == {"anticheat": {"anti-xray": soll}}
+
+
+def test_a59_startcheck_sagt_dass_der_manager_die_datei_anlegt(tmp_path, client):
+    from app.services import betrieb_service as b
+
+    server, db = _paper_server(tmp_path, "xray-check-neu", 25976, welt=False)
+    try:
+        punkte = {p["titel"]: p for p in b.startcheck(db, server)}
+    finally:
+        db.close()
+    assert punkte["Anti-Xray"]["stufe"] == "warnung"
+    assert "legt" in punkte["Anti-Xray"]["text"] and "an" in punkte["Anti-Xray"]["text"]
+    assert "Paper legt" not in punkte["Anti-Xray"]["text"]
+    assert not (Path(server.base_path) / b.PAPER_WELT).exists()
+
+
+@pytest.mark.parametrize("inhalt", ["", "a: [unclosed\n", "- nur\n- eine Liste\n"])
+def test_a59_leere_oder_kaputte_vorhandene_datei_wie_bisher(tmp_path, client, inhalt):
+    """Vorhandene Datei: leer wird ergaenzt (nicht 'angelegt'), kaputt/Liste bleibt
+    unberuehrt mit Hinweis."""
+    from app.services import betrieb_service as b
+
+    server, db = _paper_server(tmp_path, "xray-kaputt-" + str(len(inhalt)), 25977 + len(inhalt),
+                               welt=False)
+    pfad = Path(server.base_path) / b.PAPER_WELT
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    pfad.write_text(inhalt, encoding="utf-8", newline="\n")
+    try:
+        satz = b.setze_anti_xray(db, server)
+    finally:
+        db.close()
+    if inhalt == "":
+        assert satz.startswith("Anti-Xray gesetzt"), satz
+        assert "anti-xray" in yaml.safe_load(pfad.read_text(encoding="utf-8"))["anticheat"]
+    else:
+        assert satz.startswith("Anti-Xray nicht gesetzt"), satz
+        assert pfad.read_text(encoding="utf-8") == inhalt
 
 
 def test_40a_2_ohne_lohntafel_der_rueckfall(tmp_path, client):
@@ -776,11 +849,11 @@ def test_40a_5_wiki_seiten_sind_verlinkt():
         assert "[[" + slug + "]]" in start, slug
     ablauf = (ordner / "erster-live-start.md").read_text(encoding="utf-8")
     stelle = 0
-    # Seit E41 automatisch; von Hand bleibt nur die Whitelist-Phase.
+    # Seit E41 automatisch; die Whitelist-Phase ist ein Schalter im Betrieb.
     for schritt in ("## 1. Plugin (automatisch)", "spielerseite_bereitstellen.ps1",
                     "datenbank_einrichten.ps1", "## 3. Bauseite (automatisch)",
                     "anzeigename", "## 5. Team-Wiki (automatisch)", "Hafenwerder",
-                    "Vorgabe 256", "Whitelist-Phase (von Hand)"):
+                    "Vorgabe 256", "Probephase (Whitelist per Schalter)"):
         stelle = ablauf.index(schritt, stelle)  # wirft, wenn die Reihenfolge nicht stimmt
 
 

@@ -450,6 +450,122 @@ def test_41e_bauseite_besitz_zaehlt_miete_und_welt(monkeypatch):
     assert any(w and w.get("kurz") == "altfurt" for _s, w in fragen)
 
 
+def _kistenshop_db(monkeypatch, zeilen):
+    """Eine echte SQL-Probe: die Zaehlfrage laeuft gegen SQLite mit diesen Kistenshops
+    (welt, schild_x, schild_y, schild_z, besitzer); andere Tabellen sind leer."""
+    import sqlite3
+
+    from app.services import freimarken_db_service
+
+    verbindung = sqlite3.connect(":memory:")
+    verbindung.execute("CREATE TABLE kistenshop (welt TEXT, schild_x INT, schild_y INT, "
+                       "schild_z INT, besitzer TEXT)")
+    verbindung.executemany("INSERT INTO kistenshop VALUES (?, ?, ?, ?, ?)", zeilen)
+    fragen = []
+
+    def frage(server, sql, werte=None):
+        fragen.append(sql)
+        if "kistenshop" not in sql:
+            return [{"n": 0}]
+        return [{"n": verbindung.execute(sql, werte or {}).fetchone()[0]}]
+
+    monkeypatch.setattr(freimarken_db_service, "frage", frage)
+    monkeypatch.setattr(L, "_miete_in_bauseite", lambda server, schluessel: False)
+    return fragen
+
+
+def _lieferung_mit_orten(tmp_path, orte_yaml):
+    lieferung = tmp_path / "lieferung"
+    lieferung.mkdir()
+    (lieferung / "config-altfurt.yml").write_text(orte_yaml, encoding="utf-8")
+    return lieferung
+
+
+ORTE_MARKT = ("shop:\n  bund-einlesen:\n    orte:\n"
+              "      markt: {welt: altfurt, x: 0, y: -53, z: 28, radius: 60}\n")
+
+
+def test_r59_bundshops_sperren_die_bauseite_nicht(tmp_path, monkeypatch):
+    """[R59] Bundshops (besitzer NULL) IN DEN KAESTEN der Lieferung legt schon der erste Start
+    selbst an und raeumt das Plugin dort ab - zaehlten sie, kaeme keine spaetere Lieferung
+    mehr hinein. Weltart- und Rasterwechsel zaehlen sie weiter."""
+    _kistenshop_db(monkeypatch, [("freimarken:altfurt", x, -54, 25, None) for x in range(-33, 33, 2)]
+                   + [("altfurt", -20, -53, 82, None), ("freimarken:hochwald", 0, 0, 0, None)])
+    lieferung = _lieferung_mit_orten(tmp_path, ORTE_MARKT)
+    assert L._bauseite_besitz(object(), lieferung) == 0
+    assert L._vergeben(object(), "altfurt") == 34, "Weltartwechsel: Bundshops zaehlen"
+
+
+def test_r59_bundshop_ausserhalb_der_kaesten_und_spielershop_zaehlen(tmp_path, monkeypatch):
+    """[R59-Pruefung] Ein Bundshop ausserhalb jedes Kastens (z. B. am Speicher bei z 92)
+    raeumt niemand ab - er sperrt die Bauseite weiter. Ein Spielershop im Kasten auch."""
+    _kistenshop_db(monkeypatch, [("freimarken:altfurt", 0, -54, 25, None),
+                                 ("freimarken:altfurt", 10, -54, 92, None),
+                                 ("freimarken:altfurt", 0, -54, 30, "spieler-uuid")])
+    lieferung = _lieferung_mit_orten(tmp_path, ORTE_MARKT)
+    assert L._bauseite_besitz(object(), lieferung) == 2
+    # Grenze genau am Rand: z 28 + 60 = 88 liegt noch drin.
+    _kistenshop_db(monkeypatch, [("altfurt", 60, -113, 88, None)])
+    assert L._bauseite_besitz(object(), lieferung) == 0
+
+
+def test_r59_ohne_lesbare_orte_zaehlen_alle_bundshops(tmp_path, monkeypatch):
+    _kistenshop_db(monkeypatch, [("freimarken:altfurt", 0, -54, 25, None)])
+    for orte in ("a: 1\n",  # kein shop-Abschnitt
+                 "shop:\n  bund-einlesen:\n    orte:\n      - {welt: altfurt}\n",  # Liste
+                 "shop:\n  bund-einlesen:\n    orte:\n"
+                 "      m: {welt: hochwald, x: 0, y: -54, z: 25, radius: 9}\n",  # andere Welt
+                 "shop:\n  bund-einlesen:\n    orte:\n"
+                 "      m: {welt: altfurt, x: 0, y: -54, z: 25, radius: 65}\n",  # radius > 64
+                 "shop: [\n"):  # kaputt
+        lieferung = tmp_path / ("l" + str(abs(hash(orte))))
+        lieferung.mkdir()
+        (lieferung / "config-altfurt.yml").write_text(orte, encoding="utf-8")
+        assert L._bauseite_besitz(object(), lieferung) == 1, orte
+    lieferung = _lieferung_mit_orten(
+        tmp_path, "shop:\n  bund-einlesen:\n    orte:\n"
+                  "      m: {welt: 'Freimarken:Altfurt', x: 0, y: -54, z: 25, radius: 1}\n")
+    assert L._bauseite_besitz(object(), lieferung) == 0, "Namensraum und Gross/Klein wie das Plugin"
+
+
+def test_r59_nach_einer_ruecklieferung_spielt_die_bauseite_nicht_ein(tmp_path):
+    """[R59-Pruefung] Kam Altfurt zuletzt aus einer Wartungspause, ersetzt keine gerechnete
+    Lieferung die bearbeitete Welt - auch nicht im selben Start gleich danach."""
+    from app.services import wartung_service
+
+    assert L.RUECKGABE_STAND == wartung_service.RUECKGABE_STAND
+    server = _server(tmp_path)
+    lieferung = tmp_path / "altfurt"
+    lieferung.mkdir()
+    (lieferung / L.BAUSEITE_SKRIPT).write_text("x\n", encoding="utf-8")
+    ziel = Path(server.base_path) / L.RUECKGABE_STAND
+    ziel.write_text("abc\n", encoding="utf-8")
+    laeufe = []
+    zeilen = L.bauseite_vor_dem_start(server, ordner=lieferung,
+                                      ausfuehren=lambda s, b: laeufe.append(1) or (0, ""),
+                                      besitz=lambda s: 0)
+    assert "Wartungspause" in zeilen[0] and "keine Lieferung mehr automatisch" in zeilen[0]
+    assert "loeschen" in zeilen[0]
+    assert laeufe == []
+    assert not (Path(server.base_path) / L.BAUSEITE_STAND).exists()
+
+
+def test_r59_startcheck_nennt_die_sperre_nach_einer_ruecklieferung(tmp_path, monkeypatch):
+    """Der Startcheck sagt nicht 'wird eingespielt', wenn die Sperre greift."""
+    server = _server(tmp_path)
+    lieferung = tmp_path / "altfurt"
+    lieferung.mkdir()
+    (lieferung / L.BAUSEITE_SKRIPT).write_text("x\n", encoding="utf-8")
+    monkeypatch.setattr(L, "bauseite_ordner", lambda: lieferung)
+    bau = dict(L.stand(server))["Bauseite"]
+    assert bau.startswith("wird vor dem naechsten Start eingespielt")
+    (Path(server.base_path) / L.BAUSEITE_FEHLSCHLAG).write_text(
+        L.bauseite_abdruck(lieferung), encoding="utf-8")
+    assert dict(L.stand(server))["Bauseite"].startswith("mit dieser Lieferung gescheitert")
+    (Path(server.base_path) / L.RUECKGABE_STAND).write_text("abc\n", encoding="utf-8")
+    assert dict(L.stand(server))["Bauseite"].startswith("gesperrt seit einer Ruecklieferung")
+
+
 def test_41e_erster_abgleich_friert_keine_vorgaben_ein(tmp_path, monkeypatch):
     """Befund E41-2: Der erste Lauf trug jede alte Vorgabe als Wert ein."""
     monkeypatch.setattr(L, "bauseite_vor_dem_start", lambda server: [])

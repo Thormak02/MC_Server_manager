@@ -214,6 +214,7 @@ async def freimarken_betrieb_speichern(request: Request, db: Session = Depends(g
     if current_user is None:
         return RedirectResponse(url="/login", status_code=303)
     form = await request.form()
+    vorher_an = bool(betrieb_service.lies(db, "probephase"))
     try:
         satz = betrieb_service.speichere(db, {k: str(v) for k, v in form.items()})
     except betrieb_service.BetriebFehler as fehler:
@@ -222,6 +223,16 @@ async def freimarken_betrieb_speichern(request: Request, db: Session = Depends(g
     audit_service.log_action(
         db, action="freimarken.betrieb", user_id=current_user.id,
         details=", ".join(f"{name}={wert}" for name, wert in betrieb_service.alle(db).items()))
+    # Konsolenbefehle warten auf die Antwort des Servers (time.sleep): im Threadpool, sonst
+    # stuende die Ereignisschleife des ganzen Managers so lange [R59-Pruefung].
+    # Nur, wenn die Probephase an ist oder gerade ausgeschaltet wurde: "whitelist off" geht
+    # allein beim Wechsel an -> aus hinaus, nie beim Speichern einer anderen Einstellung.
+    jetzt_an = bool(betrieb_service.lies(db, "probephase"))
+    zusaetze = (await run_in_threadpool(betrieb_service.wende_probephase_an_laufende, db,
+                                        abschalten=vorher_an and not jetzt_an)
+                if vorher_an or jetzt_an else [])
+    for zusatz in zusaetze:
+        satz += " " + zusatz + "."
     push_flash(request, satz, "success")
     return RedirectResponse(url="/freimarken/betrieb", status_code=303)
 

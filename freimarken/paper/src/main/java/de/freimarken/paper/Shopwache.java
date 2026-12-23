@@ -3,10 +3,13 @@ package de.freimarken.paper;
 import de.freimarken.kern.Kistenshop;
 import de.freimarken.kern.Shopweg;
 import de.freimarken.kern.Shopschild;
+import de.freimarken.kern.Warenprobe;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -224,7 +227,8 @@ final class Shopwache implements Listener {
         if (!Shopschild.istGemeint(zeilen)) {
             return;
         }
-        Shopbuch.Anlage anlage = legeAn(spieler, schild, welt, zeilen, ereignis::line);
+        Shopbuch.Anlage anlage = legeAn(Anleger.von(spieler), schild, welt, zeilen,
+                ereignis::line);
         sende(spieler, Shoptext.anlageZeilen(sprache, anlage, zeilen[3]));
         if (anlage.bescheid() == Shopbuch.Bescheid.KEIN_BUNDRECHT) {
             // DAS BUNDWORT BLEIBT NICHT STEHEN. Sonst wartete das Schild auf das naechste
@@ -241,15 +245,15 @@ final class Shopwache implements Listener {
      * <p>Sendet nichts: Von Hand liest der Spieler eine Antwort je Schild, beim Einlesen
      * eine fuer alle.
      *
+     * @param anleger   wer anlegt: ein Spieler oder {@link #DER_BUND} beim Startlauf
      * @param schreiber setzt eine Zeile aufs Schild - am Ereignis oder am Block selbst
      */
-    private Shopbuch.Anlage legeAn(Player spieler, Block schild, String welt,
+    private Shopbuch.Anlage legeAn(Anleger anleger, Block schild, String welt,
             String[] zeilen, BiConsumer<Integer, Component> schreiber) {
         Block kiste = kisteNeben(schild);
-        Shopbuch.Anlage anlage = buch.anlege(spieler.getUniqueId(), welt, schild.getX(),
+        Shopbuch.Anlage anlage = buch.anlege(anleger.wer(), welt, schild.getX(),
                 schild.getY(), schild.getZ(), kiste.getX(), kiste.getY(), kiste.getZ(),
-                zeilen, spieler.hasPermission(RECHT_BUNDSHOP),
-                spieler.hasPermission(Schutzwache.UEBERALL));
+                zeilen, anleger.darfBund(), anleger.darfUeberall());
         if (anlage.bescheid() != Shopbuch.Bescheid.ANGELEGT) {
             // Das Schild bleibt stehen, wie er es getippt hat - und unbewachst. So sieht
             // er seinen Fehler und kann ihn an derselben Stelle berichtigen. Ein geleertes
@@ -262,7 +266,7 @@ final class Shopwache implements Listener {
         // aufgestellt hat und sah aus wie ein Laden eines Spielers. Die Begruendung
         // steht bei Shopschild.schreibe - samt dem Grund, warum die Wahl nicht hier
         // steht.
-        String[] fertig = Shopschild.schreibe(spieler.getName(), buch.bundWort(),
+        String[] fertig = Shopschild.schreibe(anleger.name(), buch.bundWort(),
                 anlage.shop());
         for (int i = 0; i < fertig.length; i++) {
             schreiber.accept(i, Component.text(fertig[i]));
@@ -286,11 +290,25 @@ final class Shopwache implements Listener {
      * beim Zurueckrollen.
      */
     Einlesung liesBundschilderEin(Player spieler, int radius) {
-        World welt = spieler.getWorld();
         Location mitte = spieler.getLocation();
-        int x = mitte.getBlockX();
-        int y = mitte.getBlockY();
-        int z = mitte.getBlockZ();
+        return liesBundschilderEin(spieler.getWorld(), mitte.getBlockX(), mitte.getBlockY(),
+                mitte.getBlockZ(), radius, Anleger.von(spieler));
+    }
+
+    /**
+     * Dasselbe ohne Spieler - fuer den Startlauf nach einem Altfurt-Einspielen
+     * ({@link Bundeinlesung}). Angelegt wird als {@link #DER_BUND}.
+     *
+     * <p>Laedt KEINEN Chunk: Das tut der Startlauf vorher, und zwar ohne Gelaende zu
+     * erzeugen. So bleibt dieser Kern derselbe wie beim Befehl, der nur liest, was um den
+     * Spieler ohnehin geladen ist.
+     */
+    Einlesung liesBundschilderEin(World welt, int x, int y, int z, int radius) {
+        return liesBundschilderEin(welt, x, y, z, radius, DER_BUND);
+    }
+
+    private Einlesung liesBundschilderEin(World welt, int x, int y, int z, int radius,
+            Anleger anleger) {
         int neu = 0;
         List<Absage> absagen = new ArrayList<>();
         for (int chunkX = (x - radius) >> 4; chunkX <= (x + radius) >> 4; chunkX++) {
@@ -314,7 +332,7 @@ final class Shopwache implements Listener {
                                     schild.getY(), schild.getZ()) != null) {
                         continue;
                     }
-                    Shopbuch.Anlage anlage = legeAn(spieler, schild, weltVon(schild),
+                    Shopbuch.Anlage anlage = legeAn(anleger, schild, weltVon(schild),
                             zeilen, vorn::line);
                     if (anlage.bescheid() == Shopbuch.Bescheid.ANGELEGT) {
                         tafel.update(true, false);
@@ -332,6 +350,128 @@ final class Shopwache implements Listener {
     /** Was {@link #liesBundschilderEin} ergeben hat. */
     record Einlesung(int neu, List<Absage> absagen) {
     }
+
+    /**
+     * Baut die Bundshops im Kasten ab, die nicht mehr zur Welt passen - im Startlauf VOR
+     * dem Einlesen [R59].
+     *
+     * <p><b>Warum:</b> Das Einlesen uebergeht jedes Schild, an dem schon ein Shop haengt.
+     * Nach einer neuen Altfurt-Lieferung hiesse das: Ein neu geliefertes Schild an alter
+     * Stelle behielte Preis und Ware der alten Lieferung, und ein Bundshop, dessen Schild
+     * die neue Welt nicht mehr hat, bliebe als Zeile stehen (und seine Kistenstelle als
+     * Shopkiste geschuetzt).
+     *
+     * <p><b>Je Shop entschieden, nicht alles neu:</b> Veraltet ist ein Bundshop, wenn an
+     * seiner Stelle kein Schild steht (auch: sein Chunk ist nicht geladen, die Lieferung
+     * hat ihn nicht) oder das Schild, gelesen wie beim Anlegen ({@link Shopschild#lies}),
+     * eine andere Menge, andere Preise oder eine andere Ware nennt. Die Ware entscheidet
+     * wie ueberall die Warenprobe ({@code inhalt}) und nie der gekuerzte Name: Ein roh
+     * getipptes "stone" der Lieferung ist dieselbe Ware wie das fertige "STONE". Ein
+     * Schild, das genau so lautet, wie das Plugin es aus dieser Zeile schrieb, gehoert ohne
+     * Rueckfrage dazu - der gekuerzte Name einer besonderen Ware laesst sich nicht
+     * zuruecklesen, und so ein Shop kaeme beim Neulesen nicht wieder. Ein unveraendertes
+     * Schild (etwa nach einer
+     * Ruecklieferung aus der Wartungspause) bleibt mit seiner Zeile - ein Shop mit Ware aus
+     * der Kiste ({@code ?}) verloere sonst beim Neulesen seine genaue Warenprobe. Die
+     * erste Zeile zaehlt nicht: Ein geaendertes Bundwort ist kein neues Schild. Gehoert ein
+     * Shop einem Spieler, wird er nie angeruehrt.
+     *
+     * <p>Abgebaut wird ueber {@link Shopbuch#baueAb} wie beim Abbauen des Schildes, damit
+     * der Zwischenspeicher der Ablage stimmt. Das Schild selbst bleibt: Es gehoert zur
+     * gelieferten Welt, und das Einlesen danach macht daraus den neuen Shop.
+     *
+     * @return wie viele abgebaut wurden
+     * @throws IllegalStateException wenn die Datenbank schweigt - dann merkt der Startlauf
+     *         keinen Stand und versucht es beim naechsten Start wieder
+     */
+    int raeumeAlteBundshops(World welt, int x, int y, int z, int radius) {
+        int abgebaut = 0;
+        for (Kistenshop shop : buch.bundshopsIm(welt.key().asString(), x, y, z, radius)) {
+            // Nur in geladenen Chunks nachsehen: getBlockAt laedt sonst den Chunk - und
+            // erzeugt Gelaende, wo die Lieferung keines hat. Ungeladen heisst hier: Der
+            // Startlauf konnte ihn nicht laden, also gibt es dort kein Schild.
+            String[] zeilen = null;
+            if (welt.isChunkLoaded(shop.schildX() >> 4, shop.schildZ() >> 4)
+                    && welt.getBlockAt(shop.schildX(), shop.schildY(), shop.schildZ())
+                            .getState(false) instanceof Sign tafel) {
+                zeilen = alsText(tafel.getSide(Side.FRONT).lines());
+            }
+            if (!veraltet(shop, zeilen, buch::wareAusNamen)) {
+                continue;
+            }
+            Shopbuch.Bescheid bescheid = buch.baueAb(shop.schildWelt(), shop.schildX(),
+                    shop.schildY(), shop.schildZ());
+            if (bescheid == Shopbuch.Bescheid.GESTOERT) {
+                throw new IllegalStateException("Bundshop " + shop.schluessel()
+                        + " liess sich nicht abbauen");
+            }
+            if (bescheid == Shopbuch.Bescheid.ABGEBAUT) {
+                abgebaut++;
+            }
+        }
+        return abgebaut;
+    }
+
+    /**
+     * Ob die Schildzeilen nicht mehr zu diesem Bundshop passen - {@code zeilen} ist
+     * {@code null}, wenn an der Stelle kein Schild steht. Siehe {@link #raeumeAlteBundshops}.
+     */
+    static boolean veraltet(Kistenshop shop, String[] zeilen,
+            Function<String, Warenprobe> ausNamen) {
+        // Ohne Bundwort gelesen: Die erste Zeile wird nicht verglichen.
+        Shopschild.Ergebnis lesung = Shopschild.lies(zeilen, null);
+        if (!lesung.gelungen()) {
+            return true;
+        }
+        Shopschild.Gelesen schild = lesung.schild();
+        if (schild.menge() != shop.menge() || schild.kaufpreis() != shop.kaufpreis()
+                || schild.verkaufpreis() != shop.verkaufpreis()
+                // Ein "?" steht nur auf einem frisch getippten Schild - ein fertiges
+                // nennt die Ware.
+                || schild.warenangabe() != Shopschild.Warenangabe.NAME) {
+            return true;
+        }
+        // Die Herkunft, nicht die Ware: Lautet die vierte Zeile, wie dieses Plugin sie aus
+        // DIESER Zeile schrieb, ist es ihr Schild (Bundwort nur Platzhalter).
+        if (Shopschild.schreibe(null, "-", shop)[3].equals(zeilen[3].strip())) {
+            return false;
+        }
+        Warenprobe getippt = ausNamen.apply(schild.material());
+        return getippt == null || !getippt.inhalt().equals(shop.ware().inhalt());
+    }
+
+    /**
+     * Wer einen Shop anlegt - die vier Dinge, fuer die {@link #legeAn} frueher den Spieler
+     * brauchte: Kennung, Name fuer die erste Schildzeile und die zwei Rechte.
+     *
+     * <p>Ein Schnappschuss der Rechte je Lauf statt je Schild: Innerhalb eines Laufs auf
+     * dem Haupttakt kann sich kein Recht aendern.
+     */
+    record Anleger(UUID wer, String name, boolean darfBund, boolean darfUeberall) {
+
+        static Anleger von(Player spieler) {
+            return new Anleger(spieler.getUniqueId(), spieler.getName(),
+                    spieler.hasPermission(RECHT_BUNDSHOP),
+                    spieler.hasPermission(Schutzwache.UEBERALL));
+        }
+    }
+
+    /**
+     * Der Anleger des Startlaufs: der Bund selbst, kein Spieler.
+     *
+     * <p><b>Bundrecht ja, Teamrecht NEIN.</b> Ein Bundshop gehoert niemandem
+     * ({@code Shopbuch.anlege} setzt keinen Besitzer, fragt weder den Ort noch die
+     * Ladengebuehr), also braucht er kein Spielerrecht. Das Teamrecht dagegen oeffnete
+     * {@code Kistenshop.offenFuer} fuer JEDE Kiste - dann haengte sich ein Bundschild
+     * unbemerkt an die Kiste eines Spielershops. Ohne es endet das als Absage
+     * FREMDER_SHOP im Startlauf, und ein Mensch entscheidet.
+     *
+     * <p>Die Kennung ist die leere UUID und nie {@code null}: Sie geht in
+     * {@code Kistenshop.gehoert}, und ein Spieler mit dieser Kennung existiert nicht. Der
+     * Name bleibt leer - der Startlauf liest nur Bundschilder, und deren erste Zeile ist
+     * das Bundwort ({@code Shopschild.schreibe}).
+     */
+    static final Anleger DER_BUND = new Anleger(new UUID(0L, 0L), null, true, false);
 
     /** Ein Bundschild, aus dem kein Stand wurde - samt der getippten Ware. */
     record Absage(int x, int y, int z, Shopbuch.Anlage anlage, String getippteWare) {

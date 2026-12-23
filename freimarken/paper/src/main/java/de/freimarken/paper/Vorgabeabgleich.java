@@ -319,7 +319,9 @@ final class Vorgabeabgleich {
             // F18: die Blaetter der Tafel- und Sockelplaetze (Katalog-Muster, Merge mit Diff).
             "gedenken.tafeln.*", "gedenken.sockel.*", "gedenken.sockel.*.*",
             // E40 [Merge 40]: die Flugrouten setzt der Installer (Bauseite Altfurt).
-            "drachenfluege.routen");
+            "drachenfluege.routen",
+            // R59: die Orte der Bundschilder fuer den Startlauf (Bundeinlesung).
+            "shop.bund-einlesen.orte");
 
     /** Abschnitte aus benannten Eintraegen - fehlt ein ganzer Eintrag, zaehlt er nicht. */
     static final List<String> SAMMLUNGEN = List.of(

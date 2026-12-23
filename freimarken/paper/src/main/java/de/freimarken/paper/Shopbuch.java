@@ -597,6 +597,37 @@ final class Shopbuch {
     }
 
     /**
+     * Die Bundshops, deren SCHILD in diesem Kasten steht - fuer den Startlauf nach einem
+     * Altfurt-Einspielen [R59].
+     *
+     * <p><b>Wirft</b> bei einer Stoerung (IllegalStateException der Ablage), anders als
+     * {@link #anDerKiste}: Eine leere Liste hiesse dort "nichts veraltet", und der Lauf
+     * merkte einen Stand, obwohl er nie nachgesehen hat.
+     */
+    List<Kistenshop> bundshopsIm(String welt, int x, int y, int z, int radius) {
+        return ablage.alle().stream()
+                .filter(shop -> shop.demBund() && welt.equals(shop.schildWelt())
+                        && Math.abs(shop.schildX() - x) <= radius
+                        && Math.abs(shop.schildY() - y) <= radius
+                        && Math.abs(shop.schildZ() - z) <= radius)
+                .toList();
+    }
+
+    /**
+     * Die Ware aus einem getippten Namen, wie beim Anlegen - {@code null}, wenn es sie nicht
+     * gibt oder der Leser stoert. Fuer den Startlauf, der ein Schild mit seinem Shop
+     * vergleicht [R59]; im Zweifel heisst {@code null} "veraltet", und das Schild wird neu
+     * gelesen - mit derselben Antwort wie beim Anlegen.
+     */
+    Warenprobe wareAusNamen(String getippt) {
+        try {
+            return waren.ausNamen(getippt);
+        } catch (RuntimeException fehler) {
+            return null;
+        }
+    }
+
+    /**
      * Das Wort, das einen Bundshop anzeigt - JETZT.
      *
      * <p>Die EINE Stelle, die es haelt: Diese Klasse hat den Wirtschaftsstand, und die

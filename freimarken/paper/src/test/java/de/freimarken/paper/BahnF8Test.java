@@ -130,6 +130,7 @@ class BahnF8Test {
             // Abschnitt nur aus Abschnitten mehr.
             "vorrat",                                          // feste Waren (Vorratsart) [A31]
             "hochwald",                                        // nur sicherung darunter [V45]
+            "shop", "shop.bund-einlesen",                      // nur orte darunter [R59]
             "jagd.belohnung",                                  // geschafft, wochenbester
             "rennen.belohnung", "rennen.belohnung.boot", "rennen.belohnung.flug",
             "rennen.belohnung.lauf", "rennen.belohnung.pferd",

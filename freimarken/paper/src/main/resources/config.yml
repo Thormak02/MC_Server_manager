@@ -7283,6 +7283,24 @@ heirat:
   # auch mit dem getippten /heirat trauung bestaetigen. 0 bis 64 Bloecke, dieselbe Welt;
   # 0 = ueberall. Ohne Pfarrer-Figur gilt ueberall [41f, Nutzer 12.12.2026].
   pfarrer-bloecke: 8
+# DIE BUNDSCHILDER NACH EINEM ALTFURT-EINSPIELEN [R59]: Das Plugin liest die fertig
+# beschrifteten Bundschilder der gelieferten Welt beim Start selbst ein - so wie
+# /shop bund einlesen <radius> am Markt. Das geschieht einmal je Lieferung: sobald
+# plugins/Freimarken/bauseite-stand.txt (schreibt der Manager nach dem Einspielen) nicht
+# mehr zu plugins/Freimarken/bundschilder-stand.txt passt. Ein Bundshop, dessen Schild
+# fehlt oder anders lautet (Menge, Preis, Ware), wird vorher abgebaut; ein unveraendertes
+# bleibt, Spielershops nie. Eine Absage nennt der Startbericht mit Stelle und Grund.
+# /shop bund einlesen bleibt der Rueckfall von Hand.
+#
+# BAUSEITE: Der Installer setzt die Orte aus config-altfurt.yml - je Ort ein Name, dann
+# welt (wie unter welten:), x, y, z (die Mitte) und radius (1 bis 64; der Kasten reicht
+# so weit in jede Richtung, auch nach oben und unten). Ohne Orte nennt der Start eine
+# Warnung und liest nichts ein.
+#   orte:
+#     markt: {welt: altfurt, x: 0, y: -53, z: 28, radius: 60}
+shop:
+  bund-einlesen:
+    orte: {}
 # BAHN-B: neue Abschnitte direkt UEBER dieser Zeile
 # DIE MITGLIEDSCHAFT [08.12.2026, Teil 8 M1]: Das Plugin fuehrt die Mitgliedsrechte
 # selbst (kein LuckPerms); der Manager setzt sie ueber die Konsole. /freimarken

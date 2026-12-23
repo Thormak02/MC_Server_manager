@@ -3887,6 +3887,26 @@ public final class FreimarkenPlugin extends JavaPlugin {
     }
 
     /**
+     * Plant den Startlauf der Bundschilder fuer den Takt nach dem Start [R59] - mit dem
+     * Kern der Wache, oder mit {@code null}, wenn es in diesem Lauf keine Shops gibt (dann
+     * sagt er nur, dass er nichts einlesen konnte).
+     *
+     * <p>Im Takt danach und nicht sofort: Erst dann stehen alle Welten. Die Orte NUR BEIM
+     * START gelesen, wie alle Bauseiten-Orte.
+     */
+    private void planeBundeinlesung(Bundeinlesung.Leser leser, Bundeinlesung.Raeumer raeumer) {
+        List<String> bundortKlagen = new ArrayList<>();
+        List<Bundeinlesung.Ort> bundorte = Bundeinlesung.orte(getConfig(), bundortKlagen);
+        getServer().getScheduler().runTask(this, () -> Bundeinlesung.beimStart(
+                getDataFolder().toPath(), bundorte, bundortKlagen, this::eigeneWelt,
+                leser, raeumer,
+                absage -> net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+                        .plainText().serialize(Shoptext.anlageZeilen(sprache,
+                                absage.anlage(), absage.getippteWare()).get(0)),
+                getLogger()));
+    }
+
+    /**
      * Die Kistenshops: Zwischenspeicher fuellen, Wache anmelden.
      *
      * <p><b>Das Fuellen ist die erste Zeile und muss es sein.</b> Der Zwischenspeicher
@@ -3918,6 +3938,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
                     + " steht, deckt weiter der Ladenschutz; ein Shop in der Wildnis ist"
                     + " offen, bis dieser Server mit lesbarer Datenbank neu startet.",
                     fehler);
+            // Auch ohne Shops: Ist Altfurt neu, sagt der Startlauf, dass die Bundschilder
+            // diesmal nicht eingelesen wurden und es beim naechsten Start wieder versucht.
+            planeBundeinlesung(null, null);
             return;
         }
         // Offene Schildstellen in schon geladenen Chunks (Spawn) - fuer sie feuert kein
@@ -3966,6 +3989,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 spieler -> einsichtsstand.schaut(spieler.getUniqueId(),
                         uhr.instant()));
         getServer().getPluginManager().registerEvents(shopwache, this);
+        // DIE BUNDSCHILDER NACH EINEM ALTFURT-EINSPIELEN [R59]: Was vorher ein Teamspieler
+        // am Markt mit /shop bund einlesen tat, geschieht im ersten Takt nach dem Start -
+        // aber nur, wenn der Manager eine neue Lieferung eingespielt hat (Bundeinlesung).
+        // Erst hier: Der Kern braucht die Shopwache, die eben entstanden ist.
+        planeBundeinlesung(shopwache::liesBundschilderEin, shopwache::raeumeAlteBundshops);
         // Der HANDEL, und er wird ZULETZT gesetzt: Das Feld ist die Tuer der
         // Schutzwache, und die steht schon. Solange es null war, galt an jedem
         // Shopschild der gewoehnliche Bauschutz - also genau der Zustand, den die

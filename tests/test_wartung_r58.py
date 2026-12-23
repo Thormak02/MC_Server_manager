@@ -329,6 +329,9 @@ def test_einspielen_bei_passender_basis(tmp_path, daten):
     assert gemerkt[0]["welt"] == E.ordner_abdruck(welt)
     assert not W.in_wartung(server) and W.anzeige_texte(server.id) is None
     assert W.ruecklieferung_stand(server)["stand"] == "eingespielt"
+    # [R59] Der Ausloeser fuer die Bundschilder im Plugin: der Abdruck der Ruecklieferung.
+    stand = Path(server.base_path) / W.RUECKGABE_STAND
+    assert stand.read_text(encoding="utf-8").strip() == lieferung["abdruck"]
 
 
 def test_nie_zweimal_einspielen(tmp_path, daten):

@@ -930,6 +930,8 @@ gesperrt:
   # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
   hausmiete.welt: *bauort
   hausmiete.haeuser: *bauort
+  # [R59] Die Orte, an denen der Start die Bundschilder einliest (Bundeinlesung).
+  shop.bund-einlesen.orte: *bauort
   # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
   stall.welt: *bauort
   stall.theke: *bauort
@@ -1003,6 +1005,7 @@ bauseite:
   - mitgliedschaft.stiftertafel
   # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
   - hausmiete.haeuser
+  - shop.bund-einlesen.orte
   # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
   - stall.theke
   - stall.tafel

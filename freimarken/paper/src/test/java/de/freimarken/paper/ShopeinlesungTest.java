@@ -106,6 +106,13 @@ class ShopeinlesungTest {
                     case "key", "getKey" -> NamespacedKey.fromString(WELT);
                     case "isChunkLoaded" -> !ungeladen.contains(werte[0] + "/" + werte[1]);
                     case "getChunkAt" -> chunk((Integer) werte[0], (Integer) werte[1]);
+                    case "getBlockAt" -> {
+                        // Ein ungeladener Chunk wuerde hier geladen - und erzeugt.
+                        assertFalse(ungeladen.contains(((Integer) werte[0] >> 4) + "/"
+                                + ((Integer) werte[2] >> 4)), "getBlockAt im ungeladenen Chunk");
+                        yield block((Integer) werte[0], (Integer) werte[1],
+                                (Integer) werte[2]);
+                    }
                     default -> throw new UnsupportedOperationException(methode.getName());
                 });
         wache = new Shopwache(new Shopbuch(ablage, new Leser(), (wer, w, x, y, z) -> true,
@@ -200,7 +207,135 @@ class ShopeinlesungTest {
         assertNull(ablage.anDemSchild(WELT, -30, -60, -30));
     }
 
+    // --- Ohne Spieler: der Startlauf nach einem Altfurt-Einspielen [R59] ------------
+
+    @Test
+    @DisplayName("R59: Der Kern ohne Spieler legt Bundstaende an und uebergeht vorhandene")
+    void ohneSpielerLegtAnUndUebergeht() {
+        bloecke.put("-30/-61/-30", Material.BARREL);
+        bloecke.put("-28/-61/-30", Material.BARREL);
+        Schild eins = schild(-30, -60, -30, "Bund", "16", "S 80", "stone");
+        schild(-28, -60, -30, "bund", "8", "B 100", "STONE");
+
+        assertEquals(new Shopwache.Einlesung(2, List.of()),
+                wache.liesBundschilderEin(welt, -20, -60, -20, 16));
+        naechsterTakt.forEach(Runnable::run);
+
+        Kistenshop shop = ablage.anDemSchild(WELT, -30, -60, -30);
+        assertTrue(shop.demBund(), "ein Stand des Bundes - kein Besitzer, auch nicht die"
+                + " leere Kennung des Startlaufs");
+        assertEquals(List.of("Bund", "16", "S 80", "STONE"), eins.text(),
+                "die erste Zeile ist das Bundwort und kein Spielername");
+        assertTrue(eins.gewachst);
+        assertEquals(new Shopwache.Einlesung(0, List.of()),
+                wache.liesBundschilderEin(welt, -20, -60, -20, 16),
+                "der zweite Lauf ist der Normalfall: nichts neu, nichts abgesagt");
+        assertEquals(2, ablage.alle().size());
+    }
+
+    @Test
+    @DisplayName("R59: Ohne Spieler haengt sich kein Bundschild an die Kiste eines Spielershops")
+    void ohneSpielerKeinBundschildAnFremderKiste() {
+        // Mit dem Teamrecht waere das erlaubt (offenFuer gibt dem Team jede Kiste) - der
+        // Startlauf hat es absichtlich nicht. Ein Mensch soll das entscheiden.
+        bloecke.put("-30/-61/-30", Material.BARREL);
+        ablage.schreibe(new Kistenshop(WELT, -31, -61, -30, -30, -61, -30, BERT, 16, 100L,
+                0L, new Warenprobe("STONE", "inhalt-von-stein"), Set.of()));
+        Schild schild = schild(-30, -60, -30, "Bund", "16", "S 80", "stone");
+
+        Shopwache.Einlesung einlesung = wache.liesBundschilderEin(welt, -20, -60, -20, 16);
+
+        assertEquals(0, einlesung.neu());
+        assertEquals(1, einlesung.absagen().size());
+        assertEquals(Shopbuch.Bescheid.FREMDER_SHOP,
+                einlesung.absagen().get(0).anlage().bescheid());
+        assertNull(ablage.anDemSchild(WELT, -30, -60, -30));
+        assertFalse(schild.gewachst);
+    }
+
+    // --- Veraltete Bundshops vor dem Startlauf [R59] --------------------------------
+
+    @Test
+    @DisplayName("R59: Ein neu geliefertes Schild an alter Stelle bekommt seinen neuen Preis")
+    void geaendertesSchildBekommtNeuenPreis() {
+        bloecke.put("-30/-61/-30", Material.BARREL);
+        ablage.schreibe(bund(-30, -60, -30, new Warenprobe("STONE", "inhalt-von-stein")));
+        Schild schild = schild(-30, -60, -30, "Bund", "16", "S 90", "stone");
+
+        assertEquals(1, wache.raeumeAlteBundshops(welt, -20, -60, -20, 16));
+        assertEquals(new Shopwache.Einlesung(1, List.of()),
+                wache.liesBundschilderEin(welt, -20, -60, -20, 16));
+
+        assertEquals(List.of("Bund", "16", "S 90", "STONE"), schild.text());
+        assertEquals("S 90", de.freimarken.kern.Shopschild.schreibe(null, "Bund",
+                ablage.anDemSchild(WELT, -30, -60, -30))[2], "der Preis der neuen Lieferung");
+    }
+
+    @Test
+    @DisplayName("R59: Ein Bundshop ohne Schild in der neuen Welt wird abgebaut")
+    void bundshopOhneSchildWirdAbgebaut() {
+        ablage.schreibe(bund(-26, -60, -30, new Warenprobe("STONE", "inhalt-von-stein")));
+
+        assertEquals(1, wache.raeumeAlteBundshops(welt, -20, -60, -20, 16));
+        assertNull(ablage.anDemSchild(WELT, -26, -60, -30));
+    }
+
+    @Test
+    @DisplayName("R59: Ein roh getipptes Schild mit gleichem Inhalt behaelt seinen Shop")
+    void rohesSchildGleichenInhalts() {
+        // Die Lieferung traegt "stone", der fertige Shop schriebe "STONE" -
+        // derselbe Inhalt, also kein Abbau.
+        Kistenshop alt = bund(-30, -60, -30, new Warenprobe("STONE", "inhalt-von-stein"));
+        ablage.schreibe(alt);
+        String[] fertig = de.freimarken.kern.Shopschild.schreibe(null, "Bund", alt);
+        schild(-30, -60, -30, "Bund", fertig[1], fertig[2], "stone");
+
+        assertEquals(0, wache.raeumeAlteBundshops(welt, -20, -60, -20, 16));
+        assertEquals(alt, ablage.anDemSchild(WELT, -30, -60, -30));
+    }
+
+    @Test
+    @DisplayName("R59: Ein Bundshop im ungeladenen Chunk gilt als ohne Schild - nichts erzeugt")
+    void ungeladenerChunk() {
+        ablage.schreibe(bund(-30, -60, -30, new Warenprobe("STONE", "inhalt-von-stein")));
+        ungeladen.add((-30 >> 4) + "/" + (-30 >> 4));
+
+        assertEquals(1, wache.raeumeAlteBundshops(welt, -20, -60, -20, 16));
+        assertNull(ablage.anDemSchild(WELT, -30, -60, -30));
+    }
+
+    @Test
+    @DisplayName("R59: Unveraenderte Bundshops, Spielershops und Shops ausserhalb bleiben")
+    void unveraendertesBleibt() {
+        // Eine Warenprobe, die aus dem Schildtext nie entstuende: Wuerde der Shop neu
+        // gelesen, waere sie weg - genau das darf nach einer Ruecklieferung nicht sein.
+        Kistenshop gleich = bund(-30, -60, -30, new Warenprobe("STONE", "aus-der-kiste"));
+        ablage.schreibe(gleich);
+        String[] fertig = de.freimarken.kern.Shopschild.schreibe(null, "Bund", gleich);
+        schild(-30, -60, -30, fertig);
+        // Ein geaendertes Bundwort ist kein neues Schild: Die erste Zeile zaehlt nicht.
+        Kistenshop altesWort = bund(-28, -60, -30, new Warenprobe("STONE", "aus-der-kiste"));
+        ablage.schreibe(altesWort);
+        String[] alt = de.freimarken.kern.Shopschild.schreibe(null, "Staat", altesWort);
+        schild(-28, -60, -30, alt);
+        ablage.schreibe(new Kistenshop(WELT, -26, -60, -30, -26, -61, -30, BERT, 16, 100L,
+                0L, new Warenprobe("STONE", "inhalt-von-stein"), Set.of()));
+        ablage.schreibe(bund(100, -60, 100, new Warenprobe("STONE", "inhalt-von-stein")));
+
+        assertEquals(0, wache.raeumeAlteBundshops(welt, -20, -60, -20, 16));
+
+        assertEquals(gleich, ablage.anDemSchild(WELT, -30, -60, -30));
+        assertEquals(altesWort, ablage.anDemSchild(WELT, -28, -60, -30));
+        assertEquals(4, ablage.alle().size(), "der Spielershop ohne Schild und der Bundshop"
+                + " ausserhalb des Kastens bleiben");
+    }
+
     // --- Werkzeug -------------------------------------------------------------
+
+    /** Ein Bundshop (ohne Besitzer) mit der Kiste unter dem Schild. */
+    private static Kistenshop bund(int x, int y, int z, Warenprobe ware) {
+        return new Kistenshop(WELT, x, y, z, x, y - 1, z, null, 16, 0L, 80L, ware, Set.of());
+    }
 
     private Schild schild(int x, int y, int z, String... zeilen) {
         Schild neu = new Schild(x, y, z, zeilen);

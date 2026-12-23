@@ -447,7 +447,7 @@ class ShopwacheTafel {
         // die Wahl im Kern liegt, prueft ShopschildTest; dass diese Stelle sie
         // ueberhaupt treffen KANN, steht hier.
         assertTrue(methode("Shopwache.java", "legeAn")
-                        .contains("Shopschild.schreibe(spieler.getName(),"
+                        .contains("Shopschild.schreibe(anleger.name(),"
                                 + " buch.bundWort(),"),
                 "die Wache gibt BEIDE Namen hinein - den Spieler und das Bundwort");
     }
@@ -466,6 +466,31 @@ class ShopwacheTafel {
         assertTrue(plugin.substring(befehl, plugin.indexOf(".shop(),", befehl))
                         .contains("shopwache.liesBundschilderEin("),
                 "und der Befehl ruft es");
+    }
+
+    @Test
+    @DisplayName("R59: Der Startlauf nach einem Altfurt-Einspielen ist angeschlossen")
+    void startlaufIstAngeschlossen() {
+        // BundeinlesungTest prueft den Lauf mit eigenen Nahtstellen. Fehlt der Aufruf im
+        // Plugin - oder bekommt er nie die echte Wache -, bliebe alles gruen und am Markt
+        // stuende nach dem Einspielen kein einziger Bundstand.
+        String start = methode("FreimarkenPlugin.java", "richteShopsEin");
+        int lauf = start.indexOf("planeBundeinlesung(shopwache::liesBundschilderEin,"
+                + " shopwache::raeumeAlteBundshops)");
+        assertTrue(lauf > 0, "richteShopsEin ruft den Startlauf - mit dem Kern und dem"
+                + " Raeumer der ECHTEN Wache");
+        assertTrue(start.indexOf("shopwache = new Shopwache(") < lauf,
+                "erst die Wache, dann der Lauf");
+        int ohne = start.indexOf("planeBundeinlesung(null, null)");
+        assertTrue(ohne > 0 && ohne < start.indexOf("return;"),
+                "auch mit unlesbarer Ablage - dann sagt der Lauf, dass er nichts einlas");
+        String plan = methode("FreimarkenPlugin.java", "planeBundeinlesung");
+        int beim = plan.indexOf("Bundeinlesung.beimStart(");
+        assertTrue(beim > 0 && plan.substring(0, beim)
+                        .contains("getScheduler().runTask(this, () ->"),
+                "im Takt danach - erst dann stehen alle Welten");
+        assertTrue(plan.contains("Bundeinlesung.orte(getConfig(),"),
+                "die Orte aus der config.yml");
     }
 
     // --- Werkzeug -------------------------------------------------------------

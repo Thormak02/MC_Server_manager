@@ -32,6 +32,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
+import re
 import shutil
 import threading
 import time
@@ -54,6 +55,11 @@ EINSTELLUNGEN: dict[str, tuple[str, Any, int, int, str]] = {
                        "Logs mit IP-Adressen und Chat nach so vielen Tagen loeschen (0 = nie)"),
     "log_ips_aus": ("schalter", True, 0, 1,
                     "log-ips=false fuer Freimarken-Server setzen (vor jedem Start)"),
+    # Probephase [C59]: ersetzt die Whitelist-Handarbeit des Wikis (whitelist on/add/off).
+    "probephase": ("schalter", False, 0, 1,
+                   "Probephase: nur Spieler der Liste duerfen beitreten (Whitelist)"),
+    "probephase_namen": ("text", "", 0, 0,
+                         "Probephase: Minecraft-Namen der Liste, durch Komma getrennt"),
     "anti_xray": ("schalter", True, 0, 1,
                   "Paper-Anti-Xray fuer Freimarken-Server setzen (vor jedem Start)"),
     "anti_xray_modus": ("zahl", 2, 1, 3, "Anti-Xray engine-mode (1, 2 oder 3)"),
@@ -159,7 +165,12 @@ def speichere(db: Session, form: dict[str, str]) -> str:
             zeile.value = wert
         db.add(zeile)
     db.commit()
-    return "Betriebseinstellungen gespeichert."
+    satz = "Betriebseinstellungen gespeichert."
+    _gueltig, ungueltig = zerlege_namen(neu.get("probephase_namen", ""))
+    if ungueltig:
+        satz += (" Ungueltige Namen der Probephase ausgelassen (3 bis 16 Zeichen: Buchstaben, "
+                 "Ziffern, Unterstrich): " + ", ".join(ungueltig[:10]))
+    return satz
 
 
 # ------------------------------------------------------- vor dem Start [40a-2/3]
@@ -215,23 +226,29 @@ def anti_xray_werte(db: Session, server) -> dict[str, Any]:
 def setze_anti_xray(db: Session, server) -> str:
     """``anticheat.anti-xray`` in ``config/paper-world-defaults.yml`` setzen.
 
-    NUR IN EINE VORHANDENE DATEI: Paper legt sie beim ersten Start an, samt ``_version``.
-    Eine Datei, die der Manager vorher selbst anlegte, haette keine Fassungsnummer, und
-    was Paper damit tut, ist nicht gemessen. Darum: erster Start ohne, ab dem zweiten mit
-    Anti-Xray (der Startcheck nennt das). Andere Schluessel bleiben stehen.
+    FEHLT DIE DATEI (allererster Start), legt der Manager sie an - NUR mit dem Abschnitt
+    ``anticheat.anti-xray`` und OHNE ``_version``. Annahme (wird live gemessen): Ohne
+    ``_version`` migriert Paper nicht, sondern ergaenzt die fehlenden Vorgaben selbst.
+    Eine echte Paper-Datei traegt ``_version`` - ungemessen ist, ob Paper das Fehlen als
+    "sehr alt" liest und Migrationen auf die Minimaldatei anwendet. Der Probeserver muss
+    vor dem Live-Gang zeigen: (a) Paper startet fehlerfrei, (b) ``anticheat.anti-xray``
+    steht danach unveraendert da, (c) ``_version`` ist ergaenzt, (d) die uebrigen
+    Vorgaben sind vollstaendig. So greift Anti-Xray schon im ersten Start. Andere
+    Schluessel einer vorhandenen Datei bleiben stehen.
     """
     import yaml
 
     pfad = Path(str(server.base_path)) / PAPER_WELT
-    if not pfad.is_file():
-        return ("Anti-Xray: " + PAPER_WELT + " gibt es noch nicht - Paper legt sie beim "
-                "ersten Start an, gesetzt wird ab dem naechsten.")
-    try:
-        daten = yaml.safe_load(pfad.read_text(encoding="utf-8", errors="replace")) or {}
-    except (OSError, yaml.YAMLError) as fehler:
-        return "Anti-Xray nicht gesetzt: " + PAPER_WELT + " unlesbar (" + type(fehler).__name__ + ")."
-    if not isinstance(daten, dict):
-        return "Anti-Xray nicht gesetzt: " + PAPER_WELT + " hat keine Abschnitte."
+    angelegt = not pfad.is_file()
+    if angelegt:
+        daten = {}
+    else:
+        try:
+            daten = yaml.safe_load(pfad.read_text(encoding="utf-8", errors="replace")) or {}
+        except (OSError, yaml.YAMLError) as fehler:
+            return "Anti-Xray nicht gesetzt: " + PAPER_WELT + " unlesbar (" + type(fehler).__name__ + ")."
+        if not isinstance(daten, dict):
+            return "Anti-Xray nicht gesetzt: " + PAPER_WELT + " hat keine Abschnitte."
     anticheat = daten.get("anticheat")
     if not isinstance(anticheat, dict):
         anticheat = {}
@@ -248,6 +265,7 @@ def setze_anti_xray(db: Session, server) -> str:
     # liesse sonst eine halbe YAML zurueck, und Paper setzte alle Weltwerte zurueck.
     neu = pfad.with_name(pfad.name + ".tmp")
     try:
+        pfad.parent.mkdir(parents=True, exist_ok=True)
         with open(neu, "w", encoding="utf-8", newline="\n") as datei:
             datei.write(yaml.safe_dump(daten, sort_keys=False, allow_unicode=True))
         os.replace(neu, pfad)
@@ -257,7 +275,7 @@ def setze_anti_xray(db: Session, server) -> str:
         except OSError:
             pass
         return "Anti-Xray nicht gesetzt: " + str(fehler)
-    return ("Anti-Xray gesetzt (engine-mode " + str(soll["engine-mode"]) + ", "
+    return ("Anti-Xray " + ("angelegt" if angelegt else "gesetzt") + " (engine-mode " + str(soll["engine-mode"]) + ", "
             + str(len(soll["hidden-blocks"])) + " versteckte Bloecke).")
 
 
@@ -271,20 +289,270 @@ def setze_log_ips(server) -> str:
     return warnung or "log-ips=false gesetzt (Datenschutz)."
 
 
+# ------------------------------------------------------------- Probephase [C59]
+#
+# WARUM EIN MERKER: ``white-list=false`` beim Ausschalten darf nur zuruecknehmen, was der
+# Manager selbst gesetzt hat. Hat der Betreiber die Whitelist von Hand eingeschaltet, bleibt
+# sie. Der Merker liegt im Serverordner und sagt: "die Whitelist kommt von der Probephase".
+
+PROBEPHASE_MERKER = "freimarken-probephase.txt"
+NAME_MUSTER = re.compile(r"^[A-Za-z0-9_]{3,16}$")
+BEREIT_FRIST_SEKUNDEN = 1200.0  # Altfurt-Einspielen und Weltgenerierung brauchen oft laenger
+BEREIT_TAKT_SEKUNDEN = 2.0
+# Zwischen vor_dem_start und dem Prozessstart liegen nur Sekunden (Bauseite und Eingang
+# laufen VORHER); eine grosszuegige Frist, falls der Start dazwischen scheitert.
+ANLAUF_FRIST_SEKUNDEN = 300.0
+
+
+def zerlege_namen(roh: str) -> tuple[list[str], list[str]]:
+    """(gueltige, ungueltige) Namen; Dubletten (Gross/Klein egal) nur einmal."""
+    gueltig: list[str] = []
+    ungueltig: list[str] = []
+    gesehen: set[str] = set()
+    for teil in str(roh or "").split(","):
+        name = teil.strip()
+        if not name:
+            continue
+        if not NAME_MUSTER.match(name):
+            ungueltig.append(name)
+        elif name.lower() not in gesehen:
+            gesehen.add(name.lower())
+            gueltig.append(name)
+    return gueltig, ungueltig
+
+
+MERKER_AN = "Whitelist von der Probephase gesetzt (Manager).\n"
+
+
+def _merker(server) -> Path:
+    return Path(str(server.base_path)) / PROBEPHASE_MERKER
+
+
+def _whitelist_an(pfad: Path) -> bool:
+    """white-list wie Paper es liest (Boolean.parseBoolean: Gross/Klein egal, kein strip)."""
+    from app.services import properties_service
+
+    return (properties_service.lies_wert(pfad, "white-list") or "").lower() == "true"
+
+
+def setze_probephase(db: Session, server) -> str:
+    """Vor dem Start: Whitelist nach dem Schalter setzen oder (nur mit Merker) zuruecknehmen.
+
+    DER MERKER HEISST "DIE WHITELIST GEHOERT DEM MANAGER" [R59-Pruefung]. Er entsteht VOR
+    dem Schreiben - ein Schreibfehler laesst ihn stehen, und der naechste Start versucht es
+    wieder, statt die eigene Whitelist zu vergessen. Ohne Merker bei schon gesetzter
+    Whitelist gehoert sie dem Betreiber: Dann fasst der Manager weder white-list noch
+    enforce-whitelist an. Weg kommt der Merker nur hier, beim Ausschalten, und erst, wenn
+    beide Werte auf der Platte false sind."""
+    from app.services import properties_service
+
+    pfad = Path(str(server.base_path)) / SERVER_PROPERTIES
+    merker = _merker(server)
+    if lies(db, "probephase"):
+        schon = _whitelist_an(pfad)
+        if schon and not merker.is_file():
+            return ("Probephase an: Die Whitelist war schon an (vom Betreiber) - bleibt "
+                    "unberuehrt; eingetragen werden nur die Namen.")
+        if not merker.is_file():
+            merker.write_text(MERKER_AN, encoding="utf-8", newline="\n")
+        warnung = ""
+        for schluessel in ("white-list", "enforce-whitelist"):
+            if properties_service.lies_wert(pfad, schluessel) != "true":
+                warnung = properties_service.schreibe_wert(pfad, schluessel, "true") or warnung
+        return warnung or "Probephase an: white-list=true, enforce-whitelist=true."
+    if not merker.is_file():
+        return ""
+    warnung = ""
+    for schluessel in ("white-list", "enforce-whitelist"):
+        warnung = properties_service.schreibe_wert(pfad, schluessel, "false") or warnung
+    if warnung:
+        # Merker bleibt: die Whitelist ist noch an und gehoert weiter der Probephase.
+        return warnung
+    try:
+        merker.unlink()
+    except OSError:
+        pass
+    return "Probephase aus: white-list=false, enforce-whitelist=false."
+
+
+def _whitelist_namen(server) -> set[str]:
+    import json
+
+    try:
+        daten = json.loads((Path(str(server.base_path)) / "whitelist.json")
+                           .read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    if not isinstance(daten, list):
+        return set()
+    return {str(e.get("name") or "").lower() for e in daten if isinstance(e, dict)}
+
+
+def trage_namen_ein(db: Session, server) -> list[str]:
+    """Fehlende Namen per Konsole ``whitelist add``. Nie Namen entfernen. Gibt die gesendeten."""
+    from app.services import process_service
+
+    gueltig, _ = zerlege_namen(str(lies(db, "probephase_namen")))
+    da = _whitelist_namen(server)
+    gesendet: list[str] = []
+    for name in gueltig:
+        if name.lower() in da:
+            continue
+        ok, _antwort = process_service.send_console_command(
+            db, server, "whitelist add " + name, None)
+        if ok:
+            gesendet.append(name)
+    return gesendet
+
+
+def wende_probephase_an(db: Session, server, *, abschalten: bool = True) -> str:
+    """Einstellung wurde gespeichert, der Server laeuft: sofort per Konsole anwenden.
+
+    Es zaehlt der MERKER, nicht server.properties [R59-Pruefung]: Waehrend des Starts stellt
+    Paper Konsolenbefehle zurueck, die Platte sagt dann nicht, was gilt. Die Platte zieht
+    immer der naechste Start nach (setze_probephase) - auch enforce-whitelist."""
+    from app.services import process_service
+
+    if not getattr(server, "freimarken_enabled", False):
+        return ""
+    if not process_service.is_running(server.id):
+        status = str(getattr(server, "status", "") or "")
+        if status == "starting":
+            # Zwischen vor_dem_start und dem Prozess [R59-Pruefung]: Der Faden gleicht nach
+            # "Done" ab (whitelist on/off und Namen).
+            starte_namenseintrag(server)
+            return "Probephase: Server startet gerade - wird nach dem Start angewendet"
+        if status == "running":
+            return ("Probephase: Server laeuft ausserhalb des Managers - greift beim "
+                    "naechsten Start")
+        return ""
+
+    merker = _merker(server)
+    if lies(db, "probephase"):
+        if not merker.is_file():
+            schon = _whitelist_an(Path(str(server.base_path)) / SERVER_PROPERTIES)
+            if schon:
+                # Die Whitelist des Betreibers: nichts schalten, nur die Namen eintragen.
+                namen = trage_namen_ein(db, server)
+                return ("Probephase an (Whitelist des Betreibers bleibt)"
+                        + (" (" + str(len(namen)) + " Namen gesendet)" if namen else ""))
+            merker.write_text(MERKER_AN, encoding="utf-8", newline="\n")
+        ok, _antwort = process_service.send_console_command(db, server, "whitelist on", None)
+        if not ok:
+            return "Probephase: whitelist on nicht gesendet - greift beim naechsten Start"
+        namen = trage_namen_ein(db, server)
+        return "Probephase an" + (" (" + str(len(namen)) + " Namen gesendet)" if namen else "")
+    # "whitelist off" nur, wenn wirklich ausgeschaltet wurde (abschalten) [R59-Pruefung]:
+    # Sonst naehme jedes Speichern einer anderen Einstellung eine von Hand wieder gesetzte
+    # Whitelist zurueck.
+    if merker.is_file() and abschalten:
+        ok, _antwort = process_service.send_console_command(db, server, "whitelist off", None)
+        # Der Merker BLEIBT: Erst der naechste Start schreibt white-list=false und
+        # enforce-whitelist=false auf die Platte und raeumt ihn dann weg.
+        if not ok:
+            return "Probephase aus: whitelist off nicht gesendet - greift beim naechsten Start"
+        return "Probephase aus (server.properties folgt beim naechsten Start)"
+    return ""
+
+
+def wende_probephase_an_laufende(db: Session, *, abschalten: bool = True) -> list[str]:
+    """Nach dem Speichern: jeden laufenden Freimarken-Server anpassen. Wirft nicht."""
+    from app.models.server import Server
+
+    saetze: list[str] = []
+    for server in db.scalars(select(Server).where(Server.freimarken_enabled.is_(True))):
+        try:
+            satz = wende_probephase_an(db, server, abschalten=abschalten)
+        except Exception as fehler:  # noqa: BLE001
+            satz = "Probephase nicht angewendet (" + type(fehler).__name__ + ")"
+        if satz:
+            saetze.append(server.name + ": " + satz)
+    return saetze
+
+
+_NAMEN_FAEDEN: dict[int, int] = {}
+_NAMEN_SPERRE = threading.Lock()
+
+
+def _nach_bereitmeldung(server_id: int, nummer: int | None = None) -> None:
+    """Faden: wartet auf 'Done' des Servers, traegt dann die fehlenden Namen ein.
+
+    Wartet zuerst, bis der Prozess da ist (hoechstens ANLAUF_FRIST_SEKUNDEN). Endet, sobald
+    der Prozess danach nicht mehr laeuft oder ein neuerer Faden fuer den Server gestartet
+    wurde. Gibt er nach der Frist auf, steht das in der Server-Konsole: sonst
+    sperrt enforce-whitelist alle Probespieler aus, ohne dass jemand es erfaehrt.
+    """
+    from app.db.session import SessionLocal
+    from app.models.server import Server
+    from app.services import process_service
+    from app.services.console_service import console_service
+
+    jetzt = time.monotonic()
+    ende = jetzt + BEREIT_FRIST_SEKUNDEN
+    anlauf = jetzt + ANLAUF_FRIST_SEKUNDEN
+    lief = False
+    while True:
+        if nummer is not None and _NAMEN_FAEDEN.get(server_id) != nummer:
+            return
+        if process_service.is_server_ready(server_id):
+            break
+        # Der Faden startet in vor_dem_start, also VOR dem Prozess [R59-Pruefung]: "laeuft
+        # nicht" heisst erst dann "beendet", wenn er einmal lief. Kam er in der Anlauffrist
+        # nie an, ist der Start gescheitert - dann gibt es nichts einzutragen.
+        if process_service.is_running(server_id):
+            lief = True
+        elif lief or time.monotonic() >= anlauf:
+            return
+        if time.monotonic() >= ende:
+            console_service.append_output(
+                server_id, "[Manager] Probephase: Server nicht rechtzeitig bereit - "
+                "Whitelist und Namen nicht abgeglichen (Einstellung im Betrieb erneut "
+                "speichern).")
+            return
+        time.sleep(BEREIT_TAKT_SEKUNDEN)
+    with SessionLocal() as db:
+        server = db.get(Server, server_id)
+        if server is not None:
+            # [R59-Pruefung] Ganz abgleichen, nicht nur Namen: "whitelist on", falls das
+            # Schreiben vor dem Start scheiterte (sonst waere der Server offen), "whitelist
+            # off", falls im Startfenster ausgeschaltet wurde. Ein Fehler steht in der
+            # Konsole - still aufgeben hiesse: Probespieler ausgesperrt, niemand erfaehrt es.
+            try:
+                satz = wende_probephase_an(db, server)
+            except Exception as fehler:  # noqa: BLE001
+                satz = "nicht abgeglichen (" + type(fehler).__name__ + ")"
+            if "nicht" in satz:
+                console_service.append_output(
+                    server_id, "[Manager] Probephase: " + satz
+                    + " - Einstellung im Betrieb erneut speichern.")
+
+
+def starte_namenseintrag(server) -> None:
+    with _NAMEN_SPERRE:
+        nummer = _NAMEN_FAEDEN.get(server.id, 0) + 1
+        _NAMEN_FAEDEN[server.id] = nummer
+    threading.Thread(target=_nach_bereitmeldung, args=(server.id, nummer), daemon=True,
+                     name="probephase-namen-" + str(server.id)).start()
+
+
 def vor_dem_start(db: Session, server) -> list[str]:
     """Haken in process_service.start_server: Der Server ist aus. Wirft nicht."""
     if not getattr(server, "freimarken_enabled", False):
         return []
     zeilen: list[str] = []
     for an, schritt in (("log_ips_aus", lambda: setze_log_ips(server)),
-                        ("anti_xray", lambda: setze_anti_xray(db, server))):
+                        ("anti_xray", lambda: setze_anti_xray(db, server)),
+                        ("probephase", lambda: setze_probephase(db, server))):
         try:
-            if lies(db, an):
+            # Die Probephase laeuft auch bei "aus": nur sie nimmt ihre Whitelist zurueck.
+            if an == "probephase" or lies(db, an):
                 satz = schritt()
                 if satz:
                     zeilen.append(satz)
         except Exception as fehler:  # noqa: BLE001 - darf den Start nie verhindern
             zeilen.append(an + " nicht gesetzt (" + type(fehler).__name__ + ").")
+    if lies(db, "probephase") or _merker(server).is_file():
+        starte_namenseintrag(server)
     return zeilen
 
 
@@ -669,6 +937,12 @@ def startcheck(db: Session, server) -> list[dict[str, str]]:
     punkte.append(_punkt("info", "Whitelist",
                          "white-list=" + str(eigenschaften.get("white-list", "?"))
                          + " (fuer eine Whitelist-Phase: true; zur Eroeffnung: false)."))
+    namen_ok, namen_schlecht = zerlege_namen(str(lies(db, "probephase_namen")))
+    punkte.append(_punkt("info", "Probephase",
+                         ("an (" + str(len(namen_ok)) + " Namen)" if lies(db, "probephase")
+                          else "aus")
+                         + ("; ungueltige Namen ausgelassen: " + ", ".join(namen_schlecht[:10])
+                            if namen_schlecht else "")))
     log_ips = eigenschaften.get("log-ips")
     punkte.append(_punkt("ok" if log_ips == "false" else "warnung", "log-ips",
                          "log-ips=" + str(log_ips or "nicht gesetzt (Paper: true)")
@@ -692,8 +966,8 @@ def startcheck(db: Session, server) -> list[dict[str, str]]:
                          hoehe if xray_an else ("aus - " + (
                              "wird vor dem naechsten Start gesetzt, wenn der Schalter an ist."
                              if welt.is_file() else
-                             PAPER_WELT + " fehlt noch: einmal starten, dann setzt der "
-                             "Manager Anti-Xray vor dem naechsten Start."))))
+                             PAPER_WELT + " fehlt noch: der Manager legt sie vor dem "
+                             "ersten Start mit Anti-Xray an, wenn der Schalter an ist."))))
     punkte.append(_punkt("info", "Testdaten",
                          "Live gibt es keine Testdaten (Spieltests liefen auf dem "
                          "Probeserver) - der Manager loescht nichts selbst."))

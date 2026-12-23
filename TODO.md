@@ -443,3 +443,16 @@ citibuild: wenn server neustart oder offline warte raum mit automatischen reconn
 
 
 von lobby auf server joinen ist noch etwas buggy, zb. lobby chat artefakt, später dazu mehr
+
+
+richtiger login auf spielerseite mit email und Passwort, außerdem emailversand für kaufbestätigungen, 2fa beim ersten registrieren (email bestätigen) und auf neuem gerät, nicht bei jedem login, gleich für ganzen manager mitbauen? Absendername soll sein: Die Freimarken
+verschenken geht aktuell nicht, da man sich dafür verknüpfen muss, also dafür konto erstellen, auch als gast kann man kaufen, gast muss email adresse für den versand eingeben und bekommt dafür automatisch ein konto erstellt.
+verknüpfen nur mit bestätigtem konto
+
+
+
+
+Zwei Schwächen im Manager bei curseforge modpack import
+
+Alte Dateien: Bei Updates leert er nur mods und plugins. Skripte, die im neuen Pack fehlen, bleiben liegen und laufen weiter.
+Update-Anzeige: Sie könnte dauerhaft „Update verfügbar“ melden. Das habe ich nur aus dem Code geschlossen, nicht getestet.

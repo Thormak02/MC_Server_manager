@@ -61,6 +61,9 @@ from app.core.config import get_settings
 CONFIG = "plugins/Freimarken/config.yml"
 JAR = "plugins/Freimarken.jar"
 BAUSEITE_STAND = "plugins/Freimarken/bauseite-stand.txt"
+# [R59] Schreibt wartung_service nach einer Ruecklieferung (dort derselbe Wert); ab dann
+# spielt die Bauseite nicht mehr automatisch ein.
+RUECKGABE_STAND = "plugins/Freimarken/welt-rueckgabe.txt"
 # Der Abdruck einer Lieferung, mit der das Skript scheiterte: kein zweiter Lauf damit (jeder
 # Lauf legt die Welt altfurt erneut beiseite). Datei loeschen oder Lieferung aendern.
 BAUSEITE_FEHLSCHLAG = "plugins/Freimarken/bauseite-gescheitert.txt"
@@ -127,11 +130,48 @@ def bauseite_abdruck(ordner: Path) -> str | None:
     return eingang_service.ordner_abdruck(ordner)
 
 
-def _bauseite_besitz(server) -> int:
-    """Was Spielern in Altfurt gehoert - wirft, wenn die Datenbank nicht antwortet."""
+def _bund_kaesten(ordner: Path | None = None) -> list[tuple[int, int, int, int]]:
+    """Die Kaesten aus ``shop.bund-einlesen.orte`` der Lieferung (config-altfurt.yml), die
+    in Altfurt liegen: (x, y, z, radius). Genau dort raeumt das Plugin nach dem Einspielen
+    veraltete Bundshops ab (Shopwache.raeumeAlteBundshops). Liest wie das Plugin
+    (Bundeinlesung.orte): Weltname getrimmt, klein, ohne Namensraum; radius 1 bis 64. Was
+    sich nicht lesen laesst, faellt weg - dann zaehlen seine Bundshops mit (im Zweifel ja)."""
+    datei = (ordner or bauseite_ordner()) / "config-altfurt.yml"
+    try:
+        daten = yaml.safe_load(datei.read_bytes().decode("utf-8")) or {}
+        orte = _hole(daten, ["shop", "bund-einlesen", "orte"])
+    except Exception:  # noqa: BLE001 - unlesbar: kein Kasten, alle Bundshops zaehlen
+        return []
+    if not isinstance(orte, dict):
+        return []
+    kaesten: list[tuple[int, int, int, int]] = []
+    for ort in orte.values():
+        if not isinstance(ort, dict):
+            continue
+        welt = str(ort.get("welt") or "").strip().lower()
+        if welt.startswith(NAMENSRAUM + ":"):
+            welt = welt[len(NAMENSRAUM) + 1:]
+        werte = [ort.get(k) for k in ("x", "y", "z", "radius")]
+        if welt != BAUSEITE_WELT or not all(isinstance(w, int) and not isinstance(w, bool)
+                                            for w in werte):
+            continue
+        if 1 <= werte[3] <= 64:
+            kaesten.append((werte[0], werte[1], werte[2], werte[3]))
+    return kaesten
+
+
+def _bauseite_besitz(server, ordner: Path | None = None) -> int:
+    """Was Spielern in Altfurt gehoert - wirft, wenn die Datenbank nicht antwortet.
+
+    Bundshops IN DEN KAESTEN von ``shop.bund-einlesen.orte`` der Lieferung zaehlen NICHT
+    [R59]: Sie gehoeren niemandem (besitzer NULL), seit R59 legt schon der erste Start sie
+    selbst an, und was von ihnen nach dem Einspielen nicht mehr zur Welt passt, baut das
+    Plugin dort beim Einlesen ab (Bundeinlesung, Shopwache.raeumeAlteBundshops). Zaehlten
+    sie, sperrte jede spaetere Lieferung sich selbst aus. Ein Bundshop AUSSERHALB dieser
+    Kaesten zaehlt weiter: Dort raeumt niemand, und seine Zeile bliebe ohne Schild stehen."""
     from app.services import freimarken_db_service
 
-    zahl = _vergeben(server, BAUSEITE_WELT)
+    zahl = _vergeben(server, BAUSEITE_WELT, bund_kaesten=_bund_kaesten(ordner))
     for tabelle, schluessel in BAUSEITE_MIETE.items():
         if not _miete_in_bauseite(server, schluessel):
             continue
@@ -189,8 +229,19 @@ def bauseite_vor_dem_start(server, *, ordner: Path | None = None, ausfuehren=Non
                     + BAUSEITE_FEHLSCHLAG + " loeschen."]
     except OSError:
         pass
+    rueckgabe = basis / RUECKGABE_STAND
+    if rueckgabe.is_file():
+        # [R59-Pruefung] Altfurt kam zuletzt aus einer Wartungspause (Entscheid 22.12.: nach
+        # der Eroeffnung aendert sich Altfurt NUR so). Eine neue gerechnete Lieferung ersetzte
+        # die bearbeitete Welt - womoeglich im selben Start, gleich nach der Ruecklieferung.
+        return ["Bauseite: Lieferung geaendert, aber seit einer Ruecklieferung aus der "
+                "Wartungspause (" + RUECKGABE_STAND + ") spielt der Manager keine Lieferung "
+                "mehr automatisch ein - Aenderungen an Altfurt laufen ueber die "
+                "Wartungspause. Nur VOR der Eroeffnung (etwa nach einem Probelauf der "
+                "Wartungspause): diese Datei und " + BAUSEITE_STAND + " loeschen, dann "
+                "spielt der naechste Start ein."]
     try:
-        zahl = (besitz or _bauseite_besitz)(server)
+        zahl = besitz(server) if besitz else _bauseite_besitz(server, ordner)
     except Exception as fehler:  # noqa: BLE001
         return ["Bauseite: Lieferung geaendert, aber die Datenbank antwortet nicht ("
                 + type(fehler).__name__ + ") - nicht eingespielt; der naechste Start prueft "
@@ -942,8 +993,15 @@ def _fruehere_namen(welt: str) -> list[str]:
     return namen[1:]
 
 
-def _vergeben(server, welt: str) -> int:
+def _vergeben(server, welt: str, *,
+              bund_kaesten: list[tuple[int, int, int, int]] | None = None) -> int:
     """Grundstuecke und Parzellen in dieser Welt - wirft, wenn die Datenbank nicht antwortet.
+
+    ``bund_kaesten`` nur fuer die Bauseite [R59]: Bundshops (besitzer NULL), deren Schild in
+    einem dieser Kaesten (x, y, z, radius) steht, zaehlen nicht - dort baut das Plugin
+    veraltete nach dem Einspielen selbst ab. Weltart- und Rasterwechsel zaehlen alle
+    Bundshops weiter mit - dort raeumt sie niemand, und der neue Ordner liesse ihre Zeilen
+    ohne Schild zurueck.
 
     Zaehlt auch unter jedem FRUEHEREN Namen [Merge 45]: Die Datenbank benennt erst das Plugin
     beim Start um (Schritt 126, bis Merge 48 124), also nach diesem Haken; beim Umzugsstart traegt sie noch den
@@ -958,9 +1016,22 @@ def _vergeben(server, welt: str) -> int:
     liste = ", ".join(":" + schluessel for schluessel in werte)
     zahl = 0
     for tabelle in VERGEBEN_TABELLEN:
+        bedingung = "welt IN (" + liste + ")"
+        werte_hier = dict(werte)
+        if bund_kaesten and tabelle == "kistenshop":
+            kaesten = []
+            for nummer, (x, y, z, r) in enumerate(bund_kaesten):
+                teile = []
+                for achse, mitte in (("x", x), ("y", y), ("z", z)):
+                    von, bis = "k" + str(nummer) + achse + "0", "k" + str(nummer) + achse + "1"
+                    werte_hier[von], werte_hier[bis] = mitte - r, mitte + r
+                    teile.append("schild_" + achse + " BETWEEN :" + von + " AND :" + bis)
+                kaesten.append("(" + " AND ".join(teile) + ")")
+            bedingung += (" AND (besitzer IS NOT NULL OR NOT (" + " OR ".join(kaesten)
+                          + "))")
         zeilen = freimarken_db_service.frage(
-            server, "SELECT COUNT(*) AS n FROM " + tabelle + " WHERE welt IN (" + liste + ")",
-            werte)
+            server, "SELECT COUNT(*) AS n FROM " + tabelle + " WHERE " + bedingung,
+            werte_hier)
         zahl += int(zeilen[0]["n"]) if zeilen else 0
     return zahl
 
@@ -1443,8 +1514,17 @@ def stand(server) -> list[tuple[str, str]]:
         bau = "keine Lieferung unter data/" + BAUSEITE_ORDNER + "/"
     elif gemerkt == abdruck:
         bau = "eingespielt, Lieferung unveraendert"
+    elif (basis / RUECKGABE_STAND).is_file():
+        bau = ("gesperrt seit einer Ruecklieferung aus der Wartungspause ("
+               + RUECKGABE_STAND + ") - die geaenderte Lieferung kommt nicht automatisch")
     else:
-        bau = ("wird vor dem naechsten Start eingespielt, wenn in Altfurt noch nichts "
+        try:
+            gescheitert = (basis / BAUSEITE_FEHLSCHLAG).read_text(encoding="utf-8").strip()
+        except OSError:
+            gescheitert = ""
+        bau = ("mit dieser Lieferung gescheitert - kein neuer Versuch (data/logs/"
+               "bauseite-einspielen.log)" if gescheitert == abdruck else
+               "wird vor dem naechsten Start eingespielt, wenn in Altfurt noch nichts "
                "Spielern gehoert")
     schluessel = ("Manager hat die Vorgabe-Schluessel schon abgeglichen"
                   if (basis / SCHLUESSEL_DATEI).is_file()

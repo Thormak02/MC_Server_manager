@@ -47,6 +47,9 @@ EXPORT_ORDNER = "wartung"
 WELT = "altfurt"
 BESITZ = "besitz.json"
 LOCK = "session.lock"
+# [R59] Der Abdruck der eingespielten Ruecklieferung fuer das Plugin: Weicht er von seinem
+# Stand ab, liest es die Bundschilder beim Start selbst ein (Bundeinlesung.RUECKGABE_STAND).
+RUECKGABE_STAND = "plugins/Freimarken/welt-rueckgabe.txt"
 SPERRE = "Wartungspause - Start nur von Hand im Manager."
 VERSION_NAME = "Wartungspause"
 # So lange darf der Server zum regulaeren Stopp brauchen, bevor stop_server haerter wird -
@@ -967,6 +970,17 @@ def _spiele_ein(server, welt: Path, marke: dict) -> list[str]:
         _anzeige_aus_locked(server.id)
     zeilen = ["Ruecklieferung " + _kurz(marke["abdruck"]) + " eingespielt (Welt "
               + _kurz(abdruck) + "); die alte Welt liegt in " + beiseite.name + "."]
+    # [R59] Neue Bundschilder der bearbeiteten Welt liest das Plugin beim Start selbst ein -
+    # ausgeloest durch diesen Abdruck. Scheitert das Schreiben, gilt die Ruecklieferung
+    # trotzdem; dann bleibt nur der Befehl am Markt, und das muss die Zeile sagen.
+    try:
+        ziel = basis_ordner / RUECKGABE_STAND
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+        ziel.write_text(marke["abdruck"] + "\n", encoding="utf-8", newline="\n")
+    except OSError as fehler:
+        zeilen.append("Bundschilder: " + RUECKGABE_STAND + " nicht geschrieben ("
+                      + type(fehler).__name__ + ") - neue Bundschilder am Markt mit "
+                      "/shop bund einlesen 64 einlesen.")
     protokolliere(server, zeilen)
     return zeilen
 

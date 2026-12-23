@@ -35,6 +35,9 @@ class BahnF9Test {
             // [A43n] Der ganze Abschnitt blockbuch: ist NUR BEIM START gelesen (config.yml
             // sagt es; Blockwache und Behaelterwache werden einmal angemeldet).
             "Blockbuchliste.PFAD_TRICHTER",
+            // [R59] Die Orte der Bundschilder liest NUR der Startlauf (Bundeinlesung.beimStart,
+            // einmal je Lieferung); ein Neuladen liest nichts ein.
+            "Bundeinlesung.PFAD_ORTE",
             // Auftrag an C [C10] erledigt: Stallliste.neuladezeilen nennt jeden Pfad, und
             // uebernimmBahnC gibt die Zeilen in die Antwort; geblieben ist nur
             // der Abschnitt stall.stufenpreis - seine drei Unterpfade haben je eine Zeile.
