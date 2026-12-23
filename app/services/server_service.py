@@ -198,6 +198,29 @@ def get_server_by_id(db: Session, server_id: int) -> Server | None:
     return db.get(Server, server_id)
 
 
+def freimarken_server_liste(db: Session) -> list[Server]:
+    """Alle Server mit Freimarken-Zeichen, der aelteste zuerst. Neu entsteht nur noch einer
+    (``pruefe_freimarken_frei``); mehrere gibt es nur aus der Zeit davor."""
+    return list(db.scalars(select(Server).where(Server.freimarken_enabled.is_(True))
+                           .order_by(Server.id.asc())).all())
+
+
+def der_freimarken_server(db: Session) -> Server | None:
+    """DER Freimarken-Server - bei einem Altbestand mit mehreren der mit der kleinsten id."""
+    return db.scalar(select(Server).where(Server.freimarken_enabled.is_(True))
+                     .order_by(Server.id.asc()).limit(1))
+
+
+def pruefe_freimarken_frei(db: Session) -> None:
+    """DER RIEGEL: Es gibt genau einen Freimarken-Server. Wirft ``ValueError`` mit einem Satz
+    fuer den Nutzer. Wer eine Zeile mit ``freimarken_enabled`` schreibt, ruft das vorher."""
+    vorhanden = der_freimarken_server(db)
+    if vorhanden is not None:
+        raise ValueError(
+            f"Es gibt schon einen Freimarken-Server ({vorhanden.name}) - ein zweiter ist "
+            "nicht vorgesehen.")
+
+
 def can_view_server(db: Session, user: User, server: Server) -> bool:
     if user.role == UserRole.SUPER_ADMIN.value:
         return True
@@ -254,6 +277,8 @@ def create_server(db: Session, data: ServerCreate) -> Server:
     # Vergabe + Insert unter dem Alloc-Lock, damit parallele Erstellungen/Duplikate nicht
     # denselben Port bekommen (used_server_ports sieht nur committete Zeilen).
     with _SERVER_ALLOC_LOCK:
+        if data.freimarken_enabled:
+            pruefe_freimarken_frei(db)
         assigned_port = data.port
         if assigned_port is None:
             try:
@@ -620,6 +645,11 @@ def duplicate_server(db: Session, source: Server, user_id: int | None, *,
     from app.services import app_setting_service, port_service
     from app.services.process_service import is_running
 
+    # Der Klon truege plugins/Freimarken und waere ein zweiter Freimarken-Server auf
+    # derselben Datenbank - den gibt es nicht (pruefe_freimarken_frei).
+    if source.freimarken_enabled:
+        raise ValueError("Der Freimarken-Server laesst sich nicht duplizieren - es gibt genau "
+                         "einen. Zum Aufheben eines Standes nimm ein Backup.")
     if (source.status or "").strip().lower() == "provisioning":
         raise ValueError("Dieser Server wird gerade erstellt/kopiert - bitte warten.")
     if is_running(source.id):
@@ -677,12 +707,8 @@ def duplicate_server(db: Session, source: Server, user_id: int | None, *,
             gateway_enabled=False,                   # Netzwerk/Alias sind eindeutig -> auf dem Klon aus
             gateway_hostname=None,
             gateway_is_default=False,
-            # MITGENOMMEN, anders als gateway_* darueber: Das Duplizieren kopiert den
-            # ganzen Ordner samt plugins/Freimarken, der Klon ist also inhaltlich ein
-            # Freimarken-Server. Ohne die Markierung stuende ein voller Freimarken-Ordner
-            # im normalen Dashboard. Ein Hostname-Alias MUSS eindeutig sein, eine
-            # Bereichszugehoerigkeit nicht.
-            freimarken_enabled=source.freimarken_enabled,
+            # Eine Freimarken-Quelle ist oben schon abgewiesen.
+            freimarken_enabled=False,
         )
         db.add(clone)
         db.commit()

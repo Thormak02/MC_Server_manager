@@ -738,7 +738,8 @@ class GrenzeTest {
             // 47 -> 51 mit dem Muenzhaus [Teil G]: die Tafel, der Goldverlauf, die
             // Rueckfrage und der Kauf. 51 -> 55 mit der Kosmetik [K4]: der Kauf mit der
             // Stadt, die Kosmetiktafel, das Anlegen und das Ablegen.
-            Map.entry("ParzellenBefehle.java", 57),
+            // 57 -> 58 mit der Parzelle des Ankunftshauses in info [R61a].
+            Map.entry("ParzellenBefehle.java", 58),
             Map.entry("Portalwache.java", 1),
             Map.entry("HilfeBefehle.java", 1),
             Map.entry("MenueBefehle.java", 1),
@@ -923,6 +924,8 @@ class GrenzeTest {
     private static final Map<String, Integer> AUFRUFE_IN_PARZELLENBEFEHLE =
             Map.ofEntries(
                     Map.entry("absageZeilen", 2),
+                    // info und nehmen [R61a].
+                    Map.entry("ankunftshausZeilen", 2),
                     Map.entry("aufgebenGruppeZeilen", 1),
                     Map.entry("aufgebenWarnungZeilen", 1),
                     Map.entry("aufgegebenZeilen", 1),
@@ -1478,6 +1481,7 @@ class GrenzeTest {
             // Inselwelten und sagen dort Wort fuer Wort dasselbe.
             "SCHUTZ_WOLKE_LEERE -> HANDBALKEN",
             "SCHUTZ_WOLKE_ANKUNFT -> HANDBALKEN",
+            "SCHUTZ_ANKUNFTSHAUS -> HANDBALKEN",
             "SCHUTZ_WOLKE_FREI -> HANDBALKEN",
             "SCHUTZ_HOCHWALD_FREMD -> HANDBALKEN",
             "SCHUTZ_HOCHWALD_GESTOERT -> HANDBALKEN",
@@ -8740,7 +8744,9 @@ class GrenzeTest {
                 + " - die Liste ist veraltet: " + gefunden);
         // DIE ANZAHL UND DIE NAMEN: Ein neuer Zuhoerer macht diese Zeile rot - pruef ihn
         // oben, dann nimm ihn hier dazu.
-        assertEquals(List.of("Aufwaermzeit.beiSchaden", "Ausbauwache.wegWesenSchaden",
+        // [R61a] Ankunftsschutz.beimSchaden: LOW, ignoreCancelled - bricht nur ab.
+        assertEquals(List.of("Ankunftsschutz.beimSchaden",
+                        "Aufwaermzeit.beiSchaden", "Ausbauwache.wegWesenSchaden",
                         "Begleiterwache.beimSchaden", "Behaelterwache.beimRahmenschlag",
                         "Drachenflug.beimAngriff", "Drachenflug.beimSchaden",
                         // [R49b F49b] Sperre der Bett-/Anker-/Kristallexplosion am Drachen

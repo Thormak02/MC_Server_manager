@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Grosse Aenderung bestaetigen</h1>
-<p class="muted">{{ server.name }} &middot; Freimarken &ndash; {{ inhalt.seite.name }}</p>
+<p class="muted">{{ server.name }} &middot; Freimarken &ndash; {{ freimarken_seitenname(inhalt.seite) }}</p>
 
 <section class="card">
     <h2>{{ spruenge|length }} Wert{% if spruenge|length != 1 %}e{% endif %} aendern sich um mehr als das Doppelte</h2>

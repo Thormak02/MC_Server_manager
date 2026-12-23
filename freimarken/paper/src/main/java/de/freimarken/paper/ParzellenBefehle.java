@@ -682,6 +682,10 @@ final class ParzellenBefehle {
                 ausserhalbZeilen(sprache).forEach(spieler::sendMessage);
                 return;
             }
+            if (buch.reserviert(welt, x, z)) {
+                ankunftshausZeilen(sprache).forEach(spieler::sendMessage);
+                return;
+            }
             long preis = preise().preisFuerNaechste(anzahl(spieler));
             boolean amLimit = anzahl(spieler) >= hoechstzahl(spieler);
             freiZeilen(sprache, preis, amLimit, hoechstzahl(spieler),
@@ -832,7 +836,8 @@ final class ParzellenBefehle {
                                 ? 0L : buch.kasse().guthaben(spieler.getUniqueId()))
                         .forEach(spieler::sendMessage);
             }
-            case KEINE_PARZELLE -> nehmenKeinBaulandZeilen(sprache)
+            case KEINE_PARZELLE -> (buch.reserviert(welt, ort.getBlockX(), ort.getBlockZ())
+                    ? ankunftshausZeilen(sprache) : nehmenKeinBaulandZeilen(sprache))
                     .forEach(spieler::sendMessage);
             case SCHON_VERGEBEN -> nehmenSchonVergebenZeilen(sprache,
                     namen(entscheid.parzelle().orElseThrow().eigentuemer()))
@@ -889,6 +894,11 @@ final class ParzellenBefehle {
     /** Er steht gar nicht auf Bauland. */
     static List<Component> nehmenKeinBaulandZeilen(Sprache sprache) {
         return sprache.bau(ParzellenSatz.NEHMEN_KEIN_BAULAND, 1L, Einsatz.keine());
+    }
+
+    /** Die Parzelle des Ankunftshauses - fuer {@code info} und {@code nehmen} [R61a]. */
+    static List<Component> ankunftshausZeilen(Sprache sprache) {
+        return sprache.bau(ParzellenSatz.NEHMEN_ANKUNFTSHAUS, 1L, Einsatz.keine());
     }
 
     /** Die Parzelle hat schon einen Eigentuemer. */

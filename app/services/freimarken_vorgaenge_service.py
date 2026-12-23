@@ -118,6 +118,18 @@ def feste(server: Server, *, grenze: int = GRENZE) -> list[dict[str, Any]]:
     } for z in zeilen]
 
 
+def offene_zahlen(server: Server) -> dict[str, int]:
+    """Offene Streitfaelle und Gedenk-Antraege fuer die Uebersicht - gezaehlt von der
+    Datenbank, ohne die Listen und ohne Namen. Wirft ``FreimarkenDbFehler``."""
+    zeilen = fdb.frage(
+        server,
+        "SELECT (SELECT COUNT(*) FROM auftraege WHERE zustand = 'streit') AS streitfaelle, "
+        "(SELECT COUNT(*) FROM gedenken WHERE zustand = 'beantragt') AS gedenken",
+        grenze=1)
+    erste = zeilen[0] if zeilen else {}
+    return {name: int(erste.get(name) or 0) for name in ("streitfaelle", "gedenken")}
+
+
 def stand(server: Server) -> dict[str, Any]:
     """Alle drei Listen, die Zahl der offenen je Liste und ob eine Liste abgeschnitten ist.
 

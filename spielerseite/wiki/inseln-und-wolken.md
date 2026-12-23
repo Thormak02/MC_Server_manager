@@ -6,6 +6,8 @@ kurz: Eine Meerinsel auf Hafenwerder oder eine Himmelsinsel auf Wolkenwerder.
 ---
 Nicht jeder will in der Stadt wohnen. Wer Ruhe sucht, nimmt sich eine Insel – im Meer oder in den Wolken.
 
+In beiden Welten kommst du im [Ankunftshaus](/wiki/reisen#wo-du-ankommst) an. Es gehört allen; deine Insel nimmst du dir von dort aus.
+
 ## Meerinseln auf Hafenwerder
 
 ![Das Hafenhaus am Kai: ein langes Fachwerkhaus mit dunklem Dach und kleinem Dachreiter, davor Pflaster, Laternen und Fahnenmasten.](/statisch/bilder/orte/hafenhaus.webp)

@@ -8,7 +8,7 @@ Fuer den Probeserver - er braucht dafuer eine Freimarken-Datenbank (ohne sie ble
 
 ### Vorbereitung
 - [ ] Im Manager bleibt die Spieler-Auskunft aus (Werkszustand), mindestens **Kanal Chat aus**. Ist sie mit Kanal Seite an, beantwortet der Manager Chat-Fragen selbst mit "geschlossen", und die Schritte ab der Konsolenzeile greifen nicht.
-- [ ] Im Plugin `ki_assistent.an` auf true (Freimarken -> Server -> Betrieb oder `config.yml`), dann `/freimarken neuladen`.
+- [ ] Im Plugin `ki_assistent.an` auf true (Freimarken -> Server -> Betrieb-Einstellungen oder `config.yml`), dann `/freimarken neuladen`.
 
 ### Frage stellen
 - [ ] Als Spieler `/frage Wie kaufe ich eine Parzelle?`: Der einmalige Hinweis kommt. "Verstanden" klicken (das ist `/frage ok`).

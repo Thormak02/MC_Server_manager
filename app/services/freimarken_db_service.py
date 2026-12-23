@@ -40,6 +40,8 @@ from __future__ import annotations
 
 import re
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
@@ -226,6 +228,33 @@ def verwirf_alles() -> None:
         _ENGINES.clear()
 
 
+_JE_FADEN = threading.local()
+
+
+@contextmanager
+def ein_zugang(server: Server) -> Iterator[None]:
+    """Fuer mehrere Fragen hintereinander die Zugangsdaten nur EINMAL lesen.
+
+    ``frage`` liest sonst jedes Mal die ganze config.yml (rund 400 KB YAML, 0,2 s) - bei zehn
+    Zahlen auf einer Seite zwei Sekunden. Gemerkt wird je Faden und nur bis zum Ende des
+    Blocks; eine Aenderung an der Datei gilt also weiter beim naechsten Aufruf. Wirft
+    ``FreimarkenDbFehler`` wie ``lies_zugang``.
+    """
+    zugang = lies_zugang(server)
+    _JE_FADEN.zugang = (str(server.base_path), zugang)
+    try:
+        yield
+    finally:
+        _JE_FADEN.zugang = None
+
+
+def _zugang_fuer(server: Server) -> Zugang:
+    gemerkt = getattr(_JE_FADEN, "zugang", None)
+    if gemerkt is not None and gemerkt[0] == str(server.base_path):
+        return gemerkt[1]
+    return lies_zugang(server)
+
+
 def frage(server: Server, sql: str, werte: dict[str, Any] | None = None,
           *, grenze: int = 500) -> list[dict[str, Any]]:
     """Eine lesende Abfrage gegen die Plugin-Datenbank dieses Servers.
@@ -248,7 +277,7 @@ def frage(server: Server, sql: str, werte: dict[str, Any] | None = None,
             "Dieser Zugang liest nur. Eine Aenderung an den Spieldaten laeuft ueber das "
             "Plugin und nicht ueber die Datenbank.")
 
-    zugang = lies_zugang(server)
+    zugang = _zugang_fuer(server)
     engine = _engine(zugang)
     try:
         with engine.connect() as verbindung:

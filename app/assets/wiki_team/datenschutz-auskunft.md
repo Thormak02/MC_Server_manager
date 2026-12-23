@@ -5,7 +5,7 @@ Ein Spieler darf fragen, was ueber ihn gespeichert ist (Art. 15 DSGVO), und die 
 
 ## Ablauf Auskunft
 1. Identitaet pruefen: Die Anfrage muss vom Spieler selbst kommen - z. B. Nachricht im Spiel an ein Teammitglied, oder er nennt einen frischen Einmalcode aus `/verknuepfen`. Eine Mail allein reicht nicht.
-2. Manager -> Freimarken -> **Datenschutz**: Kennung (UUID) oder Spielername eingeben, Freimarken-Server waehlen, Bestaetigung anhaken. Passt ein Name auf mehrere Spieler (Umbenennung), nennt das Werkzeug die Kandidaten und verlangt die UUID.
+2. Manager -> Freimarken -> Shop -> **Datenschutz**: Kennung (UUID) oder Spielername eingeben, Bestaetigung anhaken. Passt ein Name auf mehrere Spieler (Umbenennung), nennt das Werkzeug die Kandidaten und verlangt die UUID.
    - Daten anderer Personen sind geschwaerzt (Art. 15 Abs. 4): jede fremde Kennung (Melder, Bearbeiter, Gegenpartei, Partner, Kaeufer eines Geschenks) und die Felder aus Abschnitt `drittdaten` im Loeschplan (z. B. Mail des Kaeufers). Trotzdem vor dem Versand durchsehen: Freitexte (Meldegrund, Vermerk) koennen andere nennen.
    - Steht unter "Stoerungen" **Gekuerzt**, hat eine Tabelle mehr Zeilen als die Grenze - den Rest von Hand nachlesen.
 3. **Als Datei (JSON)** herunterladen und dem Spieler schicken. Jede Auskunft steht im Audit-Log (ohne die Daten selbst).

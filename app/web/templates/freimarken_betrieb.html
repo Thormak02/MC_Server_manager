@@ -1,10 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
-{% include "_freimarken_bereich_global.html" %}
-<h1>Betrieb</h1>
+<h1>Start und Wartung</h1>
 
 {#
-  STARTBEREITSCHAFT [40a]. Die Schalter gelten fuer alle Freimarken-Server (Logs fuer
+  START UND WARTUNG [40a]. Die Schalter gelten fuer den Freimarken-Server (Logs fuer
   alle Server) und liegen in app_settings (betrieb_service.EINSTELLUNGEN). Der Startcheck
   liest nur - er loescht und aendert nichts. Ablauf zum ersten Live-Start: Team-Wiki
   erster-live-start; Rueckweg nach einem fehlgeschlagenen Plugin-Update: plugin-rueckweg.
@@ -13,7 +12,7 @@
 <section class="card">
     <h2>Startcheck</h2>
     <p class="muted">Liest Spielschema, Spielerseite, config.yml, ops.json und
-        server.properties jedes Freimarken-Servers und nennt, was vor dem ersten
+        server.properties des Freimarken-Servers und nennt, was vor dem ersten
         Live-Start fehlt. Es wird nichts geaendert. Ablauf: Team-Wiki
         <a href="/wiki/seite/erster-live-start">Erster Live-Start</a>.</p>
     <form method="get" action="/freimarken/betrieb" class="inline-form">
@@ -23,7 +22,7 @@
     {% if pruefen %}
     {% if not pruefung %}<p class="muted">Kein Freimarken-Server sichtbar.</p>{% endif %}
     {% for server, punkte in pruefung %}
-    <h3>{{ server.name }}</h3>
+    {% if mehrere %}<h3>{{ server.name }}</h3>{% endif %}
     <table>
         <thead><tr><th>Stand</th><th>Punkt</th><th>Befund</th></tr></thead>
         <tbody>
@@ -47,7 +46,7 @@
 #}
 {% for server, w in wartung %}
 <section class="card">
-    <h2>Wartungspause: {{ server.name }}</h2>
+    <h2>Wartungspause{% if mehrere %}: {{ server.name }}{% endif %}</h2>
     <table>
         <tbody>
         <tr><th>Stand</th><td>{% if w.aktiv %}in Wartung - {{ w.phase_text }}{% else %}keine Wartungspause{% endif %}</td></tr>
@@ -84,7 +83,7 @@
 
 <section class="card">
     <h2>Einstellungen</h2>
-    <p class="muted">Anti-Xray und log-ips setzt der Manager vor jedem Start eines
+    <p class="muted">Anti-Xray und log-ips setzt der Manager vor jedem Start des
         Freimarken-Servers (Anti-Xray schon vor dem ersten Start, fehlt paper-world-defaults.yml,
         legt der Manager sie mit diesem Abschnitt an; aus = Datei bleibt unangetastet). Die
         Loeschfrist gilt fuer die Session-Logs des Managers und die gedrehten Logs jedes

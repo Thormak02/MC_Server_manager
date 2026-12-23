@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% block content %}
-{% include "_freimarken_bereich_global.html" %}
 <h1>Shop</h1>
 
 {#
@@ -32,6 +31,16 @@
         schaltet bezahlte frei. Ab Werk ist er aus. Die Freischaltung landet auf dem
         Shop-Server; schlaeft er, wartet der Takt, bis er laeuft.</p>
     <form method="post" action="/shop/takt" class="grid grid-4">
+        {% if server_liste|length == 1 %}
+        {# Ein Server, keine Wahl - aber das Feld muss mit: ein leeres server_id loeschte den
+           Shop-Server, und die Freischaltung stuende still (shop_service.setze_shop_server). #}
+        <input type="hidden" name="server_id" value="{{ server_liste[0].id }}">
+        {% if not shop_server %}
+        <p class="transfer-warnung field-span-4">Noch kein Shop-Server eingetragen - mit
+            &bdquo;Speichern&ldquo; wird es der Freimarken-Server. Vorher schaltet der Takt
+            nichts frei.</p>
+        {% endif %}
+        {% else %}
         <div>
             <label for="shop-server">Shop-Server</label>
             <select id="shop-server" name="server_id">
@@ -41,6 +50,7 @@
                 {% endfor %}
             </select>
         </div>
+        {% endif %}
         <div>
             <label><input type="checkbox" name="takt_an" value="true" {% if takt_an %}checked{% endif %}> Takt an</label>
         </div>

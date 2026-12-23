@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from test_betrieb_startbereit import _server
 
 
@@ -390,6 +392,33 @@ def test_r59_faden_wartet_bis_der_prozess_da_ist(tmp_path, client, monkeypatch):
     finally:
         db.close()
     assert konsole.befehle == ["whitelist on", "whitelist add Ana"]
+
+
+@pytest.mark.parametrize("fall", ["zu_spaet", "gescheitert"])
+def test_r62_die_konsole_nennt_die_seite_wie_die_leiste(tmp_path, client, monkeypatch, fall):
+    """Die Probephase steht auf "Start und Wartung" - "Betrieb-Einstellungen" ist eine
+    andere Seite, dort gibt es sie nicht."""
+    from app.services import betrieb_service as b, process_service
+    from app.services.console_service import console_service
+    from app.services.freimarken_leiste_service import GRUPPEN
+
+    def kaputt(db, server):
+        raise RuntimeError
+
+    zeilen: list[str] = []
+    monkeypatch.setattr(console_service, "append_output", lambda sid, text: zeilen.append(text))
+    monkeypatch.setattr(process_service, "is_running", lambda sid: True)
+    monkeypatch.setattr(process_service, "is_server_ready", lambda sid: fall == "gescheitert")
+    monkeypatch.setattr(b, "BEREIT_FRIST_SEKUNDEN", 0)
+    monkeypatch.setattr(b, "wende_probephase_an", kaputt)
+    server, db = _server(tmp_path, "pp-seite-" + fall[:3], 25977)
+    try:
+        b._nach_bereitmeldung(server.id)
+    finally:
+        db.close()
+    name = next(titel for _, _, eintraege in GRUPPEN
+                for _, ziel, titel, _ in eintraege if ziel == "/freimarken/betrieb")
+    assert len(zeilen) == 1 and f'unter "{name}" erneut speichern' in zeilen[0]
 
 
 def test_r59_schreibfehler_vor_dem_start_bleibt_nicht_offen(tmp_path, client, monkeypatch):

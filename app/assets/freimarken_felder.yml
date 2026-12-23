@@ -300,6 +300,10 @@ seiten:
       den Spieler abgewiesen), wesen-hoechstens (lebende Wesen je Chunk, 0 = keine Grenze)
       und wesen-gruende (Zucht, Spawn-Ei, Spawner ...; was das Plugin setzt, nie).
       Neuladbar; eine stehende Anlage bleibt stehen. Vorher ankuendigen.
+      Ankunftshaeuser (ankunft): In jeder Welt ausser Altfurt steht am Erscheinungspunkt ein
+      geschuetztes Haus. an schaltet alle, welten je Welt eines; false heisst nicht bauen,
+      nicht schuetzen und Parzelle 0/0 der Markstadt nicht reservieren - ein stehendes Haus
+      bleibt stehen. Nur beim Start gelesen.
     bloecke:
       - welten
       - weltregeln
@@ -321,6 +325,7 @@ seiten:
       # Bahn B (R49): Spielregeln je Welt, falls ein neuer Abschnitt entsteht.
       #
       - weltschutz
+      - ankunft
       # BAHN-B-R49: neue Eintraege direkt UEBER dieser Zeile
       #
       # Bahn F (R49): End-Portale stehen unter reisen - nur ein neuer Abschnitt kommt hierher.

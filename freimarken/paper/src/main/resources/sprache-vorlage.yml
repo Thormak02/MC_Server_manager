@@ -839,6 +839,8 @@ parzelle:
     erteilt: "<bestaetigung>Parzelle {x}/{z} gehoert jetzt dir</bestaetigung>"
     erste-gratis: "<fliesstext>  Die erste ist gratis.</fliesstext>"
     kein-bauland: "<warnung>Hier ist kein Bauland - stell dich auf eine Parzelle.</warnung>"
+    # [R61a] Die Parzelle des Ankunftshauses (0/0). Dieselbe Zeile zeigt /parzelle info.
+    ankunftshaus: "<hinweis>Hier steht das Ankunftshaus - diese Parzelle ist nicht zu haben.</hinweis>"
     # {name} - der Eigentuemer, der schon eingetragen ist.
     schon-vergeben: "<warnung>Die gehoert schon <betont>{name}</betont></warnung>"
     # {anzahl} ZAEHLT - wie viele dein Rang erlaubt. Danach steht rang-werbung.
@@ -2068,6 +2070,8 @@ wache:
     # Das Ankunftsfeld. MIT Ausweg, denn genau hier steht ein Spieler, wenn er
     # zum ersten Mal ankommt.
     wolke-ankunft: "<hinweis>Die Ankunftsplattform gehoert allen - deine eigene Insel nimmst du mit /wolke nehmen</hinweis>"
+    # [R61a] Das Ankunftshaus samt Vorplatz - in jeder Welt derselbe Satz.
+    ankunftshaus: "<hinweis>Das Ankunftshaus gehoert allen - hier baut niemand</hinweis>"
     # Ein freies Feld. Der Ausweg nennt KEINE Stelle, denn genommen wird nicht
     # dieses Feld, sondern das naechste freie - und das kann ein anderes sein.
     wolke-frei: "<hinweis>Dieses Feld ist frei - mit /wolke nehmen bekommst du eine Insel</hinweis>"

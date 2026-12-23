@@ -44,6 +44,7 @@ from app.services import (
     freimarken_moderation_service,
     freimarken_service,
     freimarken_spieldaten_service,
+    freimarken_uebersicht_service,
     freimarken_vorgaenge_service,
     wartung_service,
 )
@@ -154,28 +155,12 @@ def freimarken_uebersicht(request: Request, db: Session = Depends(get_db)):
     if current_user is None:
         return RedirectResponse(url="/login", status_code=303)
 
-    server_liste = _sichtbare_server(db, current_user)
-    # HIER STAND EINE ABKUERZUNG: Bei genau einem Server ging es sofort auf dessen erste
-    # Seite, "denn das ist ein Klick zu viel". Das stimmte, solange die Uebersicht nichts
-    # bot - jetzt traegt sie den Status, die Reiter und den Knopf "Server erstellen". Mit
-    # der Abkuerzung waere genau dieser Knopf ab dem ersten Server unerreichbar und beim
-    # zweiten wieder da, was wie ein Fehler aussieht.
-
+    # Status, Aufgaben, Betriebslage und Spielzahlen des EINEN Servers. Der Dienst faengt
+    # jede Stoerung selbst und wartet hoechstens FRIST_SEKUNDEN auf fremde Datenbanken.
+    u = freimarken_uebersicht_service.sammle(db, current_user)
     return templates.TemplateResponse(
         "freimarken_uebersicht.html",
-        build_context(request, current_user=current_user, server_liste=server_liste,
-                      seiten=freimarken_service.seiten(),
-                      # Die Zielroute laesst nur den Super-Admin herein
-                      # (provisioning.py); ein Knopf fuer Moderatoren fuehrte stumm auf
-                      # die Anmeldeseite.
-                      darf_erstellen=(current_user.role
-                                      == UserRole.SUPER_ADMIN.value),
-                      # Der Shop gilt fuer alle Freimarken-Server und steht darum hier, nicht
-                      # im Hauptmenue. Dieselben Stufen wie die Zielrouten (shop.py): sonst
-                      # ein Knopf, den die Route abweist.
-                      darf_shop=(current_user.role == UserRole.SUPER_ADMIN.value),
-                      darf_bestellungen=(current_user.role in (
-                          UserRole.ADMIN.value, UserRole.SUPER_ADMIN.value))),
+        build_context(request, current_user=current_user, page_title="Freimarken", u=u),
     )
 
 
@@ -186,7 +171,8 @@ def freimarken_uebersicht(request: Request, db: Session = Depends(get_db)):
 
 @router.get("/freimarken/betrieb", response_class=HTMLResponse)
 def freimarken_betrieb(request: Request, db: Session = Depends(get_db)):
-    """Startbereitschaft: Einstellungen und - auf Knopfdruck - der Startcheck. Ab Admin."""
+    """"Start und Wartung": Startcheck (auf Knopfdruck), Wartungspause, Probephase und die
+    Schalter des Betriebs. Ab Admin."""
     current_user = _require_stufe(request, db, UserRole.ADMIN.value)
     if current_user is None:
         return RedirectResponse(url="/login", status_code=303)
@@ -195,12 +181,16 @@ def freimarken_betrieb(request: Request, db: Session = Depends(get_db)):
     pruefen = request.query_params.get("pruefen") == "1"
     pruefung = ([(server, betrieb_service.startcheck(db, server)) for server in server_liste]
                 if pruefen else [])
+    for server, punkte in pruefung:
+        freimarken_uebersicht_service.merke_startcheck(server.id, punkte)
     # Wartungspause [R58]: liest nur Zustand und Eingang; eine Welt hasht sie nur in der
     # Pause und nur nach geaenderten Dateien.
     wartung = [(server, wartung_service.uebersicht(server)) for server in server_liste]
     return templates.TemplateResponse(
         "freimarken_betrieb.html",
-        build_context(request, current_user=current_user, server_liste=server_liste,
+        build_context(request, current_user=current_user, page_title="Start und Wartung",
+                      # Mehrere gibt es nur im Altbestand - nur dann steht der Name dabei.
+                      mehrere=len(server_liste) > 1,
                       pruefen=pruefen, pruefung=pruefung, werte=betrieb_service.alle(db),
                       felder=betrieb_service.EINSTELLUNGEN, wartung=wartung,
                       darf_aendern=(current_user.role == UserRole.SUPER_ADMIN.value)),
@@ -450,7 +440,7 @@ def freimarken_seite(request: Request, server_id: int, seite: str,
         "freimarken_seite.html",
         build_context(request, current_user=current_user, server=server,
                       einrichtung=freimarken_einrichtung_service.stand(server.id),
-                      seiten=freimarken_service.seiten(), aktiv=seite,
+                      aktiv=seite,
                       inhalt=inhalt, lesefehler=fehler, zeilen=zeilen,
                       sprache=sprache, abschnitt=abschnitt,
                       spieldaten=spieldaten, mitglieder=mitglieder,

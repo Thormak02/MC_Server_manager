@@ -15,8 +15,12 @@ from app.schemas.provider import ProvisionServerRequest, VersionInfo
 from app.schemas.server import ServerCreate
 from app.services.app_setting_service import get_server_storage_root
 from app.services.java_runtime_service import choose_best_java_profile
-from app.services.server_service import create_server, sync_server_settings_to_files
-from app.services.server_service import slugify
+from app.services.server_service import (
+    create_server,
+    pruefe_freimarken_frei,
+    slugify,
+    sync_server_settings_to_files,
+)
 
 
 class ProvisioningService:
@@ -51,6 +55,9 @@ class ProvisioningService:
 
     def create_server_instance(self, db: Session, data: ProvisionServerRequest):
         provider = self.get_provider(data.server_type)
+        # Vor Ordner und Download - create_server fragt unter seinem Schloss noch einmal.
+        if data.freimarken_enabled:
+            pruefe_freimarken_frei(db)
         target_dir = self.resolve_target_directory(
             db,
             server_name=data.name,

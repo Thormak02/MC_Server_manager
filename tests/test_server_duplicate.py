@@ -26,7 +26,6 @@ def _make_source(db, base: Path):
         start_mode="bat", start_bat_path=str(base / "start.bat"),
         sleep_enabled=False, gateway_enabled=True, gateway_hostname="david",
         gateway_is_default=True, auto_start_with_manager=True,
-        freimarken_enabled=True,
     )
     db.add(srv)
     db.commit()
@@ -80,12 +79,7 @@ def test_duplicate_copies_everything_and_changes_port(client, monkeypatch, tmp_p
         assert clone.gateway_is_default is False
         assert clone.auto_start_with_manager is False
         assert clone.server_type == "paper" and clone.mc_version == "1.21.11"
-        # Die Bereichszugehoerigkeit wandert MIT, anders als gateway_* darueber: Das
-        # Duplizieren kopiert den ganzen Ordner samt plugins/Freimarken, der Klon ist
-        # also inhaltlich ein Freimarken-Server. Ohne diese Zeile stuende ein voller
-        # Freimarken-Ordner im normalen Dashboard. Ein Hostname-Alias MUSS eindeutig
-        # sein, eine Bereichszugehoerigkeit nicht.
-        assert clone.freimarken_enabled is True
+        assert clone.freimarken_enabled is False
 
         # start_bat_path auf den Klon-Ordner umgebogen
         assert clone.start_bat_path.startswith(clone.base_path)
@@ -113,6 +107,29 @@ def test_duplicate_copies_everything_and_changes_port(client, monkeypatch, tmp_p
         assert jobs[0].is_enabled is False
         assert jobs[0].next_run_at is None and jobs[0].last_run_at is None
         assert jobs[0].schedule_expression == "0 3 * * *"
+
+
+def test_der_freimarken_server_laesst_sich_nicht_duplizieren(client, tmp_path, _det_ports):
+    """Es gibt genau einen [R62] - und es bleibt nichts zurueck, weder Zeile noch Ordner."""
+    from app.db.session import SessionLocal
+    from app.models.server import Server
+    from app.services import server_service
+
+    with SessionLocal() as db:
+        src = _make_source(db, tmp_path / "source")
+        src.freimarken_enabled = True
+        db.commit()
+        with pytest.raises(ValueError, match="es gibt genau einen"):
+            server_service.duplicate_server(db, src, None, run_async=False)
+        assert [s.id for s in db.scalars(select(Server)).all()] == [src.id]
+        server_id = src.id
+
+    client.post("/login", data={"username": "admin", "password": "admin123!"})
+    antwort = client.post(f"/servers/{server_id}/duplicate", follow_redirects=False)
+    assert antwort.status_code == 303 and antwort.headers["location"] == f"/servers/{server_id}"
+    seite = client.get(f"/servers/{server_id}").text
+    assert "laesst sich nicht duplizieren" in seite
+    assert f"/servers/{server_id}/duplicate" not in seite, "der Knopf fehlt beim Freimarken-Server"
 
 
 def test_duplicate_allocates_sleep_internal_port(client, monkeypatch, tmp_path, _det_ports):

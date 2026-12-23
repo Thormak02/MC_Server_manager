@@ -549,7 +549,7 @@ def test_betriebsseite_und_rechte(client, tmp_path, monkeypatch):
     client.post("/logout")
     _anmelden(client, "super_admin", "chef")
     seite = client.get("/freimarken/betrieb").text
-    assert "Wartungspause: wartung-probe" in seite and "keine Wartungspause" in seite
+    assert "<h2>Wartungspause</h2>" in seite and "keine Wartungspause" in seite
     assert "Wartungspause beginnen" in seite and 'name="minuten"' in seite
     antwort = client.post(f"/freimarken/betrieb/wartung/{server_id}/beginnen",
                           data={"minuten": "3"}, follow_redirects=False)

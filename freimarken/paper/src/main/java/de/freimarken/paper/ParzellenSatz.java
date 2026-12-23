@@ -168,6 +168,8 @@ enum ParzellenSatz implements Satz {
     NEHMEN_ERTEILT("parzelle.nehmen.erteilt", Art.SATZ, "x", "z"),
     NEHMEN_ERSTE_GRATIS("parzelle.nehmen.erste-gratis", Art.SATZ),
     NEHMEN_KEIN_BAULAND("parzelle.nehmen.kein-bauland", Art.SATZ),
+    /** Die reservierte Parzelle des Ankunftshauses - auch die Antwort von info [R61a]. */
+    NEHMEN_ANKUNFTSHAUS("parzelle.nehmen.ankunftshaus", Art.SATZ),
     NEHMEN_SCHON_VERGEBEN("parzelle.nehmen.schon-vergeben", Art.SATZ, "name"),
     NEHMEN_GRENZE("parzelle.nehmen.grenze", Art.GEZAEHLT, "anzahl"),
     NEHMEN_ZU_WENIG("parzelle.nehmen.zu-wenig", Art.SATZ, "betrag", "guthaben"),

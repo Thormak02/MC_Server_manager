@@ -730,6 +730,8 @@
 </script>
 {% endif %}
 
+{# Den Freimarken-Server gibt es genau einmal - duplicate_server weist ihn ab. #}
+{% if not server.freimarken_enabled %}
 <section class="card">
     <h2>Server duplizieren</h2>
     <p class="muted">Erstellt eine vollstaendige 1:1-Kopie (Welt, Mods/Plugins, Einstellungen, installierte Inhalte, Rechte, geplante Tasks). Der Klon bekommt einen neuen Namen und einen freien Port; Netzwerk/Alias ist deaktiviert und geplante Tasks sind pausiert. Der Server muss dafuer gestoppt sein.</p>
@@ -738,6 +740,7 @@
         <button type="submit">Server duplizieren</button>
     </form>
 </section>
+{% endif %}
 
 <section class="card">
     <h2>Server loeschen</h2>

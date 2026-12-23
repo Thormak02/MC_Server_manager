@@ -8,7 +8,7 @@ Bevor ein neues Jar zum ersten Mal eingesetzt wird (SchemaLauf, Ablegen in `plug
 - `freimarken-datenbank.sql` - Abzug der Plugin-Datenbank **vor** dem Wechsel (ein Abzug je neuem Jar; die Datenbank teilen sich alle Freimarken-Server),
 - `Freimarken-vorher-<server>.jar.alt` - das bisherige Jar je Server (absichtlich nicht `.jar` und nicht in `plugins/`, sonst laedt Paper es mit).
 
-Behalten werden die letzten Staende (Vorgabe 3, Freimarken -> Betrieb). Scheitert der Abzug, laeuft der Wechsel trotzdem, und die Konsole sagt laut "ACHTUNG: KEIN Datenbankabzug". Im Ordner steht dann `ABZUG-FEHLT.txt`, und der Manager zieht dort spaeter keinen Abzug mehr nach: Er truege schon das gehobene Schema.
+Behalten werden die letzten Staende (Vorgabe 3, Freimarken -> Server -> Start und Wartung). Scheitert der Abzug, laeuft der Wechsel trotzdem, und die Konsole sagt laut "ACHTUNG: KEIN Datenbankabzug". Im Ordner steht dann `ABZUG-FEHLT.txt`, und der Manager zieht dort spaeter keinen Abzug mehr nach: Er truege schon das gehobene Schema.
 
 Kommt dasselbe neue Jar nach einem Rueckweg noch einmal, legt der Manager einen **neuen** Ordner mit frischem Abzug an. Der alte Abzug ist dann zu alt, und die Spielzeit dazwischen fehlte sonst.
 

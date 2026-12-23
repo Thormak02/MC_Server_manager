@@ -596,6 +596,9 @@ public final class Schutzwache implements Listener {
             if (buch.plan().feldBei(x, z) != Rasterplan.Feld.PARZELLE) {
                 return Schutztext.wegUndMauerBalken(sprache);
             }
+            if (buch.reserviert(welt, x, z)) {
+                return Schutztext.ankunftshausBalken(sprache);
+            }
             return buch.grenze().enthaelt(x, z)
                     ? Schutztext.parzelleFreiBalken(sprache)
                     : Schutztext.ausserhalbBalken(sprache);

@@ -26,26 +26,24 @@ def _sleep_delay_parts(seconds: object) -> dict[str, object]:
     return split_sleep_delay_seconds(seconds)
 
 
-def _freimarken_seiten() -> list[dict]:
-    """Die Reiter des Freimarken-Bereichs, aus dem Feldkatalog.
+def _freimarken_leiste(request: Request, current_user: object | None) -> dict | None:
+    """Die Leiste des Freimarken-Bereichs fuer diese Seite - None ausserhalb davon.
 
-    Als GLOBAL und nicht als Kontextwert: Die gemeinsame Reiterleiste steht in
-    server_nav.html, und die binden alle acht Serverseiten ein. Die Liste in acht Routen
-    nachzureichen waere achtmal dieselbe Zeile - und die neunte Serverseite vergisst sie.
-    Dann iteriert Jinja ueber Undefined, und das ist ein Fehler, keine leere Schleife.
-
-    Der Import steht im Rumpf: app/api/routers/freimarken.py importiert selbst aus diesem
-    Modul, ein Modulimport in der Gegenrichtung waere ein Kreis.
-
-    Wirft nie: Ein unlesbarer Katalog darf keine Serverseite mitnehmen, auf der von
-    Freimarken gar nichts steht.
+    Als GLOBAL und nicht als Kontextwert: base.html zeigt sie auf rund 40 Seiten aus acht
+    Routern; sie in jeder Route nachzureichen vergisst die naechste neue. Gerechnet wird je
+    Anfrage einmal - base.html und server_nav.html fragen beide. Wirft nie.
     """
-    try:
-        from app.services.freimarken_service import seiten
+    from app.services.freimarken_leiste_service import leiste_oder_nichts
 
-        return seiten()
-    except Exception:  # noqa: BLE001 - eine Reiterleiste ist keinen Absturz wert
-        return []
+    if not hasattr(request.state, "freimarken_leiste"):
+        request.state.freimarken_leiste = leiste_oder_nichts(current_user, request.url.path)
+    return request.state.freimarken_leiste
+
+
+def _freimarken_seitenname(seite: dict) -> str:
+    from app.services.freimarken_leiste_service import seitenname
+
+    return seitenname(seite)
 
 
 def _offene_bestellungen() -> int | None:
@@ -66,7 +64,8 @@ def _offene_bestellungen() -> int | None:
 # In Templates verfuegbar: {{ server_status_view(server).color }} etc.
 templates.env.globals["server_status_view"] = _server_status_view
 templates.env.globals["sleep_delay_parts"] = _sleep_delay_parts
-templates.env.globals["freimarken_seiten"] = _freimarken_seiten
+templates.env.globals["freimarken_leiste"] = _freimarken_leiste
+templates.env.globals["freimarken_seitenname"] = _freimarken_seitenname
 templates.env.globals["offene_bestellungen"] = _offene_bestellungen
 
 

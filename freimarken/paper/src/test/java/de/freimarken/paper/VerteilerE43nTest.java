@@ -146,7 +146,7 @@ class VerteilerE43nTest {
                     java.nio.charset.StandardCharsets.UTF_8));
         }
         List<String> klagen = new ArrayList<>();
-        assertArrayEquals(new int[] {0, 0, 6}, Verteiler.abstand(jar, klagen));
+        assertArrayEquals(new int[] {5, 0, 6}, Verteiler.abstand(jar, klagen));
         assertTrue(klagen.isEmpty());
     }
 

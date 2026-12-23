@@ -10,7 +10,7 @@ Mitgliedschaften (Shop-Bestellung oder Handeintrag) schaltet der Manager **ueber
 - Das Plugin legt je Beleg und Knoten einen Beleg an (Tabelle `mitgliedsbelege`), und der Manager liest ihn nach dem Senden nach (bis etwa 3 Sekunden):
   - **NEU:** Das Plugin hat gesetzt. Fertig, "beim Plugin gesetzt".
   - **GLEICH:** Es stand schon genauso da. Nichts passiert, nichts doppelt.
-  - **ABWEICHEND:** Der Beleg steht mit anderem Spieler oder Ende da. Der Manager **haelt an** und sendet nichts; die Meldung sagt "bitte von Hand pruefen". Vergleiche Beleg und gewuenschtes Ende (Seite Freimarken -> Mitglieder, Tafel "Abgleich mit dem Plugin"), dann entscheide von Hand.
+  - **ABWEICHEND:** Der Beleg steht mit anderem Spieler oder Ende da. Der Manager **haelt an** und sendet nichts; die Meldung sagt "bitte von Hand pruefen". Vergleiche Beleg und gewuenschtes Ende (Seite Freimarken -> Spieler -> Mitgliedschaften, Tafel "Abgleich mit dem Plugin"), dann entscheide von Hand.
   - **kein Beleg:** "gesendet, aber noch kein Beleg beim Plugin". Der Takt zaehlt das als Fehlversuch und haelt nach mehreren Takten an; das Plugin hat die Zeile abgelehnt oder die Konsole nichts getan. Hinter "Mitglied <beleg>" in der Serverkonsole steht der Grund.
 
 ## Handeintrag

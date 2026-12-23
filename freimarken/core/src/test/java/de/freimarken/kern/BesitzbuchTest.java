@@ -971,4 +971,41 @@ class BesitzbuchTest {
                 "Freigeben laeuft ueber denselben Weg");
         assertEquals(0, lager.anzahlVon(WELT, anna));
     }
+
+    @Test
+    @DisplayName("Reserviert: 0/0 ist nicht zu haben, nichts wird gebucht, daneben alles wie immer")
+    void reservierteParzelle() {
+        buch.gibReservierung((x, z) -> x == 0 && z == 0);
+
+        assertEquals(KEINE_PARZELLE, buch.nehmen(WELT, anna, 10, 10, VIELE).bescheid());
+        assertEquals(0, lager.anzahlVon(WELT, anna));
+        assertEquals(REICH, kasse.guthaben(anna));
+        assertTrue(buch.reserviert(WELT, 10, 10));
+        assertFalse(buch.reserviert(WELT, 66, 10), "der Weg daneben");
+        assertFalse(buch.reserviert(WELT, mitte(1), 10));
+        // Kein "nimm sie mit /parzelle nehmen" auf einer Parzelle, die es nicht gibt.
+        assertEquals(KEINE_PARZELLE, buch.aufgeben(WELT, anna, 10, 10).bescheid());
+        assertEquals(NOCH_FREI, buch.aufgeben(WELT, anna, mitte(1), 10).bescheid());
+
+        assertEquals(ERTEILT, buch.nehmen(WELT, anna, mitte(1), 10, VIELE).bescheid());
+        assertEquals(Besitzbuch.Bescheid.NACHBAR_FREI, buch.zusammenlegen(WELT, anna,
+                mitte(1), 10, Richtung.WEST, VIELE).bescheid(),
+                "auch durch Zusammenlegen kommt niemand an sie heran");
+    }
+
+    @Test
+    @DisplayName("Reserviert und schon vergeben: der Besitz bleibt ganz - erst nach dem Aufgeben greift es")
+    void reservierungLaesstAltbesitz() {
+        buch.nehmen(WELT, anna, 10, 10, VIELE);
+        buch.gibReservierung((x, z) -> x == 0 && z == 0);
+
+        assertFalse(buch.reserviert(WELT, 10, 10));
+        assertTrue(buch.darfBauen(WELT, anna, 10, 10));
+        assertEquals(SCHON_VERGEBEN, buch.nehmen(WELT, bert, 10, 10, VIELE).bescheid());
+        assertEquals(ERTEILT, buch.betreiberUebertragen(WELT, 10, 10, bert).bescheid());
+        assertEquals(ERTEILT, buch.aufgeben(WELT, bert, 10, 10).bescheid());
+
+        assertTrue(buch.reserviert(WELT, 10, 10));
+        assertEquals(KEINE_PARZELLE, buch.nehmen(WELT, bert, 10, 10, VIELE).bescheid());
+    }
 }

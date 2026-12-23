@@ -436,6 +436,8 @@ final class Serverprobe {
                     // gibt sie dann mit - so wie den Weltgriff.
                     case "getWorldBorder" -> weltgrenze();
                     case "getMaxHeight" -> 320;
+                    // Ohne Decke - der Nether hat seine eigene Probe [R61a].
+                    case "hasCeiling" -> false;
                     case "getUID" -> java.util.UUID.nameUUIDFromBytes(
                             schluessel.getBytes(java.nio.charset.StandardCharsets.UTF_8));
                     // Der Erscheinungspunkt: 0/64/0 und nicht der echte - eine

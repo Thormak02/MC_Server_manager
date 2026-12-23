@@ -3,7 +3,7 @@
 Nach der Eroeffnung steht in Altfurt Spielerbesitz; die Welt wird darum nicht mehr aus einer
 neu gerechneten Lieferung ersetzt, sondern in einer Wartungspause von Hand bearbeitet:
 
-1. Das Team klickt "Wartungspause beginnen" (Freimarken -> Betrieb). Laeuft der Server,
+1. Das Team klickt "Wartungspause beginnen" (Freimarken -> Start und Wartung). Laeuft der Server,
    warnt der Manager die Spieler (T-Vorlauf, T-1 min, T-10 s) und stoppt ihn regulaer.
 2. Server aus: Spieler sehen "Wartungspause" - in der Serverliste als MOTD, beim Beitreten als
    Trennmeldung. Ohne Sleep-Modus antwortet ein eigener Faden auf Host und Port des Servers,
@@ -142,7 +142,7 @@ def _vorgabe(name: str) -> str:
 
 
 def texte(db) -> tuple[str, str]:
-    """(MOTD, Trennmeldung) aus Freimarken -> Betrieb; leer oder unlesbar = Vorgabe."""
+    """(MOTD, Trennmeldung) aus Freimarken -> Start und Wartung; leer oder unlesbar = Vorgabe."""
     motd = meldung = ""
     try:
         from app.services import betrieb_service
@@ -860,7 +860,7 @@ def ruecklieferung_stand(server) -> dict[str, str]:
 
 
 def uebersicht(server) -> dict:
-    """Der Kasten "Wartungspause" auf Freimarken -> Betrieb."""
+    """Der Kasten "Wartungspause" auf Freimarken -> Start und Wartung."""
     aktiv = in_wartung(server)
     zustand = (lies_zustand(server) or {}) if aktiv else {}
     phase = str(zustand.get("phase") or ("unlesbar" if aktiv else ""))

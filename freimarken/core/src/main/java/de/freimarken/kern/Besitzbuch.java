@@ -121,6 +121,29 @@ public final class Besitzbuch {
         this.steuersperre = Steuersperre.pruefe(sperre);
     }
 
+    /** Was nicht zu haben ist - ab Werk nichts, siehe {@link Parzellensperre} [R61a]. */
+    private Parzellensperre reservierung = Parzellensperre.KEINE;
+
+    /** Die echte Reservierung hereingeben - einmal beim Start. */
+    public void gibReservierung(Parzellensperre sperre) {
+        this.reservierung = java.util.Objects.requireNonNull(sperre, "sperre");
+    }
+
+    /**
+     * Ob hier eine Parzelle liegt, die reserviert ist und niemandem gehoert [R61a].
+     *
+     * <p>Die EINE Frage fuer {@code /parzelle nehmen}, {@code /parzelle info} und den
+     * Handbalken der Schutzwache - sonst sagte einer davon weiter "frei".
+     */
+    public boolean reserviert(String welt, int weltX, int weltZ) {
+        if (plan.feldBei(weltX, weltZ) != Rasterplan.Feld.PARZELLE) {
+            return false;
+        }
+        int px = plan.parzelleX(weltX);
+        int pz = plan.parzelleZ(weltZ);
+        return reservierung.gesperrt(px, pz) && lager.finde(welt, px, pz).isEmpty();
+    }
+
     public Besitzbuch(Stadtgrenze grenze, BesitzLager lager, Kasse kasse,
                       Wirtschaftsstand wirtschaft, Zug zug) {
         this.grenze = grenze;
@@ -247,6 +270,11 @@ public final class Besitzbuch {
         if (!grenze.enthaeltParzelle(px, pz)) {
             return Entscheid.nein(Bescheid.AUSSERHALB);
         }
+        // NACH dem Eigentuemer: Wer die Parzelle schon hat, liest nichts von einer
+        // Reservierung. Den eigenen Satz waehlt der Aufrufer ueber reserviert() [R61a].
+        if (reservierung.gesperrt(px, pz)) {
+            return Entscheid.nein(Bescheid.KEINE_PARZELLE);
+        }
 
         int bereits = lager.anzahlVon(welt, spieler);
         if (bereits >= hoechstzahl) {
@@ -311,7 +339,9 @@ public final class Besitzbuch {
             // brauchen alle dieselbe, und sechs davon kommen ueber zustaendigerBesitz,
             // kennen das Feld unter sich also gar nicht.
             boolean aufBauland = plan.feldBei(weltX, weltZ) == Rasterplan.Feld.PARZELLE
-                    && grenze.enthaeltParzelle(plan.parzelleX(weltX), plan.parzelleZ(weltZ));
+                    && grenze.enthaeltParzelle(plan.parzelleX(weltX), plan.parzelleZ(weltZ))
+                    // "Nimm sie mit /parzelle nehmen" waere hier ein Rat ins Leere [R61a].
+                    && !reservierung.gesperrt(plan.parzelleX(weltX), plan.parzelleZ(weltZ));
             return Optional.of(Entscheid.nein(
                     aufBauland ? Bescheid.NOCH_FREI : Bescheid.KEINE_PARZELLE));
         }

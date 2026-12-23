@@ -893,11 +893,11 @@ final class Reise {
      * <p>Der Erscheinungspunkt der Welt und nichts anderes - Plan 4.3 verbietet eine
      * zweite Liste von Ankunftspunkten ausdruecklich: „Eine zweite Liste von
      * Ankunftspunkten waere eine zweite Wahrheit." Nur der Stand wird geprueft, denn der
-     * Punkt verspricht keinen Boden.
+     * Punkt verspricht keinen Boden. Taugt der Punkt selbst, ist er es - auch unter einem
+     * Dach [R61a].
      */
     private Optional<Location> ankunftIn(World ziel) {
-        Location spawn = ziel.getSpawnLocation();
-        return Ankunftspunkt.fuer(ziel, spawn.getBlockX(), spawn.getBlockZ());
+        return Ankunftspunkt.fuer(ziel);
     }
 
     /** Ob der Spieler ein Tier an der Leine fuehrt. */

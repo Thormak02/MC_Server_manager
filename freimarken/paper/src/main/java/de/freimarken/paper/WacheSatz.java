@@ -316,6 +316,9 @@ enum WacheSatz implements Satz {
      */
     SCHUTZ_WOLKE_ANKUNFT("wache.schutz.wolke-ankunft", Art.HANDBALKEN),
 
+    /** Das Ankunftshaus samt Vorplatz - in jeder Welt derselbe Satz [R61a]. */
+    SCHUTZ_ANKUNFTSHAUS("wache.schutz.ankunftshaus", Art.HANDBALKEN),
+
     /**
      * Ein Feld, das es gibt und das niemandem gehoert.
      *

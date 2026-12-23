@@ -2,7 +2,7 @@
 titel: Pruefliste Runde 49 (Farmschutz, Vanilla-Bosse, Ueberfaelle)
 kategorie: Betrieb
 ---
-Fuer den Probeserver nach dem Einspielen der Runde 49. Ergaenzt die [[probeserver-pruefliste]]. Alle Zahlen sind die Vorgabe (`config.yml`, `gegner.yml`); die echten Werte stehen im Manager unter **Freimarken -> (Server) -> Farmschutz** bzw. **Gegner**.
+Fuer den Probeserver nach dem Einspielen der Runde 49. Ergaenzt die [[probeserver-pruefliste]]. Alle Zahlen sind die Vorgabe (`config.yml`, `gegner.yml`); die echten Werte stehen im Manager unter **Freimarken -> Spielwelt -> Farmschutz** bzw. **Gegner**.
 
 ## Start
 - [ ] Startlauf lesen: Zeile "Farmschutz Pflanzen: ... geschuetzte Arten", keine Klage ueber unbekannte Farmregeln, Blockarten oder Zahlen.

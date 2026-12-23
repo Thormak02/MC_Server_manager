@@ -5,7 +5,7 @@ kategorie: Moderation
 - Spieler melden mit `/melden <spieler> <grund>`. Ab Werk gilt eine Abklingzeit je Melder und eine Hoechstzahl offener Meldungen je Melder (Werte im Manager unter **Moderation -> moderation.melden**, Vorgabe kann sich aendern).
 - Das Team sieht neue Meldungen als Ansage und bearbeitet sie mit `/meldung` (annehmen, zurueckgeben, abschliessen, abweisen). Wer eine angenommene Meldung nicht zu Ende bringt, gibt sie mit `/meldung <nr> zurueckgeben` wieder frei. Zurueckgeben, abschliessen oder abweisen darf eine angenommene Meldung seit dem 18.12.2026 (Betreiberentscheid) jedes Teammitglied mit dem Recht `freimarken.meldungen` - auch wenn sie gerade ein anderer bearbeitet, gleich ob er im Team ueber, neben oder unter ihm steht; die Konsole ebenso. Wer eine fremde Meldung erledigt, steht danach als Bearbeiter dabei. Sprecht euch trotzdem kurz ab, damit nicht zwei dieselbe Meldung anfassen: Greifen zwei im selben Augenblick zu, bekommt der zweite die Antwort "hat schon <Name>".
 - `/meldung` ohne Argument listet die offenen Meldungen, **aelteste zuerst**, je Seite so viele Zeilen, wie `zeilen-je-seite` sagt (Vorgabe 10). Die **Tab-Vorschlaege** bei der Nummer zeigen dagegen immer die **20 neuesten** offenen Nummern, fest und unabhaengig von `zeilen-je-seite`; eine aeltere Nummer tippt man selbst.
-- Im Manager: Freimarken -> Server -> **Strafen und Meldungen** zeigt Meldungen in Arbeit, dauerhafte Strafen und wer eine Teamrolle hat (nur Anzeige).
+- Im Manager: Freimarken -> Spieler -> **Strafen und Meldungen** zeigt Meldungen in Arbeit, dauerhafte Strafen und wer eine Teamrolle hat (nur Anzeige).
 - Im Manager gibt es die Seite **Vorgaenge** (lesen ab Moderator, nur Anzeige): offene und entschiedene Streitfaelle der Dienstauftraege, Gedenk-Antraege (Tafeln und Statuen) und Stadtfeste. Entschieden wird weiter im Spiel (`/auftrag entscheiden`, Freigabe am Spendenverwalter, Absage eines Festes). Je Liste zeigt die Seite hoechstens 200 Zeilen (offene zuerst, danach die neuesten); gibt es mehr, steht darunter "Mehr als 200 Zeilen - hier stehen die offenen zuerst, danach die neuesten; die aeltesten fehlen.", und der Zaehler der offenen sagt "oder mehr", wenn alle gezeigten offen sind.
 
 ## Strafen
@@ -13,11 +13,11 @@ kategorie: Moderation
 - Die **Hoechstdauer je Art** steht im Manager unter Moderation (moderation.strafen). Laenger oder dauerhaft nur mit `freimarken.strafen.dauerhaft` (Verwalter). Eine 0 sperrt die Art ganz.
 - Aufheben: `/strafe aufheben <nummer> <grund>` - am laufenden Server, nicht im Manager (dort haengen Ansage, Rechteriegel und Protokollzeile dran).
 - Vorgeschichte: `/strafe verlauf <spieler>`.
-- Welche Stufe fuer welches Vergehen: [[strafkatalog]] (Vorschlag). Entbannungsantraege von der Spielerseite stehen im Manager unter Freimarken -> **Entbannungsantraege**.
+- Welche Stufe fuer welches Vergehen: [[strafkatalog]] (Vorschlag). Entbannungsantraege von der Spielerseite stehen im Manager unter Freimarken -> Spieler -> **Entbannungsantraege**.
 - Eine Stummschaltung gilt auch im Buendnis-Chat - per Befehl wie per Umschalter. Gutscheincodes gehen dort ebenfalls nie hinaus. Buendnis-Chatzeilen stehen im Serverprotokoll als `[Buendnis NAME] Spieler: Text`, fuer den Befehl wie fuer den Umschalter.
 
 ## Beweise sichern
-- `/freimarken blockbuch` am Ort oder fuer einen Spieler: wer wann welchen Block angefasst hat. Im Manager unter **Blockbuch** auch nach Bereich und Zeitfenster.
+- `/freimarken blockbuch` am Ort oder fuer einen Spieler: wer wann welchen Block angefasst hat. Im Manager unter Freimarken -> Spieler -> **Blockbuch** auch nach Bereich und Zeitfenster.
 - Griefing zuruecksetzen: `/freimarken blockbuch zurueck <radius> <minuten>` - erst ansehen, dann zuruecksetzen; die Rueckfrage lesen. Fuer einen anderen Ort (oder von der Konsole) heisst es `... zurueck <radius> <minuten> bei <welt> <x> <y> <z>`, und erst dahinter folgt `bestaetigen`.
 - **Stufung (seit 12.12.):** Suchen und Anzeigen (`/freimarken blockbuch`, auch die Truhenzeilen) darf der **Moderator** (Recht `freimarken.blockbuch`). **Zurueckrollen** (`/freimarken blockbuch zurueck ...`, Bloecke und Behaelter) darf nur, wer `freimarken.blockbuch.zurueck` hat: ab Werk die Rolle **verwalter** (im Manager: Admin) und Operatoren, der Moderator nicht. Wie im Manager: Moderator sucht, Admin rollt zurueck. Eine bestehende Server-`config.yml` mit eigenem `team.rollen` bekommt `blockbuch.zurueck` beim Verwalter **nicht von selbst** (Bukkit ersetzt Listen) - der Rollen-Hinweis im Protokoll nennt die Zeile zum Nachtragen.
 - **Titel mit Teamwort (seit 12.12.):** Kosmetik-Titel, deren Name oder Titelwort ein Wort aus `titelsperre.woerter` traegt (ab Werk u. a. admin, moderator, team, support, helfer, verwalter), sind nicht kaufbar, nicht anlegbar und stehen nicht am Namen - auch wenn sie vorher angelegt waren. Liste im Manager unter Waehrung (Block titelsperre).
@@ -47,7 +47,7 @@ kategorie: Moderation
 - Ein geraeumter Laden verliert seinen Namen von selbst.
 
 ## Streitfaelle
-- Handel, Kistenshops, Grundstueckskauf: erst das **Buchungsbuch** ansehen (Manager -> Konten, oder der Spieler mit `/mark verlauf`). Was dort nicht steht, ist nicht gebucht.
+- Handel, Kistenshops, Grundstueckskauf: erst das **Buchungsbuch** ansehen (Manager -> Freimarken -> Wirtschaft -> Konten, oder der Spieler mit `/mark verlauf`). Was dort nicht steht, ist nicht gebucht.
 - Auftragsbrett, Lieferauftraege: Ware und Geld laufen im selben Zug (Treuhand), da gibt es keinen Streit; Fragen beantwortet das Buchungsbuch. Streit gibt es nur bei **Dienstauftraegen**, siehe "Auftraege schlichten".
 - Auktion (seit H44b): Gebote liegen in der Treuhand, Ware und Geld laufen im selben Zug. Wer ueberboten wird, bekommt sein Gebot sofort zurueck (`auktion_ueberboten`); das Ende zahlt `auktion_erloes` an den Einsteller und zieht `auktion_gebuehr` ab, die Ware liegt im Abholfach. Fragen beantworten Buchungsbuch und Abholfach; "Abrechnung gestoert" im Protokoll heisst, der naechste Schlag (jede Minute) versucht es wieder. Ungewiss-Zeilen: [[ungewiss-faelle]].
 - Besitzstreit: `/freimarken besitz` nur nach Absprache im Team; der Verlauf steht im Blockbuch und in der Besitz-Seite im Manager.

@@ -426,6 +426,13 @@ def zusammenfassung(server: Server) -> dict[str, Any]:
     }
 
 
+def spielerzahl(server: Server) -> int:
+    """Wie viele Spieler je da waren - eine Zeile je Kennung in ``spielernamen``. Nicht aus
+    ``kassen`` gezaehlt: Dort stehen auch Stadtkassen und das Treuhandkonto."""
+    zeilen = fdb.frage(server, "SELECT COUNT(*) AS zahl FROM spielernamen", grenze=1)
+    return int((zeilen[0].get("zahl") if zeilen else 0) or 0)
+
+
 # Die Zustaende eines Bundesprojekts - die Schluessel sind die von Bundesprojekt.java.
 # Ein neuer Zustand des Plugins erscheint mit dem Rohwert, nie stumm.
 PROJEKT_ZUSTAENDE = {

@@ -125,7 +125,7 @@ Bürger einer Mitgliedsstadt (Besitzer, Mitbauer oder mit eigenem Grundstück) r
 
 In jede Freistadt kommst du über das Portal im **Nordtor** (östliche Nische) oder mit `/warp freistadt <name>` (kostet eine kleine Reisegebühr, siehe [Reisen](/wiki/reisen)).
 
-Das Portal bringt dich auf das **Ankunftsfeld**. Dort schwebt der **Verteiler**: eine Tafel mit allen Freistädten, die einen Teleporter haben (Regeltext und mindestens ein Stadtbürger). Ein Rechtsklick auf die Tafel schickt dir dieselbe Liste in den Chat. Klickst du dort auf einen Namen, reist du mit `/warp freistadt <name>` hin, zu denselben Kosten wie von Hand. Die Tafel wird alle paar Minuten neu gelesen; eine neue Stadt erscheint also nicht sofort.
+Das Portal bringt dich ins [Ankunftshaus](/wiki/reisen#wo-du-ankommst) auf dem **Ankunftsfeld**. Vor dem Haus schwebt der **Verteiler**: eine Tafel mit allen Freistädten, die einen Teleporter haben (Regeltext und mindestens ein Stadtbürger). Ein Rechtsklick auf die Tafel schickt dir dieselbe Liste in den Chat. Klickst du dort auf einen Namen, reist du mit `/warp freistadt <name>` hin, zu denselben Kosten wie von Hand. Die Tafel wird alle paar Minuten neu gelesen; eine neue Stadt erscheint also nicht sofort.
 
 ## Wenn niemand mehr kommt
 

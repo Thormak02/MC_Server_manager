@@ -10,8 +10,8 @@
   Wer nur ansehen darf (can_send_commands falsch), bekommt keine Eingabezeile - das ist
   dieselbe Pruefung wie vorher, die eigentliche sitzt im POST.
 
-  Dieselbe Seite bedient jeden Server, auch Lobby-Server und Freimarken-Server; der
-  Freimarken-Bereich verlinkt sie ueber _bereich_nav.html.
+  Dieselbe Seite bedient jeden Server, auch Lobby-Server und den Freimarken-Server; dort
+  steht statt der Serverleiste die Leiste des Bereichs (server_nav.html).
 #}
 {% block content %}
 <link rel="stylesheet" href="{{ request.url_for('static', path='css/console.css') }}?v=1">

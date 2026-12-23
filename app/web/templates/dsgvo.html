@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% block content %}
-{% include "_freimarken_bereich_global.html" %}
 <h1>Datenschutz-Auskunft</h1>
 
 {#
@@ -14,6 +13,9 @@
         <label>Spielerkennung (UUID) oder Spielername
             <input type="text" name="eingabe" maxlength="64" value="{{ eingabe }}" required>
         </label>
+        {% if server_liste|length == 1 %}
+        <input type="hidden" name="server_id" value="{{ server_liste[0].id }}">
+        {% else %}
         <label>Freimarken-Server (dessen Plugin-Datenbank)
             <select name="server_id" required>
                 {% for s in server_liste %}
@@ -21,6 +23,7 @@
                 {% endfor %}
             </select>
         </label>
+        {% endif %}
         <label><input type="checkbox" name="bestaetigt" value="ja" required>
             Die Identitaet des Antragstellers ist geprueft (z. B. Nachricht aus dem Spiel oder
             Einmalcode). Die Auskunft wird im Audit-Log vermerkt.</label>

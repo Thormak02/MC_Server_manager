@@ -576,6 +576,7 @@ class SendewegTest {
         tafel.fall("erteilt-bezahlt",
                 ParzellenBefehle.nehmenErteiltZeilen(sprache, 3, -4, 25_000L, 75_000L));
         tafel.fall("kein-bauland", ParzellenBefehle.nehmenKeinBaulandZeilen(sprache));
+        tafel.fall("ankunftshaus", ParzellenBefehle.ankunftshausZeilen(sprache));
         tafel.fall("schon-vergeben", ParzellenBefehle.nehmenSchonVergebenZeilen(sprache, "Anna"));
         tafel.fall("grenze-viele", ParzellenBefehle.nehmenGrenzeZeilen(sprache, 4, WERBUNG));
         tafel.fall("grenze-eins", ParzellenBefehle.nehmenGrenzeZeilen(sprache, 1, WERBUNG));
@@ -597,6 +598,8 @@ class SendewegTest {
                 &#a5b4bf  Bezahlt: 25.000 Mark · Rest: 75.000 Mark
                 == kein-bauland
                 &#d9564dHier ist kein Bauland - stell dich auf eine Parzelle.
+                == ankunftshaus
+                &#e3c57eHier steht das Ankunftshaus - diese Parzelle ist nicht zu haben.
                 == schon-vergeben
                 &#d9564dDie gehoert schon &#edf1f3Anna
                 == grenze-viele

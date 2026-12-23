@@ -8,33 +8,35 @@
        uebertraegt die IP jedes Besuchers an Google, bevor er zustimmen konnte (LG Muenchen I,
        20.01.2022, Az. 3 O 17493/20). Siehe static/css/fonts.css. #}
     <link rel="stylesheet" href="{{ request.url_for('static', path='css/fonts.css') }}?v=1">
-    <link rel="stylesheet" href="{{ request.url_for('static', path='css/app.css') }}?v=32">
+    <link rel="stylesheet" href="{{ request.url_for('static', path='css/app.css') }}?v=33">
 </head>
 <body class="{% if current_user %}layout-authenticated{% else %}layout-public{% endif %}">
 {% if current_user %}
 <aside class="sidebar" id="app-sidebar">
     {% set path = request.url.path %}
+    {# Leiste des Freimarken-Bereichs: gesetzt auf jeder seiner Seiten, auch auf Konsole,
+       Backups ... DES Freimarken-Servers. Dort leuchtet Freimarken statt Dashboard - ausser
+       fuer view_only, dem der Menueeintrag fehlt. #}
+    {% set im_bereich = freimarken_leiste(request, current_user) and current_user.role != "view_only" %}
     <div class="sidebar-head">
         <div class="brand-mark">MSM</div>
         <div class="brand-text">MC Server Manager</div>
     </div>
     <nav class="side-nav">
-        <a href="/dashboard" class="{% if path == '/dashboard' or (path.startswith('/servers/') and not path.startswith('/servers/create') and not path.startswith('/servers/import')) %}active{% endif %}">Dashboard</a>
+        <a href="/dashboard" class="{% if path == '/dashboard' or (not im_bereich and path.startswith('/servers/') and not path.startswith('/servers/create') and not path.startswith('/servers/import')) %}active{% endif %}">Dashboard</a>
         {# Freimarken steht VOR dem super_admin-Block, weil Plan 12a.4 das Lesen ab
            Moderator vorsieht. Innerhalb jenes Blocks waere der Link fuer die Rolle
            unsichtbar, fuer die er gedacht ist.
-           SHOP, BESTELLUNGEN und TEAM-WIKI stehen nicht im Menue, sondern als Reiter im
-           Freimarken-Bereich (_freimarken_bereich_global.html; Wunsch vom 01.12. fuer den
-           Shop, vom 10.12. fuer die anderen beiden) - darum leuchtet dieser Eintrag auch
-           dort. Kein Weg geht verloren: Bestellungen (ab Admin) und Wiki (ab Moderator)
-           verlangen mindestens die Stufe dieses Eintrags.
+           Alles, was dazugehoert (Shop, Bestellungen, Wiki, Konsole ... des einen
+           Servers), steht in der Leiste des Bereichs (_freimarken_leiste.html) - darum
+           leuchtet dieser Eintrag auf jeder Seite, die sie traegt.
            Die ZAHL offener Bestellungen bleibt im Menue, jetzt an diesem Eintrag und nur
            ab Admin. Sie kommt aus dem Zwischenwert des Shop-Takts und NIE aus einer
            Abfrage: Diese Datei rendert jede Seite. None heisst unbekannt (Takt aus oder
            steht) - dann keine Zahl, denn eine 0 waere eine Luege. #}
         {% if current_user.role != "view_only" %}
         {% set offen = offene_bestellungen() if current_user.role in ("admin", "super_admin") else None %}
-        <a href="/freimarken" class="{% if path.startswith('/freimarken') or path == '/shop' or path.startswith('/shop/') or path == '/bestellungen' or path.startswith('/bestellungen/') or path == '/wiki' or path.startswith('/wiki/') %}active{% endif %}"{% if offen %} title="{{ offen }} offene Bestellungen"{% endif %}>Freimarken{% if offen %} ({{ offen }}){% endif %}</a>
+        <a href="/freimarken" class="{% if im_bereich %}active{% endif %}"{% if offen %} title="{{ offen }} offene Bestellungen"{% endif %}>Freimarken{% if offen %} ({{ offen }}){% endif %}</a>
         {% endif %}
         {% if current_user.role == "super_admin" %}
         <a href="/servers/create" class="{% if path.startswith('/servers/create') %}active{% endif %}">Server erstellen</a>
@@ -74,11 +76,13 @@
         {% if flash %}
         <div class="flash flash-{{ flash.kind }}">{{ flash.message }}</div>
         {% endif %}
+        {% set fm_leiste = freimarken_leiste(request, current_user) %}
+        {% if fm_leiste %}{% include "_freimarken_leiste.html" %}{% endif %}
         {% block content %}{% endblock %}
     </main>
 </div>
 
 <script src="{{ request.url_for('static', path='js/markdown.js') }}?v=1"></script>
-<script src="{{ request.url_for('static', path='js/app.js') }}?v=7" defer></script>
+<script src="{{ request.url_for('static', path='js/app.js') }}?v=8" defer></script>
 </body>
 </html>

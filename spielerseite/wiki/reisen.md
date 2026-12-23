@@ -16,6 +16,14 @@ Im Freimarkenbund kommst du schnell überall hin. Manche Wege sind gratis, für 
 
 Darum lohnt es sich, die Portale zu nutzen: Altfurt ist der Knotenpunkt, und auf dem Weg durch die Stadt entdeckst du immer etwas Neues.
 
+## Wo du ankommst
+
+In jeder Welt außer Altfurt steht ein kleines **Ankunftshaus**. Dort kommst du an, wenn du durch ein Portal gehst oder mit `/warp <welt>` reist – mit dem Rücken zur Tür. Draußen vor der Tür beginnt die Welt.
+
+- Haus und Vorplatz gehören allen: Bauen, abbauen und Kisten öffnen geht dort nicht.
+- Solange du im Haus oder auf dem Vorplatz stehst, nimmst du keinen Schaden – und kannst selbst niemandem schaden. Monster lassen dich in Ruhe.
+- Auch im Nether und im Ende kommst du in einem festen Haus an. Erst vor der Tür wird es gefährlich.
+
 ## Teleports, die kosten
 
 | Befehl | Was er tut | Preis (Vorgabe) |

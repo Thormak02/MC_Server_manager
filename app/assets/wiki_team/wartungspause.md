@@ -4,7 +4,7 @@ kategorie: Betrieb
 Seit der Eroeffnung gehoert in Altfurt Spielern etwas (Laeden, Haeuser, Grundstuecke, Kistenshops). Die Welt wird darum nicht mehr aus einer neu gerechneten Lieferung ersetzt, sondern in einer **Wartungspause** von Hand bearbeitet. Der Manager startet in einer Wartungspause **nie von selbst** - kein Autostart, kein Wecken, kein Zeitplan, kein /restart.
 
 ## Ablauf
-1. **Beginnen:** Freimarken -> Betrieb, Kasten "Wartungspause: <Server>", Vorlauf in Minuten eintragen (Vorgabe aus den Einstellungen), **Wartungspause beginnen** (nur Super-Admin).
+1. **Beginnen:** Freimarken -> Server -> Start und Wartung, Kasten "Wartungspause", Vorlauf in Minuten eintragen (Vorgabe aus den Einstellungen), **Wartungspause beginnen** (nur Super-Admin).
 2. **Warnung und Stopp:** Laeuft der Server, bekommen die Spieler eine Chatwarnung beim Vorlauf, eine Minute und zehn Sekunden vorher. Dann stoppt der Server regulaer. Bei Vorlauf 0 stoppt er sofort.
 3. **Anzeige:** Solange der Server aus ist, sehen Spieler in der Serverliste den Wartungstext (MOTD) und beim Beitreten die Trennmeldung. Beide Texte stehen unten in den Einstellungen.
 4. **Export:** Der Manager wartet, bis der Prozess weg und `session.lock` frei ist, und legt dann eine Kopie der Live-Welt nach `backups/wartung/<server>-<zeit>/`. Der NAS-Abgleich bringt den Ordner auf das NAS (gleicher Pfad unter dem Logordner des NAS). Darin liegen:
@@ -13,7 +13,7 @@ Seit der Eroeffnung gehoert in Altfurt Spielern etwas (Laeden, Haeuser, Grundstu
    - `fertig.txt` - kommt als Letztes. Erst wenn sie da ist, ist der Export vollstaendig. Die Zeile `basis:` nennt den Abdruck der Live-Welt; die Ruecklieferung muss genau diese Basis tragen.
 5. **Bearbeiten:** Den Export vom NAS holen, **zuerst sichern**, dann eine Kopie bearbeiten. Nur `altfurt/` zaehlt. **Bundschilder:** Ein neues oder versetztes Bundschild roh beschriften wie in der Bauseite - Zeile 1 das Bundwort, Zeile 4 die Minecraft-ID (`light_gray_concrete`, `music_disc_chirp`). Ein Schild, das das Plugin schon umbeschriftet hat (Zeile 4 gekuerzt, etwa `CONCRETE`), laesst sich an neuer Stelle nicht wieder einlesen; an alter Stelle und unveraendert bleibt sein Shop einfach stehen.
 6. **Zurueckschicken:** Die bearbeitete Welt als Ruecklieferung nach `eingang\wartung` auf dem NAS: Ordner `altfurt/` und daneben `fertig.txt` mit dem Abdruck der Lieferung in Zeile 1 und `basis: <die Basis aus dem Export>` (das Freigabeskript schreibt die Marke als Letztes). Der NAS-Abgleich spiegelt sie nach `data/eingang/wartung`.
-7. **Starten von Hand:** Steht im Kasten bei Ruecklieferung "bereit", startet der Betreiber den Server auf der Server-Seite. Erst dieser Start spielt die Ruecklieferung ein: Die alte Welt kommt nach `<server>/altfurt-vor-wartung-<zeit>`, die neue an ihren Platz (ohne `session.lock`), dann endet die Wartungspause und der normale Start laeuft weiter.
+7. **Starten von Hand:** Steht im Kasten bei Ruecklieferung "bereit", startet der Betreiber den Server in der Uebersicht (oder unter Server Details). Erst dieser Start spielt die Ruecklieferung ein: Die alte Welt kommt nach `<server>/altfurt-vor-wartung-<zeit>`, die neue an ihren Platz (ohne `session.lock`), dann endet die Wartungspause und der normale Start laeuft weiter.
 
 **Erst starten, wenn die Ruecklieferung "bereit" ist.** Liegt beim Start keine Ruecklieferung im Eingang, endet die Wartungspause ohne Aenderung - eine spaeter gelieferte Arbeit passt dann nicht mehr.
 

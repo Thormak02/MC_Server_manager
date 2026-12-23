@@ -1,8 +1,35 @@
 {#
-  BEIDE ALTEN LEISTEN BINDEN JETZT DIESELBE EIN [22.11.2026].
-
-  Die Dateinamen bleiben, weil neun Vorlagen sie einbinden - ein Umbenennen waere neun
-  Aenderungen an Stellen, die unterschiedlich aussehen (server_detail.html bindet die
-  Leiste erst nach einem 45-zeiligen Skript ein, die anderen direkt unter der H1).
+  DIE SERVERLEISTE eines gewoehnlichen Servers. Beim Freimarken-Server entfaellt sie: Dort
+  zeigt base.html die Leiste des Bereichs, und die enthaelt dieselben Seiten in der Gruppe
+  "Server" (freimarken_leiste_service.GRUPPEN - ein neuer Reiter hier gehoert auch dorthin,
+  test_freimarken_leiste prueft es).
 #}
-{% include "_bereich_nav.html" %}
+{% if not freimarken_leiste(request, current_user) %}
+{% set current_path = request.url.path %}
+<section class="card">
+    <div class="inline-form server-nav">
+        {% for reiter in [
+            ("", "Server Details"),
+            ("/console", "Konsole"),
+            ("/logs", "Logs"),
+            ("/schedules", "Scheduling"),
+            ("/backups", "Backups"),
+            ("/content", "Mods & Inhalte"),
+            ("/access", "OP/Bans/Whitelist"),
+            ("/files", "Dateien"),
+        ] %}
+        {% set ziel = "/servers/" ~ server.id ~ reiter[0] %}
+        <a class="button-like {% if current_path == ziel %}active{% endif %}"
+           href="{{ ziel }}"
+           {% if current_path == ziel %}aria-current="page"{% endif %}>{{ reiter[1] }}</a>
+        {% endfor %}
+        {# Datei-Vorlagen anwenden - wie die Templates selbst nur fuer Super-Admins. #}
+        {% if current_user and current_user.role == "super_admin" %}
+        {% set ziel = "/servers/" ~ server.id ~ "/vorlage" %}
+        <a class="button-like {% if current_path == ziel %}active{% endif %}"
+           href="{{ ziel }}"
+           {% if current_path == ziel %}aria-current="page"{% endif %}>Vorlage</a>
+        {% endif %}
+    </div>
+</section>
+{% endif %}

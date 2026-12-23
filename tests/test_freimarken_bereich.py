@@ -210,7 +210,8 @@ def test_das_leere_dashboard_nennt_den_bereich(client, tmp_path):
     assert "/freimarken" in seite, "der Hinweis macht die Aussage erst wahr"
 
 
-# ------------------------------------------------------ Die gemeinsame Reiterleiste
+# ------------------------------------------------------ Die gemeinsame Leiste
+# Rollen, Gruppen und der zweite Server: test_freimarken_leiste.py.
 
 def test_eine_serverseite_zeigt_die_freimarken_reiter(client, tmp_path):
     """Das ist "alles im Freimarken-Tab": dieselben Seiten, eine Leiste.
@@ -321,12 +322,9 @@ def test_der_knopf_fehlt_einem_moderator(client, tmp_path):
     assert "nur der Super-Admin" in seite, "stattdessen soll dastehen, warum"
 
 
-def test_der_knopf_bleibt_auch_bei_einem_server_erreichbar(client, tmp_path):
-    """Hier leitete die Uebersicht bei genau EINEM Server sofort weiter.
-
-    Der Knopf waere damit ab dem ersten Server unerreichbar gewesen und beim zweiten
-    wieder da - was wie ein Fehler aussieht.
-    """
+def test_mit_einem_server_gibt_es_keinen_knopf_mehr(client, tmp_path):
+    """Es soll nur EINEN Freimarken-Server geben [R62]: Der Knopf steht nur im
+    Leerzustand. Die Uebersicht selbst bleibt eine Seite und leitet nicht um."""
     from app.db.session import SessionLocal
 
     with SessionLocal() as db:
@@ -336,7 +334,7 @@ def test_der_knopf_bleibt_auch_bei_einem_server_erreichbar(client, tmp_path):
     antwort = client.get("/freimarken", follow_redirects=False)
 
     assert antwort.status_code == 200, "keine Umleitung mehr"
-    assert "/servers/create?freimarken=1" in antwort.text
+    assert "/servers/create?freimarken=1" not in antwort.text
     assert "einziger" in antwort.text
 
 

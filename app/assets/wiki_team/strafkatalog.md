@@ -6,7 +6,7 @@ kategorie: Moderation
 Der Katalog ordnet Vergehen einer **Stufe** zu. Die Stufen passen zu den Werkzeugen, die es gibt: `/strafe stumm`, `/strafe rauswurf`, `/strafe bann` (siehe [[moderation]]). Jede Strafe braucht einen Grund, und der Grund eines Banns steht in der **oeffentlichen** Bannliste. Darum: sachlich formulieren, keine Beleidigung zurueck, keine privaten Angaben im Grund.
 
 ## Grenzen der Werkzeuge (kann sich aendern)
-- **Hoechstdauer ohne Verwalterrecht** je Art: Manager -> Freimarken -> Moderation -> `moderation.strafen.hoechste-stunden` (Vorgabe: stumm 168 Stunden = 7 Tage, bann 720 Stunden = 30 Tage). Laenger oder `dauerhaft` nur mit `freimarken.strafen.dauerhaft` (Verwalter).
+- **Hoechstdauer ohne Verwalterrecht** je Art: Manager -> Freimarken -> Spieler -> Moderation -> `moderation.strafen.hoechste-stunden` (Vorgabe: stumm 168 Stunden = 7 Tage, bann 720 Stunden = 30 Tage). Laenger oder `dauerhaft` nur mit `freimarken.strafen.dauerhaft` (Verwalter).
 - Ein **Rauswurf** hat keine Dauer.
 - Befristete Strafen laufen von selbst ab. Aufheben nur mit `/strafe aufheben <nummer> <grund>`.
 - Vor jeder Strafe: `/strafe verlauf <spieler>` ansehen. Die Stufe richtet sich nach der Vorgeschichte, nicht nach der Laune.
@@ -42,8 +42,8 @@ Wiederholung im selben Bereich innerhalb von 30 Tagen: **eine Stufe hoeher**. Na
 
 ## Entbannungsantrag
 - Gebannte stellen ihren Antrag auf der Spielerseite (Seite **Entbannung**, verlinkt unter der Bannliste). Ein Antrag geht nur zu einem Namen, der gerade gebannt ist.
-- Das Team sieht die Antraege im Manager: Freimarken -> **Entbannungsantraege** (lesen ab Moderator, beantworten ab Moderator).
-- **Annehmen** vermerkt die Antwort und hebt den Bann ueber den Weg des Plugins auf: `/strafe aufheben <nummer> <grund>`. Der Befehl geht nur an den **Shop-Server** (Freimarken -> Shop), denn die Bannnummer stammt aus dessen Datenbank. Ist keiner gesetzt, laeuft er nicht oder fehlt das Konsolenrecht, steht der Befehl zum Kopieren da.
+- Das Team sieht die Antraege im Manager: Freimarken -> Spieler -> **Entbannungsantraege** (lesen ab Moderator, beantworten ab Moderator).
+- **Annehmen** vermerkt die Antwort und hebt den Bann ueber den Weg des Plugins auf: `/strafe aufheben <nummer> <grund>`. Der Befehl geht nur an den **Shop-Server** (Freimarken -> Shop, der eine Freimarken-Server), denn die Bannnummer stammt aus dessen Datenbank. Ist keiner gesetzt, laeuft er nicht oder fehlt das Konsolenrecht, steht der Befehl zum Kopieren da.
 - **Ablehnen** vermerkt nur die Antwort. Je Spieler gibt es hoechstens `entbannung_offene_hoechstens` offene und je Bann `entbannung_je_bann_hoechstens` Antraege (Spielerseite-Einstellungen).
 - **Verwerfen** ist fuer fremde Antraege (jemand schreibt unter dem Namen eines Gebannten - die Bannliste ist oeffentlich). Ein verworfener Antrag zaehlt nicht gegen den Bann, sein Absender liest keine Antwort, und die Seite loescht ihn im naechsten Takt.
 - Faustregel: Annehmen, wenn der Spieler die Tat einraeumt, sie nicht schwer war (Stufe 3 oder 4) und seit dem Bann mindestens ein Viertel der Dauer vergangen ist. Bei Stufe 5 entscheidet der Betreiber.

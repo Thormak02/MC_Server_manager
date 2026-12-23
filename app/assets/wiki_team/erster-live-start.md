@@ -1,10 +1,10 @@
 titel: Erster Live-Start (Eroeffnungstag)
 kategorie: Betrieb
 ---
-Seit Merge 41 laeuft der Live-Start **bei jedem Update automatisch** (Entscheid 12.12.2026). Von Hand bleibt nichts; die optionale Whitelist-Phase ist ein Schalter im Betrieb. Jeder Schritt scheitert fuer sich: Der Server startet dann mit dem bisherigen Stand, und der naechste Start versucht es wieder. **Der Manager loescht dabei nichts** - was er ersetzt oder beiseitelegt, sichert er vorher.
+Seit Merge 41 laeuft der Live-Start **bei jedem Update automatisch** (Entscheid 12.12.2026). Von Hand bleibt nichts; die optionale Whitelist-Phase ist ein Schalter unter "Start und Wartung". Jeder Schritt scheitert fuer sich: Der Server startet dann mit dem bisherigen Stand, und der naechste Start versucht es wieder. **Der Manager loescht dabei nichts** - was er ersetzt oder beiseitelegt, sichert er vorher.
 
 ## 0. Startcheck
-Manager -> Freimarken -> **Betrieb** -> "Startcheck ausfuehren". Er liest je Freimarken-Server Spielschema, Spielerseite, Welten, Operatoren, Whitelist, log-ips und Anti-Xray - und je Automatik eine Zeile "Automatik: ..." mit ihrem Stand. Die Protokolle stehen im Logordner des Managers: `live-start.log`, `bauseite-einspielen.log`, `spielerseite-bereitstellung.log`.
+Manager -> Freimarken -> Server -> **Start und Wartung** -> "Startcheck ausfuehren". Die Uebersicht zeigt danach die Zahl der offenen Punkte (bis zum Neustart des Managers). Er liest Spielschema, Spielerseite, Welten, Operatoren, Whitelist, log-ips und Anti-Xray - und je Automatik eine Zeile "Automatik: ..." mit ihrem Stand. Die Protokolle stehen im Logordner des Managers: `live-start.log`, `bauseite-einspielen.log`, `spielerseite-bereitstellung.log`.
 
 ## 1. Plugin (automatisch)
 - Nach jedem Update baut der Manager das Jar, bringt das Schema ohne Spielserver auf den Stand (SchemaLauf) und legt das Jar in jeden **gestoppten** Freimarken-Server. **Laeuft ein Freimarken-Server, entfaellt der SchemaLauf (seit K42):** Der Manager baut nur und legt das Jar in die gestoppten Server; das Schema hebt das Plugin beim naechsten Start selbst (Protokoll: "SchemaLauf aufgeschoben").
@@ -58,15 +58,15 @@ Vor jedem Start ergaenzt der Manager in der laufenden `plugins/Freimarken/config
 - **Caddyfile** samt `handle_errors` fuer `/karte` uebernimmt die Bereitstellung nur nach gruenem `caddy validate`.
 
 ## 7. Datenschutz und Schutz (automatisch, einstellbar)
-Unter Freimarken -> Betrieb:
+Unter Freimarken -> Server -> **Start und Wartung**:
 - **log-ips=false** wird vor jedem Start gesetzt.
 - **Loeschfrist fuer Logs** (Vorgabe 30 Tage).
-- **Anti-Xray** wird schon vor dem ersten Start gesetzt (der Manager legt die Paper-Datei mit diesem Abschnitt an). Versteckt wird bis `max-block-height` (Vorgabe 256, Entscheid 12.12.2026), also auch Smaragderz im Gebirge. Ein Wert, den du unter Betrieb schon gespeichert hast, bleibt.
+- **Anti-Xray** wird schon vor dem ersten Start gesetzt (der Manager legt die Paper-Datei mit diesem Abschnitt an). Versteckt wird bis `max-block-height` (Vorgabe 256, Entscheid 12.12.2026), also auch Smaragderz im Gebirge. Ein Wert, den du dort schon gespeichert hast, bleibt.
 - **Meldungen** bei Absturz, Start und Stopp.
 - Op-Rechte: Op ist nur der Betreiber, und das bleibt so. Testdaten gibt es live nicht.
 
 ## 8. Optional: Probephase (Whitelist per Schalter)
-1. Manager -> Freimarken -> **Betrieb**: Schalter "Probephase" an, die Minecraft-Namen der ersten Spieler in "Probephase: Namen" eintragen (durch Komma getrennt; erlaubt sind 3 bis 16 Zeichen aus Buchstaben, Ziffern, Unterstrich - andere meldet der Manager und laesst sie aus). Speichern.
+1. Manager -> Freimarken -> Server -> **Start und Wartung**: Schalter "Probephase" an, die Minecraft-Namen der ersten Spieler in "Probephase: Namen" eintragen (durch Komma getrennt; erlaubt sind 3 bis 16 Zeichen aus Buchstaben, Ziffern, Unterstrich - andere meldet der Manager und laesst sie aus). Speichern.
 2. Der Manager setzt vor jedem Start `white-list=true` und `enforce-whitelist=true` (merkt sich das in `freimarken-probephase.txt`) und traegt die Namen per `whitelist add` ein, sobald der Server bereit ist. War die Whitelist schon vorher von Hand an, bleibt sie, wie sie ist; nur die Namen kommen dazu. Nach "Done" gleicht der Manager per Konsole noch einmal ab (`whitelist on`/`off` nach dem Schalter) - auch wenn im Startfenster gespeichert wurde oder das Schreiben von `server.properties` scheiterte. Laeuft der Server schon, wirkt das Speichern sofort. Namen werden nie entfernt.
 3. Zur Eroeffnung den Schalter **aus** und speichern: Der Manager nimmt die Whitelist zurueck (nur, wenn er sie selbst gesetzt hat; eine von Hand gesetzte Whitelist bleibt). Laeuft der Server, geht sofort `whitelist off` hinaus; `white-list` und `enforce-whitelist` in `server.properties` setzt der naechste Start auf false. Bis dahin gehoert die Whitelist noch der Probephase - ein `whitelist on` von Hand in dieser Zeit nimmt der naechste Start zurueck. Der Startcheck zeigt "Probephase" und den Stand von `white-list`.
 

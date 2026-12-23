@@ -14,6 +14,7 @@ from app.services.java_profile_service import list_java_profiles
 from app.services.memory_settings_service import validate_memory_bounds
 from app.services import template_service
 from app.services.app_setting_service import get_server_storage_root
+from app.services.server_service import der_freimarken_server
 from app.web.routes.pages import build_context, push_flash, templates
 
 
@@ -112,6 +113,7 @@ def create_server_page(
             # beim Senden des Formulars, damit beide Seiten dieselbe Vorstellung von
             # "ja" haben.
             freimarken_vorbelegt=_ist_ja(freimarken),
+            freimarken_frei=der_freimarken_server(db) is None,
         ),
     )
 

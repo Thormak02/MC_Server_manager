@@ -8,8 +8,8 @@ Der Spieler soll **nicht sofort wiederholen**, sondern eine Minute warten und na
 
 | Vorgang | Wo nachsehen |
 |---|---|
-| Kauf, Bezahlung allgemein | `/mark verlauf` (Spieler) oder Manager -> Konten (Buchungsverlauf) |
-| Bankfach mieten / zahlen | `/bankfach`, Manager -> Dienste |
+| Kauf, Bezahlung allgemein | `/mark verlauf` (Spieler) oder Manager -> Freimarken -> Wirtschaft -> Konten (Buchungsverlauf) |
+| Bankfach mieten / zahlen | `/bankfach`, Manager -> Freimarken -> Wirtschaft -> Dienste |
 | Marktwerbung | `/werbung` |
 | Umbenennen | Name in `/freistadt`, `/werder`, `/laden liste` |
 | Berufsstufe kaufen | `/beruf stufe` |

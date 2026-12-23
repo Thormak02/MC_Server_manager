@@ -178,7 +178,7 @@ final class Ankunftswache implements Listener {
             return;
         }
         Location spawn = ankunftswelt.getSpawnLocation();
-        var platz = Ankunftspunkt.fuer(ankunftswelt, spawn.getBlockX(), spawn.getBlockZ());
+        var platz = Ankunftspunkt.fuer(ankunftswelt);
         if (platz.isEmpty()) {
             protokoll.warning("Am Erscheinungspunkt von " + ankunftswelt.key().asString()
                     + " ist kein Platz zum Stehen - ein Toter erscheint trotzdem dort,"

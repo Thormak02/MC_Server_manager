@@ -3204,8 +3204,11 @@ freistaedte:
   # Welt (Mitte des Ankunftsfeldes), keine feste Koordinate. Die Liste kommt aus der
   # Datenbank und wird alle fuenf Minuten neu gelesen. Zeile loeschen = keine Tafel.
   #
+  # [R61a] Neben der Tuer des Ankunftshauses und nicht davor: Mit [0, 0, 6] stuende die
+  # Tafel im Weg. Ein bestehender Server behaelt, was in seiner Datei steht.
+  #
   # NUR BEIM START GELESEN.
-  verteiler: [0, 0, 6]
+  verteiler: [5, 0, 6]
 
   # Was eine Freistadt kostet. Plan 6.2 nennt 400.000 Mark, und die Zahl steht dort neben
   # der Preisstaffel: Die sechste Parzelle kostet genau so viel. Eine Stadt ist damit ein
@@ -4982,6 +4985,41 @@ frieden:
     spawn_patrols: false
     spawn_wardens: false
     # BAHN-B-R49: Spielregeln der Friedenswelten (raids, spawn_patrols) direkt UEBER dieser Zeile
+
+# DIE ANKUNFTSHAEUSER [R61a] - in jeder Welt ausser Altfurt steht am Erscheinungspunkt
+# ein kleines Haus, und dort kommt man an.
+#
+# Beim Start prueft das Plugin je Welt, ob das Haus steht. Fehlt es, setzt es das Haus um
+# den Erscheinungspunkt (X und Z bleiben; im Ende sucht es einen Platz auf der Hauptinsel
+# ausserhalb der Saeulen) und richtet Hoehe und Blick des Erscheinungspunkts EINMAL danach.
+# Ein spaeteres /setworldspawn bleibt; das Haus zieht dann nicht mit. Eine zurueckgesetzte
+# Welt bekommt Haus und Punkt neu.
+#
+# NIE GEBAUT wird auf vergebenem Boden und nicht, wo jemand gebaut hat - dann steht der
+# Grund mit Koordinaten im Protokoll, und alles bleibt, wie es war.
+#
+# Haus und Vorplatz sind geschuetzt: kein Bauen, keine Sprengung, kein Feuer, keine
+# Monster, und wer darin steht, nimmt keinen Schaden und macht keinen. In der Markstadt ist
+# dafuer Parzelle 0/0 reserviert; wem sie schon gehoert, der behaelt sie.
+#
+# false heisst: nicht bauen, nicht schuetzen, nicht reservieren. Ein Haus, das schon steht,
+# bleibt stehen. Fehlt der Abschnitt oder eine Zeile, gilt true.
+#
+# NUR BEIM START GELESEN.
+ankunft:
+  an: true
+  # Je Welt einzeln - die Namen aus welten:.
+  welten:
+    markstadt: true
+    hafenwerder: true
+    wolkenwerder: true
+    freistaedte: true
+    hochwald: true
+    kornmark: true
+    stollenberg: true
+    nether: true
+    end: true
+    vogtei: true
 
 # DER SCHMIED in Altfurt [07.12.2026, C2]: Reparatur und das Zuruecksetzen des
 # "Zu teuer"-Zaehlers. Die Theke ist ein Amboss im Schmiedehof; ein Rechtsklick darauf

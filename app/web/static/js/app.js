@@ -513,6 +513,42 @@
             });
         }
 
+        // Leiste des Freimarken-Bereichs. Auf- und zuklappen kann <details> selbst; hier
+        // nur, was der Browser nicht mitbringt: Schliessen bei Esc, bei einem Klick
+        // daneben und beim Weitertabben, dazu "nur eine offen" fuer aeltere Browser.
+        function initFreimarkenLeiste() {
+            const leiste = document.getElementById("freimarken-leiste");
+            if (!leiste) return;
+            const gruppen = Array.from(leiste.querySelectorAll("details"));
+
+            function schliesse(ausser) {
+                gruppen.forEach(function (gruppe) {
+                    if (gruppe !== ausser) gruppe.open = false;
+                });
+            }
+
+            gruppen.forEach(function (gruppe) {
+                gruppe.addEventListener("toggle", function () {
+                    if (gruppe.open) schliesse(gruppe);
+                });
+            });
+            document.addEventListener("click", function (event) {
+                if (!event.target.closest("#freimarken-leiste details")) schliesse(null);
+            });
+            leiste.addEventListener("focusout", function (event) {
+                if (event.relatedTarget && !leiste.contains(event.relatedTarget)) schliesse(null);
+            });
+            document.addEventListener("keydown", function (event) {
+                if (event.key !== "Escape") return;
+                const offen = gruppen.find(function (gruppe) { return gruppe.open; });
+                if (!offen) return;
+                const fokusDrin = offen.contains(document.activeElement);
+                schliesse(null);
+                if (fokusDrin) offen.querySelector("summary").focus();
+            });
+        }
+
+        initFreimarkenLeiste();
         initDashboardLive();
         initResourcesLive();
         initSystemStatusLive();

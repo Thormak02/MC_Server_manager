@@ -1,9 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Freimarken &ndash; {{ inhalt.seite.name }}</h1>
+<h1>{{ freimarken_seitenname(inhalt.seite) }}</h1>
 <p class="muted">{{ server.name }} &middot; <code>plugins/Freimarken/config.yml</code></p>
-
-{% include "freimarken_nav.html" %}
 
 {#
   DER EINRICHTUNGSFORTSCHRITT, und er steht GANZ OBEN: Solange er laeuft, ist alles

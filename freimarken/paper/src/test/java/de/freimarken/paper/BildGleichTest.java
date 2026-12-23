@@ -139,6 +139,8 @@ class BildGleichTest {
                         "&#73bf96Parzelle 3/-4 gehoert jetzt dir"),
                 new Zeile(ParzellenSatz.NEHMEN_ERSTE_GRATIS, 1L, Einsatz.keine(),
                         "&#a5b4bf  Die erste ist gratis."),
+                new Zeile(ParzellenSatz.NEHMEN_ANKUNFTSHAUS, 1L, Einsatz.keine(),
+                        "&#e3c57eHier steht das Ankunftshaus - diese Parzelle ist nicht zu haben."),
                 new Zeile(ParzellenSatz.NEHMEN_KEIN_BAULAND, 1L, Einsatz.keine(),
                         "&#d9564dHier ist kein Bauland - stell dich auf eine Parzelle."),
                 new Zeile(ParzellenSatz.NEHMEN_SCHON_VERGEBEN, 1L, Einsatz.von("name", "Anna"),
@@ -2714,6 +2716,7 @@ class BildGleichTest {
                 // Inselwelten.
                 new Zeile(WacheSatz.SCHUTZ_WOLKE_LEERE, 1L, Einsatz.keine(), "&#e3c57eHier ist nichts - zwischen den Inseln baut niemand"),
                 new Zeile(WacheSatz.SCHUTZ_WOLKE_ANKUNFT, 1L, Einsatz.keine(), "&#e3c57eDie Ankunftsplattform gehoert allen - deine eigene Insel nimmst du mit /wolke nehmen"),
+                new Zeile(WacheSatz.SCHUTZ_ANKUNFTSHAUS, 1L, Einsatz.keine(), "&#e3c57eDas Ankunftshaus gehoert allen - hier baut niemand"),
                 new Zeile(WacheSatz.SCHUTZ_WOLKE_FREI, 1L, Einsatz.keine(), "&#e3c57eDieses Feld ist frei - mit /wolke nehmen bekommst du eine Insel"),
                 // Die Liste der eigenen Inseln. DIE NULL GEHOERT DAZU, obwohl sie im
                 // Spiel nie erscheint - wer keine Insel hat, liest wolke.leer.

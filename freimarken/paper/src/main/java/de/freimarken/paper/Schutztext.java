@@ -56,6 +56,11 @@ final class Schutztext {
         return sprache.eineZeile(WacheSatz.SCHUTZ_PARZELLE_FREI, Einsatz.keine());
     }
 
+    /** {@link WacheSatz#SCHUTZ_ANKUNFTSHAUS} - Haus, Vorplatz und reservierte Parzelle. */
+    static Component ankunftshausBalken(Sprache sprache) {
+        return sprache.eineZeile(WacheSatz.SCHUTZ_ANKUNFTSHAUS, Einsatz.keine());
+    }
+
     /** {@link WacheSatz#SCHUTZ_AUSSERHALB} - Bauland im Raster, aber jenseits der Grenze. */
     static Component ausserhalbBalken(Sprache sprache) {
         return sprache.eineZeile(WacheSatz.SCHUTZ_AUSSERHALB, Einsatz.keine());

@@ -1,0 +1,40 @@
+{#
+  DIE EINE LEISTE DES FREIMARKEN-BEREICHS [R62] - base.html zeigt sie ueber dem Inhalt,
+  keine Seite bindet sie selbst ein. Was darin steht, entscheidet freimarken_leiste_service
+  (Rolle, Server, aktive Seite); hier wird nur gemalt.
+
+  <details>/<summary>: Tastatur, Touch und Betrieb ohne JavaScript bringt der Browser mit,
+  das gemeinsame name-Attribut haelt nur eine Gruppe offen. app.js (initFreimarkenLeiste)
+  ergaenzt Schliessen bei Esc und Klick daneben. Eine Gruppe mit nur einem Eintrag ist gleich
+  der Link - ein Menue mit einer Zeile waere ein Klick zu viel.
+#}
+<nav class="card fm-leiste" id="freimarken-leiste" aria-label="Freimarken">
+    <div class="fm-kopf">
+        {% if fm_leiste.start %}<a class="fm-name" href="{{ fm_leiste.start }}">Freimarken</a>{% else %}<span class="fm-name">Freimarken</span>{% endif %}
+        {% if fm_leiste.zustand %}
+        <span class="fm-zustand"><span class="status-dot status-dot-{{ fm_leiste.zustand.farbe }}" aria-hidden="true"></span>{{ fm_leiste.zustand.text }}</span>
+        {% endif %}
+        {% for gruppe in fm_leiste.gruppen if gruppe.aktiv and gruppe.eintraege|length > 1 %}
+        {% for eintrag in gruppe.eintraege if eintrag.aktiv %}
+        <span class="fm-ort muted">{{ gruppe.name }} / {{ eintrag.name }}</span>
+        {% endfor %}
+        {% endfor %}
+    </div>
+    <div class="fm-gruppen">
+        {% for gruppe in fm_leiste.gruppen %}
+        {% if gruppe.eintraege|length == 1 %}
+        {% set eintrag = gruppe.eintraege[0] %}
+        <a class="fm-knopf{% if eintrag.aktiv %} active{% endif %}" href="{{ eintrag.ziel }}"{% if eintrag.aktiv %} aria-current="page"{% endif %}>{{ eintrag.name }}{% if eintrag.zahl %} ({{ eintrag.zahl }}){% endif %}</a>
+        {% else %}
+        <details class="fm-gruppe" name="freimarken-gruppe">
+            <summary class="fm-knopf{% if gruppe.aktiv %} active{% endif %}">{{ gruppe.name }}{% if gruppe.zahl %} ({{ gruppe.zahl }}){% endif %}</summary>
+            <div class="fm-seiten">
+                {% for eintrag in gruppe.eintraege %}
+                <a class="fm-seite{% if eintrag.aktiv %} active{% endif %}" href="{{ eintrag.ziel }}"{% if eintrag.aktiv %} aria-current="page"{% endif %}>{{ eintrag.name }}{% if eintrag.zahl %} ({{ eintrag.zahl }}){% endif %}</a>
+                {% endfor %}
+            </div>
+        </details>
+        {% endif %}
+        {% endfor %}
+    </div>
+</nav>

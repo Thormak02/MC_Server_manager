@@ -56,7 +56,27 @@ final class Ankunftspunkt {
          * uebergangen.
          */
         int bodenHoehe(int x, int z);
+
+        /**
+         * Die Hoehe, unter der ein Ankommender bleiben muss - in einer Welt MIT DECKE
+         * (Nether) die Oberkante des Bedrock-Dachs, sonst ohne Grenze [R61a].
+         *
+         * <p>Ohne sie fuehrte {@code /warp nether} auf das Dach: Der hoechste feste Block
+         * jeder Netherspalte ist die Decke selbst.
+         */
+        default int decke() {
+            return OHNE_DECKE;
+        }
     }
+
+    /** Diese Welt hat keine Decke. */
+    static final int OHNE_DECKE = Integer.MAX_VALUE;
+
+    /**
+     * So weit unter der Decke beginnt die Suche - die untersten Lagen des Netherdachs sind
+     * mit Netherrack gemischt, und in einer Ritze darin will niemand ankommen.
+     */
+    static final int DECKENSTAERKE = 8;
 
     /** Wo die Fuesse stehen. */
     record Stand(int x, int y, int z) {
@@ -155,10 +175,60 @@ final class Ankunftspunkt {
 
     /** Taugt die hoechste Stelle dieser Spalte? */
     private static Optional<Stand> inSpalte(Weltgriff griff, int x, int z) {
+        if (griff.decke() != OHNE_DECKE) {
+            return unterDerDecke(griff, x, z);
+        }
         int fuesse = griff.bodenHoehe(x, z) + 1;
         return taugt(griff, x, fuesse, z)
                 ? Optional.of(new Stand(x, fuesse, z))
                 : Optional.empty();
+    }
+
+    /**
+     * Der erste taugliche Stand UNTER der Decke, von oben nach unten [R61a].
+     *
+     * <p>Bedrock gilt hier nicht als Boden: Es ist entweder das Dach oder der Weltgrund.
+     */
+    private static Optional<Stand> unterDerDecke(Weltgriff griff, int x, int z) {
+        for (int y = griff.decke() - DECKENSTAERKE; y > WELTBODEN; y--) {
+            if (griff.bei(x, y - 1, z) != Material.BEDROCK && taugt(griff, x, y, z)) {
+                return Optional.of(new Stand(x, y, z));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Wo man an diesem Erscheinungspunkt ankommt [R61a]: GENAU dort, wenn der Punkt taugt,
+     * und nur sonst an der naechsten gesuchten Stelle.
+     *
+     * <p>Der genaue Punkt zuerst, weil die Suche auf den hoechsten festen Block springt:
+     * In einem Ankunftshaus waere das sein Dach. Auf oder in der Decke einer Welt taugt
+     * auch der genaue Punkt nicht - dort stand der Erscheinungspunkt des Nethers bisher.
+     */
+    static Optional<Stand> ankunft(Weltgriff griff, int x, int y, int z) {
+        if (genauTaugt(griff, x, y, z)) {
+            return Optional.of(new Stand(x, y, z));
+        }
+        return suche(griff, x, z);
+    }
+
+    /** Ob der Erscheinungspunkt selbst taugt - ohne Suche und unterhalb der Decke. */
+    static boolean genauTaugt(Weltgriff griff, int x, int y, int z) {
+        return (griff.decke() == OHNE_DECKE || y <= griff.decke() - DECKENSTAERKE)
+                && taugt(griff, x, y, z);
+    }
+
+    /**
+     * Ob dieser Block ein Teppich ist - auf dem Boden liegend, nie im Weg [R61a].
+     *
+     * <p>Eine eigene Antwort und nicht {@code Material#isSolid}: Jene Frage geht an die
+     * Blockregistrierung, ihre Antwort fuer Teppiche hat sich mit den Spielfassungen
+     * geaendert, und ohne Server ist sie nicht pruefbar. Jedes Ankunftshaus hat genau am
+     * Ankunftspunkt einen Teppich; gaelte er als fest, fuehrte jede Reise aufs Dach.
+     */
+    static boolean istTeppich(Material art) {
+        return art != null && art.name().endsWith("_CARPET");
     }
 
     /**
@@ -272,12 +342,19 @@ final class Ankunftspunkt {
 
             @Override
             public boolean fest(int x, int y, int z) {
-                return welt.getBlockAt(x, y, z).getType().isSolid();
+                Material art = welt.getBlockAt(x, y, z).getType();
+                return !istTeppich(art) && art.isSolid();
             }
 
             @Override
             public int bodenHoehe(int x, int z) {
                 return welt.getHighestBlockYAt(x, z, HeightMap.OCEAN_FLOOR);
+            }
+
+            @Override
+            public int decke() {
+                return welt.hasCeiling()
+                        ? welt.getMinHeight() + welt.getLogicalHeight() : OHNE_DECKE;
             }
         };
     }
@@ -285,12 +362,17 @@ final class Ankunftspunkt {
     /**
      * Der Platz zum Ankommen in dieser Welt - gemessen, nicht geglaubt.
      *
+     * <p>Der Erscheinungspunkt samt seiner Blickrichtung [R61a]: Wer in einem Ankunftshaus
+     * erscheint, sieht die Figur an und nicht die Wand.
+     *
      * <p>Mittig auf dem Block: Ein Teleport genau auf die Blockkante laesst einen Spieler
      * gelegentlich in der Wand stecken.
      */
-    static Optional<Location> fuer(World welt, int wunschX, int wunschZ) {
-        return suche(griffAuf(welt), wunschX, wunschZ)
+    static Optional<Location> fuer(World welt) {
+        Location spawn = welt.getSpawnLocation();
+        return ankunft(griffAuf(welt), spawn.getBlockX(), spawn.getBlockY(),
+                spawn.getBlockZ())
                 .map(stand -> new Location(welt, stand.x() + 0.5, stand.y(),
-                        stand.z() + 0.5));
+                        stand.z() + 0.5, spawn.getYaw(), spawn.getPitch()));
     }
 }

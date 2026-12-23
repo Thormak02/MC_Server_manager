@@ -1691,7 +1691,7 @@ def start_server(
             pass
 
         # Betrieb eines Freimarken-Servers [40a-2/3]: log-ips=false und Paper-Anti-Xray,
-        # je nach Schalter im Manager (Freimarken -> Betrieb). Der Server ist aus.
+        # je nach Schalter im Manager (Freimarken -> Start und Wartung). Der Server ist aus.
         try:
             from app.services import betrieb_service
 

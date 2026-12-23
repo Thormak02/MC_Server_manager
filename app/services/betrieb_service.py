@@ -506,8 +506,8 @@ def _nach_bereitmeldung(server_id: int, nummer: int | None = None) -> None:
         if time.monotonic() >= ende:
             console_service.append_output(
                 server_id, "[Manager] Probephase: Server nicht rechtzeitig bereit - "
-                "Whitelist und Namen nicht abgeglichen (Einstellung im Betrieb erneut "
-                "speichern).")
+                "Whitelist und Namen nicht abgeglichen (Einstellung unter \"Start und "
+                "Wartung\" erneut speichern).")
             return
         time.sleep(BEREIT_TAKT_SEKUNDEN)
     with SessionLocal() as db:
@@ -524,7 +524,7 @@ def _nach_bereitmeldung(server_id: int, nummer: int | None = None) -> None:
             if "nicht" in satz:
                 console_service.append_output(
                     server_id, "[Manager] Probephase: " + satz
-                    + " - Einstellung im Betrieb erneut speichern.")
+                    + " - Einstellung unter \"Start und Wartung\" erneut speichern.")
 
 
 def starte_namenseintrag(server) -> None:

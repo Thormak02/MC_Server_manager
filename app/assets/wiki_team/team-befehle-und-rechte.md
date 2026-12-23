@@ -74,4 +74,4 @@ Diese Rechte stehen ab Werk auf **true** - jeder darf, bedient wird am Ort per M
 
 Nimmt man einem Spieler eines davon, verliert er genau diese Funktion; die Sperre bei Steuerschuld gilt unabhaengig davon.
 
-Die genaue Zuordnung Rolle -> Rechte steht im Manager unter Freimarken -> Server -> **Moderation** (Abschnitt team). Wer dort etwas aendert: Neustart noetig.
+Die genaue Zuordnung Rolle -> Rechte steht im Manager unter Freimarken -> Spieler -> **Moderation** (Abschnitt team). Wer dort etwas aendert: Neustart noetig.

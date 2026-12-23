@@ -14,9 +14,9 @@ Bis zum 01.12.2026 stand das als acht Handschritte in docs/reverse_proxy_setup.m
   seinem Port, schickt er es gedrosselt erneut und meldet es.
 
 NUR DER KARTENSERVER bedient /karte/ (Caddy reicht es an 127.0.0.1:8100 weiter). Auf jedem
-anderen Freimarken-Server - ein Klon uebernimmt freimarken_enabled und plugins/BlueMap -
-schaltet der Manager den Webserver von BlueMap ab; sonst naehme dessen BlueMap den Port, und
-Caddy zeigte oeffentlich die Welt des Klons (Gutachten vom 01.12.2026).
+anderen Freimarken-Server - seit R62 gibt es nur noch einen, ein zweiter kann aber aus dem
+Altbestand stammen - schaltet der Manager den Webserver von BlueMap ab; sonst naehme dessen
+BlueMap den Port, und Caddy zeigte oeffentlich dessen Welt (Gutachten vom 01.12.2026).
 
 Was gesetzt wird, steht in ``EINSTELLUNGEN``. Die Datenschutzprobe der Spielerseite liest
 diese Tafel ueber den Syntaxbaum: Sie ist die Naht zwischen dem Datenschutztext und dem,

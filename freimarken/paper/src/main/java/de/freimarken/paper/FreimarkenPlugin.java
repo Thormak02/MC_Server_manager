@@ -1874,6 +1874,15 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * anderen sie spaet (nie zustaendig).
      */
     private volatile Schutzwache.Ortsregel ortsregeln;
+
+    /** Der Abschnitt {@code ankunft} - NUR BEIM START gelesen [R61a]. */
+    private Ankunftsliste ankunftsliste;
+
+    /** Siehe {@link #ankunftsbau()}. */
+    private Ankunftsbau ankunftsbau;
+
+    /** Der Schutz der Ankunftshaeuser - und die Antwort, wo sie stehen [R61a]. */
+    private Ankunftsschutz ankunftsschutz;
     /** Der Takt des Rueckbaus [B9] - eigener runTaskTimer; null ohne Innenausbau. */
     private volatile org.bukkit.scheduler.BukkitTask ausbauTakt;
     /** Der eine Schreibfaden des Rueckbau-Journals [B9] - null ohne Innenausbau. */
@@ -2439,6 +2448,13 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Vorgabewert einer frischen Welt und waere faktisch keine.
         grenze = richteWeltgrenzeEin(markstadt, stadtangabe);
         buch = new Besitzbuch(grenze, lager, kasse, wirtschaft, zug);
+        // [R61a] Parzelle 0/0 traegt das Ankunftshaus - reserviert, solange es an ist. Wem
+        // sie schon gehoert, der behaelt sie.
+        ankunftsliste = Ankunftsliste.ausKonfiguration(getConfig());
+        ankunftsliste.klagen().forEach(getLogger()::severe);
+        if (ankunftsliste.gilt(Ankunftshaus.MARKSTADT)) {
+            buch.gibReservierung((px, pz) -> px == 0 && pz == 0);
+        }
 
         // Der Schluesseltext, nicht der NamespacedKey: World.key() gibt ein Key zurueck,
             // und ein Vergleich zwischen beiden ist immer falsch, ohne dass es auffaellt.
@@ -2631,6 +2647,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Die Kette wird IM Aufruf gemerkt, damit Tafel 31aq sie dort findet.
         schutzwache = new Schutzwache(buch, welt, sprache,
                 ortsregeln = Schutzwache.Ortsregel.nacheinander(
+                        // [R61a] GANZ VORN: Das Ankunftshaus steht mitten in Bau- und
+                        // Farmwelten; weiter hinten gaelte dort die Regel der Welt.
+                        Schutzwache.Ortsregel.spaet(() -> ankunftsschutz),
                         new Ladenschutz(ladenverzeichnis, mietablage,
                                 weltschluessel(ladenwelt), sprache,
                                 getLogger()),
@@ -2815,6 +2834,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 + ", Ablage " + (fluechtig ? "FLUECHTIG" : "MariaDB"));
 
         nenneNichtVorgenerierte();
+        richteAnkunftEin();
         nenneSchlechteAnkunft();
         // ZULETZT die Anzeige am Namen fuer alle, die schon da sind - nach einem
         // Plugin-Neustart bei laufendem Server sind das alle Anwesenden, und ohne diese
@@ -7914,6 +7934,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
         if (welt.getBlockAt(mitte, Wolkenboden.BODEN, mitte).getType() != Material.AIR) {
             return;
         }
+        // Steht das Ankunftshaus, wird hier NIE gesetzt [R61a] - auch nicht, wenn ihm genau
+        // der Mittelblock fehlt: Die Plattform schriebe sich mitten hinein.
+        if (ankunftsbau().steht(welt, Ankunftshaus.WOLKENWERDER)) {
+            return;
+        }
         int bloecke = wolkenaufbau.setze(Wolkenplan.ANKUNFTSFELD,
                 Wolkenplan.ANKUNFTSFELD, Wolkenplan.Insel.ANKUNFT, Map.of(),
                 new Weltgriff.AufDerWelt(welt),
@@ -8349,6 +8374,78 @@ public final class FreimarkenPlugin extends JavaPlugin {
     }
 
 
+    /** Der Bau der Ankunftshaeuser - spaet, weil er die Blockmarken braucht [R61a]. */
+    private Ankunftsbau ankunftsbau() {
+        if (ankunftsbau == null) {
+            ankunftsbau = new Ankunftsbau(new org.bukkit.NamespacedKey(this, "ankunftshaus"),
+                    getServer().getStructureManager(), this::getResource, marken,
+                    getLogger());
+        }
+        return ankunftsbau;
+    }
+
+    /**
+     * Die Ankunftshaeuser [R61a]: setzen, wo sie fehlen, dann schuetzen. Vor
+     * {@link #nenneSchlechteAnkunft}, damit jene die fertigen Punkte prueft.
+     */
+    private void richteAnkunftEin() {
+        Map<World, Ankunftsort> haeuser = new LinkedHashMap<>();
+        for (Ankunftshaus haus : Ankunftshaus.values()) {
+            World welt = welten.get(haus.welt());
+            Weltangabe angabe = angaben.get(haus.welt());
+            if (welt == null || angabe == null) {
+                continue;
+            }
+            if (!ankunftsliste.gilt(haus)) {
+                getLogger().info("Ankunftshaus " + haus.welt() + " ist abgeschaltet"
+                        + " (ankunft) - nichts gebaut, nichts geschuetzt.");
+                continue;
+            }
+            Ankunftshaus.Lage lage = Ankunftshaus.lage(angabe.art(), angabe.umgebung());
+            ankunftsbau().richteEin(welt, haus, lage, ankunftsumgebung(welt, lage))
+                    .ifPresent(ort -> haeuser.put(welt, ort));
+        }
+        ankunftsschutz = new Ankunftsschutz(haeuser, sprache);
+        getServer().getPluginManager().registerEvents(ankunftsschutz, this);
+        getServer().getScheduler().runTaskTimer(this, ankunftsschutz::takt, 20L, 20L);
+        getLogger().info("Ankunftshaeuser: " + haeuser.size() + " stehen und sind geschuetzt.");
+    }
+
+    /** Wo ein Ankunftshaus stehen darf: im Ankunftsfeld seiner Welt, auf niemandes Boden. */
+    private Ankunftsbau.Umgebung ankunftsumgebung(World welt, Ankunftshaus.Lage lage) {
+        String schluessel = welt.key().asString();
+        var rand = welt.getWorldBorder();
+        return new Ankunftsbau.Umgebung() {
+            @Override
+            public boolean imBereich(int x, int z) {
+                boolean feld = switch (lage) {
+                    case RASTER -> buch.plan().feldBei(x, z)
+                            == de.freimarken.kern.Rasterplan.Feld.PARZELLE
+                            && buch.plan().parzelleX(x) == 0 && buch.plan().parzelleZ(z) == 0;
+                    case INSEL -> {
+                        Inselplan plan = Inselplan.hafenwerder();
+                        yield plan.istAnkunftsinsel(plan.feldNummer(x), plan.feldNummer(z));
+                    }
+                    case WOLKE -> wolken.plan().istAnkunftsfeld(wolken.plan().feldNummer(x),
+                            wolken.plan().feldNummer(z));
+                    case STADTFELD -> {
+                        Stadtfeldplan plan = Stadtfeldplan.freistaedte();
+                        yield plan.istAnkunftsfeld(plan.feldNummer(x), plan.feldNummer(z));
+                    }
+                    case GELAENDE, NETHER, ENDE -> true;
+                };
+                return feld && rand.isInside(new Location(welt, x, 0, z));
+            }
+
+            @Override
+            public boolean vergeben(int x, int z) {
+                Zustaendigkeit wer = bauwelten.get(schluessel);
+                return wer == null ? sicherungAn(schluessel, x, z).isPresent()
+                        : wer.fuer(schluessel, x, z).isPresent();
+            }
+        };
+    }
+
     /**
      * Nennt die Welten, in deren Erscheinungspunkt niemand stehen kann.
      *
@@ -8361,8 +8458,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private void nenneSchlechteAnkunft() {
         for (World welt : welten.values()) {
             Location spawn = welt.getSpawnLocation();
-            var platz = Ankunftspunkt.suche(Ankunftspunkt.griffAuf(welt),
-                    spawn.getBlockX(), spawn.getBlockZ());
+            // Dieselbe Frage wie jede Reise: erst der Punkt selbst, dann die Suche [R61a].
+            var platz = Ankunftspunkt.ankunft(Ankunftspunkt.griffAuf(welt),
+                    spawn.getBlockX(), spawn.getBlockY(), spawn.getBlockZ());
             if (platz.isEmpty()) {
                 getLogger().severe("In " + welt.key().asString() + " ist am"
                         + " Erscheinungspunkt " + spawn.getBlockX() + "/"
