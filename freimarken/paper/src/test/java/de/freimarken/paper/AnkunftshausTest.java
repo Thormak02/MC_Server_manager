@@ -78,7 +78,7 @@ class AnkunftshausTest {
 
         assertTrue(Ankunftspunkt.istTeppich(welt.bei(7, 1, 9)), "ein Teppich in Fusshoehe");
         var stand = Ankunftspunkt.ankunft(welt.standprobe(Ankunftspunkt.OHNE_DECKE),
-                ort.ankunftX(), ort.ankunftY(), ort.ankunftZ()).orElseThrow();
+                ort.ankunftX(), ort.ankunftY(), ort.ankunftZ(), true).orElseThrow();
         assertEquals(new Ankunftspunkt.Stand(7, 1, 9), stand, "innen und nicht auf dem Dach");
 
         assertEquals(Material.AIR, welt.bei(ort.figurX(), ort.figurY(), ort.figurZ()));
@@ -260,15 +260,62 @@ class AnkunftshausTest {
         steht(welt, ort, Ankunftshaus.NETHER, Ankunftshaus.Lage.NETHER);
     }
 
+    /** Massiver Fels - und eine Halle, die erst bei x 40 anfaengt. */
+    private static Ankunftswelt netherMassiv(int halleAb) {
+        return new Ankunftswelt((x, y, z) -> y <= 0 || y >= 124 && y <= 127 ? Material.BEDROCK
+                : y > 127 ? Material.AIR
+                : x >= halleAb && y >= 60 && y <= 90 ? Material.AIR : Material.NETHERRACK);
+    }
+
     @Test
-    @DisplayName("Nether ohne Platz: feste Rueckfallhoehe mit Sockel, Vorplatz frei, Lava dicht")
-    void netherRueckfall() {
-        // Nur Lava bis hinauf zur Decke - schlechter geht es nicht.
-        var welt = new Ankunftswelt((x, y, z) -> y >= 124 && y <= 127 ? Material.BEDROCK
-                : y < 124 && y > 0 ? Material.LAVA : Material.AIR);
+    @DisplayName("Nether: liegt der Erscheinungspunkt im Fels, steht das Haus am naechsten Platz mit Weg")
+    void netherImFels() {
+        var welt = netherMassiv(40);
+        assertFalse(Ankunftsplatz.wegInsFreie(welt, Ankunftsort.umAnkunft(0, 75, 0)));
+
         var ort = Ankunftsbau.platz(welt, Ankunftshaus.Lage.NETHER, 0, 0).orElseThrow();
 
-        assertEquals(Ankunftsplatz.NETHER_RUECKFALL, ort.y());
+        assertTrue(ort.ankunftX() >= 40 && ort.ankunftX() <= 64, "naechster Ring: " + ort);
+        assertTrue(Ankunftsplatz.wegInsFreie(welt, ort));
+        steht(welt, ort, Ankunftshaus.NETHER, Ankunftshaus.Lage.NETHER);
+        assertTrue(Ankunftsplatz.wegInsFreie(welt, ort), "auch nach dem Bau");
+    }
+
+    @Test
+    @DisplayName("Nether ohne begehbaren Platz: kein Haus statt einer Hoehle ohne Ausgang")
+    void netherOhnePlatz() {
+        for (var welt : List.of(netherMassiv(10_000), new Ankunftswelt((x, y, z) ->
+                y > 0 && y < 124 ? Material.LAVA : Material.BEDROCK))) {
+            var entscheid = Ankunftsbau.entscheide(welt, Ankunftshaus.NETHER,
+                    Ankunftshaus.Lage.NETHER, Optional.empty(), 0, 0,
+                    plan(Ankunftshaus.NETHER), FREI, wo -> true);
+
+            assertEquals(Ankunftsbau.Schritt.NICHT, entscheid.schritt());
+            assertTrue(entscheid.grund().contains("nirgends zu Fuss"), entscheid.grund());
+        }
+    }
+
+    @Test
+    @DisplayName("Nether: um Festung und Spielerbau macht die Suche einen Bogen")
+    void netherWeichtAus() {
+        for (Material was : List.of(Material.NETHER_BRICKS, Material.CHEST)) {
+            var welt = nether();
+            welt.setze(0, 62, 0, was);
+
+            var ort = Ankunftsbau.platz(welt, Ankunftshaus.Lage.NETHER, 0, 0).orElseThrow();
+
+            assertFalse(ort.haus().enthaelt(0, 62, 0), was + " bleibt: " + ort);
+        }
+    }
+
+    @Test
+    @DisplayName("Nether: wo ein Haus in der Lava neu gesetzt wird, bleibt sie draussen")
+    void netherInLava() {
+        // Der gemerkte Ort gilt beim Neusetzen auch dann, wenn ringsum Lava steht.
+        var welt = new Ankunftswelt((x, y, z) -> y >= 124 && y <= 127 ? Material.BEDROCK
+                : y < 124 && y > 0 ? Material.LAVA : Material.AIR);
+        var ort = Ankunftsort.umAnkunft(0, 65, 0);
+
         steht(welt, ort, Ankunftshaus.NETHER, Ankunftshaus.Lage.NETHER);
         for (Quader q : List.of(ort.haus(), ort.vorplatz())) {
             for (int x = q.vonX() - 1; x <= q.bisX() + 1; x++) {
@@ -290,13 +337,14 @@ class AnkunftshausTest {
         // Der alte Erscheinungspunkt: auf dem Dach. Er taugt fuer sich - und darf nicht.
         assertTrue(Ankunftspunkt.taugt(griff, 0, 128, 0));
         assertFalse(Ankunftspunkt.genauTaugt(griff, 0, 128, 0));
-        var stand = Ankunftspunkt.ankunft(griff, 0, 128, 0).orElseThrow();
+        var stand = Ankunftspunkt.ankunft(griff, 0, 128, 0, true).orElseThrow();
         assertEquals(60, stand.y(), "in der Halle");
 
         // Massiver Nether: lieber keine Antwort als das Dach.
         var dicht = new Ankunftswelt((x, y, z) -> y <= 0 || y >= 124 && y <= 127
                 ? Material.BEDROCK : y < 124 ? Material.NETHERRACK : Material.AIR);
-        assertEquals(Optional.empty(), Ankunftspunkt.ankunft(dicht.standprobe(128), 0, 128, 0));
+        assertEquals(Optional.empty(), Ankunftspunkt.ankunft(dicht.standprobe(128), 0, 128, 0,
+                true));
     }
 
     /** Eine Hauptinsel: Scheibe mit Radius 100, dazu Saeulen auf Radius 42. */
@@ -359,8 +407,9 @@ class AnkunftshausTest {
     @Test
     @DisplayName("Ende: traegt die Insel nirgends, wird nicht gebaut")
     void endeOhneInsel() {
-        var entscheid = Ankunftsbau.entscheide(ende(50), Ankunftshaus.Lage.ENDE,
-                Optional.empty(), 0, 0, plan(Ankunftshaus.END), FREI, false);
+        var entscheid = Ankunftsbau.entscheide(ende(50), Ankunftshaus.END,
+                Ankunftshaus.Lage.ENDE,
+                Optional.empty(), 0, 0, plan(Ankunftshaus.END), FREI, wo -> false);
         assertEquals(Ankunftsbau.Schritt.NICHT, entscheid.schritt());
         assertFalse(entscheid.grund().isBlank());
     }
@@ -375,7 +424,7 @@ class AnkunftshausTest {
         assertEquals(100, Ankunftsplatz.vorhanden(welt, ort, bauplan));
         assertEquals(new Ankunftspunkt.Stand(ort.ankunftX(), ort.ankunftY(), ort.ankunftZ()),
                 Ankunftspunkt.ankunft(welt.standprobe(decke), ort.ankunftX(), ort.ankunftY(),
-                        ort.ankunftZ()).orElseThrow());
+                        ort.ankunftZ(), true).orElseThrow());
         Quader v = ort.vorplatz();
         for (int x = v.vonX(); x <= v.bisX(); x++) {
             for (int z = v.vonZ(); z <= v.bisZ(); z++) {
@@ -430,15 +479,17 @@ class AnkunftshausTest {
     void ersterUndZweiterStart() {
         var welt = flach(62);
         var bauplan = plan(Ankunftshaus.MARKSTADT);
-        var erster = Ankunftsbau.entscheide(welt, Ankunftshaus.Lage.RASTER,
-                Optional.empty(), 12, 16, bauplan, FREI, true);
+        var erster = Ankunftsbau.entscheide(welt, Ankunftshaus.MARKSTADT,
+                Ankunftshaus.Lage.RASTER,
+                Optional.empty(), 12, 16, bauplan, FREI, wo -> true);
         assertEquals(Ankunftsbau.Schritt.SETZEN, erster.schritt());
         assertTrue(erster.erstmals());
         steht(welt, erster.ort(), Ankunftshaus.MARKSTADT, Ankunftshaus.Lage.RASTER);
 
         // Der Betreiber hat den Punkt inzwischen verlegt: Haus und Punkt bleiben.
-        var zweiter = Ankunftsbau.entscheide(welt, Ankunftshaus.Lage.RASTER,
-                Optional.of(erster.ort()), 300, 300, bauplan, FREI, true);
+        var zweiter = Ankunftsbau.entscheide(welt, Ankunftshaus.MARKSTADT,
+                Ankunftshaus.Lage.RASTER,
+                Optional.of(erster.ort()), 300, 300, bauplan, FREI, wo -> true);
         assertEquals(Ankunftsbau.Schritt.STEHT, zweiter.schritt());
         assertFalse(zweiter.erstmals(), "setworldspawn wird nicht ueberschrieben");
         assertEquals(erster.ort(), zweiter.ort());
@@ -452,8 +503,9 @@ class AnkunftshausTest {
         var ort = Ankunftsort.umAnkunft(0, 71, 0);
         welt.stelle(ort, bauplan);
 
-        var entscheid = Ankunftsbau.entscheide(welt, Ankunftshaus.Lage.GELAENDE,
-                Optional.empty(), 0, 0, bauplan, FREI, true);
+        var entscheid = Ankunftsbau.entscheide(welt, Ankunftshaus.KORNMARK,
+                Ankunftshaus.Lage.GELAENDE,
+                Optional.empty(), 0, 0, bauplan, FREI, wo -> true);
         assertEquals(new Ankunftsbau.Entscheid(Ankunftsbau.Schritt.STEHT, ort, true, ""),
                 entscheid);
     }
@@ -468,7 +520,8 @@ class AnkunftshausTest {
         // Genau der Block, nach dem die Ankunftsplattform fragt.
         welt.setze(ort.ankunftX(), ort.y(), ort.ankunftZ(), Material.AIR);
         assertEquals(Ankunftsbau.Schritt.STEHT, Ankunftsbau.entscheide(welt,
-                Ankunftshaus.Lage.WOLKE, Optional.of(ort), 0, 0, bauplan, FREI, true)
+                Ankunftshaus.WOLKENWERDER,
+                Ankunftshaus.Lage.WOLKE, Optional.of(ort), 0, 0, bauplan, FREI, wo -> true)
                 .schritt());
 
         for (int x = ort.x(); x < ort.x() + 15; x++) {
@@ -480,8 +533,9 @@ class AnkunftshausTest {
                 }
             }
         }
-        var neu = Ankunftsbau.entscheide(welt, Ankunftshaus.Lage.WOLKE, Optional.of(ort), 0, 0,
-                bauplan, FREI, true);
+        var neu = Ankunftsbau.entscheide(welt, Ankunftshaus.WOLKENWERDER,
+                Ankunftshaus.Lage.WOLKE, Optional.of(ort), 0, 0,
+                bauplan, FREI, wo -> true);
         assertEquals(Ankunftsbau.Schritt.SETZEN, neu.schritt());
         assertFalse(neu.erstmals(), "neu setzen fasst den Erscheinungspunkt nicht an");
     }
@@ -490,37 +544,217 @@ class AnkunftshausTest {
     @DisplayName("Vergebener Boden, falscher Bereich, Kiste, Handmarke: es wird NICHT gebaut")
     void nichtBauen() {
         var bauplan = plan(Ankunftshaus.MARKSTADT);
-        var vergeben = Ankunftsbau.entscheide(flach(62), Ankunftshaus.Lage.RASTER,
-                Optional.empty(), 12, 16, bauplan, umgebung(true, true), true);
+        var vergeben = Ankunftsbau.entscheide(flach(62), Ankunftshaus.MARKSTADT,
+                Ankunftshaus.Lage.RASTER,
+                Optional.empty(), 12, 16, bauplan, umgebung(true, true), wo -> true);
         assertEquals(Ankunftsbau.Schritt.NICHT, vergeben.schritt());
         assertTrue(vergeben.grund().contains("gehoert"), vergeben.grund());
 
         assertEquals(Ankunftsbau.Schritt.NICHT, Ankunftsbau.entscheide(flach(62),
+                Ankunftshaus.MARKSTADT,
                 Ankunftshaus.Lage.RASTER, Optional.empty(), 400, 400, bauplan,
-                umgebung(false, false), true).schritt());
+                umgebung(false, false), wo -> true).schritt());
 
         var mitKiste = flach(62);
         mitKiste.setze(8, 63, 12, Material.CHEST);
-        var kiste = Ankunftsbau.entscheide(mitKiste, Ankunftshaus.Lage.RASTER,
-                Optional.empty(), 12, 16, bauplan, FREI, true);
+        var kiste = Ankunftsbau.entscheide(mitKiste, Ankunftshaus.MARKSTADT,
+                Ankunftshaus.Lage.RASTER,
+                Optional.empty(), 12, 16, bauplan, FREI, wo -> true);
         assertEquals(Ankunftsbau.Schritt.NICHT, kiste.schritt());
         assertTrue(kiste.grund().contains("chest bei 8/63/12"), kiste.grund());
         // Wo nie ein Spieler war, ist es die Kiste eines Dorfes.
         assertEquals(Ankunftsbau.Schritt.SETZEN, Ankunftsbau.entscheide(mitKiste,
-                Ankunftshaus.Lage.RASTER, Optional.empty(), 12, 16, bauplan, FREI, false)
+                Ankunftshaus.MARKSTADT,
+                Ankunftshaus.Lage.RASTER, Optional.empty(), 12, 16, bauplan, FREI, wo -> false)
                 .schritt());
 
         var huette = flach(62);
         huette.setze(8, 63, 12, Material.OAK_PLANKS);
         huette.marken.add("8/63/12");
         assertEquals(Ankunftsbau.Schritt.NICHT, Ankunftsbau.entscheide(huette,
-                Ankunftshaus.Lage.RASTER, Optional.empty(), 12, 16, bauplan, FREI, true)
+                Ankunftshaus.MARKSTADT,
+                Ankunftshaus.Lage.RASTER, Optional.empty(), 12, 16, bauplan, FREI, wo -> true)
                 .schritt());
         // Eine Marke ueber Luft ist ein laengst abgebauter Block.
         huette.setze(8, 63, 12, Material.AIR);
         assertEquals(Ankunftsbau.Schritt.SETZEN, Ankunftsbau.entscheide(huette,
-                Ankunftshaus.Lage.RASTER, Optional.empty(), 12, 16, bauplan, FREI, true)
+                Ankunftshaus.MARKSTADT,
+                Ankunftshaus.Lage.RASTER, Optional.empty(), 12, 16, bauplan, FREI, wo -> true)
                 .schritt());
+    }
+
+    /** Ein Block von Spielerhand - mit seiner Marke. */
+    private static void gebaut(Ankunftswelt welt, int x, int y, int z, Material art) {
+        welt.setze(x, y, z, art);
+        welt.marken.add(x + "/" + y + "/" + z);
+    }
+
+    private static Ankunftsbau.Entscheid imGelaende(Ankunftswelt welt) {
+        return Ankunftsbau.entscheide(welt, Ankunftshaus.KORNMARK,
+                Ankunftshaus.Lage.GELAENDE, Optional.empty(), 0, 0,
+                plan(Ankunftshaus.KORNMARK), FREI, wo -> true);
+    }
+
+    @Test
+    @DisplayName("Terrasse unter dem Haus: der Aufgang raeumt keine Spielerkiste weg")
+    void terrasseUnterDemHaus() {
+        // Haus und Vorplatz auf 80; dahinter faellt der Hang bis 76.
+        Ankunftswelt.Gelaende hang = (x, y, z) -> y <= (z >= 9 ? 76 : 80)
+                ? Material.STONE : Material.AIR;
+        assertEquals(80, imGelaende(new Ankunftswelt(hang)).ort().y());
+        assertEquals(Ankunftsbau.Schritt.SETZEN, imGelaende(new Ankunftswelt(hang)).schritt(),
+                "der Hang allein ist kein Hindernis");
+
+        for (Material art : List.of(Material.CHEST, Material.OAK_PLANKS)) {
+            var welt = new Ankunftswelt(hang);
+            // z 14 ist der vierte Block des Aufgangs: Stufe auf 76, freigeraeumt ab 77.
+            gebaut(welt, 1, 77, 14, art);
+            var entscheid = imGelaende(welt);
+            assertEquals(Ankunftsbau.Schritt.NICHT, entscheid.schritt());
+            assertTrue(entscheid.grund().contains("bei 1/77/14"), entscheid.grund());
+            assertEquals(art, welt.bei(1, 77, 14), "der Probelauf aendert nichts");
+        }
+    }
+
+    @Test
+    @DisplayName("Keller unter dem Haus: weder zugeschuettet noch weggeschlossen")
+    void kellerUnterDemHaus() {
+        // Offen bis unter den Hausboden: Die Fuellung ginge durch Schiene und Fackel.
+        Ankunftswelt.Gelaende offen = (x, y, z) -> y > 70 || y >= 62 && y <= 69
+                && x >= -2 && x <= 2 && z >= -4 && z <= 0 ? Material.AIR : Material.STONE;
+        assertEquals(Ankunftsbau.Schritt.SETZEN, imGelaende(new Ankunftswelt(offen)).schritt(),
+                "eine Hoehle ohne Spielerbau wird gefuellt");
+        for (Material art : List.of(Material.RAIL, Material.REDSTONE_TORCH, Material.CHEST)) {
+            var welt = new Ankunftswelt(offen);
+            // Acht Bloecke unter dem Hausboden, weit unter dem Schutz.
+            gebaut(welt, 1, 62, -2, art);
+            var entscheid = imGelaende(welt);
+            assertEquals(Ankunftsbau.Schritt.NICHT, entscheid.schritt(), art.name());
+            assertTrue(entscheid.grund().contains("bei 1/62/-2"), entscheid.grund());
+        }
+        // Und die Truhe, auf der die Fuellung genau enden wuerde - ohne jede Marke.
+        var begraben = new Ankunftswelt(offen);
+        begraben.setze(1, 61, -2, Material.CHEST);
+        assertEquals(Ankunftsbau.Schritt.NICHT, imGelaende(begraben).schritt());
+
+        // Unter fester Decke wird nichts gefuellt - aber der Schutz reicht vier tief.
+        var zu = flach(70);
+        zu.setze(1, 67, -2, Material.CHEST);
+        var verschlossen = imGelaende(zu);
+        assertEquals(Ankunftsbau.Schritt.NICHT, verschlossen.schritt());
+        assertTrue(verschlossen.grund().contains("chest bei 1/67/-2"), verschlossen.grund());
+        // Tiefer liegt sie ausserhalb und bleibt erreichbar.
+        var tief = flach(70);
+        gebaut(tief, 1, 65, -2, Material.CHEST);
+        assertEquals(Ankunftsbau.Schritt.SETZEN, imGelaende(tief).schritt());
+    }
+
+    @Test
+    @DisplayName("Der Probelauf nennt jeden Block, den der Bau wirklich aendert")
+    void suchraumVollstaendig() {
+        Ankunftswelt.Gelaende wild = (x, y, z) -> {
+            int boden = 70 + Math.floorDiv(x - z, 3);
+            boolean hoehle = Math.floorMod(x, 5) < 2 && y >= boden - 6 && y < boden;
+            if (y <= boden && !hoehle) {
+                return Material.STONE;
+            }
+            return y <= 66 ? Material.WATER : Math.floorMod(x + z, 7) == 0 && y > boden
+                    && y <= boden + 9 ? Material.OAK_LOG : Material.AIR;
+        };
+        var welt = new Ankunftswelt(wild);
+        var ort = Ankunftsbau.platz(welt, Ankunftshaus.Lage.GELAENDE, 0, 0).orElseThrow();
+        var suchraum = Ankunftsplatz.suchraum(welt, ort, Ankunftshaus.KORNMARK,
+                Ankunftshaus.Lage.GELAENDE);
+        Ankunftsplatz.bereite(welt, ort, Ankunftshaus.KORNMARK, Ankunftshaus.Lage.GELAENDE);
+
+        int geaendert = 0;
+        for (int x = ort.x() - 20; x <= ort.x() + 35; x++) {
+            for (int z = ort.z() - 20; z <= ort.z() + 45; z++) {
+                for (int y = ort.y() - 30; y <= ort.y() + 40; y++) {
+                    if (welt.bei(x, y, z) != wild.bei(x, y, z)) {
+                        geaendert++;
+                        assertTrue(suchraum.contains(new Ankunftsplatz.Stelle(x, y, z)),
+                                x + "/" + y + "/" + z);
+                    }
+                }
+            }
+        }
+        assertTrue(geaendert > 500, "die Probe aendert zu wenig: " + geaendert);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T attrappe(Class<T> art, Map<String, Object> antworten,
+                                  Class<?>... dazu) {
+        var arten = new java.util.ArrayList<Class<?>>(List.of(dazu));
+        arten.add(0, art);
+        return (T) java.lang.reflect.Proxy.newProxyInstance(
+                AnkunftshausTest.class.getClassLoader(), arten.toArray(Class<?>[]::new),
+                (eigen, m, a) -> antworten.get(m.getName()));
+    }
+
+    @Test
+    @DisplayName("Wesen: Staender, Rahmen und Kistenlore zaehlen; nicht geladen heisst unklar")
+    void fremdeWesen() {
+        var suchraum = Set.of(new Ankunftsplatz.Stelle(3, 64, 3));
+        var staender = attrappe(org.bukkit.entity.ArmorStand.class, Map.of("getX", 3.5,
+                "getY", 64.0, "getZ", 3.5, "getType", org.bukkit.entity.EntityType.ARMOR_STAND));
+        var daneben = attrappe(org.bukkit.entity.ArmorStand.class, Map.of("getX", 4.5,
+                "getY", 64.0, "getZ", 3.5, "getType", org.bukkit.entity.EntityType.ARMOR_STAND));
+        // Haengt eins daneben, aber am Block 3/64/3.
+        var rahmen = attrappe(org.bukkit.entity.ItemFrame.class, Map.of("getX", 4.03,
+                "getY", 64.5, "getZ", 3.5, "getAttachedFace", org.bukkit.block.BlockFace.WEST,
+                "getType", org.bukkit.entity.EntityType.ITEM_FRAME));
+        var lore = attrappe(org.bukkit.entity.minecart.StorageMinecart.class, Map.of("getX",
+                3.5, "getY", 64.0, "getZ", 3.5, "getType",
+                org.bukkit.entity.EntityType.CHEST_MINECART));
+        var kuh = attrappe(org.bukkit.entity.Cow.class, Map.of("getX", 3.5, "getY", 64.0,
+                "getZ", 3.5, "getType", org.bukkit.entity.EntityType.COW));
+        var alle = new org.bukkit.entity.Entity[] {staender, daneben, rahmen, lore, kuh};
+
+        var geladen = attrappe(org.bukkit.Chunk.class, Map.of("getEntities", alle,
+                "isEntitiesLoaded", true));
+        assertEquals(List.of("armor_stand bei 3/64/3", "item_frame bei 4/64/3",
+                "chest_minecart bei 3/64/3"),
+                Ankunftsbau.fremdeWesen(List.of(geladen), suchraum).orElseThrow());
+        var nicht = attrappe(org.bukkit.Chunk.class, Map.of("getEntities",
+                new org.bukkit.entity.Entity[0], "isEntitiesLoaded", false));
+        assertEquals(Optional.empty(), Ankunftsbau.fremdeWesen(List.of(geladen, nicht),
+                suchraum));
+    }
+
+    @Test
+    @DisplayName("Ohne Ankunftshaus landet niemand in vier fremden Waenden")
+    void nichtImFremdenHaus() {
+        // Ein geschlossener Kasten um den Erscheinungspunkt 0/63/0, das Dach auf 66.
+        var welt = flach(62);
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                for (int y = 63; y <= 66; y++) {
+                    if (y == 66 || Math.abs(x) == 2 || Math.abs(z) == 2) {
+                        welt.setze(x, y, z, Material.OBSIDIAN);
+                    }
+                }
+            }
+        }
+        var griff = welt.standprobe(Ankunftspunkt.OHNE_DECKE);
+        assertEquals(new Ankunftspunkt.Stand(0, 67, 0),
+                Ankunftspunkt.ankunft(griff, 0, 63, 0, false).orElseThrow());
+        assertEquals(new Ankunftspunkt.Stand(0, 63, 0),
+                Ankunftspunkt.ankunft(griff, 0, 63, 0, true).orElseThrow());
+        // Der Nether ohne Haus: gesucht wird trotzdem unter der Decke.
+        assertEquals(60, Ankunftspunkt.ankunft(nether().standprobe(128), 0, 128, 0, false)
+                .orElseThrow().y());
+    }
+
+    @Test
+    @DisplayName("Reise und Startklage fragen beide, ob der Punkt im geschuetzten Haus liegt")
+    void beideFragenDasHaus() {
+        String plugin = Quellen.text(Quellen.ordner().resolve("FreimarkenPlugin.java"));
+        assertTrue(plugin.contains("reise.gibAnkunftshaus(this::imAnkunftshaus);"));
+        int klage = plugin.indexOf("private void nenneSchlechteAnkunft()");
+        assertTrue(plugin.substring(klage, klage + 700).contains("imAnkunftshaus(spawn)"));
+        assertTrue(Quellen.text(Quellen.ordner().resolve("Reise.java"))
+                .contains("Ankunftspunkt.fuer(ziel, imAnkunftshaus)"));
     }
 
     @Test
@@ -538,8 +772,9 @@ class AnkunftshausTest {
             }
         };
         org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
-                () -> Ankunftsbau.entscheide(flach(62), Ankunftshaus.Lage.RASTER,
-                        Optional.empty(), 12, 16, plan(Ankunftshaus.MARKSTADT), kaputt, true));
+                () -> Ankunftsbau.entscheide(flach(62), Ankunftshaus.MARKSTADT,
+                Ankunftshaus.Lage.RASTER,
+                        Optional.empty(), 12, 16, plan(Ankunftshaus.MARKSTADT), kaputt, wo -> true));
     }
 
     @Test

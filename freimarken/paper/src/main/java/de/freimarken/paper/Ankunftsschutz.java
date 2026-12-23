@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -20,9 +21,12 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Tameable;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
@@ -46,7 +50,9 @@ import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.hanging.HangingBreakEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerFishEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.world.PortalCreateEvent;
 import org.bukkit.event.world.StructureGrowEvent;
 
@@ -169,12 +175,58 @@ final class Ankunftsschutz implements Schutzwache.Ortsregel, Listener {
         }
     }
 
-    /** Anzuenden durch einen Spieler ist BAUEN und gehoert der Schutzwache - mit Teamrecht. */
+    /**
+     * Anzuenden durch einen Spieler ist BAUEN und gehoert der Schutzwache - mit Teamrecht.
+     * Hier nur, was sie nicht sieht: aus dem Haus HINAUS.
+     */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void beimEntzuenden(BlockIgniteEvent ereignis) {
-        if (ereignis.getPlayer() == null && geschuetzt(ereignis.getBlock())) {
+        Player spieler = ereignis.getPlayer();
+        if (spieler == null ? geschuetzt(ereignis.getBlock())
+                : hinausVerboten(spieler, ereignis.getBlock())) {
             ereignis.setCancelled(true);
         }
+    }
+
+    /** Lava vor die Tuer giessen - ihr Schaden nennt keinen Verursacher. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void beimAusgiessen(PlayerBucketEmptyEvent ereignis) {
+        if (ereignis.getBucket() == Material.LAVA_BUCKET
+                && hinausVerboten(ereignis.getPlayer(), ereignis.getBlock())) {
+            ereignis.setCancelled(true);
+        }
+    }
+
+    /** Bett und Seelenanker sprengen in der falschen Welt - auch das ohne Verursacher. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void beimKlicken(PlayerInteractEvent ereignis) {
+        Block block = ereignis.getClickedBlock();
+        if (block != null && ereignis.getAction() == Action.RIGHT_CLICK_BLOCK
+                && sprengtBeimKlick(block.getType())
+                && hinausVerboten(ereignis.getPlayer(), block)) {
+            ereignis.setUseInteractedBlock(Event.Result.DENY);
+        }
+    }
+
+    private static boolean sprengtBeimKlick(Material art) {
+        return art == Material.RESPAWN_ANCHOR || art.name().endsWith("_BED");
+    }
+
+    /**
+     * Steht der Spieler im Haus und meint einen Block draussen? Dann waere er unverwundbar
+     * und sein Opfer nicht. Sagt es ihm auch.
+     *
+     * <p>Nicht ueber die {@link Schutzwache.Ortsregel}: Deren Kette sucht den Grund ueber den
+     * ORT, und der liegt ausserhalb. Und nicht fuer jedes Bauen: Wer am Vorplatz eingemauert
+     * wird, muss sich hinausgraben koennen.
+     */
+    private boolean hinausVerboten(Player spieler, Block block) {
+        if (!darin(spieler) || geschuetzt(block)
+                || spieler.hasPermission(Schutzwache.UEBERALL)) {
+            return false;
+        }
+        spieler.sendActionBar(Schutztext.ankunftshausBalken(sprache));
+        return true;
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -335,10 +387,17 @@ final class Ankunftsschutz implements Schutzwache.Ortsregel, Listener {
         }
     }
 
-    /** Der Verursacher und nicht der Pfeil: Der Schuetze steht drin, sein Pfeil nicht. */
+    /**
+     * Der Verursacher und nicht der Pfeil: Der Schuetze steht drin, sein Pfeil nicht. Beim
+     * zahmen Tier zaehlt sein Besitzer - ein Wolf waere sonst der verlaengerte Arm.
+     */
     private boolean ausDemHaus(EntityDamageEvent ereignis) {
         Entity taeter = ereignis.getDamageSource().getCausingEntity();
-        return taeter instanceof Player && taeter != ereignis.getEntity() && darin(taeter);
+        if (taeter instanceof Player) {
+            return taeter != ereignis.getEntity() && darin(taeter);
+        }
+        return taeter instanceof Tameable tier && haus(tier.getWorld()).isPresent()
+                && tier.getOwner() instanceof Player besitzer && darin(besitzer);
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
@@ -360,9 +419,13 @@ final class Ankunftsschutz implements Schutzwache.Ortsregel, Listener {
         }
     }
 
+    /** Dieselbe Regel fuer die Wolke eines Verweiltranks - gefragt, wo der Werfer JETZT steht. */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void beiTrankwolke(AreaEffectCloudApplyEvent ereignis) {
-        ereignis.getAffectedEntities().removeIf(this::geschuetzterSpieler);
+        Object werfer = ereignis.getEntity().getSource();
+        boolean vonDrinnen = werfer instanceof Player spieler && darin(spieler);
+        ereignis.getAffectedEntities().removeIf(getroffen -> getroffen != werfer
+                && (vonDrinnen || geschuetzterSpieler(getroffen)));
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)

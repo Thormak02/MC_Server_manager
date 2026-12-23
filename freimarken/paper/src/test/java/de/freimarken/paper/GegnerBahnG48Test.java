@@ -239,6 +239,28 @@ class GegnerBahnG48Test {
         assertEquals(0, Quellen.zaehle(plugin, "Shopware.gegenstand(shop.ware())"));
     }
 
+    @Test
+    @DisplayName("48g-7 Ausgelieferte gegner.yml gegen Ankaufschilder des Bundes: Arten ohne eigene"
+            + " Beutetabelle (Vanilla-Bosse) stuerzen nicht ab [23.12.2026, Startabsturz live]")
+    void ankaufMitVanillabossen() {
+        Gegnerwerte w = ausgeliefert();
+        assertTrue(w.arten().values().stream().anyMatch(a -> a.beute() == null),
+                "die Vorgabe braucht eine Art ohne Beutetabelle, sonst prueft das hier nichts");
+        for (Gegnerwerte.Art art : w.arten().values()) {
+            assertEquals(art.beute() == null, w.tabelleVon(art) == null, art.name());
+        }
+        // JEDE Beute steht auf einem Schild: so laeuft die Rechnung durch alle Arten.
+        Map<String, Gegnerankauf.Preis> ankauf = new java.util.TreeMap<>();
+        w.beute().values().forEach(t -> t.zeilen().forEach(z -> {
+            String m = Gegnerankauf.material(z.gegenstand());
+            if (m != null) {
+                ankauf.put(m, new Gegnerankauf.Preis(1L, 1));
+            }
+        }));
+        assertTrue(!ankauf.isEmpty());
+        assertTrue(Gegnerankauf.pruefe(w, ankauf).tagesbeuteMark() > 0L);
+    }
+
     private static Kistenshop shop(UUID besitzer, int menge, long ankauf, Warenprobe ware,
                                    int x) {
         return new Kistenshop("freimarken:markstadt", x, 70, 0, x, 69, 0, besitzer, menge,

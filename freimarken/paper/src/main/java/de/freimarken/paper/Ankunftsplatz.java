@@ -3,6 +3,8 @@ package de.freimarken.paper;
 import de.freimarken.kern.Quader;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -35,6 +37,56 @@ final class Ankunftsplatz {
     record Zelle(int x, int y, int z) {
     }
 
+    /** Eine Stelle der Welt. */
+    record Stelle(int x, int y, int z) {
+    }
+
+    /**
+     * Eine Welt, in der {@link #bereite} nur geuebt wird: Gesetztes steht in der Karte und
+     * wird von dort wieder gelesen, die echte Welt bleibt unberuehrt.
+     */
+    private record Probelauf(Grund echt, Map<Stelle, Material> gesetzt) implements Grund {
+
+        @Override
+        public int unten() {
+            return echt.unten();
+        }
+
+        /** Nur eine Obergrenze - was der Lauf selbst setzt, ist nie ein Baum. */
+        @Override
+        public int oben(int x, int z) {
+            return echt.oben(x, z);
+        }
+
+        @Override
+        public Material bei(int x, int y, int z) {
+            Material neu = gesetzt.get(new Stelle(x, y, z));
+            return neu != null ? neu : echt.bei(x, y, z);
+        }
+
+        @Override
+        public void setze(int x, int y, int z, Material block) {
+            gesetzt.put(new Stelle(x, y, z), block);
+        }
+
+        /** Gesetzt wird nur Luft oder volle Fuellung. */
+        @Override
+        public boolean fest(int x, int y, int z) {
+            Material neu = gesetzt.get(new Stelle(x, y, z));
+            return neu != null ? !istLuft(neu) : echt.fest(x, y, z);
+        }
+
+        @Override
+        public int meeresspiegel() {
+            return echt.meeresspiegel();
+        }
+
+        @Override
+        public boolean vonHand(int x, int y, int z) {
+            return echt.vonHand(x, y, z);
+        }
+    }
+
     /** So tief wird unter dem Haus hoechstens gefuellt. */
     static final int FUELLTIEFE = 12;
 
@@ -48,11 +100,15 @@ final class Ankunftsplatz {
     static final int NETHER_VON = 40;
     static final int NETHER_BIS = 100;
 
-    /** Ohne brauchbare Lage im Nether: diese Hoehe, mit Sockel. */
-    static final int NETHER_RUECKFALL = 64;
+    /** So viele der 225 Spalten muessen im Nether tragen. */
+    static final int NETHER_MINDESTENS = 150;
 
-    /** So viele der 225 Spalten muessen im Nether tragen, sonst gilt der Rueckfall. */
-    static final int NETHER_MINDESTENS = 60;
+    /** So weit muss man im Nether vom Vorplatz aus gehen koennen, ohne zu graben. */
+    static final int NETHER_WEG = 16;
+
+    /** So weit um den Erscheinungspunkt wird im Nether gesucht, und in diesen Schritten. */
+    static final int NETHER_UMKREIS = 96;
+    static final int NETHER_SCHRITT = 16;
 
     /**
      * Der Abstand des Ankunftspunkts vom Ausgangsbrunnen. Die Saeulen stehen auf Radius 42
@@ -172,18 +228,50 @@ final class Ankunftsplatz {
     }
 
     /**
-     * Die Lage des Fussbodens im Nether: dort, wo der Grund am besten traegt, der Weg vor der
-     * Tuer am freiesten ist und keine Lava steht.
+     * Der Platz im Nether: der naechste um den Erscheinungspunkt, von dem aus man zu Fuss
+     * ins Freie kommt. Leer, wenn es im Umkreis keinen gibt.
      *
-     * <p>Alles zwischen {@link #NETHER_VON} und {@link #NETHER_BIS}; das Dach liegt weit
-     * darueber und der Lavasee darunter. Traegt keine Hoehe genug, gilt
-     * {@link #NETHER_RUECKFALL} mit Sockel.
+     * <p>Gesucht und nicht gesetzt, weil der Erscheinungspunkt oft mitten im Fels liegt: Dort
+     * traegt der Grund am besten, und wer ankommt, steht in einer Hoehle ohne Ausgang. In
+     * Ringen, damit nur so viele Chunks geladen werden wie noetig.
      */
-    static int hoeheImNether(Grund grund, Ankunftsort ort) {
+    static Optional<Ankunftsort> platzImNether(Grund grund, int spawnX, int spawnZ) {
+        for (int ring = 0; ring <= NETHER_UMKREIS; ring += NETHER_SCHRITT) {
+            Netherplatz bester = null;
+            for (int dx = -ring; dx <= ring; dx += NETHER_SCHRITT) {
+                for (int dz = -ring; dz <= ring; dz += NETHER_SCHRITT) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) {
+                        continue;
+                    }
+                    Netherplatz hier = netherplatz(grund,
+                            Ankunftsort.umAnkunft(spawnX + dx, 0, spawnZ + dz));
+                    if (hier != null && (bester == null || hier.punkte() > bester.punkte())
+                            && unberuehrt(grund, hier.ort())) {
+                        bester = hier;
+                    }
+                }
+            }
+            if (bester != null) {
+                return Optional.of(bester.ort());
+            }
+        }
+        return Optional.empty();
+    }
+
+    private record Netherplatz(Ankunftsort ort, long punkte) {
+    }
+
+    /**
+     * Die beste Hoehe an dieser Stelle, zwischen {@link #NETHER_VON} und {@link #NETHER_BIS}:
+     * Der Grund traegt, im Haus steht keine Lava, und vor der Tuer ist ein Weg.
+     *
+     * @return {@code null}, wenn hier keine Hoehe taugt
+     */
+    private static Netherplatz netherplatz(Grund grund, Ankunftsort ort) {
         int unten = NETHER_VON - 6;
         int hoch = NETHER_BIS + Ankunftsort.HOEHE + 2 - unten;
         int breit = Ankunftsort.KANTE + 2;
-        int tief = Ankunftsort.KANTE + 2 * Ankunftsort.VORPLATZ_TIEFE + 1;
+        int tief = Ankunftsort.KANTE + Ankunftsort.VORPLATZ_TIEFE + 1;
         // Einmal gelesen und dann gerechnet: Jede Hoehe fragt fast dieselben Bloecke.
         boolean[][][] fest = new boolean[breit][tief][hoch];
         boolean[][][] lava = new boolean[breit][tief][hoch];
@@ -197,15 +285,14 @@ final class Ankunftsplatz {
                 }
             }
         }
-        int beste = NETHER_RUECKFALL;
-        long bestePunkte = Long.MIN_VALUE;
+        Netherplatz bester = null;
         for (int hoehe = NETHER_VON; hoehe <= NETHER_BIS; hoehe++) {
             int dy = hoehe - unten;
             int tragend = 0;
             int fels = 0;
             int glut = 0;
             for (int dx = 0; dx < breit; dx++) {
-                for (int dz = 0; dz <= Ankunftsort.KANTE + Ankunftsort.VORPLATZ_TIEFE; dz++) {
+                for (int dz = 0; dz < tief; dz++) {
                     for (int h = dy; h <= dy + Ankunftsort.HOEHE; h++) {
                         glut += lava[dx][dz][h] ? 1 : 0;
                         fels += fest[dx][dz][h] ? 1 : 0;
@@ -216,25 +303,59 @@ final class Ankunftsplatz {
                     }
                 }
             }
-            if (tragend < NETHER_MINDESTENS) {
-                continue;
+            long punkte = 2L * tragend - fels / 10;
+            if (tragend >= NETHER_MINDESTENS && glut == 0
+                    && (bester == null || punkte > bester.punkte())
+                    && wegInsFreie(grund, ort.aufHoehe(hoehe))) {
+                bester = new Netherplatz(ort.aufHoehe(hoehe), punkte);
             }
-            int offen = 0;
-            for (int dx = 1 + Ankunftsort.VORPLATZ_VON; dx <= 1 + Ankunftsort.VORPLATZ_BIS;
-                    dx++) {
-                for (int dz = Ankunftsort.KANTE + 1; dz < tief; dz++) {
-                    for (int h = dy + 1; h <= dy + Ankunftsort.VORPLATZ_HOEHE; h++) {
-                        offen += fest[dx][dz][h] ? 0 : 1;
+        }
+        return bester;
+    }
+
+    /**
+     * Ob man vom Vorplatz aus {@link #NETHER_WEG} Bloecke weit geradeaus gehen kann, ohne zu
+     * graben: je Block hoechstens eine Stufe hinauf oder drei hinab, nie in Lava.
+     */
+    static boolean wegInsFreie(Grund grund, Ankunftsort ort) {
+        int x = ort.ankunftX();
+        int hoehe = ort.y();
+        for (int i = 1; i <= NETHER_WEG; i++) {
+            int z = ort.vorplatz().bisZ() + i;
+            int neu = hoehe + 1;
+            while (neu >= hoehe - 3 && !grund.fest(x, neu, z)) {
+                neu--;
+            }
+            if (neu < hoehe - 3) {
+                return false;
+            }
+            for (int y = neu + 1; y <= Math.max(hoehe, neu) + 2; y++) {
+                if (grund.fest(x, y, z) || istFluessig(grund.bei(x, y, z))) {
+                    return false;
+                }
+            }
+            hoehe = neu;
+        }
+        return true;
+    }
+
+    /** Weder Festung noch Spielerbau noch Kiste an der Stelle, die das Haus einnimmt. */
+    private static boolean unberuehrt(Grund grund, Ankunftsort ort) {
+        Quader flaeche = ort.grundflaeche();
+        for (int x = flaeche.vonX(); x <= flaeche.bisX(); x++) {
+            for (int z = flaeche.vonZ(); z <= flaeche.bisZ(); z++) {
+                for (int y = ort.y() - Ankunftsort.SOCKEL; y <= ort.y() + Ankunftsort.HOEHE;
+                        y++) {
+                    Material art = grund.bei(x, y, z);
+                    if (art.name().contains("NETHER_BRICK")
+                            || art.name().contains("POLISHED_BLACKSTONE")
+                            || istWertvoll(art) || grund.vonHand(x, y, z)) {
+                        return false;
                     }
                 }
             }
-            long punkte = 2L * tragend + offen - fels / 10 - 20L * glut;
-            if (punkte > bestePunkte) {
-                bestePunkte = punkte;
-                beste = hoehe;
-            }
         }
-        return beste;
+        return true;
     }
 
     /** Ob in den sechs Lagen unter dem Fussboden etwas Festes liegt. */
@@ -366,31 +487,66 @@ final class Ankunftsplatz {
     }
 
     /**
+     * Jede Stelle, die den Bau etwas angeht: Haus und Weg davor, alles spaeter Geschuetzte -
+     * dort kaeme niemand mehr an seine Kiste - und jeder Block, den {@link #bereite} aendert.
+     *
+     * <p>Das Letzte wird geuebt und nicht als Kasten geschaetzt: Der Aufgang steigt bis zu
+     * {@link #RAMPE} Bloecke hinab, die Fuellung bis zu {@link #FUELLTIEFE}, aber beide nur
+     * dort, wo Luft ist. Ein Kasten in dieser Tiefe hielte wegen jedes Stollens den Bau auf.
+     * Unter einer Fuellung zaehlt auch der Block, auf dem sie endet - sie begruebe ihn sonst.
+     */
+    static Set<Stelle> suchraum(Grund grund, Ankunftsort ort, Ankunftshaus haus,
+                                Ankunftshaus.Lage lage) {
+        Set<Stelle> stellen = new LinkedHashSet<>();
+        Quader flaeche = ort.grundflaeche();
+        sammle(stellen, new Quader(flaeche.vonX(), ort.y() - 1, flaeche.vonZ(),
+                flaeche.bisX(), ort.y() + Ankunftsort.HOEHE, flaeche.bisZ() + RAMPE));
+        sammle(stellen, ort.schutzHaus());
+        sammle(stellen, ort.schutzVorplatz());
+        Map<Stelle, Material> aenderungen = new HashMap<>();
+        bereite(new Probelauf(grund, aenderungen), ort, haus, lage);
+        aenderungen.forEach((stelle, neu) -> {
+            stellen.add(stelle);
+            if (!istLuft(neu)) {
+                stellen.add(new Stelle(stelle.x(), stelle.y() - 1, stelle.z()));
+            }
+        });
+        return stellen;
+    }
+
+    private static void sammle(Set<Stelle> stellen, Quader raum) {
+        for (int x = raum.vonX(); x <= raum.bisX(); x++) {
+            for (int z = raum.vonZ(); z <= raum.bisZ(); z++) {
+                for (int y = raum.vonY(); y <= raum.bisY(); y++) {
+                    stellen.add(new Stelle(x, y, z));
+                }
+            }
+        }
+    }
+
+    /**
      * Was hier schon steht und jemandem gehoeren kann - leer heisst: es darf gebaut werden.
      *
-     * <p>Gefragt wird ueberall, wo gesetzt oder geraeumt wird. Bloecke des Hauses selbst
+     * <p>Gefragt wird im ganzen {@link #suchraum}. Bloecke des Hauses selbst
      * zaehlen nicht (Faesser und Pulte gehoeren zum Bau), sonst liesse sich ein beschaedigtes
      * Haus nie wieder setzen. Zwei Merkmale: ein Block mit Inhalt oder Bedeutung, und die
      * Marke jedes von Hand gesetzten Blocks - eine Huette ohne Kiste ist auch ein Bau.
      */
-    static List<String> fremdes(Grund grund, Ankunftsort ort, Map<Zelle, Material> bauplan) {
+    static List<String> fremdes(Grund grund, Ankunftsort ort, Set<Stelle> suchraum,
+                                Map<Zelle, Material> bauplan) {
         List<String> gefunden = new ArrayList<>();
-        Quader haus = ort.grundflaeche();
-        int hinten = haus.bisZ() + RAMPE;
-        for (int x = haus.vonX(); x <= haus.bisX(); x++) {
-            for (int z = haus.vonZ(); z <= hinten; z++) {
-                for (int y = ort.y() - 1; y <= ort.y() + Ankunftsort.HOEHE; y++) {
-                    Material art = grund.bei(x, y, z);
-                    if (istLuft(art) || istFluessig(art)
-                            || art == bauplan.get(new Zelle(x - ort.x(), y - ort.y(),
-                                    z - ort.z()))) {
-                        continue;
-                    }
-                    if (istWertvoll(art) || grund.vonHand(x, y, z)) {
-                        gefunden.add(art.name().toLowerCase(java.util.Locale.ROOT) + " bei "
-                                + x + "/" + y + "/" + z);
-                    }
-                }
+        for (Stelle stelle : suchraum) {
+            int x = stelle.x();
+            int y = stelle.y();
+            int z = stelle.z();
+            Material art = grund.bei(x, y, z);
+            if (istLuft(art) || istFluessig(art) || art == bauplan.get(
+                    new Zelle(x - ort.x(), y - ort.y(), z - ort.z()))) {
+                continue;
+            }
+            if (istWertvoll(art) || grund.vonHand(x, y, z)) {
+                gefunden.add(art.name().toLowerCase(java.util.Locale.ROOT) + " bei "
+                        + x + "/" + y + "/" + z);
             }
         }
         return gefunden;

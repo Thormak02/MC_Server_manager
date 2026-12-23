@@ -296,7 +296,7 @@ class GrenzeTest {
             // Chatweg - dieselben Zeilen, die ins Fenster gegangen waeren, plus
             // den Hinweis, wie man ohne Fenster zustimmt.
             "Anmeldeformular.java",
-            "Ankunftswache.java", "Aufwaermzeit.java",
+            "Ankunftsschutz.java", "Ankunftswache.java", "Aufwaermzeit.java",
             "BerufeBefehle.java",
             // Die Berufsfaehigkeiten [J2]: EIN sende() fuer Geste und Befehl - beide gehen
             // durch Faehigkeiten.aktiviere.
@@ -633,6 +633,9 @@ class GrenzeTest {
     private static final Map<String, Integer> SENDESTELLEN = Map.ofEntries(
             Map.entry("AnfragenBefehle.java", 12),
             Map.entry("Anmeldeformular.java", 1),
+            // [R61a] EINS: die Absage an den, der aus dem Ankunftshaus hinaus Lava giesst,
+            // zuendet oder ein Bett sprengt - alle drei durch hinausVerboten.
+            Map.entry("Ankunftsschutz.java", 1),
             Map.entry("Ankunftswache.java", 3),
             Map.entry("Aufwaermzeit.java", 2),
             // EINS, und das ist eine Entscheidung: Alle fuenf Zweige von /beruf laufen

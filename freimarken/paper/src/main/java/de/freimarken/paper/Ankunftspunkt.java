@@ -4,6 +4,7 @@ import de.freimarken.kern.Quader;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -199,15 +200,19 @@ final class Ankunftspunkt {
     }
 
     /**
-     * Wo man an diesem Erscheinungspunkt ankommt [R61a]: GENAU dort, wenn der Punkt taugt,
-     * und nur sonst an der naechsten gesuchten Stelle.
+     * Wo man an diesem Erscheinungspunkt ankommt [R61a]: im Ankunftshaus GENAU dort, wenn
+     * der Punkt taugt, sonst an der naechsten gesuchten Stelle.
      *
-     * <p>Der genaue Punkt zuerst, weil die Suche auf den hoechsten festen Block springt:
-     * In einem Ankunftshaus waere das sein Dach. Auf oder in der Decke einer Welt taugt
-     * auch der genaue Punkt nicht - dort stand der Erscheinungspunkt des Nethers bisher.
+     * <p>Im Haus der genaue Punkt zuerst, weil die Suche auf den hoechsten festen Block
+     * springt - das waere sein Dach. Ausserhalb gerade NICHT: Dort darf jemand gebaut haben,
+     * und der genaue Punkt laege in seinen vier Waenden, aus denen kein Fremder hinauskommt.
+     * Auf oder in der Decke einer Welt taugt auch der genaue Punkt nicht - dort stand der
+     * Erscheinungspunkt des Nethers bisher.
+     *
+     * @param imHaus ob der Punkt im Schutz eines stehenden Ankunftshauses liegt
      */
-    static Optional<Stand> ankunft(Weltgriff griff, int x, int y, int z) {
-        if (genauTaugt(griff, x, y, z)) {
+    static Optional<Stand> ankunft(Weltgriff griff, int x, int y, int z, boolean imHaus) {
+        if (imHaus && genauTaugt(griff, x, y, z)) {
             return Optional.of(new Stand(x, y, z));
         }
         return suche(griff, x, z);
@@ -367,11 +372,13 @@ final class Ankunftspunkt {
      *
      * <p>Mittig auf dem Block: Ein Teleport genau auf die Blockkante laesst einen Spieler
      * gelegentlich in der Wand stecken.
+     *
+     * @param imHaus ob dieser Ort im Schutz eines Ankunftshauses liegt, siehe {@link #ankunft}
      */
-    static Optional<Location> fuer(World welt) {
+    static Optional<Location> fuer(World welt, Predicate<Location> imHaus) {
         Location spawn = welt.getSpawnLocation();
         return ankunft(griffAuf(welt), spawn.getBlockX(), spawn.getBlockY(),
-                spawn.getBlockZ())
+                spawn.getBlockZ(), imHaus.test(spawn))
                 .map(stand -> new Location(welt, stand.x() + 0.5, stand.y(),
                         stand.z() + 0.5, spawn.getYaw(), spawn.getPitch()));
     }

@@ -14,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -145,6 +146,14 @@ final class Reise {
     /** Die Freifahrt hereingeben - einmal beim Start (Bahn E); {@code null} heisst nie frei. */
     void gibFreifahrt(BiPredicate<Reisekostenwerte.Weg, Location> frage) {
         this.freifahrt = frage == null ? NIE_FREI : frage;
+    }
+
+    /** Ab Werk steht nirgends ein Ankunftshaus [R61a]. */
+    private volatile Predicate<Location> imAnkunftshaus = ort -> false;
+
+    /** Die Frage, ob ein Ort im Schutz eines Ankunftshauses liegt - einmal beim Start. */
+    void gibAnkunftshaus(Predicate<Location> frage) {
+        this.imAnkunftshaus = frage;
     }
 
     /** Ab Werk kennt die Reise keinen Anzeigenamen - Saetze nennen dann den Schluessel. */
@@ -893,11 +902,11 @@ final class Reise {
      * <p>Der Erscheinungspunkt der Welt und nichts anderes - Plan 4.3 verbietet eine
      * zweite Liste von Ankunftspunkten ausdruecklich: „Eine zweite Liste von
      * Ankunftspunkten waere eine zweite Wahrheit." Nur der Stand wird geprueft, denn der
-     * Punkt verspricht keinen Boden. Taugt der Punkt selbst, ist er es - auch unter einem
-     * Dach [R61a].
+     * Punkt verspricht keinen Boden. Im Ankunftshaus ist es der Punkt selbst und nicht das
+     * Dach darueber [R61a].
      */
     private Optional<Location> ankunftIn(World ziel) {
-        return Ankunftspunkt.fuer(ziel);
+        return Ankunftspunkt.fuer(ziel, imAnkunftshaus);
     }
 
     /** Ob der Spieler ein Tier an der Leine fuehrt. */

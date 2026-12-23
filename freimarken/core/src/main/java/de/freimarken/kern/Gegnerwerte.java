@@ -176,6 +176,15 @@ public record Gegnerwerte(boolean an, int taktTicks, int hoechstensGleichzeitig,
         beute = Map.copyOf(beute);
     }
 
+    /**
+     * Die Beutetabelle dieser Art, {@code null} ohne eigene Beute (Vanilla-Bosse). Nie
+     * {@code beute().get(art.beute())}: Die Tafel ist unveraenderlich, und so eine wirft bei
+     * {@code get(null)} - damit fiel am 23.12.2026 der ganze Start um.
+     */
+    public Beutetabelle tabelleVon(Art art) {
+        return art.beute() == null ? null : beute.get(art.beute());
+    }
+
     /** Die Stufe einer Art. Bosse haben Kampf, Topf und Bossleiste; die anderen nicht. */
     public enum Stufe {
         /** Ein besonderer Mob: aufgewertetes natuerliches Wesen, Jaegerlohn mal Faktor. */

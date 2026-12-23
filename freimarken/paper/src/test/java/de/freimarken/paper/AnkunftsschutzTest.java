@@ -15,15 +15,25 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Wolf;
 import org.bukkit.entity.Zombie;
+import org.bukkit.event.Event;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.BlockIgniteEvent;
+import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -170,6 +180,90 @@ class AnkunftsschutzTest {
         assertFalse(faellt(null, drin, EntityDamageEvent.DamageCause.KILL));
         Player woanders = wesen(Player.class, andere, 7.5, 65, 9.5);
         assertFalse(faellt(zombie, woanders, schlag), "andere Welt, gleiche Zahlen");
+    }
+
+    @Test
+    @DisplayName("Zahme Tiere: der Wolf dessen, der im Haus steht, beisst draussen niemanden")
+    void zahmerWolf() {
+        Player drin = wesen(Player.class, welt, 7.5, 65, 9.5);
+        Player draussen = wesen(Player.class, welt, 40, 65, 9.5);
+        var schlag = EntityDamageEvent.DamageCause.ENTITY_ATTACK;
+        assertTrue(faellt(wolf(drin), draussen, schlag));
+        assertFalse(faellt(wolf(draussen), wesen(Zombie.class, welt, 41, 65, 9.5), schlag));
+        assertFalse(faellt(wolf(null), draussen, schlag), "ein wilder Wolf");
+    }
+
+    private Wolf wolf(Player besitzer) {
+        Map<String, Object> antworten = new java.util.HashMap<>(Map.of("getWorld", welt,
+                "getX", 40.0, "getY", 65.0, "getZ", 9.5));
+        antworten.put("getOwner", besitzer);
+        return attrappe(Wolf.class, antworten);
+    }
+
+    private List<LivingEntity> wolke(Player werfer, LivingEntity... getroffen) {
+        List<LivingEntity> liste = new ArrayList<>(List.of(getroffen));
+        schutz.beiTrankwolke(new AreaEffectCloudApplyEvent(
+                attrappe(AreaEffectCloud.class, Map.of("getSource", werfer)), liste));
+        return liste;
+    }
+
+    @Test
+    @DisplayName("Verweiltrank: von drinnen geworfen wirkt er nur auf den Werfer selbst")
+    void trankwolke() {
+        Player drin = wesen(Player.class, welt, 7.5, 65, 9.5);
+        Player nebenan = wesen(Player.class, welt, 6.5, 65, 9.5);
+        Player draussen = wesen(Player.class, welt, 40, 65, 9.5);
+        Player werfer = wesen(Player.class, welt, 45, 65, 9.5);
+        assertEquals(List.of(drin), wolke(drin, drin, nebenan, draussen));
+        assertEquals(List.of(draussen), wolke(werfer, nebenan, draussen));
+    }
+
+    private boolean gegossen(Player wer, Block ziel, Material eimer) {
+        var ereignis = new PlayerBucketEmptyEvent(wer, ziel, ziel, BlockFace.UP, eimer, null,
+                EquipmentSlot.HAND);
+        schutz.beimAusgiessen(ereignis);
+        return ereignis.isCancelled();
+    }
+
+    private boolean gezuendet(Player wer, Block ziel) {
+        var ereignis = new BlockIgniteEvent(ziel, BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL,
+                wer);
+        schutz.beimEntzuenden(ereignis);
+        return ereignis.isCancelled();
+    }
+
+    private Event.Result geklickt(Player wer, Material art) {
+        Block ziel = attrappe(Block.class, Map.of("getWorld", welt, "getX", 7, "getY", 65,
+                "getZ", 21, "getType", art));
+        var ereignis = new PlayerInteractEvent(wer, Action.RIGHT_CLICK_BLOCK, null, ziel,
+                BlockFace.UP, EquipmentSlot.HAND);
+        schutz.beimKlicken(ereignis);
+        return ereignis.useInteractedBlock();
+    }
+
+    @Test
+    @DisplayName("Vom Vorplatz hinaus: keine Lava, kein Feuer, kein sprengendes Bett")
+    void hinausKaempfen() {
+        Player drin = wesen(Player.class, welt, 7.5, 65, 19.5);
+        Player draussen = wesen(Player.class, welt, 7.5, 65, 23.5);
+        Player team = attrappe(Player.class, Map.of("getWorld", welt, "getX", 7.5, "getY",
+                65.0, "getZ", 19.5, "hasPermission", true));
+        Block davor = block(welt, 7, 65, 21);
+
+        assertTrue(gegossen(drin, davor, Material.LAVA_BUCKET));
+        assertFalse(gegossen(drin, davor, Material.WATER_BUCKET), "Wasser schadet niemandem");
+        assertFalse(gegossen(draussen, davor, Material.LAVA_BUCKET));
+        assertFalse(gegossen(team, davor, Material.LAVA_BUCKET));
+
+        assertTrue(gezuendet(drin, davor));
+        assertFalse(gezuendet(draussen, davor));
+        assertTrue(gezuendet(null, block(welt, 7, 65, 7)), "ohne Spieler wie bisher");
+        assertFalse(gezuendet(null, davor));
+
+        assertEquals(Event.Result.DENY, geklickt(drin, Material.RED_BED));
+        assertEquals(Event.Result.DENY, geklickt(drin, Material.RESPAWN_ANCHOR));
+        assertEquals(Event.Result.ALLOW, geklickt(drin, Material.CHEST));
+        assertEquals(Event.Result.ALLOW, geklickt(draussen, Material.RED_BED));
     }
 
     @Test

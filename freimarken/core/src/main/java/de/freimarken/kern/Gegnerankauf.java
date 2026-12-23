@@ -96,7 +96,7 @@ public final class Gegnerankauf {
         Set<String> ohneGrenze = new TreeSet<>();
         long jeLockmittel = 0L;
         for (Art art : w.arten().values()) {
-            long jeEmpfaenger = jeEmpfaenger(w.beute().get(art.beute()), ankauf);
+            long jeEmpfaenger = jeEmpfaenger(w.tabelleVon(art), ankauf);
             if (jeEmpfaenger <= 0L) {
                 continue;
             }

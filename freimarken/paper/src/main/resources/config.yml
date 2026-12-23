@@ -5003,7 +5003,9 @@ frieden:
 # dafuer Parzelle 0/0 reserviert; wem sie schon gehoert, der behaelt sie.
 #
 # false heisst: nicht bauen, nicht schuetzen, nicht reservieren. Ein Haus, das schon steht,
-# bleibt stehen. Fehlt der Abschnitt oder eine Zeile, gilt true.
+# bleibt stehen; bis es abgerissen ist, kommt man auf seinem Dach an - den genauen Punkt
+# nimmt die Reise nur in einem geschuetzten Haus, sonst den hoechsten freien Boden dort.
+# Fehlt der Abschnitt oder eine Zeile, gilt true.
 #
 # NUR BEIM START GELESEN.
 ankunft:

@@ -1581,7 +1581,7 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
             if (!ertragErlaubt.test(tot)) {
                 return;
             }
-            for (Gegnerbeute.Fund f : Gegnerbeute.wirf(werte.get().beute().get(art.beute()),
+            for (Gegnerbeute.Fund f : Gegnerbeute.wirf(werte.get().tabelleVon(art),
                     zufall::nextInt)) {
                 ItemStack s = stueck(f);
                 if (s != null) {
@@ -1641,7 +1641,7 @@ final class Gegnerwache implements Listener, Bausteintafel.Kampfhand {
         } else if (!buch.sieg(k.id, t.anteile(), t.verfallen())) {
             return false;
         }
-        Gegnerwerte.Beutetabelle tabelle = w.beute().get(k.art.beute());
+        Gegnerwerte.Beutetabelle tabelle = w.tabelleVon(k.art);
         for (Gegnertopf.Anteil a : anteile) {
             Player p = Bukkit.getPlayer(a.spieler());
             if (p == null) {

@@ -11,7 +11,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.Chunk;
@@ -19,12 +21,16 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.structure.Mirror;
 import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Boat;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Hanging;
+import org.bukkit.entity.Minecart;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.structure.Structure;
 import org.bukkit.structure.StructureManager;
@@ -114,10 +120,11 @@ final class Ankunftsbau {
      * @param bewohnt ob hier je ein Spieler war - nur dann wird nach Spielerbauten gesucht,
      *                sonst hielte die Truhe eines Dorfes den Bau auf
      */
-    static Entscheid entscheide(Ankunftsplatz.Grund grund, Ankunftshaus.Lage lage,
-                                Optional<Ankunftsort> merker, int spawnX, int spawnZ,
+    static Entscheid entscheide(Ankunftsplatz.Grund grund, Ankunftshaus haus,
+                                Ankunftshaus.Lage lage, Optional<Ankunftsort> merker,
+                                int spawnX, int spawnZ,
                                 Map<Ankunftsplatz.Zelle, Material> bauplan,
-                                Umgebung umgebung, boolean bewohnt) {
+                                Umgebung umgebung, Predicate<Ankunftsort> bewohnt) {
         Ankunftsort ort;
         if (merker.isPresent()) {
             ort = merker.get();
@@ -131,8 +138,10 @@ final class Ankunftsbau {
             }
             Optional<Ankunftsort> platz = platz(grund, lage, spawnX, spawnZ);
             if (platz.isEmpty()) {
-                return Entscheid.nicht("auf der Hauptinsel traegt kein Platz ausserhalb der"
-                        + " Saeulen");
+                return Entscheid.nicht(lage == Ankunftshaus.Lage.NETHER
+                        ? "im Umkreis von " + Ankunftsplatz.NETHER_UMKREIS + " Bloecken um "
+                                + spawnX + "/" + spawnZ + " kommt man nirgends zu Fuss ins Freie"
+                        : "auf der Hauptinsel traegt kein Platz ausserhalb der Saeulen");
             }
             ort = platz.get();
         }
@@ -150,8 +159,9 @@ final class Ankunftsbau {
                 }
             }
         }
-        if (bewohnt) {
-            List<String> fremdes = Ankunftsplatz.fremdes(grund, ort, bauplan);
+        if (bewohnt.test(ort)) {
+            List<String> fremdes = Ankunftsplatz.fremdes(grund, ort,
+                    Ankunftsplatz.suchraum(grund, ort, haus, lage), bauplan);
             if (!fremdes.isEmpty()) {
                 return Entscheid.nicht("hier hat jemand gebaut: " + gekuerzt(fremdes));
             }
@@ -195,7 +205,7 @@ final class Ankunftsbau {
                     Optional.of(ort.aufHoehe(Ankunftshaus.bodenhoehe(lage)));
             case GELAENDE -> Optional.of(
                     ort.aufHoehe(Ankunftsplatz.hoeheImGelaende(grund, ort)));
-            case NETHER -> Optional.of(ort.aufHoehe(Ankunftsplatz.hoeheImNether(grund, ort)));
+            case NETHER -> Ankunftsplatz.platzImNether(grund, spawnX, spawnZ);
             case ENDE -> Ankunftsplatz.platzImEnde(grund);
         };
     }
@@ -214,14 +224,25 @@ final class Ankunftsbau {
             Vorlage vorlage = vorlage(haus);
             Location spawn = welt.getSpawnLocation();
             Optional<Ankunftsort> gemerkt = gemerkt(welt);
-            Entscheid entscheid = entscheide(new Welt(welt, marken), lage, gemerkt,
+            // Im Ende wuerfelt der Generator nichts, was wie ein Spielerbau aussieht.
+            Predicate<Ankunftsort> bewohnt = ort -> lage == Ankunftshaus.Lage.ENDE
+                    && gemerkt.isEmpty() || bewohnt(welt, ort);
+            Entscheid entscheid = entscheide(new Welt(welt, marken), haus, lage, gemerkt,
                     spawn.getBlockX(), spawn.getBlockZ(), vorlage.bauplan(), umgebung,
-                    bewohnt(welt, lage, gemerkt, spawn));
-            if (entscheid.schritt() == Schritt.SETZEN) {
-                List<String> haengend = haengendes(welt, entscheid.ort());
-                if (!haengend.isEmpty()) {
+                    bewohnt);
+            // Wie bei den Bloecken nur, wo je ein Spieler war: Auch ein Dorf stellt
+            // Ruestungsstaender auf.
+            if (entscheid.schritt() == Schritt.SETZEN && bewohnt.test(entscheid.ort())) {
+                Ankunftsort platz = entscheid.ort();
+                Optional<List<String>> wesen = fremdeWesen(chunks(welt, platz),
+                        Ankunftsplatz.suchraum(new Welt(welt, marken), platz, haus, lage));
+                if (wesen.isEmpty()) {
+                    entscheid = Entscheid.nicht("die Wesen an dieser Stelle sind nicht"
+                            + " geladen - ob dort Rahmen oder Ruestungsstaender stehen, ist"
+                            + " nicht zu sehen. Ein Neustart versucht es noch einmal");
+                } else if (!wesen.get().isEmpty()) {
                     entscheid = Entscheid.nicht("hier haengt oder steht etwas: "
-                            + gekuerzt(haengend));
+                            + gekuerzt(wesen.get()));
                 }
             }
             if (entscheid.schritt() == Schritt.NICHT) {
@@ -320,20 +341,6 @@ final class Ankunftsbau {
      * Ob an der Stelle je ein Spieler war - Minecraft zaehlt das je Chunk. Laedt dabei die
      * Chunks, die der Bau braucht.
      */
-    private static boolean bewohnt(World welt, Ankunftshaus.Lage lage,
-                                   Optional<Ankunftsort> gemerkt, Location spawn) {
-        if (gemerkt.isPresent()) {
-            return bewohnt(welt, gemerkt.get());
-        }
-        if (lage != Ankunftshaus.Lage.ENDE) {
-            return bewohnt(welt, Ankunftsort.umAnkunft(spawn.getBlockX(), 0,
-                    spawn.getBlockZ()));
-        }
-        // Welcher der acht Plaetze es wird, steht erst nach der Suche fest. Im Ende
-        // wuerfelt der Generator dort nichts, was wie ein Spielerbau aussieht.
-        return true;
-    }
-
     private static boolean bewohnt(World welt, Ankunftsort ort) {
         for (Chunk chunk : chunks(welt, ort)) {
             if (chunk.getInhabitedTime() > 0L) {
@@ -357,24 +364,44 @@ final class Ankunftsbau {
         return alle;
     }
 
-    /** Rahmen, Bilder und Ruestungsstaender im Haus - die keine Bloecke sind. */
-    private static List<String> haengendes(World welt, Ankunftsort ort) {
+    /**
+     * Rahmen, Bilder, Ruestungsstaender, Kistenloren und Truhenboote im Suchraum - was einem
+     * Spieler gehoert und kein Block ist.
+     *
+     * @return leer, wenn die Wesen eines Chunks nicht geladen sind - dann ist nichts bewiesen
+     */
+    static Optional<List<String>> fremdeWesen(List<Chunk> chunks,
+                                              Set<Ankunftsplatz.Stelle> suchraum) {
         List<String> gefunden = new ArrayList<>();
-        for (Chunk chunk : chunks(welt, ort)) {
-            for (Entity wesen : chunk.getEntities()) {
-                Location hier = wesen.getLocation();
-                if ((wesen instanceof Hanging || wesen instanceof ArmorStand)
-                        && (ort.haus().enthaelt(hier.getBlockX(), hier.getBlockY(),
-                                hier.getBlockZ())
-                        || ort.vorplatz().enthaelt(hier.getBlockX(), hier.getBlockY(),
-                                hier.getBlockZ()))) {
+        for (Chunk chunk : chunks) {
+            Entity[] da = chunk.getEntities();
+            if (!chunk.isEntitiesLoaded()) {
+                return Optional.empty();
+            }
+            for (Entity wesen : da) {
+                int x = Location.locToBlock(wesen.getX());
+                int y = Location.locToBlock(wesen.getY());
+                int z = Location.locToBlock(wesen.getZ());
+                boolean betroffen = suchraum.contains(new Ankunftsplatz.Stelle(x, y, z));
+                if (!betroffen && wesen instanceof Hanging bild) {
+                    // Es faellt auch, wenn nur der Block dahinter verschwindet.
+                    BlockFace wand = bild.getAttachedFace();
+                    betroffen = suchraum.contains(new Ankunftsplatz.Stelle(
+                            x + wand.getModX(), y + wand.getModY(), z + wand.getModZ()));
+                }
+                if (betroffen && gehoertJemandem(wesen)) {
                     gefunden.add(wesen.getType().name().toLowerCase(java.util.Locale.ROOT)
-                            + " bei " + hier.getBlockX() + "/" + hier.getBlockY() + "/"
-                            + hier.getBlockZ());
+                            + " bei " + x + "/" + y + "/" + z);
                 }
             }
         }
-        return gefunden;
+        return Optional.of(gefunden);
+    }
+
+    private static boolean gehoertJemandem(Entity wesen) {
+        return wesen instanceof Hanging || wesen instanceof ArmorStand
+                || (wesen instanceof Minecart || wesen instanceof Boat)
+                && wesen instanceof InventoryHolder;
     }
 
     /** Der Griff auf die echte Welt. */

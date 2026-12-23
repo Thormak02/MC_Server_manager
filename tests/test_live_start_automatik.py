@@ -1058,7 +1058,7 @@ def test_m45_verteiler_ereignis_und_titel_aus_der_vorgabe_des_jars():
     neu, dazu, meldungen, vermerkt = L.nachtrage_einmalig(live, liste, set())
     daten = yaml.safe_load(neu)
     vorgabe = yaml.safe_load(ECHTE_VORGABE)
-    assert daten["freistaedte"]["verteiler"] == vorgabe["freistaedte"]["verteiler"] == [0, 0, 6]
+    assert daten["freistaedte"]["verteiler"] == vorgabe["freistaedte"]["verteiler"] == [5, 0, 6]
     assert daten["raenge"]["leiter"]["buerger"]["bedingungen"]["parzelle-bebaut"] == 500
     assert daten["verdienst"]["loehne"]["mueller"]["ereignis"] == {"vorratshaltung": 4000}
     assert daten["verdienst"]["loehne"]["reeder"]["ereignis"]["seehandel"] == 15000

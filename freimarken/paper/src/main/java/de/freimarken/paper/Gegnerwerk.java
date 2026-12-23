@@ -281,7 +281,13 @@ final class Gegnerwerk {
                     + stoerung.getClass().getSimpleName() + ") - Beute nicht verglichen.");
             return zeilen;
         }
-        zeilen.addAll(Gegnerankauf.pruefe(werte, preise).zeilen());
+        try {
+            zeilen.addAll(Gegnerankauf.pruefe(werte, preise).zeilen());
+        } catch (RuntimeException stoerung) {
+            // Nur ein Hinweis fuer das Protokoll - er darf nie den Start mitreissen.
+            zeilen.add("Gegner: Beute und Bundesmarkt-Ankauf nicht verglichen ("
+                    + stoerung.getClass().getSimpleName() + ").");
+        }
         return zeilen;
     }
 

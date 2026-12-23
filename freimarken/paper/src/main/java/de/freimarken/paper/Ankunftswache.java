@@ -178,7 +178,8 @@ final class Ankunftswache implements Listener {
             return;
         }
         Location spawn = ankunftswelt.getSpawnLocation();
-        var platz = Ankunftspunkt.fuer(ankunftswelt);
+        // Altfurt hat kein Ankunftshaus - hier gilt immer die Suche.
+        var platz = Ankunftspunkt.fuer(ankunftswelt, ort -> false);
         if (platz.isEmpty()) {
             protokoll.warning("Am Erscheinungspunkt von " + ankunftswelt.key().asString()
                     + " ist kein Platz zum Stehen - ein Toter erscheint trotzdem dort,"

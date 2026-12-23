@@ -7315,6 +7315,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
             Weltangabe angabe = nachSchluessel.get(welt.key().asString());
             return angabe == null ? null : angabe.anzeige();
         });
+        // [R61a] Das Feld beim Aufruf gelesen: Der Schutz entsteht am Ende des Starts.
+        reise.gibAnkunftshaus(this::imAnkunftshaus);
         // Die Platzwerte beim Gebrauch gefragt, damit /freimarken neuladen sie aendert.
         de.freimarken.kern.Heimatbuch heimatbuch = new de.freimarken.kern.Heimatbuch(
                 heimatablage, () -> wirtschaft.werte().reisekosten().heimat(), kasse, zug,
@@ -8398,7 +8400,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
             }
             if (!ankunftsliste.gilt(haus)) {
                 getLogger().info("Ankunftshaus " + haus.welt() + " ist abgeschaltet"
-                        + " (ankunft) - nichts gebaut, nichts geschuetzt.");
+                        + " (ankunft) - nichts gebaut, nichts geschuetzt."
+                        + (ankunftsbau().steht(welt, haus) ? " Es steht aber noch: Bis es"
+                                + " abgerissen ist, kommt man auf seinem Dach an." : ""));
                 continue;
             }
             Ankunftshaus.Lage lage = Ankunftshaus.lage(angabe.art(), angabe.umgebung());
@@ -8409,6 +8413,11 @@ public final class FreimarkenPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(ankunftsschutz, this);
         getServer().getScheduler().runTaskTimer(this, ankunftsschutz::takt, 20L, 20L);
         getLogger().info("Ankunftshaeuser: " + haeuser.size() + " stehen und sind geschuetzt.");
+    }
+
+    /** Ob dieser Ort im Schutz eines stehenden Ankunftshauses liegt. */
+    private boolean imAnkunftshaus(Location ort) {
+        return ankunftsschutz != null && ankunftsschutz.zustaendig(ort);
     }
 
     /** Wo ein Ankunftshaus stehen darf: im Ankunftsfeld seiner Welt, auf niemandes Boden. */
@@ -8458,9 +8467,10 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private void nenneSchlechteAnkunft() {
         for (World welt : welten.values()) {
             Location spawn = welt.getSpawnLocation();
-            // Dieselbe Frage wie jede Reise: erst der Punkt selbst, dann die Suche [R61a].
+            // Dieselbe Frage wie jede Reise: im Haus der Punkt selbst, sonst die Suche [R61a].
             var platz = Ankunftspunkt.ankunft(Ankunftspunkt.griffAuf(welt),
-                    spawn.getBlockX(), spawn.getBlockY(), spawn.getBlockZ());
+                    spawn.getBlockX(), spawn.getBlockY(), spawn.getBlockZ(),
+                    imAnkunftshaus(spawn));
             if (platz.isEmpty()) {
                 getLogger().severe("In " + welt.key().asString() + " ist am"
                         + " Erscheinungspunkt " + spawn.getBlockX() + "/"
