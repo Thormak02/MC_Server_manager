@@ -247,9 +247,33 @@ def bauseite_vor_dem_start(server, *, ordner: Path | None = None, ausfuehren=Non
                 + type(fehler).__name__ + ") - nicht eingespielt; der naechste Start prueft "
                 "wieder."]
     if zahl:
-        return ["Bauseite: Lieferung geaendert, aber in Altfurt gehoert Spielern schon etwas ("
-                + str(zahl) + " Mietvertraege/Shops/Grundstuecke) - nicht eingespielt. Das "
-                "Skript ersetzt die Welt und setzt config-Werte; von Hand entscheiden."]
+        zeilen = ["Bauseite: Lieferung geaendert, aber in Altfurt gehoert Spielern schon etwas ("
+                  + str(zahl) + " Mietvertraege/Shops/Grundstuecke) - nicht eingespielt. Das "
+                  "Skript ersetzt die Welt und setzt config-Werte; von Hand entscheiden."]
+        if besitz is None:
+            # [R60] Was genau zaehlt - sonst sucht der Betreiber blind. ZWEI WEGE: /shop
+            # loesen ueberspringt Bundshops (Shopabbau.betroffen), die gehen nur ueber ihr
+            # Schild weg.
+            try:
+                stellen = _bauseite_besitz_stellen(server, ordner)
+            except Exception as fehler:  # noqa: BLE001 - nur die Erklaerung fehlt dann
+                stellen = ["(nicht lesbar: " + type(fehler).__name__ + ")"]
+            zeilen += ["Bauseite: gezaehlt: " + s for s in stellen]
+            if zahl > len(stellen):
+                zeilen.append("Bauseite: ... und weitere (je Art hoechstens "
+                              + str(_BESITZ_NENNEN) + " genannt).")
+            if any(s.endswith("(Spielershop)") for s in stellen):
+                zeilen.append("Bauseite: Einen Spielershop loest das Team im Spiel, in seiner "
+                              "Welt stehend, mit /shop loesen <x> <y> <z> bestaetigen (Recht "
+                              "freimarken.verwalten).")
+            if any("(Bundshop" in s for s in stellen):
+                zeilen.append("Bauseite: Einen Bundshop loest dieser Befehl nicht: im Spiel "
+                              "das Schild an genau dieser Stelle abbauen (Recht "
+                              "freimarken.shop.bund); fehlt es, vorher dort ein beliebiges "
+                              "Schild setzen.")
+            zeilen.append("Bauseite: Ist nichts mehr gezaehlt, spielt der naechste Start "
+                          "Altfurt ein.")
+        return zeilen
     _sichere(basis / CONFIG, "bauseite")
     lauf = ausfuehren or _fuehre_bauseite_aus
     code, ausgabe = lauf(ordner / BAUSEITE_SKRIPT, basis)
@@ -1009,31 +1033,88 @@ def _vergeben(server, welt: str, *,
     """
     from app.services import freimarken_db_service
 
-    werte = {"lang": NAMENSRAUM + ":" + welt, "kurz": welt}
+    zahl = 0
+    for tabelle in VERGEBEN_TABELLEN:
+        bedingung, werte = _vergeben_bedingung(welt, tabelle, bund_kaesten)
+        zeilen = freimarken_db_service.frage(
+            server, "SELECT COUNT(*) AS n FROM " + tabelle + " WHERE " + bedingung, werte)
+        zahl += int(zeilen[0]["n"]) if zeilen else 0
+    return zahl
+
+
+def _vergeben_bedingung(welt: str, tabelle: str,
+                        bund_kaesten: list[tuple[int, int, int, int]] | None
+                        ) -> tuple[str, dict]:
+    """WHERE-Teil und Werte fuer ``_vergeben`` - EINE Regel fuer Zaehlen und Nennen."""
+    werte: dict = {"lang": NAMENSRAUM + ":" + welt, "kurz": welt}
     for nummer, alt in enumerate(_fruehere_namen(welt), start=1):
         werte["lang" + str(nummer)] = NAMENSRAUM + ":" + alt
         werte["kurz" + str(nummer)] = alt
-    liste = ", ".join(":" + schluessel for schluessel in werte)
-    zahl = 0
+    bedingung = "welt IN (" + ", ".join(":" + schluessel for schluessel in list(werte)) + ")"
+    if bund_kaesten and tabelle == "kistenshop":
+        kaesten = []
+        for nummer, (x, y, z, r) in enumerate(bund_kaesten):
+            teile = []
+            for achse, mitte in (("x", x), ("y", y), ("z", z)):
+                von, bis = "k" + str(nummer) + achse + "0", "k" + str(nummer) + achse + "1"
+                werte[von], werte[bis] = mitte - r, mitte + r
+                teile.append("schild_" + achse + " BETWEEN :" + von + " AND :" + bis)
+            kaesten.append("(" + " AND ".join(teile) + ")")
+        bedingung += " AND (besitzer IS NOT NULL OR NOT (" + " OR ".join(kaesten) + "))"
+    return bedingung, werte
+
+
+# [R60] Was je Tabelle genannt wird, wenn Besitz die Bauseite sperrt - die Stelle, nie der
+# Besitzer (kein Name, keine UUID im Protokoll); beim Kistenshop nur, ob er dem Bund gehoert.
+_BESITZ_SPALTEN = {
+    "parzellen": "id, art, x, z, welt",
+    "grundstuecke": "id, von_x, von_z, bis_x, bis_z, welt",
+    "kistenshop": ("schild_x, schild_y, schild_z, welt, "
+                   "CASE WHEN besitzer IS NULL THEN 1 ELSE 0 END AS bund"),
+    "heimat_punkte": "art, x, y, z, welt",
+}
+_BESITZ_NENNEN = 10
+
+
+def _bauseite_besitz_stellen(server, ordner: Path | None = None) -> list[str]:
+    """[R60] Jeder Eintrag, den ``_bauseite_besitz`` zaehlt, mit Tabelle und Stelle -
+    hoechstens _BESITZ_NENNEN je Tabelle. Wirft, wenn die Datenbank nicht antwortet."""
+    from app.services import freimarken_db_service
+
+    kaesten = _bund_kaesten(ordner)
+    stellen: list[str] = []
     for tabelle in VERGEBEN_TABELLEN:
-        bedingung = "welt IN (" + liste + ")"
-        werte_hier = dict(werte)
-        if bund_kaesten and tabelle == "kistenshop":
-            kaesten = []
-            for nummer, (x, y, z, r) in enumerate(bund_kaesten):
-                teile = []
-                for achse, mitte in (("x", x), ("y", y), ("z", z)):
-                    von, bis = "k" + str(nummer) + achse + "0", "k" + str(nummer) + achse + "1"
-                    werte_hier[von], werte_hier[bis] = mitte - r, mitte + r
-                    teile.append("schild_" + achse + " BETWEEN :" + von + " AND :" + bis)
-                kaesten.append("(" + " AND ".join(teile) + ")")
-            bedingung += (" AND (besitzer IS NOT NULL OR NOT (" + " OR ".join(kaesten)
-                          + "))")
+        bedingung, werte = _vergeben_bedingung(BAUSEITE_WELT, tabelle, kaesten)
         zeilen = freimarken_db_service.frage(
-            server, "SELECT COUNT(*) AS n FROM " + tabelle + " WHERE " + bedingung,
-            werte_hier)
-        zahl += int(zeilen[0]["n"]) if zeilen else 0
-    return zahl
+            server, "SELECT " + _BESITZ_SPALTEN[tabelle] + " FROM " + tabelle + " WHERE "
+            + bedingung, werte, grenze=_BESITZ_NENNEN)
+        for z in zeilen:
+            if tabelle == "kistenshop":
+                stellen.append("Kistenshop " + str(z.get("welt")) + " " + str(z.get("schild_x"))
+                               + " " + str(z.get("schild_y")) + " " + str(z.get("schild_z"))
+                               + (" (Bundshop ausserhalb der Orte)" if z.get("bund")
+                                  else " (Spielershop)"))
+            elif tabelle == "grundstuecke":
+                stellen.append("Grundstueck " + str(z.get("id")) + " " + str(z.get("welt"))
+                               + " " + str(z.get("von_x")) + "/" + str(z.get("von_z")) + " bis "
+                               + str(z.get("bis_x")) + "/" + str(z.get("bis_z")))
+            elif tabelle == "parzellen":
+                stellen.append("Parzelle " + str(z.get("id")) + " (" + str(z.get("art")) + ") "
+                               + str(z.get("welt")) + " " + str(z.get("x")) + "/"
+                               + str(z.get("z")))
+            else:
+                stellen.append("Heimatpunkt (" + str(z.get("art")) + ") " + str(z.get("welt"))
+                               + " " + str(z.get("x")) + " " + str(z.get("y")) + " "
+                               + str(z.get("z")))
+    for tabelle, schluessel in BAUSEITE_MIETE.items():
+        if not _miete_in_bauseite(server, schluessel):
+            continue
+        spalte = "einheit" if tabelle == "ladenmiete" else "haus"
+        for z in freimarken_db_service.frage(server, "SELECT " + spalte + " FROM " + tabelle,
+                                             grenze=_BESITZ_NENNEN):
+            stellen.append(("Ladenmiete " if tabelle == "ladenmiete" else "Hausmiete ")
+                           + str(z.get(spalte)))
+    return stellen
 
 
 def weltart_vor_dem_start(server, *, vergeben=None, wechsel=None) -> list[str]:

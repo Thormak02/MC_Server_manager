@@ -1241,3 +1241,77 @@ def test_m45_vorhandener_listenwert_wird_nur_vermerkt():
 
 def test_m45_listeneintrag_nicht_im_allgemeinen_ausschluss():
     assert L._einmal_pfade([MODERATOR]) == set()
+
+
+def test_r60_gesperrte_bauseite_nennt_jeden_gezaehlten_eintrag(tmp_path, monkeypatch):
+    """[R60] Sperrt Besitz die Bauseite, nennt der Startlauf Tabelle und Stelle - nie den
+    Besitzer. Die Zaehlung und die Nennung folgen derselben Regel (Bundshop im Kasten nicht)."""
+    import sqlite3
+
+    from app.services import freimarken_db_service
+
+    db = sqlite3.connect(":memory:")
+    db.executescript("""
+        CREATE TABLE parzellen (id INT, art TEXT, x INT, z INT, welt TEXT);
+        CREATE TABLE grundstuecke (id INT, von_x INT, von_z INT, bis_x INT, bis_z INT,
+                                   welt TEXT);
+        CREATE TABLE kistenshop (welt TEXT, schild_x INT, schild_y INT, schild_z INT,
+                                 besitzer TEXT);
+        CREATE TABLE heimat_punkte (art TEXT, x INT, y INT, z INT, welt TEXT);
+        CREATE TABLE ladenmiete (einheit TEXT);
+        CREATE TABLE hausmiete (haus TEXT);
+        INSERT INTO kistenshop VALUES ('freimarken:altfurt', 12, -54, 30, 'geheim-uuid');
+        INSERT INTO kistenshop VALUES ('freimarken:altfurt', 0, -54, 25, NULL);
+        INSERT INTO kistenshop VALUES ('freimarken:altfurt', 10, -54, 95, NULL);
+        INSERT INTO kistenshop VALUES ('freimarken:hochwald', 1, 2, 3, 'x');
+        INSERT INTO ladenmiete VALUES ('stand-1');
+    """)
+
+    def frage(server, sql, werte=None, grenze=500):
+        zeiger = db.execute(sql, werte or {})
+        namen = [s[0] for s in zeiger.description]
+        return [dict(zip(namen, z)) for z in zeiger.fetchmany(grenze)]
+
+    monkeypatch.setattr(freimarken_db_service, "frage", frage)
+    monkeypatch.setattr(L, "_miete_in_bauseite", lambda server, schluessel:
+                        schluessel == "laeden.welt")
+    server = _server(tmp_path)
+    lieferung = tmp_path / "altfurt"
+    lieferung.mkdir()
+    (lieferung / L.BAUSEITE_SKRIPT).write_text("x\n", encoding="utf-8")
+    (lieferung / "config-altfurt.yml").write_text(ORTE_MARKT, encoding="utf-8")
+    laeufe = []
+    zeilen = L.bauseite_vor_dem_start(server, ordner=lieferung,
+                                      ausfuehren=lambda s, b: laeufe.append(1) or (0, ""))
+    text = "\n".join(zeilen)
+    assert laeufe == []
+    assert "(3 Mietvertraege/Shops/Grundstuecke)" in zeilen[0]
+    assert "gezaehlt: Kistenshop freimarken:altfurt 12 -54 30 (Spielershop)" in text
+    assert "gezaehlt: Kistenshop freimarken:altfurt 10 -54 95 (Bundshop ausserhalb" in text
+    assert "gezaehlt: Ladenmiete stand-1" in text
+    assert " 0 -54 25" not in text, "Bundshop im Kasten zaehlt nicht und wird nicht genannt"
+    assert "hochwald" not in text
+    assert "geheim-uuid" not in text
+    assert "/shop loesen" in text and "Einen Bundshop loest dieser Befehl nicht" in text
+
+
+def test_r60_rat_passt_zur_shopart(tmp_path, monkeypatch):
+    """/shop loesen ueberspringt Bundshops (Shopabbau.betroffen): Steht nur einer da, darf
+    die Meldung nicht zu diesem Befehl raten - und umgekehrt."""
+    server = _server(tmp_path)
+    lieferung = tmp_path / "altfurt"
+    lieferung.mkdir()
+    (lieferung / L.BAUSEITE_SKRIPT).write_text("x\n", encoding="utf-8")
+    monkeypatch.setattr(L, "_bauseite_besitz", lambda server, ordner=None: 1)
+
+    def text(stelle):
+        monkeypatch.setattr(L, "_bauseite_besitz_stellen", lambda s, o=None: [stelle])
+        return "\n".join(L.bauseite_vor_dem_start(server, ordner=lieferung))
+
+    bund = text("Kistenshop freimarken:altfurt 1 2 3 (Bundshop ausserhalb der Orte)")
+    assert "/shop loesen" not in bund and "das Schild an genau dieser Stelle abbauen" in bund
+    spieler = text("Kistenshop freimarken:altfurt 1 2 3 (Spielershop)")
+    assert "/shop loesen <x> <y> <z> bestaetigen" in spieler and "Bundshop" not in spieler
+    miete = text("Ladenmiete stand-1")
+    assert "/shop loesen" not in miete and "Bundshop" not in miete
+    assert all("spielt der naechste Start Altfurt ein" in t for t in (bund, spieler, miete))
