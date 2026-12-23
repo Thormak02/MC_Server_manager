@@ -4,6 +4,7 @@ import de.freimarken.kern.Freistadtbuch;
 import de.freimarken.kern.Parzelle;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -74,6 +75,14 @@ final class Verteiler implements Listener {
             return null;
         }
         return Fundliste.drei(block, PFAD, SCHLUESSEL, klagen);
+    }
+
+    /**
+     * Rueckt die Tafel neben die Tuer des Ankunftshauses, wenn die Datei noch den Abstand aus
+     * der Zeit davor traegt ([0, 0, 6]) - dort stuende sie im Weg. Jeder andere Wert bleibt.
+     */
+    static int[] nebenDerTuer(int[] abstand) {
+        return Arrays.equals(abstand, new int[] {0, 0, 6}) ? new int[] {5, 0, 6} : abstand;
     }
 
     /**

@@ -1,5 +1,10 @@
 package de.freimarken.paper;
 
+import de.freimarken.kern.Inselplan;
+import de.freimarken.kern.Quader;
+import de.freimarken.kern.Stadtfeldplan;
+import de.freimarken.kern.Wolkenplan;
+import java.util.Optional;
 import org.bukkit.Material;
 import org.bukkit.World;
 
@@ -97,5 +102,27 @@ enum Ankunftshaus {
             case GELAENDE, NETHER, ENDE -> throw new IllegalArgumentException(lage
                     + " hat keine feste Bodenhoehe - sie wird gemessen");
         };
+    }
+
+    /** Das Ankunftsfeld einer Felderwelt, ueber die ganze Hoehe - leer in jeder anderen. */
+    static Optional<Quader> feld(Lage lage, Wolkenplan wolken) {
+        return switch (lage) {
+            case INSEL -> {
+                Inselplan plan = Inselplan.hafenwerder();
+                yield Optional.of(feld(plan.feldAnfang(Inselplan.ANKUNFTSINSEL),
+                        plan.feldKante()));
+            }
+            case WOLKE -> Optional.of(feld(wolken.feldAnfang(0), wolken.feldKante()));
+            case STADTFELD -> {
+                Stadtfeldplan plan = Stadtfeldplan.freistaedte();
+                yield Optional.of(feld(plan.feldAnfang(0), plan.feldKante()));
+            }
+            case RASTER, GELAENDE, NETHER, ENDE -> Optional.empty();
+        };
+    }
+
+    private static Quader feld(int anfang, int kante) {
+        return new Quader(anfang, Short.MIN_VALUE, anfang, anfang + kante - 1,
+                Short.MAX_VALUE, anfang + kante - 1);
     }
 }

@@ -496,6 +496,26 @@ class AnkunftshausTest {
     }
 
     @Test
+    @DisplayName("Weltreset nur der Chunks: der alte Merker gilt nicht, das Haus sucht neu")
+    void zurueckgesetzteWelt() {
+        var bauplan = plan(Ankunftshaus.KORNMARK);
+        var alt = new Ankunftsort(-7, 95, -9);
+        var welt = flach(62);
+        var neu = Ankunftsbau.entscheide(welt, Ankunftshaus.KORNMARK,
+                Ankunftshaus.Lage.GELAENDE, Optional.of(alt), 0, 0, bauplan, FREI, wo -> false);
+        assertEquals(Ankunftsbau.Schritt.SETZEN, neu.schritt(), neu.grund());
+        assertTrue(neu.erstmals(), "der Erscheinungspunkt zieht mit");
+        assertEquals(62, neu.ort().y(), "auf dem neuen Boden, nicht in der alten Hoehe");
+        steht(welt, neu.ort(), Ankunftshaus.KORNMARK, Ankunftshaus.Lage.GELAENDE);
+
+        // Gegenprobe: Hier war schon jemand - dann bleibt es beim gemerkten Ort.
+        var besucht = Ankunftsbau.entscheide(flach(62), Ankunftshaus.KORNMARK,
+                Ankunftshaus.Lage.GELAENDE, Optional.of(alt), 0, 0, bauplan, FREI, wo -> true);
+        assertEquals(alt, besucht.ort());
+        assertFalse(besucht.erstmals());
+    }
+
+    @Test
     @DisplayName("Absturz zwischen Bau und Merker: das stehende Haus wird erkannt, nicht gestapelt")
     void ohneMerkerErkannt() {
         var welt = new Ankunftswelt((x, y, z) -> y <= 70 ? Material.STONE : Material.AIR);

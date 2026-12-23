@@ -258,6 +258,14 @@ einmalig-nachtragen:
     aus-vorgabe: true
     im-eintrag: weltregeln.welten
     auch-wenn-leer: true
+  # [Nutzer 23.12.2026] In der Markstadt erscheint von selbst nichts. Die Spielregeln je Welt
+  # sind eine Sammlung - der allgemeine Abgleich fuellt den vorhandenen Eintrag nie auf.
+  - pfad: weltschutz.spielregeln.markstadt.spawn_mobs
+    aus-vorgabe: true
+    im-eintrag: weltschutz.spielregeln.markstadt
+  - pfad: weltschutz.spielregeln.markstadt.spawn_monsters
+    aus-vorgabe: true
+    im-eintrag: weltschutz.spielregeln.markstadt
 
 # Weltumzug [U44, Nutzerentscheid 12.12.2026]: Eine Welt bekommt einen neuen Schluessel.
 # Vor jedem Start eines Freimarken-Servers - und NUR, wenn die config.yml des Jars die Welt

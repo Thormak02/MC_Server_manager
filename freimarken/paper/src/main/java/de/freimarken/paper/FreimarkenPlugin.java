@@ -8413,6 +8413,34 @@ public final class FreimarkenPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(ankunftsschutz, this);
         getServer().getScheduler().runTaskTimer(this, ankunftsschutz::takt, 20L, 20L);
         getLogger().info("Ankunftshaeuser: " + haeuser.size() + " stehen und sind geschuetzt.");
+        richteWesenruheEin();
+    }
+
+    /** Keine wilden Wesen auf den Ankunftsfeldern und in der Markstadt [23.12.2026]. */
+    private void richteWesenruheEin() {
+        Map<World, de.freimarken.kern.Quader> felder = new LinkedHashMap<>();
+        for (Ankunftshaus haus : Ankunftshaus.values()) {
+            World welt = welten.get(haus.welt());
+            Weltangabe angabe = angaben.get(haus.welt());
+            if (welt != null && angabe != null && ankunftsliste.gilt(haus)) {
+                Ankunftshaus.feld(Ankunftshaus.lage(angabe.art(), angabe.umgebung()),
+                        wolken.plan()).ifPresent(feld -> felder.put(welt, feld));
+            }
+        }
+        Wesenruhe wesenruhe = new Wesenruhe(felder, this::ohneWildeWesen);
+        getServer().getPluginManager().registerEvents(wesenruhe, this);
+        wesenruhe.raeumeGeladenes(welten.values());
+        getServer().getScheduler().runTaskTimer(this, wesenruhe::takt, 40L, 40L);
+        getLogger().info("Ohne wilde Wesen: die Ankunftsfelder von " + felder.keySet().stream()
+                .map(welt -> welt.key().value()).toList() + " und ganz "
+                + welten.values().stream().filter(this::ohneWildeWesen)
+                .map(welt -> welt.key().value()).toList() + ".");
+    }
+
+    /** weltschutz.spielregeln: spawn_mobs false heisst, es erscheint gar nichts. */
+    private boolean ohneWildeWesen(World welt) {
+        return Boolean.FALSE.equals(weltschutzwerte.spielregeln()
+                .getOrDefault(welt.key().value(), Map.of()).get("spawn_mobs"));
     }
 
     /** Ob dieser Ort im Schutz eines stehenden Ankunftshauses liegt. */
@@ -9295,6 +9323,9 @@ public final class FreimarkenPlugin extends JavaPlugin {
     private void richteVerteilerEin() {
         java.util.List<String> klagen = new java.util.ArrayList<>();
         int[] abstand = Verteiler.abstand(getConfig(), klagen);
+        if (ankunftsliste.gilt(Ankunftshaus.FREISTAEDTE)) {
+            abstand = Verteiler.nebenDerTuer(abstand);
+        }
         klagen.forEach(getLogger()::severe);
         org.bukkit.World welt = welten.get(freistadtwelt);
         if (abstand == null || welt == null || freistadtbuch == null) {

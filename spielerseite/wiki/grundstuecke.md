@@ -23,6 +23,7 @@ In den Farmwelten (Kornmark, Stollenberg) gehört niemandem etwas – dort wird 
 Die Markstadt ist in gleich große Felder aufgeteilt (Vorgabe: **24 × 32 Blöcke** je Parzelle, dazwischen ein Weg mit Mauern). Das Portal liegt im **Nordtor** von Altfurt (westliche Nische). Auf deiner Parzelle baust nur du – und wen du einlädst.
 
 - **Die erste Parzelle ist gratis.** Stell dich auf ein freies Feld und nimm es mit `/parzelle nehmen`.
+- In der Markstadt erscheinen von selbst weder Monster noch Tiere. Tiere, die du mitbringst oder züchtest, bleiben. Ein Monster bleibt nur mit Namensschild.
 - Parzelle 0/0 ist nicht zu haben: Dort steht das [Ankunftshaus](/wiki/reisen#wo-du-ankommst).
 - Weitere Parzellen kosten Mark (Vorgabe: 25.000 Mark). Wie viele du haben darfst, hängt von deinem **Rang** ab (`/rang`).
 - Liegen zwei deiner Parzellen nebeneinander, kannst du sie **zusammenlegen** (Vorgabe: 10.000 Mark je Feld) – dann baust du über die Grenze hinweg.

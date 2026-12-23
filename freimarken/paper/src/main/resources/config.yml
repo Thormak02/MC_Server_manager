@@ -3205,7 +3205,8 @@ freistaedte:
   # Datenbank und wird alle fuenf Minuten neu gelesen. Zeile loeschen = keine Tafel.
   #
   # [R61a] Neben der Tuer des Ankunftshauses und nicht davor: Mit [0, 0, 6] stuende die
-  # Tafel im Weg. Ein bestehender Server behaelt, was in seiner Datei steht.
+  # Tafel im Weg. Traegt eine aeltere Datei noch [0, 0, 6], rueckt das Plugin sie von
+  # selbst neben die Tuer; jeder andere Wert gilt, wie er dasteht.
   #
   # NUR BEIM START GELESEN.
   verteiler: [5, 0, 6]
@@ -4912,7 +4913,14 @@ weltschutz:
   besitz: [explosion, feuer, wesen]
   wesen-frei: [turtle, frog, bee, sniffer]
   spielregeln:
+    # [23.12.2026] In der Markstadt erscheint von selbst GAR nichts - kein Monster, kein
+    # Tier. spawn_mobs false schaltet dazu im Plugin ab, was Minecraft daneben setzt
+    # (Katzen, Haendler, Tiere neuer Chunks). Beim Laden eines Chunks verschwinden ausserdem
+    # Monster ohne Namensschild, auch welche aus dem Spawn-Ei. Tiere bleiben, Zucht und
+    # Spawn-Eier gehen.
     markstadt:
+      spawn_mobs: false
+      spawn_monsters: false
       spawn_patrols: false
       spawn_wardens: false
     freistaedte:
@@ -4993,13 +5001,16 @@ frieden:
 # den Erscheinungspunkt (X und Z bleiben; im Ende sucht es einen Platz auf der Hauptinsel
 # ausserhalb der Saeulen) und richtet Hoehe und Blick des Erscheinungspunkts EINMAL danach.
 # Ein spaeteres /setworldspawn bleibt; das Haus zieht dann nicht mit. Eine zurueckgesetzte
-# Welt bekommt Haus und Punkt neu.
+# Welt bekommt Haus und Punkt beim naechsten Start von selbst neu - auch, wenn nur ihre
+# Chunks (region) geloescht wurden.
 #
 # NIE GEBAUT wird auf vergebenem Boden und nicht, wo jemand gebaut hat - dann steht der
 # Grund mit Koordinaten im Protokoll, und alles bleibt, wie es war.
 #
 # Haus und Vorplatz sind geschuetzt: kein Bauen, keine Sprengung, kein Feuer, keine
-# Monster, und wer darin steht, nimmt keinen Schaden und macht keinen. In der Markstadt ist
+# Monster, und wer darin steht, nimmt keinen Schaden und macht keinen. Auf dem ganzen
+# Ankunftsfeld von hafenwerder, wolkenwerder und freistaedte erscheint ausserdem von selbst
+# kein Wesen; auf den anderen Inseln und Feldern schon. In der Markstadt ist
 # dafuer Parzelle 0/0 reserviert; wem sie schon gehoert, der behaelt sie.
 #
 # false heisst: nicht bauen, nicht schuetzen, nicht reservieren. Ein Haus, das schon steht,

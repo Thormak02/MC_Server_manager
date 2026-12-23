@@ -558,6 +558,12 @@ class WeltschutzBahnB49Test {
                         hier.get("spawn_wardens"), welt);
             }
         }
+        for (String welt : WELTEN) {
+            Object erwartet = "markstadt".equals(welt) ? false : null;
+            Map<String, Object> hier = regeln.getOrDefault(welt, Map.of());
+            assertEquals(erwartet, hier.get("spawn_mobs"), welt);
+            assertEquals(erwartet, hier.get("spawn_monsters"), welt);
+        }
         assertFalse(regeln.containsKey("altfurt"), "Altfurt steht unter frieden.spielregeln");
         ConfigurationSection frieden = datei.getConfigurationSection("frieden.spielregeln");
         assertEquals(false, frieden.get("spawn_patrols"));

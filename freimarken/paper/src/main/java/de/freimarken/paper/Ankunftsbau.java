@@ -125,12 +125,17 @@ final class Ankunftsbau {
                                 int spawnX, int spawnZ,
                                 Map<Ankunftsplatz.Zelle, Material> bauplan,
                                 Umgebung umgebung, Predicate<Ankunftsort> bewohnt) {
+        if (merker.isPresent() && Ankunftsplatz.vorhanden(grund, merker.get(), bauplan)
+                >= Ankunftsplatz.STEHT_AB) {
+            return new Entscheid(Schritt.STEHT, merker.get(), false, "");
+        }
+        // Das Haus fehlt, und hier war noch nie jemand: Die Chunks sind neu erzeugt, die Welt
+        // wurde also zurueckgesetzt. Der gemerkte Ort gehoert zum alten Gelaende - er laege im
+        // Berg oder in der Luft. Wer das Haus abreisst, war dagegen da: Dann gilt er weiter.
+        boolean frisch = merker.isEmpty() || !bewohnt.test(merker.get());
         Ankunftsort ort;
-        if (merker.isPresent()) {
+        if (!frisch) {
             ort = merker.get();
-            if (Ankunftsplatz.vorhanden(grund, ort, bauplan) >= Ankunftsplatz.STEHT_AB) {
-                return new Entscheid(Schritt.STEHT, ort, false, "");
-            }
         } else {
             Optional<Ankunftsort> stehendes = ohneMerker(grund, lage, spawnX, spawnZ, bauplan);
             if (stehendes.isPresent()) {
@@ -166,7 +171,7 @@ final class Ankunftsbau {
                 return Entscheid.nicht("hier hat jemand gebaut: " + gekuerzt(fremdes));
             }
         }
-        return new Entscheid(Schritt.SETZEN, ort, merker.isEmpty(), "");
+        return new Entscheid(Schritt.SETZEN, ort, frisch, "");
     }
 
     private static int weiter(int stelle, int ende) {

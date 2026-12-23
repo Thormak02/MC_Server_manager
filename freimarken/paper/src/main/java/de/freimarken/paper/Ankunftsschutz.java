@@ -484,7 +484,7 @@ final class Ankunftsschutz implements Schutzwache.Ortsregel, Listener {
     }
 
     /** Ein wildes Monster - ohne Namen, kein Boss und nicht vom Plugin gestellt. */
-    private static boolean darfWeg(Mob wesen) {
+    static boolean darfWeg(Mob wesen) {
         if (!(wesen instanceof Enemy) || wesen instanceof Boss || wesen.customName() != null) {
             return false;
         }

@@ -147,6 +147,10 @@ class VerteilerE43nTest {
         }
         List<String> klagen = new ArrayList<>();
         assertArrayEquals(new int[] {5, 0, 6}, Verteiler.abstand(jar, klagen));
+        // [23.12.2026] Der alte Abstand stuende vor der Tuer des Ankunftshauses.
+        assertArrayEquals(new int[] {5, 0, 6}, Verteiler.nebenDerTuer(new int[] {0, 0, 6}));
+        assertArrayEquals(new int[] {0, 0, 7}, Verteiler.nebenDerTuer(new int[] {0, 0, 7}));
+        assertNull(Verteiler.nebenDerTuer(null));
         assertTrue(klagen.isEmpty());
     }
 
