@@ -252,8 +252,9 @@ def bauseite_vor_dem_start(server, *, ordner: Path | None = None, ausfuehren=Non
                   "Skript ersetzt die Welt und setzt config-Werte; von Hand entscheiden."]
         if besitz is None:
             # [R60] Was genau zaehlt - sonst sucht der Betreiber blind. ZWEI WEGE: /shop
-            # loesen ueberspringt Bundshops (Shopabbau.betroffen), die gehen nur ueber ihr
-            # Schild weg.
+            # loesen ueberspringt Bundshops (Shopabbau.betroffen). Die gehen nur ueber ihren
+            # Traegerblock weg: Ein Linksklick aufs Schild ist ein Verkauf (Shopklick
+            # verbraucht ihn), das Schild selbst laesst sich nie abschlagen.
             try:
                 stellen = _bauseite_besitz_stellen(server, ordner)
             except Exception as fehler:  # noqa: BLE001 - nur die Erklaerung fehlt dann
@@ -268,9 +269,11 @@ def bauseite_vor_dem_start(server, *, ordner: Path | None = None, ausfuehren=Non
                               "freimarken.verwalten).")
             if any("(Bundshop" in s for s in stellen):
                 zeilen.append("Bauseite: Einen Bundshop loest dieser Befehl nicht: im Spiel "
-                              "das Schild an genau dieser Stelle abbauen (Recht "
-                              "freimarken.shop.bund); fehlt es, vorher dort ein beliebiges "
-                              "Schild setzen.")
+                              "im Kreativmodus den Block abbauen, der das Schild an dieser "
+                              "Stelle traegt (stehendes Schild: der Block darunter), nicht das "
+                              "Schild selbst - ein Klick darauf handelt (Recht "
+                              "freimarken.shop.bund). Fehlt das Schild, vorher dort eines "
+                              "setzen: /execute in <Welt> run setblock <x> <y> <z> oak_sign")
             zeilen.append("Bauseite: Ist nichts mehr gezaehlt, spielt der naechste Start "
                           "Altfurt ein.")
         return zeilen

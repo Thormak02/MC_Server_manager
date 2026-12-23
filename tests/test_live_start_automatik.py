@@ -1309,7 +1309,10 @@ def test_r60_rat_passt_zur_shopart(tmp_path, monkeypatch):
         return "\n".join(L.bauseite_vor_dem_start(server, ordner=lieferung))
 
     bund = text("Kistenshop freimarken:altfurt 1 2 3 (Bundshop ausserhalb der Orte)")
-    assert "/shop loesen" not in bund and "das Schild an genau dieser Stelle abbauen" in bund
+    assert "/shop loesen" not in bund
+    # Ein Klick aufs Schild handelt (Shopklick) - abgebaut wird der Traegerblock.
+    assert "den Block abbauen, der das Schild an dieser Stelle traegt" in bund
+    assert "nicht das Schild selbst" in bund
     spieler = text("Kistenshop freimarken:altfurt 1 2 3 (Spielershop)")
     assert "/shop loesen <x> <y> <z> bestaetigen" in spieler and "Bundshop" not in spieler
     miete = text("Ladenmiete stand-1")
