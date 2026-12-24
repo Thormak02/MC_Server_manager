@@ -596,7 +596,8 @@ def _handle_gateway_connection(client: socket.socket) -> None:
 
             if proxy_service.is_running():
                 sleep_proxy_service._forward_to_backend(
-                    client, int(routes.velocity_internal_port), None, bytes(buffer)
+                    client, int(routes.velocity_internal_port), None, bytes(buffer),
+                    vorspann=sleep_proxy_service.adress_vorspann(client),
                 )
             else:
                 sleep_proxy_service._send_login_disconnect(
@@ -643,6 +644,7 @@ def _handle_gateway_connection(client: socket.socket) -> None:
                 alias_part = cleaned_host[: -(len(routes.domain) + 1)]
             hub_target = None
             is_hub_alias = False
+            zu_velocity = False
             if alias_part == HUB_LOBBY_ALIAS or alias_part.startswith(HUB_LOBBY_ALIAS + "-"):
                 # modlobby ODER modlobby-<server_id> (Per-Pack-Tag, Path A) -> Hub-Port.
                 # Der volle Host wird unveraendert weitergereicht, der Hub liest den Tag.
@@ -652,13 +654,16 @@ def _handle_gateway_connection(client: socket.socket) -> None:
                 # UNIVERSAL: vom Dispatcher auf vanlobby transferierter (767-)Vanilla-Client ->
                 # internes Velocity+Paper-Backend. Sonst (gateway-Modus): Hub-Vanilla-Port.
                 is_hub_alias = True
+                zu_velocity = bool(routes.velocity_enabled)
                 hub_target = (
                     routes.velocity_internal_port if routes.velocity_enabled
                     else routes.hub_lobby_vanilla_port
                 )
             if hub_target:
                 sleep_proxy_service._forward_to_backend(
-                    client, int(hub_target), None, bytes(buffer)
+                    client, int(hub_target), None, bytes(buffer),
+                    vorspann=(sleep_proxy_service.adress_vorspann(client)
+                              if zu_velocity else b""),
                 )
                 return
             if is_hub_alias:
@@ -732,7 +737,8 @@ def _handle_gateway_connection(client: socket.socket) -> None:
 
             if proxy_service.is_running():
                 sleep_proxy_service._forward_to_backend(
-                    client, int(routes.velocity_internal_port), None, bytes(buffer)
+                    client, int(routes.velocity_internal_port), None, bytes(buffer),
+                    vorspann=sleep_proxy_service.adress_vorspann(client),
                 )
             else:
                 sleep_proxy_service._send_login_disconnect(

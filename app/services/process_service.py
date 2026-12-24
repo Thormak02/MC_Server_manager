@@ -1690,7 +1690,7 @@ def start_server(
         except Exception:  # noqa: BLE001
             pass
 
-        # Betrieb eines Freimarken-Servers [40a-2/3]: log-ips=false und Paper-Anti-Xray,
+        # Betrieb eines Freimarken-Servers [40a-2/3]: log-ips und Paper-Anti-Xray,
         # je nach Schalter im Manager (Freimarken -> Start und Wartung). Der Server ist aus.
         try:
             from app.services import betrieb_service

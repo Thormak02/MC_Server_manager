@@ -62,7 +62,7 @@ Vor jedem Start ergaenzt der Manager in der laufenden `plugins/Freimarken/config
 
 ## 7. Datenschutz und Schutz (automatisch, einstellbar)
 Unter Freimarken -> Server -> **Start und Wartung**:
-- **log-ips=false** wird vor jedem Start gesetzt.
+- **IP-Adressen speichern** (ab Werk an, Entscheid 24.12.2026): Vor jedem Start setzt der Manager `log-ips=true`; ohne Haken `log-ips=false`. Das Protokoll von Velocity schreibt die Adressen immer mit. Die Loeschfrist unten gilt auch dafuer.
 - **Loeschfrist fuer Logs** (Vorgabe 30 Tage).
 - **Anti-Xray** wird schon vor dem ersten Start gesetzt (der Manager legt die Paper-Datei mit diesem Abschnitt an). Versteckt wird bis `max-block-height` (Vorgabe 256, Entscheid 12.12.2026), also auch Smaragderz im Gebirge. Ein Wert, den du dort schon gespeichert hast, bleibt.
 - **Meldungen** bei Absturz, Start und Stopp.

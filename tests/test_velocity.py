@@ -979,7 +979,8 @@ def test_kein_schluessel_steht_ausserhalb_der_vorlage(tmp_path):
                 raus.setdefault(abschnitt, set()).add(z.split("=", 1)[0].strip().strip('"'))
         return raus
 
-    vorlage = VORLAGE_V4 + "accepts-transfers = false\nbungee-plugin-message-channel = true\n"
+    vorlage = VORLAGE_V4 + ("accepts-transfers = false\nbungee-plugin-message-channel = true\n"
+                            "haproxy-protocol = false\n")
     cfg = {"bind_port": 25605, "domain": "mc.example.de", "motd": "x", "max_players": 100,
            "config_version": "2.9", "ping_passthrough_abschnitt": True}
     erzeugt = _schluessel(proxy_service.render_velocity_toml(cfg, [], None))
@@ -993,7 +994,8 @@ def test_kein_schluessel_steht_ausserhalb_der_vorlage(tmp_path):
             unbekannt -= {"motd", "show-max-players", "online-mode",
                           "force-key-authentication", "prevent-client-proxy-connections",
                           "player-info-forwarding-mode", "forwarding-secret-file",
-                          "announce-forge", "kick-existing-players"}
+                          "announce-forge", "kick-existing-players",
+                          "enable-player-address-logging"}
         assert not unbekannt, f"[{abschnitt}]: {sorted(unbekannt)}"
 
 

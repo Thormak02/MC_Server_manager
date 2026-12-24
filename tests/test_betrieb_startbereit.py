@@ -463,11 +463,13 @@ def test_40a_2_und_3_vor_dem_start(tmp_path, client):
         werte = {k: str(int(v)) if isinstance(v, bool) else str(v)
                  for k, v in b.alle(db).items()}
         werte.pop("anti_xray")
-        werte.pop("log_ips_aus")
+        werte.pop("log_ips")
         b.speichere(db, werte)
         server2, db3 = _paper_server(tmp_path, "haken-aus", 25970)
         try:
             vorher = (Path(server2.base_path) / b.PAPER_WELT).read_text(encoding="utf-8")
+            zeilen_aus = b.vor_dem_start(db3, server2)
+            # Nochmal: Steht der Wert schon, wird nichts gemeldet und nichts geschrieben.
             assert b.vor_dem_start(db3, server2) == []
             nachher = (Path(server2.base_path) / b.PAPER_WELT).read_text(encoding="utf-8")
         finally:
@@ -476,7 +478,10 @@ def test_40a_2_und_3_vor_dem_start(tmp_path, client):
         db.close()
         db2.close()
     assert properties_service.lies_wert(Path(server.base_path) / "server.properties",
+                                        "log-ips") == "true"
+    assert properties_service.lies_wert(Path(server2.base_path) / "server.properties",
                                         "log-ips") == "false"
+    assert zeilen_aus == ["log-ips=false gesetzt (IP-Adressen werden nicht gespeichert)."]
     assert any("Anti-Xray gesetzt" in z for z in zeilen), zeilen
     assert properties_service.lies_wert(Path(fremd.base_path) / "server.properties",
                                         "log-ips") is None
@@ -631,7 +636,7 @@ def test_40a_3_vorgabe_dreissig_tage(client):
 
     with SessionLocal() as db:
         assert b.lies(db, "log_frist_tage") == 30
-        assert b.lies(db, "log_ips_aus") is True
+        assert b.lies(db, "log_ips") is True
 
 
 def test_40a_3_der_leerlauftakt_ruft_die_frist():

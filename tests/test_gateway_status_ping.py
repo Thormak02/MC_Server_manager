@@ -205,3 +205,73 @@ def test_toter_zielport_antwortet_gar_nicht_statt_mit_muell(gateway, monkeypatch
                      mp.NEXT_STATE_STATUS)
 
     assert antwort == b"", f"Es kam etwas zurueck: {antwort[:60]!r}"
+
+
+# ------------------------------------------- Die echte Adresse fuer Velocity [R66]
+
+@pytest.mark.parametrize("hostname, protokoll", [
+    ("26.3-paper.mc.friedrich-dietrich.de", 767),   # ausdruecklicher Alias
+    ("mc.friedrich-dietrich.de", 776),              # blanke Domain, neuer Client
+    ("vanlobby.mc.friedrich-dietrich.de", 767),     # interner Lobby-Alias
+])
+def test_velocity_bekommt_die_adresse_vor_dem_handshake(gateway, hostname, protokoll):
+    """Fehlt die Zeile auf EINEM Weg, weist Velocity dort jeden Spieler ab."""
+    conn = socket.create_connection(("127.0.0.1", gateway["port"]), timeout=5)
+    try:
+        eigener = conn.getsockname()[1]
+        paket = _handshake(hostname, mp.NEXT_STATE_LOGIN, gateway["port"], protokoll)
+        conn.sendall(paket)
+        time.sleep(0.5)
+    finally:
+        conn.close()
+
+    kopf = f"PROXY TCP4 127.0.0.1 127.0.0.1 {eigener} {gateway['port']}\r\n".encode()
+    assert gateway["velocity"].empfangen == [kopf + paket]
+
+
+def test_der_server_selbst_bekommt_keine_kopfzeile(gateway):
+    """Ein Minecraft-Server laese sie als kaputtes Paket."""
+    hostname = "26.3-paper.mc.friedrich-dietrich.de"
+    _frage(gateway["port"], hostname, mp.NEXT_STATE_STATUS)
+
+    assert gateway["server"].empfangen == [
+        _handshake(hostname, mp.NEXT_STATE_STATUS, gateway["port"])]
+
+
+class _Client:
+    def __init__(self, von, nach):
+        self.von, self.nach = von, nach
+
+    def getpeername(self):
+        if self.von is None:
+            raise OSError("getrennt")
+        return self.von
+
+    def getsockname(self):
+        return self.nach
+
+
+@pytest.mark.parametrize("von, nach, zeile", [
+    (("203.0.113.7", 50000), ("192.0.2.1", 25565),
+     b"PROXY TCP4 203.0.113.7 192.0.2.1 50000 25565\r\n"),
+    (("2001:db8::7", 50000, 0, 0), ("2001:db8::1", 25565, 0, 0),
+     b"PROXY TCP6 2001:db8::7 2001:db8::1 50000 25565\r\n"),
+    (("::ffff:203.0.113.7", 50000, 0, 0), ("::ffff:192.0.2.1", 25565, 0, 0),
+     b"PROXY TCP4 203.0.113.7 192.0.2.1 50000 25565\r\n"),
+    (None, ("192.0.2.1", 25565), b"PROXY TCP4 127.0.0.1 127.0.0.1 1 1\r\n"),
+])
+def test_adress_vorspann(von, nach, zeile):
+    from app.services.sleep_proxy_service import adress_vorspann
+
+    assert adress_vorspann(_Client(von, nach)) == zeile
+
+
+def test_velocity_erwartet_die_kopfzeile_und_schreibt_die_adressen_mit():
+    """Beide Haelften gehoeren zusammen: das Gateway schickt, Velocity liest."""
+    from app.services import proxy_service
+
+    toml = proxy_service.render_velocity_toml({"bind_port": 25605}, [], None)
+    kopf, erweitert = toml.split("[advanced]", 1)
+
+    assert "haproxy-protocol = true" in erweitert.split("[query]", 1)[0]
+    assert "enable-player-address-logging = true" in kopf.split("[", 1)[0]

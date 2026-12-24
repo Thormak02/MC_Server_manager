@@ -10,7 +10,8 @@ genau einmal hier; die Aufrufer rufen nur.
     eingebaut (``anticheat.anti-xray`` in ``config/paper-world-defaults.yml``). Die
     versteckten Bloecke kommen aus der LOHNTAFEL des Servers (``*.abbauen`` mit
     ``*_ore``/``ancient_debris``) - eine zweite Liste neben der Tafel liefe auseinander.
-  * log-ips [40a-3]: ``log-ips=false`` in der server.properties eines Freimarken-Servers.
+  * log-ips [40a-3]: in der server.properties eines Freimarken-Servers. Seit dem Entscheid
+    vom 24.12.2026 ab Werk ``true``: Die IP-Adressen der Spieler werden mitgeschrieben.
   * Loeschfrist fuer Logs [40a-3]: Session-Logs des Managers (auch auf der NAS, wenn der
     Manager direkt dorthin schreibt; der Spiegel-Task spiegelt Loeschungen mit /MIR) und
     die gedrehten Logs im Serverordner (``logs/*.log.gz``). ``latest.log`` nie.
@@ -53,8 +54,10 @@ PRAEFIX = "betrieb."
 EINSTELLUNGEN: dict[str, tuple[str, Any, int, int, str]] = {
     "log_frist_tage": ("zahl", 30, 0, 3650,
                        "Logs mit IP-Adressen und Chat nach so vielen Tagen loeschen (0 = nie)"),
-    "log_ips_aus": ("schalter", True, 0, 1,
-                    "log-ips=false fuer Freimarken-Server setzen (vor jedem Start)"),
+    # Frueher "log_ips_aus" mit der Gegenrichtung. Neuer Name, damit ein gespeicherter alter
+    # Wert nicht als Gegenteil gelesen wird.
+    "log_ips": ("schalter", True, 0, 1,
+                "IP-Adressen der Spieler im Serverprotokoll speichern (ab dem naechsten Start)"),
     # Probephase [C59]: ersetzt die Whitelist-Handarbeit des Wikis (whitelist on/add/off).
     "probephase": ("schalter", False, 0, 1,
                    "Probephase: nur Spieler der Liste duerfen beitreten (Whitelist)"),
@@ -279,14 +282,16 @@ def setze_anti_xray(db: Session, server) -> str:
             + str(len(soll["hidden-blocks"])) + " versteckte Bloecke).")
 
 
-def setze_log_ips(server) -> str:
+def setze_log_ips(server, an: bool) -> str:
     from app.services import properties_service
 
     pfad = Path(str(server.base_path)) / SERVER_PROPERTIES
-    if properties_service.lies_wert(pfad, "log-ips") == "false":
+    soll = "true" if an else "false"
+    if properties_service.lies_wert(pfad, "log-ips") == soll:
         return ""
-    warnung = properties_service.schreibe_wert(pfad, "log-ips", "false")
-    return warnung or "log-ips=false gesetzt (Datenschutz)."
+    warnung = properties_service.schreibe_wert(pfad, "log-ips", soll)
+    return warnung or ("log-ips=" + soll + " gesetzt (IP-Adressen werden "
+                       + ("" if an else "nicht ") + "gespeichert).")
 
 
 # ------------------------------------------------------------- Probephase [C59]
@@ -540,12 +545,13 @@ def vor_dem_start(db: Session, server) -> list[str]:
     if not getattr(server, "freimarken_enabled", False):
         return []
     zeilen: list[str] = []
-    for an, schritt in (("log_ips_aus", lambda: setze_log_ips(server)),
+    for an, schritt in (("log_ips", lambda: setze_log_ips(server, bool(lies(db, "log_ips")))),
                         ("anti_xray", lambda: setze_anti_xray(db, server)),
                         ("probephase", lambda: setze_probephase(db, server))):
         try:
             # Die Probephase laeuft auch bei "aus": nur sie nimmt ihre Whitelist zurueck.
-            if an == "probephase" or lies(db, an):
+            # log_ips ebenso: "aus" heisst log-ips=false, nicht "Datei in Ruhe lassen".
+            if an in ("probephase", "log_ips") or lies(db, an):
                 satz = schritt()
                 if satz:
                     zeilen.append(satz)
@@ -944,10 +950,11 @@ def startcheck(db: Session, server) -> list[dict[str, str]]:
                          + ("; ungueltige Namen ausgelassen: " + ", ".join(namen_schlecht[:10])
                             if namen_schlecht else "")))
     log_ips = eigenschaften.get("log-ips")
-    punkte.append(_punkt("ok" if log_ips == "false" else "warnung", "log-ips",
+    soll = "true" if lies(db, "log_ips") else "false"
+    punkte.append(_punkt("ok" if log_ips == soll else "warnung", "log-ips",
                          "log-ips=" + str(log_ips or "nicht gesetzt (Paper: true)")
-                         + ("" if log_ips == "false"
-                            else " - wird vor dem naechsten Start gesetzt, wenn der Schalter an ist.")))
+                         + ("" if log_ips == soll
+                            else " - der naechste Start setzt log-ips=" + soll + ".")))
     welt = basis / PAPER_WELT
     xray_an = False
     if welt.is_file():

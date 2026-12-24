@@ -444,6 +444,9 @@ def render_velocity_toml(cfg: dict, backends: list[dict], lobby_name: str | None
         lines.append('player-info-forwarding-mode = "modern"')
         lines.append('forwarding-secret-file = "forwarding.secret"')
     lines.append("announce-forge = false")
+    # Entscheid 24.12.2026: Die Adressen der Spieler werden mitgeschrieben. Die Zeile steht
+    # hier, damit das nicht an einer Vorgabe von Velocity haengt.
+    lines.append("enable-player-address-logging = true")
     # Ersetzt eine neue Anmeldung eine alte Sitzung desselben Spielers? Einstellbar,
     # weil beide Haltungen vertretbar sind - siehe get_velocity_kick_existing. Vorgabe
     # ist ERSETZEN, sonst scheitert der Rueckweg aus der Lobby (ein nativer Transfer
@@ -486,6 +489,10 @@ def render_velocity_toml(cfg: dict, backends: list[dict], lobby_name: str | None
     # transferierten Verbindungen ab -> Client: "Connection failed while transferring to
     # the server". Muss im [advanced]-Block stehen, sonst ignoriert Velocity es.
     lines.append("accepts-transfers = true")
+    # Das Gateway stellt jeder Verbindung die echte Adresse des Spielers voran
+    # (sleep_proxy_service.adress_vorspann). BEIDE Seiten gehoeren zusammen: Mit diesem
+    # Schalter weist Velocity jede Verbindung ohne die Kopfzeile ab, ohne ihn die mit ihr.
+    lines.append("haproxy-protocol = true")
     # Der BungeeCord-Kanal ist der Weg, auf dem die Lobby Spieler INTERN umschaltet
     # ("Connect"). Velocitys Vorgabe ist true - aber der Manager schreibt diese Datei
     # vollstaendig selbst, und was er nicht hinschreibt, haengt an einer Vorgabe, die er

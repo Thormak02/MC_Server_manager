@@ -13,6 +13,7 @@ globaler Idle-Monitor-Thread. Reine Protokoll-Logik liegt in ``mc_protocol``.
 
 from __future__ import annotations
 
+import ipaddress
 import socket
 from dataclasses import dataclass, field
 from threading import Event, RLock, Thread
@@ -673,12 +674,14 @@ def _forward_to_backend(
     initial: bytes,
     *,
     join: bool = True,
+    vorspann: bytes = b"",
 ) -> None:
     """Client transparent an ``127.0.0.1:internal_port`` koppeln (Byte-Splicing).
 
     Gemeinsamer Baustein fuer den Sleep-Proxy (ein Backend) und das Gateway
     (viele Backends). ``join`` sagt, ob der Client einen Login/Transfer wollte -
-    nur dann ist ein Login-Disconnect ueberhaupt ein gueltiges Paket.
+    nur dann ist ein Login-Disconnect ueberhaupt ein gueltiges Paket. ``vorspann`` geht
+    VOR allem, was der Client schickt, an das Backend (siehe ``adress_vorspann``).
     """
     try:
         backend = socket.create_connection(
@@ -705,8 +708,8 @@ def _forward_to_backend(
     client.settimeout(None)
     backend.settimeout(None)
     try:
-        if initial:
-            backend.sendall(initial)
+        if vorspann or initial:
+            backend.sendall(vorspann + initial)
     except OSError:
         _safe_close(backend)
         return
@@ -718,6 +721,35 @@ def _forward_to_backend(
     up.join()
     down.join()
     _safe_close(backend)
+
+
+_VORSPANN_UNBEKANNT = b"PROXY TCP4 127.0.0.1 127.0.0.1 1 1\r\n"
+
+
+def adress_vorspann(client: socket.socket) -> bytes:
+    """Kopfzeile des PROXY-Protokolls (Fassung 1) mit der echten Adresse des Clients.
+
+    Ohne sie sieht Velocity nur 127.0.0.1, weil das Gateway die Verbindung oeffnet - und
+    reicht das an die Server weiter: Zweitkonten blieben unerkannt, und ein Bann per IP
+    traefe alle. NUR fuer Velocity (``haproxy-protocol = true`` in velocity.toml): Ein
+    Minecraft-Server ohne diesen Schalter liest die Zeile als kaputtes Paket.
+
+    Faelschen kann sie ein Spieler nicht: Sie steht vor seinen Bytes, und Velocity lauscht
+    nur auf 127.0.0.1. Ist die Adresse nicht zu ermitteln, steht dort 127.0.0.1 wie frueher
+    (gemessen an Velocity 4.3.1: "PROXY UNKNOWN" weist es ab).
+    """
+    try:
+        gegenueber, hier = client.getpeername(), client.getsockname()
+        von = ipaddress.ip_address(str(gegenueber[0]).split("%", 1)[0])
+        nach = ipaddress.ip_address(str(hier[0]).split("%", 1)[0])
+        von = getattr(von, "ipv4_mapped", None) or von
+        nach = getattr(nach, "ipv4_mapped", None) or nach
+        if von.version != nach.version:
+            return _VORSPANN_UNBEKANNT
+        zeile = f"PROXY TCP{von.version} {von} {nach} {int(gegenueber[1])} {int(hier[1])}\r\n"
+        return zeile.encode("ascii")
+    except (OSError, ValueError, IndexError, TypeError):
+        return _VORSPANN_UNBEKANNT
 
 
 def _pipe(src: socket.socket, dst: socket.socket) -> None:
