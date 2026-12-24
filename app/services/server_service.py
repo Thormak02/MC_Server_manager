@@ -657,6 +657,9 @@ def duplicate_server(db: Session, source: Server, user_id: int | None, *,
     if is_active_duplication_source(source.id):
         raise ValueError("An den Dateien dieses Servers wird gerade gearbeitet (eine Kopie "
                          "oder eine Uebernahme laeuft) - bitte warten.")
+    from app.services import modpack_update_service
+
+    modpack_update_service.raeume_vor_dem_start(db, source)
 
     storage_root = app_setting_service.ensure_server_storage_initialized(db)
     src_path = Path(source.base_path).resolve()

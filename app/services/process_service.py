@@ -1486,7 +1486,23 @@ def start_server(
         db.commit()
 
         # Modpack-Imports werden beim ersten Start installiert.
-        from app.services import modpack_service
+        from app.services import modpack_service, modpack_update_service
+
+        # Riss ein Update mittendrin ab (Manager beendet, Strom weg), kommt zuerst der alte
+        # Stand zurueck - sonst startete der Server mit halb getauschten Mods.
+        try:
+            if modpack_update_service.raeume_vor_dem_start(db, server):
+                console_service.append_output(
+                    server.id, "Ein abgebrochenes Modpack-Update wurde zurueckgenommen - "
+                               "der vorige Stand ist wieder da.")
+        except Exception as exc:
+            server.status = "error"
+            db.add(server)
+            db.commit()
+            message = f"Abgebrochenes Modpack-Update nicht zurueckgenommen: {exc}"
+            console_service.append_output(server.id, message)
+            _set_start_progress(server.id, active=False, stage="error", message=message)
+            return False, message
 
         pending_install = modpack_service.get_pending_install(db, server.id)
         if pending_install is not None:
@@ -1506,6 +1522,7 @@ def start_server(
                     db,
                     server=server,
                     initiated_by_user_id=initiated_by_user_id,
+                    vor_start=True,
                 )
                 if install_result is not None:
                     console_service.append_output(
@@ -1515,6 +1532,8 @@ def start_server(
                             f"({install_result.installed_count} Inhalte, {install_result.overrides_copied} Overrides)."
                         ),
                     )
+                    for note in install_result.notes:
+                        console_service.append_output(server.id, f"[modpack] {note}")
                     for warning in install_result.warnings:
                         console_service.append_output(server.id, f"[modpack-warn] {warning}")
                 _set_start_progress(
@@ -1524,6 +1543,13 @@ def start_server(
                     message="Modpack-Installation abgeschlossen.",
                     percent=35,
                 )
+            except modpack_update_service.ModpackWartetAufFreigabe as exc:
+                console_service.append_output(
+                    server.id, f"{exc} Der Server startet mit dem bisherigen Pack.")
+            except modpack_update_service.ModpackZurueckgerollt as exc:
+                console_service.append_output(
+                    server.id, f"Modpack-Update nicht eingespielt: {exc} "
+                               "Der Server startet mit dem bisherigen Pack.")
             except Exception as exc:
                 server.status = "error"
                 db.add(server)

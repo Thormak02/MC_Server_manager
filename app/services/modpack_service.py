@@ -25,7 +25,7 @@ from app.schemas.modpack import (
     ModpackPreviewResponse,
     ModpackPreviewSnapshot,
 )
-from app.services import audit_service, content_service
+from app.services import audit_service, content_service, modpack_update_service
 
 
 _MODRINTH_VERSION_URL_RE = re.compile(
@@ -59,8 +59,17 @@ def _archive_file(token: str) -> Path:
 def _cleanup_stale_previews() -> None:
     root = _preview_store_root()
     now_ts = time.time()
+    # Vorgemerktes nie: Ein Update darf Tage auf seine Freigabe oder den naechsten Start
+    # warten. Ist die Datenbank nicht zu fragen, wird gar nicht aufgeraeumt.
+    try:
+        from app.db.session import SessionLocal
+
+        with SessionLocal() as db:
+            vorgemerkt = set(db.scalars(select(PendingModpackInstall.preview_token)))
+    except Exception:  # noqa: BLE001
+        return
     for child in root.iterdir():
-        if not child.is_dir():
+        if not child.is_dir() or child.name in vorgemerkt:
             continue
         try:
             age = now_ts - child.stat().st_mtime
@@ -1188,11 +1197,16 @@ def upsert_server_modpack_state_from_snapshot(
         state = ServerModpackState(server_id=server.id, source=snapshot.source)
 
     upstream_project_id, upstream_version_id, upstream_reference = _snapshot_upstream_identity(snapshot)
-    state.source = snapshot.source
-    state.pack_name = snapshot.pack_name
-    state.pack_version = snapshot.pack_version
-    state.source_ref = upstream_reference
-    state.upstream_project_id = upstream_project_id
+    if not (set_pending and str(state.current_version_id or "").strip()):
+        # Nur vorgemerkt heisst: Installiert ist noch das alte Pack - seine Angaben bleiben,
+        # bis das Update wirklich gelaufen ist.
+        name = str(snapshot.pack_name or "").strip()
+        if not (state.pack_name and name.lower() in _GENERIC_PACK_NAMES):
+            state.pack_name = snapshot.pack_name
+        state.source = snapshot.source
+        state.pack_version = (snapshot.pack_version or snapshot.versions_name or "")[:128] or None
+        state.source_ref = upstream_reference
+        state.upstream_project_id = upstream_project_id
     if set_pending:
         state.pending_version_id = upstream_version_id
     state.last_check_error = None
@@ -1217,36 +1231,33 @@ def _set_server_modpack_state_error(
     db.commit()
 
 
-def _modpack_versions_for_state(
-    *,
-    server: Server,
-    state: ServerModpackState,
-    release_channel: str = "all",
-) -> list[dict]:
+def _modpack_versions_for_state(*, state: ServerModpackState) -> list[dict]:
+    """ALLE Versionen des Packs, ungefiltert. Was davon angeboten wird, entscheidet
+    ``modpack_update_service.auswahl`` - fuer die Pruefung und das Update dieselbe Regel."""
     source = (state.source or "").strip().lower()
     project_id = (state.upstream_project_id or "").strip()
     if source == "modrinth":
         if not project_id:
             raise ValueError("Modrinth-Projektreferenz fehlt. Bitte Referenz manuell setzen.")
-        loader = server.server_type if server.server_type != "vanilla" else None
         return content_service.list_modrinth_versions(
-            project_id=project_id,
-            mc_version=server.mc_version,
-            loader=loader,
-            release_channel=release_channel,
-        )
+            project_id=project_id, mc_version=None, loader=None, release_channel="all")
     if source == "curseforge":
         if not project_id or not project_id.isdigit():
             raise ValueError("CurseForge Projekt-ID fehlt. Bitte Referenz/Code manuell setzen.")
-        loader = server.server_type if server.server_type != "vanilla" else None
         return content_service.list_curseforge_versions(
-            int(project_id),
-            server.mc_version,
-            loader,
-            "modpack",
-            release_channel=release_channel,
-        )
+            int(project_id), None, None, "modpack", release_channel="all")
     raise ValueError("Diese Modpack-Quelle unterstuetzt keine Versionsabfrage.")
+
+
+def setze_kanal(db: Session, server: Server, kanal: str | None) -> str:
+    """Welche Versionen dieser Server angeboten bekommt - Vorgabe: nur Releases."""
+    state = get_server_modpack_state(db, server.id)
+    if state is None:
+        raise ValueError("Kein Modpack für diesen Server hinterlegt.")
+    state.release_channel = modpack_update_service.normalisiere_kanal(kanal)
+    db.add(state)
+    db.commit()
+    return state.release_channel
 
 
 def build_modpack_state_payload(
@@ -1254,15 +1265,17 @@ def build_modpack_state_payload(
     *,
     server: Server,
     include_latest: bool = False,
-    release_channel: str = "all",
+    release_channel: str | None = None,
 ) -> dict[str, object]:
     state = get_server_modpack_state(db, server.id)
     pending = get_pending_install(db, server.id)
+    freigabe = _freigabe_payload(db, server, pending)
     if state is None:
         return {
             "has_modpack": False,
             "pending_install": pending is not None,
             "pending_pack_name": pending.pack_name if pending else None,
+            **freigabe,
         }
 
     payload: dict[str, object] = {
@@ -1280,14 +1293,21 @@ def build_modpack_state_payload(
         "last_known_version_label": state.last_known_version_label,
         "last_check_error": state.last_check_error,
         "can_check_updates": state.source in {"modrinth", "curseforge"} and bool(state.upstream_project_id),
+        "release_channel": modpack_update_service.normalisiere_kanal(
+            release_channel or state.release_channel),
+        **freigabe,
     }
 
     if not include_latest:
         return payload
 
     try:
-        versions = _modpack_versions_for_state(server=server, state=state, release_channel=release_channel)
+        alle = _modpack_versions_for_state(state=state)
+        versions = modpack_update_service.auswahl(server, alle, str(payload["release_channel"]))
         latest = versions[0] if versions else None
+        installiert = modpack_update_service.finde_installierte(alle, state.current_version_id)
+        payload["current_version_label"] = str(
+            (installiert or {}).get("name") or state.pack_version or "").strip() or None
         if latest:
             latest_id = str(latest.get("id") or "").strip() or None
             latest_label = str(
@@ -1295,9 +1315,8 @@ def build_modpack_state_payload(
             ).strip() or latest_id
             payload["latest_version_id"] = latest_id
             payload["latest_version_label"] = latest_label
-            payload["update_available"] = bool(
-                latest_id and state.current_version_id and str(state.current_version_id) != latest_id
-            )
+            payload["update_available"] = modpack_update_service.ist_neuer(
+                latest, alle, state.current_version_id)
             state.last_known_version_id = latest_id
             state.last_known_version_label = latest_label
             state.last_check_error = None
@@ -1324,9 +1343,29 @@ def list_modpack_update_versions(
     *,
     server: Server,
     state: ServerModpackState,
-    release_channel: str = "all",
+    release_channel: str | None = None,
 ) -> list[dict]:
-    return _modpack_versions_for_state(server=server, state=state, release_channel=release_channel)
+    return modpack_update_service.auswahl(
+        server, _modpack_versions_for_state(state=state), release_channel or state.release_channel)
+
+
+def _freigabe_payload(db: Session, server: Server, pending) -> dict[str, object]:
+    """Wartet ein vorgemerktes Update auf ein Ja des Betreibers - und wozu?"""
+    leer: dict[str, object] = {"braucht_freigabe": False, "vorschau": None}
+    if pending is None:
+        return leer
+    try:
+        snapshot = load_preview(pending.preview_token)
+        if snapshot.freigegeben or not modpack_update_service.hat_bestand(server):
+            return leer
+        if snapshot.update_vorschau is None:
+            # Vorgemerkt vor dem Entscheid vom 24.12.2026.
+            modpack_update_service.bereite_vor(db, server, snapshot)
+            if snapshot.freigegeben:
+                return leer
+        return {"braucht_freigabe": True, "vorschau": snapshot.update_vorschau}
+    except Exception as exc:  # noqa: BLE001 - die Seite soll trotzdem laden
+        return {"braucht_freigabe": False, "vorschau": None, "vorschau_fehler": str(exc)}
 
 
 def queue_modpack_update_for_server(
@@ -1341,14 +1380,38 @@ def queue_modpack_update_for_server(
     normalized_target = (target_version_id or "").strip() or None
     normalized_reference = (reference_override or "").strip() or None
 
+    ziel_name: str | None = None
+
     def _queue_preview(preview: ModpackPreviewResponse) -> ModpackPreviewResponse:
+        snapshot = load_preview(preview.token)
+        try:
+            modpack_update_service.bereite_vor(db, server, snapshot, versions_name=ziel_name)
+        except Exception:
+            discard_preview(preview.token)
+            raise
         queue_pending_install(
             db,
             server=server,
-            snapshot=load_preview(preview.token),
+            snapshot=snapshot,
             requested_by_user_id=requested_by_user_id,
         )
         return preview
+
+    if state is not None and not normalized_reference and str(state.upstream_project_id or "").strip():
+        # "Neueste" ist, was die Pruefung meldet - nicht, was der Anbieter zuerst nennt.
+        try:
+            alle = _modpack_versions_for_state(state=state)
+        except Exception:
+            if normalized_target is None:
+                raise
+            alle = []
+        if normalized_target is None:
+            angebot = modpack_update_service.auswahl(server, alle, state.release_channel)
+            if not angebot:
+                raise ValueError("Keine passende Version gefunden (Release-Kanal prüfen).")
+            normalized_target = str(angebot[0].get("id") or "").strip() or None
+        ziel = modpack_update_service.finde_installierte(alle, normalized_target)
+        ziel_name = str((ziel or {}).get("name") or "").strip() or None
 
     if state is None:
         if not normalized_reference:
@@ -1488,6 +1551,10 @@ def delete_pending_install_for_server(
         return None
     token = pending.preview_token
     db.delete(pending)
+    state = get_server_modpack_state(db, server_id)
+    if state is not None and str(state.current_version_id or "").strip():
+        state.pending_version_id = None
+        db.add(state)
     db.commit()
     if discard_preview_archive:
         discard_preview(token)
@@ -1499,6 +1566,7 @@ def run_pending_install_for_server(
     *,
     server: Server,
     initiated_by_user_id: int | None,
+    vor_start: bool = False,
 ) -> ModpackExecuteResponse | None:
     pending = get_pending_install(db, server.id)
     if pending is None:
@@ -1506,7 +1574,15 @@ def run_pending_install_for_server(
 
     try:
         snapshot = load_preview(pending.preview_token)
+        if not _archive_file(snapshot.token).exists():
+            raise ValueError("Import-Archiv nicht mehr verfuegbar.")
     except Exception as exc:
+        if modpack_update_service.hat_bestand(server):
+            # Hier laeuft schon ein Pack: Das Update faellt aus, nicht der Server.
+            delete_pending_install_for_server(db, server.id)
+            satz = "Das vorbereitete Pack ist nicht mehr da. Bitte das Update neu vorbereiten."
+            _set_server_modpack_state_error(db, server_id=server.id, message=satz)
+            raise modpack_update_service.ModpackZurueckgerollt(satz) from exc
         pending.last_error = str(exc)
         db.add(pending)
         db.commit()
@@ -1518,16 +1594,22 @@ def run_pending_install_for_server(
         raise ValueError(f"Modpack-Preview nicht mehr verfuegbar: {exc}") from exc
 
     try:
-        # Wiederholte Versuche sollen deterministisch bleiben.
-        _reset_server_content_before_install(db, server)
-        result = execute_preview(
+        result = modpack_update_service.fuehre_aus(
             db,
-            snapshot=snapshot,
-            server=server,
-            initiated_by_user_id=initiated_by_user_id,
-            created_server=False,
-            notes=["Modpack wurde beim ersten Start installiert."],
+            server,
+            snapshot,
+            user_id=initiated_by_user_id,
+            notizen=[],
+            vor_start=vor_start,
         )
+    except modpack_update_service.ModpackWartetAufFreigabe:
+        raise
+    except modpack_update_service.ModpackZurueckgerollt as exc:
+        # Der alte Stand laeuft weiter. Bliebe die Vormerkung, scheiterte jeder Start wieder.
+        delete_pending_install_for_server(db, server.id)
+        _set_server_modpack_state_error(
+            db, server_id=server.id, message=f"Update nicht eingespielt: {exc}")
+        raise
     except Exception as exc:
         pending.last_error = str(exc)
         db.add(pending)
@@ -1558,23 +1640,6 @@ def run_pending_install_for_server(
     db.add(state)
     db.commit()
     return result
-
-
-def _reset_server_content_before_install(db: Session, server: Server) -> None:
-    base_path = Path(server.base_path).expanduser().resolve()
-    if not base_path.exists() or not base_path.is_dir():
-        return
-
-    for subdir in ("mods", "plugins"):
-        target = (base_path / subdir).resolve()
-        if base_path not in [target, *target.parents]:
-            continue
-        if target.exists():
-            shutil.rmtree(target, ignore_errors=True)
-        target.mkdir(parents=True, exist_ok=True)
-
-    db.execute(delete(InstalledContent).where(InstalledContent.server_id == server.id))
-    db.commit()
 
 
 def _download_direct_entry(entry: ModpackImportEntry, target_file: Path) -> None:
@@ -1623,89 +1688,64 @@ def _upsert_direct_installed_entry(
     db.commit()
 
 
+def override_ziele(
+    snapshot: ModpackPreviewSnapshot, zipped: zipfile.ZipFile, warnings: list[str] | None = None
+) -> Iterable[tuple[str, zipfile.ZipInfo]]:
+    """(Zielpfad im Serverordner, Eintrag) fuer jede Datei, die das Pack direkt mitbringt.
+
+    Serverpaket: der ganze Inhalt, ggf. unter einem einzelnen Wrapper-Ordner. Sonst: was
+    unter den Override-Ordnern liegt. Unsichere Pfade fallen weg."""
+    roots = [root.strip("/").replace("\\", "/") for root in snapshot.override_roots if root.strip("/")]
+    ganz = snapshot.pack_format == "server_pack" and not roots
+    if snapshot.pack_format == "server_pack":
+        roots = roots[:1]
+    for info in zipped.infolist():
+        if info.is_dir():
+            continue
+        normalized = info.filename.replace("\\", "/")
+        if ganz:
+            relative = normalized
+        else:
+            root = next((r for r in roots if normalized.startswith(f"{r}/")), None)
+            if root is None:
+                continue
+            relative = normalized[len(root) + 1:]
+        if not relative:
+            continue
+        try:
+            yield _safe_relative_path(relative).as_posix(), info
+        except ValueError:
+            if warnings is not None:
+                warnings.append(f"Override-Pfad uebersprungen: {relative}")
+
+
 def _apply_overrides(
     *,
     snapshot: ModpackPreviewSnapshot,
     archive_path: Path,
     server: Server,
+    haken=None,
 ) -> tuple[int, list[str]]:
+    """``haken`` (modpack_update_service.Lauf) sagt je Datei, ob sie geschrieben werden darf,
+    und legt vorher zurueck, was dort liegt."""
     warnings: list[str] = []
     copied = 0
     base_path = Path(server.base_path).expanduser().resolve()
-
-    if snapshot.pack_format == "server_pack":
-        # Fertiges Server-Pack: gesamten Archiv-Inhalt (ggf. unter einem einzelnen
-        # Wrapper-Ordner) 1:1 in den Serverordner uebernehmen.
-        base = (
-            snapshot.override_roots[0].strip("/").replace("\\", "/")
-            if snapshot.override_roots
-            else ""
-        )
-        base_prefix = f"{base}/" if base else ""
-        with zipfile.ZipFile(archive_path, "r") as zipped:
-            for info in zipped.infolist():
-                if info.is_dir():
-                    continue
-                normalized = info.filename.replace("\\", "/")
-                if base_prefix:
-                    if not normalized.startswith(base_prefix):
-                        continue
-                    relative_payload_path = normalized[len(base_prefix) :]
-                else:
-                    relative_payload_path = normalized
-                if not relative_payload_path:
-                    continue
-                try:
-                    safe_relative = _safe_relative_path(relative_payload_path)
-                except ValueError:
-                    warnings.append(f"Override-Pfad uebersprungen: {relative_payload_path}")
-                    continue
-                target = (base_path / safe_relative).resolve()
-                if base_path not in [target, *target.parents]:
-                    warnings.append(
-                        f"Unsicherer Override-Pfad uebersprungen: {relative_payload_path}"
-                    )
-                    continue
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with zipped.open(info, "r") as source_fp:
-                    with target.open("wb") as target_fp:
-                        shutil.copyfileobj(source_fp, target_fp)
-                copied += 1
-        return copied, warnings
-
-    roots = [root.strip("/").replace("\\", "/") for root in snapshot.override_roots if root.strip("/")]
-    if not roots:
-        return 0, warnings
-
     with zipfile.ZipFile(archive_path, "r") as zipped:
-        for info in zipped.infolist():
-            if info.is_dir():
-                continue
-            normalized = info.filename.replace("\\", "/")
-            matching_root = next(
-                (root for root in roots if normalized.startswith(f"{root}/")),
-                None,
-            )
-            if not matching_root:
-                continue
-            relative_payload_path = normalized[len(matching_root) + 1 :]
-            if not relative_payload_path:
-                continue
-            try:
-                safe_relative = _safe_relative_path(relative_payload_path)
-            except ValueError:
-                warnings.append(f"Override-Pfad uebersprungen: {relative_payload_path}")
-                continue
-            target = (base_path / safe_relative).resolve()
+        for relative, info in override_ziele(snapshot, zipped, warnings):
+            target = (base_path / relative).resolve()
             if base_path not in [target, *target.parents]:
-                warnings.append(f"Unsicherer Override-Pfad uebersprungen: {relative_payload_path}")
+                warnings.append(f"Unsicherer Override-Pfad uebersprungen: {relative}")
+                continue
+            if haken is not None and not haken.vor_schreiben(relative):
                 continue
             target.parent.mkdir(parents=True, exist_ok=True)
             with zipped.open(info, "r") as source_fp:
                 with target.open("wb") as target_fp:
                     shutil.copyfileobj(source_fp, target_fp)
+            if haken is not None:
+                haken.nach_schreiben(relative)
             copied += 1
-
     return copied, warnings
 
 
@@ -1717,6 +1757,7 @@ def execute_preview(
     initiated_by_user_id: int | None,
     created_server: bool = False,
     notes: list[str] | None = None,
+    haken=None,
 ) -> ModpackExecuteResponse:
     archive_path = _archive_file(snapshot.token)
     if not archive_path.exists():
@@ -1772,7 +1813,11 @@ def execute_preview(
             target_file = (server_base / relative_path).resolve()
             if server_base not in [target_file, *target_file.parents]:
                 raise ValueError("Zielpfad liegt ausserhalb des Serverordners.")
+            if haken is not None and not haken.vor_schreiben(relative_path.as_posix()):
+                continue
             _download_direct_entry(entry, target_file)
+            if haken is not None:
+                haken.nach_schreiben(relative_path.as_posix())
             _upsert_direct_installed_entry(
                 db,
                 server=server,
@@ -1819,6 +1864,7 @@ def execute_preview(
         snapshot=snapshot,
         archive_path=archive_path,
         server=server,
+        haken=haken,
     )
     warnings.extend(override_warnings)
 

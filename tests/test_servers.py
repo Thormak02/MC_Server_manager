@@ -245,7 +245,8 @@ def test_start_runs_pending_modpack_install_before_launch(client, tmp_path, monk
         lambda db, sid: SimpleNamespace(pack_name="Test Pack") if int(sid) == server_id else None,
     )
 
-    def fake_run_pending_install_for_server(db, *, server, initiated_by_user_id):
+    def fake_run_pending_install_for_server(db, *, server, initiated_by_user_id, vor_start):
+        assert vor_start is True            # der Status "starting" ist der eigene
         called.append(int(server.id))
         return ModpackExecuteResponse(
             server_id=server.id,

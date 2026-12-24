@@ -112,14 +112,18 @@ def _ohne_manager_ordner(server_base: Path, paths: list[Path]) -> list[Path]:
     jeden Umfang, auch fuer den naechsten, den jemand dazubaut.
     """
     from app.services.code_geheimnis_service import ist_geheimnisdatei
+    from app.services.modpack_update_service import ABLAGE
 
+    # Die Ablage alter Packdateien (modpack_update_service) ist selbst schon eine Kopie: Mit
+    # ihr laege jeder Mod-Satz bis zu dreimal in jeder Sicherung.
+    ablage = server_base / ABLAGE
     ordner = (server_base / datenbanksicherung_service.ORDNER_IM_ARCHIV).resolve()
     behalten = []
     for file in paths:
         # [S48] Das Codegeheimnis nie in eine Sicherung: Daneben liegt der Abzug der
         # Datenbank, und beides zusammen machte die Codes wieder durchprobierbar. Nach einer
         # Wiederherstellung legt der Live-Start es aus data/freimarken/ wieder hin.
-        if ist_geheimnisdatei(file):
+        if ist_geheimnisdatei(file) or file.is_relative_to(ablage):
             continue
         try:
             if file.resolve().is_relative_to(ordner):
@@ -323,6 +327,13 @@ def create_backup(
         raise ValueError("Ungueltige Backup-Pre-Action. Erlaubt: none/save_all/stop_start.")
 
     base = _server_base(server)
+    from app.services import modpack_update_service
+
+    if modpack_update_service.laeuft(server.id):
+        raise ValueError("Das Modpack wird gerade aktualisiert - bitte danach sichern.")
+    # Sonst laege nach einem Abriss ein halb getauschtes Pack in der Sicherung.
+    if not is_running(server.id):
+        modpack_update_service.raeume_vor_dem_start(db, server)
     if fortschritt is None:
         # Zeitplan, Uebernahme, KI und die JSON-API laufen synchron - waehrend
         # eines Hintergrundlaufs schriebe sonst ein zweiter Lauf daneben, und
@@ -435,6 +446,7 @@ def create_backup(
         if written_files <= 0:
             raise ValueError("Keine lesbaren Dateien fuer dieses Backup gefunden.")
 
+        backup.uebersprungen = skipped_files      # nur im Speicher, fuer den Aufrufer
         backup.size_bytes = size_bytes
         backup.datenbank_hinweis = hinweis
         backup.status = "success"
@@ -594,6 +606,11 @@ def restore_backup(
     # Ein Restore leert den Serverordner - waehrend eine Sicherung ihn liest,
     # wuerde sie still unvollstaendig und trotzdem "success".
     _kein_hintergrundlauf(server.id)
+    from app.services.server_service import is_active_duplication_source
+
+    if is_active_duplication_source(server.id):
+        raise ValueError("An den Dateien dieses Servers wird gerade gearbeitet (Kopie, "
+                         "Übernahme oder Modpack-Update) - bitte warten.")
 
     was_running = is_running(server.id)
     if was_running and not stop_if_running:

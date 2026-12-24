@@ -24,6 +24,8 @@ class ServerModpackState(Base):
     pack_version: Mapped[str | None] = mapped_column(String(128), nullable=True)
     last_known_version_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     last_known_version_label: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Welche Versionen als Update zaehlen: release (NULL heisst dasselbe), beta, alpha, all.
+    release_channel: Mapped[str | None] = mapped_column(String(16), nullable=True)
     last_check_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

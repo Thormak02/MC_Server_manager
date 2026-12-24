@@ -20,6 +20,7 @@ from app.services import (
     backup_service,
     content_service,
     modpack_service,
+    modpack_update_service,
     transfer_service,
 )
 from app.services.auth_service import get_current_user_from_session
@@ -110,6 +111,10 @@ def _redirect_to_referer(request: Request, fallback: str = "/dashboard") -> Redi
     if referer and referer.startswith(("http://", "https://")):
         return RedirectResponse(url=referer, status_code=303)
     return RedirectResponse(url=fallback, status_code=303)
+
+
+_MODPACK_GESPERRT = {"starting", "running", "stopping", "restarting", "backup_running",
+                     "provisioning"}
 
 
 def _runtime_version_change_block_reason(db: Session, server) -> str | None:
@@ -389,7 +394,7 @@ def server_modpack_state(
     request: Request,
     server_id: int,
     include_latest: bool = False,
-    release_channel: str = "all",
+    release_channel: str | None = None,
     db: Session = Depends(get_db),
 ):
     current_user = _require_logged_in(request, db)
@@ -415,7 +420,7 @@ def server_modpack_state(
 def server_modpack_versions(
     request: Request,
     server_id: int,
-    release_channel: str = "all",
+    release_channel: str | None = None,
     db: Session = Depends(get_db),
 ):
     current_user = _require_logged_in(request, db)
@@ -465,7 +470,7 @@ def server_modpack_update(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
     apply_immediately = _to_bool(apply_now)
-    if apply_immediately and server.status in {"starting", "running", "stopping", "restarting", "backup_running", "provisioning"}:
+    if apply_immediately and server.status in _MODPACK_GESPERRT:
         return JSONResponse(
             status_code=400,
             content={"detail": "Sofortiges Update ist nur im gestoppten Zustand moeglich."},
@@ -492,19 +497,9 @@ def server_modpack_update(
     }
 
     if apply_immediately:
-        try:
-            install_result = modpack_service.run_pending_install_for_server(
-                db,
-                server=server,
-                initiated_by_user_id=current_user.id,
-            )
-        except ValueError as exc:
-            return JSONResponse(status_code=400, content={"detail": str(exc)})
-        except Exception as exc:
-            return JSONResponse(status_code=500, content={"detail": f"Update-Installation fehlgeschlagen: {exc}"})
-        if install_result is not None:
-            payload["applied"] = True
-            payload["install_result"] = install_result.model_dump()
+        fehler = _wende_modpack_an(db, server, current_user.id, payload)
+        if fehler is not None:
+            return fehler
 
     payload["modpack_state"] = modpack_service.build_modpack_state_payload(
         db,
@@ -512,6 +507,105 @@ def server_modpack_update(
         include_latest=False,
     )
     return JSONResponse(payload)
+
+
+def _wende_modpack_an(db: Session, server, user_id: int, payload: dict) -> JSONResponse | None:
+    """Das vorgemerkte Update sofort einspielen. None: gelungen oder es wartet auf ein Ja."""
+    try:
+        install_result = modpack_service.run_pending_install_for_server(
+            db,
+            server=server,
+            initiated_by_user_id=user_id,
+        )
+    except modpack_update_service.ModpackWartetAufFreigabe:
+        return None
+    except modpack_update_service.ModpackZurueckgerollt as exc:
+        return JSONResponse(status_code=400, content={"detail": (
+            f"Update nicht eingespielt, der bisherige Stand ist wieder da: {exc}")})
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={"detail": str(exc)})
+    except Exception as exc:
+        return JSONResponse(status_code=500, content={"detail": f"Update-Installation fehlgeschlagen: {exc}"})
+    if install_result is not None:
+        payload["applied"] = True
+        payload["install_result"] = install_result.model_dump()
+    return None
+
+
+def _modpack_server(request: Request, server_id: int, db: Session):
+    """(Benutzer, Server) oder die Absage - fuer die drei kurzen Wege unten."""
+    current_user = _require_logged_in(request, db)
+    if current_user is None:
+        return None, JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+    server = get_server_by_id(db, server_id)
+    if server is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Server not found")
+    if not can_control_server(db, current_user, server):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+    return current_user, server
+
+
+@router.post("/api/servers/{server_id}/modpack/freigabe", response_class=JSONResponse)
+def server_modpack_freigabe(
+    request: Request,
+    server_id: int,
+    behalten: Annotated[list[str] | None, Form()] = None,
+    versionswechsel_ok: Annotated[str | None, Form()] = None,
+    apply_now: Annotated[str | None, Form()] = None,
+    db: Session = Depends(get_db),
+):
+    """Das Ja zu einem vorgemerkten Update: welche eigenen Mods bleiben, und ob der Wechsel
+    von Minecraft oder Loader in Ordnung geht."""
+    current_user, server = _modpack_server(request, server_id, db)
+    if current_user is None:
+        return server
+    sofort = _to_bool(apply_now)
+    if sofort and server.status in _MODPACK_GESPERRT:
+        return JSONResponse(status_code=400, content={
+            "detail": "Sofortiges Update ist nur im gestoppten Zustand moeglich."})
+    try:
+        modpack_update_service.gib_frei(
+            db, server, behalten=behalten or [], versionswechsel_ok=_to_bool(versionswechsel_ok))
+    except (ValueError, FileNotFoundError) as exc:
+        return JSONResponse(status_code=400, content={"detail": str(exc)})
+    payload: dict[str, object] = {"queued": True, "applied": False}
+    if sofort:
+        fehler = _wende_modpack_an(db, server, current_user.id, payload)
+        if fehler is not None:
+            return fehler
+    return JSONResponse(payload)
+
+
+@router.post("/api/servers/{server_id}/modpack/verwerfen", response_class=JSONResponse)
+def server_modpack_verwerfen(request: Request, server_id: int, db: Session = Depends(get_db)):
+    current_user, server = _modpack_server(request, server_id, db)
+    if current_user is None:
+        return server
+    if modpack_update_service.laeuft(server.id):
+        return JSONResponse(status_code=400, content={"detail": "Das Update läuft gerade."})
+    if not modpack_update_service.hat_bestand(server):
+        # Bei einem frischen Import ist das die Installation selbst, kein Update.
+        return JSONResponse(status_code=400, content={
+            "detail": "Hier ist noch nichts installiert - es gibt kein Update zu verwerfen."})
+    modpack_service.delete_pending_install_for_server(db, server.id)
+    return JSONResponse({"verworfen": True})
+
+
+@router.post("/api/servers/{server_id}/modpack/kanal", response_class=JSONResponse)
+def server_modpack_kanal(
+    request: Request,
+    server_id: int,
+    release_channel: Annotated[str, Form()],
+    db: Session = Depends(get_db),
+):
+    current_user, server = _modpack_server(request, server_id, db)
+    if current_user is None:
+        return server
+    try:
+        return JSONResponse({"release_channel": modpack_service.setze_kanal(
+            db, server, release_channel)})
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
 @router.get("/servers/{server_id}/version-options")

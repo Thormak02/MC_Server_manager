@@ -1051,6 +1051,8 @@ def list_modrinth_versions(
                 "version_number": item.get("version_number"),
                 "date": item.get("date_published"),
                 "release_channel": channel,
+                "mc_versions": [str(v) for v in item.get("game_versions") or []],
+                "loaders": [str(v) for v in item.get("loaders") or []],
             }
         )
     versions.sort(key=lambda item: str(item.get("date") or ""), reverse=True)
@@ -1890,6 +1892,9 @@ def list_curseforge_versions(
                         "version_number": item.get("displayName") or item.get("fileName"),
                         "date": item.get("fileDate"),
                         "release_channel": channel,
+                        "mc_versions": [str(v) for v in item.get("gameVersions") or []],
+                        "server_pack_file_id": item.get("serverPackFileId"),
+                        "is_server_pack": bool(item.get("isServerPack")),
                     }
                 )
     versions.sort(key=lambda item: str(item.get("date") or ""), reverse=True)

@@ -421,47 +421,63 @@
 </section>
 
 {% if has_modpack_update %}
-<section class="card" id="modpack-update" data-server-id="{{ server.id }}">
-    <h2>Modpack Update</h2>
-    <p id="modpack-update-summary" class="muted">Lade Modpack-Status ...</p>
+<section class="card" id="modpack-update" data-server-id="{{ server.id }}" aria-labelledby="modpack-update-titel">
+    <h2 id="modpack-update-titel">Modpack-Update</h2>
+    <p id="modpack-update-summary">Modpack-Stand wird geladen …</p>
     <div class="grid grid-4 settings-grid">
         <div>
-            <label for="modpack-update-release-channel">Release-Kanal</label>
+            <label for="modpack-update-release-channel">Welche Versionen anbieten?</label>
             <select id="modpack-update-release-channel">
-                <option value="all">Alle</option>
-                <option value="release">Release</option>
-                <option value="beta">Beta</option>
-                <option value="alpha">Alpha</option>
+                <option value="release">Nur fertige Releases</option>
+                <option value="beta">Auch Beta</option>
+                <option value="alpha">Auch Alpha</option>
             </select>
         </div>
         <div>
             <label for="modpack-update-version">Zielversion</label>
             <select id="modpack-update-version">
-                <option value="">Neueste verfuegbare</option>
+                <option value="">Neueste verfügbare</option>
             </select>
         </div>
-        <div style="grid-column: span 2;">
-            <label for="modpack-update-reference">Referenz ueberschreiben (optional)</label>
+        <div style="grid-column: 1 / -1;">
+            <label for="modpack-update-reference">Anderes Pack oder anderer Link (optional)</label>
             <input
                 id="modpack-update-reference"
                 type="text"
-                placeholder="z.B. CurseForge-Code/-Link oder Modrinth-Projekt"
+                placeholder="z. B. CurseForge-Code, CurseForge-Link oder Modrinth-Projekt"
             >
         </div>
-        <div style="grid-column: span 2;">
+        <div style="grid-column: 1 / -1;">
             <label>
                 <input id="modpack-update-apply-now" type="checkbox" value="true">
-                Direkt anwenden (nur bei gestopptem Server)
+                Sofort einspielen (nur bei gestopptem Server, sonst beim nächsten Start)
             </label>
         </div>
-        <div class="align-end">
-            <button id="modpack-update-check" type="button">Update pruefen</button>
-        </div>
-        <div class="align-end">
-            <button id="modpack-update-apply" type="button">Update planen/ausfuehren</button>
-        </div>
+        <p style="grid-column: 1 / -1;">
+            <button id="modpack-update-apply" type="button">Update vorbereiten</button>
+            <button id="modpack-update-check" type="button" class="ghost">Nach Updates suchen</button>
+            <button id="modpack-freigabe-verwerfen" type="button" class="ghost" hidden>Update verwerfen</button>
+        </p>
     </div>
-    <p id="modpack-update-status" class="muted"></p>
+    <p class="muted">Vor jedem Update legt der Manager eine volle Sicherung an. Welt, server.properties,
+        Whitelist, Op- und Bannliste bleiben unberührt. Klappt etwas nicht, kommt der alte Stand
+        zurück. Was wegfällt, liegt danach im Serverordner unter .modpack-ablage.</p>
+    <form id="modpack-freigabe" hidden>
+        <h3>Vor dem Update entscheiden</h3>
+        <div id="modpack-freigabe-wechsel" hidden>
+            <p id="modpack-freigabe-wechsel-text"></p>
+            <label><input type="checkbox" name="versionswechsel_ok" value="true">
+                Ja, die Version des Servers mit umstellen</label>
+        </div>
+        <fieldset id="modpack-freigabe-eigene" hidden>
+            <legend id="modpack-freigabe-legende"></legend>
+            <div id="modpack-freigabe-liste" class="stack"></div>
+        </fieldset>
+        <p>
+            <button type="submit">Update freigeben</button>
+        </p>
+    </form>
+    <p id="modpack-update-status" class="muted" role="status"></p>
     <div id="modpack-update-warnings" class="stack"></div>
 </section>
 {% endif %}
@@ -1131,37 +1147,73 @@
         return response.json();
     }
 
+    const freigabeEl = document.getElementById("modpack-freigabe");
+    const wechselEl = document.getElementById("modpack-freigabe-wechsel");
+    const wechselTextEl = document.getElementById("modpack-freigabe-wechsel-text");
+    const eigeneEl = document.getElementById("modpack-freigabe-eigene");
+    const legendeEl = document.getElementById("modpack-freigabe-legende");
+    const listeEl = document.getElementById("modpack-freigabe-liste");
+
+    // Was vor dem Update zu entscheiden ist. Namen kommen aus Dateien - nur textContent.
+    function renderFreigabe(state) {
+        const vorschau = state && state.braucht_freigabe ? state.vorschau : null;
+        freigabeEl.hidden = !vorschau;
+        // Ein Hauptknopf je Ansicht: Wartet ein Update, ist es "Freigeben".
+        applyBtn.classList.toggle("ghost", Boolean(vorschau));
+        applyBtn.textContent = vorschau ? "Neu vorbereiten" : "Update vorbereiten";
+        if (!vorschau) return;
+        const worte = { minecraft: "Minecraft", loader: "Loader", loader_version: "Loader-Version" };
+        const wechsel = vorschau.versionswechsel || null;
+        wechselEl.hidden = !wechsel;
+        wechselTextEl.textContent = wechsel
+            ? "Das neue Pack braucht eine andere Version. " + Object.keys(wechsel)
+                .map((k) => `${worte[k] || k}: ${wechsel[k]}`).join(", ") + ". Eine Welt lässt sich danach "
+                + "nur mit der Sicherung wieder in der alten Version öffnen."
+            : "";
+        const eigene = Array.isArray(vorschau.eigene) ? vorschau.eigene : [];
+        eigeneEl.hidden = !eigene.length;
+        legendeEl.textContent = vorschau.herkunft_bekannt
+            ? "Diese Mods hast du selbst dazugelegt. Welche sollen bleiben?"
+            : "Der Manager weiß nicht, welche Mods vom Pack stammen. Hake nur an, was du selbst dazugelegt hast.";
+        listeEl.replaceChildren(...eigene.map((e) => {
+            const zeile = document.createElement("label");
+            const haken = document.createElement("input");
+            haken.type = "checkbox";
+            haken.name = "behalten";
+            haken.value = e.datei;
+            haken.checked = Boolean(vorschau.herkunft_bekannt && !e.im_neuen_pack);
+            zeile.append(haken, " " + e.name + (e.name !== e.datei.split("/").pop()
+                ? ` (${e.datei.split("/").pop()})` : ""));
+            if (e.im_neuen_pack) zeile.append(" – bringt das neue Pack schon mit");
+            return zeile;
+        }));
+    }
+
     function renderState(state) {
         currentState = state;
+        renderFreigabe(state);
+        document.getElementById("modpack-freigabe-verwerfen").hidden =
+            !(state && state.pending_install && state.has_modpack && state.current_version_id);
         if (!state || !state.has_modpack) {
-            const pendingText = state && state.pending_install
-                ? " Ein Update ist bereits eingeplant."
-                : "";
             summaryEl.textContent =
-                "Keine gespeicherten Modpack-Metadaten fuer diesen Server." +
-                " Trage eine Modrinth/CurseForge-Referenz ein und starte 'Update planen/ausfuehren'," +
-                " um den Server zu verknuepfen." +
-                pendingText;
+                "Der Manager kennt das Modpack dieses Servers nicht. Trage unten den CurseForge- oder "
+                + "Modrinth-Link ein und bereite das Update vor."
+                + (state && state.pending_install ? " Eine Installation ist schon vorgemerkt." : "");
             return;
         }
-
-        const source = String(state.source || "-");
-        const currentVersion = String(state.current_version_id || "-");
-        const pendingVersion = String(state.pending_version_id || "-");
-        const latestVersion = String(state.latest_version_id || state.last_known_version_id || "-");
-        const updateAvailable = state.update_available ? "ja" : "nein";
-        const pendingInstall = state.pending_install ? "ja" : "nein";
-        summaryEl.textContent =
-            `Quelle: ${source} | Aktuell: ${currentVersion} | Pending: ${pendingVersion} | ` +
-            `Neueste: ${latestVersion} | Update verfuegbar: ${updateAvailable} | Pending-Install: ${pendingInstall}`;
+        if (state.release_channel) releaseChannelEl.value = state.release_channel === "all" ? "alpha" : state.release_channel;
+        const installiert = state.pack_version || state.current_version_label || "unbekannte Version";
+        const neueste = state.latest_version_label || state.last_known_version_label || "";
+        let satz = `${state.pack_name || "Modpack"}, installiert: ${installiert}.`;
+        if (state.update_available) satz += ` Neu verfügbar: ${neueste}.`;
+        else if (state.latest_version_id) satz += " Das ist die neueste Version.";
+        if (state.braucht_freigabe) satz += " Ein Update ist vorbereitet und wartet auf deine Freigabe.";
+        else if (state.pending_install) satz += " Ein Update ist vorgemerkt und wird beim nächsten Start eingespielt.";
+        summaryEl.textContent = satz;
 
         applyBtn.disabled = false;
         checkBtn.disabled = false;
-        if (!state.can_check_updates) {
-            checkBtn.textContent = "Automatische Pruefung nicht verfuegbar";
-        } else {
-            checkBtn.textContent = "Update pruefen";
-        }
+        checkBtn.textContent = state.can_check_updates ? "Nach Updates suchen" : "Automatische Suche nicht möglich";
     }
 
     function applyStateConstraints() {
@@ -1182,30 +1234,26 @@
     }
 
     async function loadState(includeLatest) {
-        const channel = releaseChannelEl.value || "all";
-        const params = new URLSearchParams({
-            include_latest: includeLatest ? "true" : "false",
-            release_channel: channel,
-        });
+        const params = new URLSearchParams({ include_latest: includeLatest ? "true" : "false" });
         const payload = await fetchJson(`/api/servers/${serverId}/modpack/state?${params.toString()}`);
         renderState(payload);
-        if (payload && payload.last_check_error) {
+        if (payload && payload.vorschau_fehler) {
+            setStatus("Das vorbereitete Update ist nicht mehr lesbar. Bitte bereite es neu vor.");
+        } else if (payload && payload.last_check_error) {
             setStatus(`Hinweis: ${payload.last_check_error}`);
         }
         return payload;
     }
 
     async function loadVersions() {
-        const channel = releaseChannelEl.value || "all";
         const selectedBefore = versionEl.value;
-        versionEl.innerHTML = "<option value=\"\">Neueste verfuegbare</option>";
+        versionEl.innerHTML = "<option value=\"\">Neueste verfügbare</option>";
         if (!currentState || !currentState.can_check_updates) {
             versionEl.disabled = true;
             return;
         }
 
-        const params = new URLSearchParams({ release_channel: channel });
-        const payload = await fetchJson(`/api/servers/${serverId}/modpack/versions?${params.toString()}`);
+        const payload = await fetchJson(`/api/servers/${serverId}/modpack/versions`);
         const versions = Array.isArray(payload.versions) ? payload.versions : [];
         versions.forEach((item) => {
             const versionId = String(item.id || "").trim();
@@ -1230,7 +1278,7 @@
         try {
             await loadState(true);
             await loadVersions();
-            setStatus("Modpack-Infos aktualisiert.");
+            setStatus("");
         } catch (err) {
             setStatus(err instanceof Error ? err.message : "Modpack-Infos konnten nicht geladen werden.");
         } finally {
@@ -1239,13 +1287,54 @@
         }
     }
 
+    function zeigeErgebnis(result) {
+        setStatus(["Update eingespielt.", ...(Array.isArray(result.notes) ? result.notes : [])].join(" "));
+        setWarnings(Array.isArray(result.warnings) ? result.warnings : []);
+    }
+
+    async function sende(weg, formData, wartetext) {
+        setWarnings([]);
+        setStatus(wartetext);
+        setControlsDisabled(true);
+        freigabeEl.querySelectorAll("button, input").forEach((el) => { el.disabled = true; });
+        try {
+            const payload = await fetchJson(`/api/servers/${serverId}/modpack/${weg}`, { method: "POST", body: formData });
+            if (payload.applied && payload.install_result) zeigeErgebnis(payload.install_result);
+            else setStatus(payload.verworfen ? "Update verworfen. Es bleibt beim bisherigen Pack."
+                : "Freigegeben. Das Update wird beim nächsten Start eingespielt.");
+            await loadState(true);
+        } catch (err) {
+            await loadState(false).catch(() => {});
+            setStatus(err instanceof Error ? err.message : "Das hat nicht geklappt.");
+        } finally {
+            freigabeEl.querySelectorAll("button, input").forEach((el) => { el.disabled = false; });
+            setControlsDisabled(false);
+            applyStateConstraints();
+        }
+    }
+
+    freigabeEl.addEventListener("submit", function (event) {
+        event.preventDefault();
+        const formData = new FormData(freigabeEl);
+        if (!wechselEl.hidden && !formData.get("versionswechsel_ok")) {
+            setStatus("Bitte bestätige den Versionswechsel oder verwirf das Update.");
+            return;
+        }
+        if (applyNowEl.checked) formData.append("apply_now", "true");
+        sende("freigabe", formData, applyNowEl.checked
+            ? "Sicherung und Update laufen. Das kann mehrere Minuten dauern …" : "Wird freigegeben …");
+    });
+    document.getElementById("modpack-freigabe-verwerfen").addEventListener("click", function () {
+        sende("verwerfen", new FormData(), "Update wird verworfen …");
+    });
+
     async function applyUpdate() {
         if ((!currentState || !currentState.has_modpack) && !referenceEl.value.trim()) {
-            setStatus("Bitte Modrinth/CurseForge-Referenz angeben.");
+            setStatus("Bitte den CurseForge- oder Modrinth-Link eintragen.");
             return;
         }
         setWarnings([]);
-        setStatus("Update wird vorbereitet ...");
+        setStatus("Das neue Pack wird geladen und geprüft. Das dauert je nach Größe einige Minuten …");
         setControlsDisabled(true);
         try {
             const formData = new FormData();
@@ -1264,12 +1353,11 @@
             });
             if (payload.applied && payload.install_result) {
                 const result = payload.install_result;
-                setStatus(
-                    `Update installiert: ${result.installed_count || 0} Inhalte, ${result.overrides_copied || 0} Overrides.`
-                );
-                setWarnings(Array.isArray(result.warnings) ? result.warnings : []);
+                zeigeErgebnis(result);
+            } else if (payload.modpack_state && payload.modpack_state.braucht_freigabe) {
+                setStatus("Das Update ist vorbereitet. Bitte entscheide die Punkte oben.");
             } else {
-                setStatus("Update eingeplant. Es wird beim naechsten Start installiert.");
+                setStatus("Update vorgemerkt. Es wird beim nächsten Start eingespielt.");
             }
             await loadState(true);
             await loadVersions();
@@ -1284,7 +1372,15 @@
     checkBtn.addEventListener("click", refreshAll);
     applyBtn.addEventListener("click", applyUpdate);
     referenceEl.addEventListener("input", applyStateConstraints);
-    releaseChannelEl.addEventListener("change", function () {
+    releaseChannelEl.addEventListener("change", async function () {
+        const formData = new FormData();
+        formData.append("release_channel", releaseChannelEl.value);
+        try {
+            await fetchJson(`/api/servers/${serverId}/modpack/kanal`, { method: "POST", body: formData });
+        } catch (err) {
+            setStatus(err instanceof Error ? err.message : "Einstellung nicht gespeichert.");
+            return;
+        }
         refreshAll();
     });
 

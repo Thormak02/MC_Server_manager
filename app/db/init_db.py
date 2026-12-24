@@ -49,6 +49,7 @@ def init_db() -> None:
     _ensure_server_schema()
     _ensure_installed_content_schema()
     _ensure_backup_schema()
+    _ensure_modpack_state_schema()
     _ensure_scheduled_job_schema()
     _ensure_shop_schema()
     _ensure_wiki_schema()
@@ -188,6 +189,20 @@ def _ensure_installed_content_schema() -> None:
     with engine.begin() as conn:
         for _name, sql in pending:
             conn.execute(text(sql))
+
+
+def _ensure_modpack_state_schema() -> None:
+    """``release_channel`` nachziehen - dasselbe ALTER-falls-fehlt-Muster."""
+    try:
+        columns = {column["name"]
+                   for column in inspect(engine).get_columns("server_modpack_states")}
+    except Exception:  # noqa: BLE001 - Tabelle noch nicht da
+        return
+    if "release_channel" in columns:
+        return
+    with engine.begin() as conn:
+        conn.execute(text(
+            "ALTER TABLE server_modpack_states ADD COLUMN release_channel VARCHAR(16)"))
 
 
 def _ensure_backup_schema() -> None:

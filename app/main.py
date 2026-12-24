@@ -54,6 +54,13 @@ async def lifespan(app: FastAPI):
 
     wiki_service.importiere_beim_start()
     reconcile_runtime_states_on_manager_startup()
+    # Riss ein Modpack-Update mit dem Manager ab, kommt der alte Stand sofort zurueck.
+    try:
+        from app.services import modpack_update_service
+
+        modpack_update_service.raeume_beim_managerstart()
+    except Exception:  # noqa: BLE001 - der naechste Serverstart versucht es wieder
+        pass
     # Lobby-Plugin automatisch neu bauen, wenn der Quelltext neuer ist als das gebaute Jar
     # (typisch nach einem Update/Deploy) -> kein vergessener Handklick "Lobby-Plugin bauen".
     from app.services import plugin_build_service

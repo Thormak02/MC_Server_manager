@@ -160,6 +160,14 @@ def _nicht_im_managerordner(base: Path, resolved: Path) -> None:
     if teile and teile[0].lower() == ORDNER_IM_ARCHIV.lower():
         raise ValueError("Der Ordner " + ORDNER_IM_ARCHIV + " ist im Dateimanager gesperrt "
                          "(Datenbankabzuege mit Spielerdaten).")
+    # Mitschrift und Bestandsliste der Modpack-Updates: Der Serverstart folgt ihnen und legt
+    # zurueck, was dort steht - wer sie schreiben duerfte, kaeme so an ops.json vorbei.
+    from app.services.modpack_update_service import LAUFEND, MANIFEST
+
+    unten = "/".join(teile).lower()
+    if unten == MANIFEST.lower() or unten == LAUFEND.lower() \
+            or unten.startswith(LAUFEND.lower() + "/"):
+        raise ValueError("Diese Dateien gehoeren den Modpack-Updates und sind gesperrt.")
     # [S48] Das Codegeheimnis des Plugins - wie .env: nicht lesen, nicht laden, nicht
     # ueberschreiben, nicht loeschen. Es legt der Live-Start hin.
     from app.services.code_geheimnis_service import DATEINAME, ist_geheimnisdatei
