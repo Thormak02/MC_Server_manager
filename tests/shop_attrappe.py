@@ -13,6 +13,7 @@ laeuft (``process_service.is_running``), sagt ``laeuft``.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import sqlite3
@@ -71,6 +72,9 @@ SCHEMA_SEITE = (
     " gueltig_bis DATETIME NOT NULL)",
     "CREATE TABLE mail_stand (auftrag TEXT NOT NULL PRIMARY KEY, zustand TEXT NOT NULL,"
     " versuche INTEGER NOT NULL, wieder_am DATETIME NULL, geaendert_am DATETIME NOT NULL)",
+    "CREATE TABLE bestell_angaben (nummer TEXT NOT NULL PRIMARY KEY, konto TEXT NOT NULL,"
+    " geschenk INTEGER NOT NULL, fuer TEXT NOT NULL, von TEXT NOT NULL,"
+    " von_gast INTEGER NOT NULL, gruss TEXT NOT NULL, angelegt_am DATETIME NOT NULL)",
 )
 
 SCHEMA_PLUGIN = (
@@ -88,6 +92,9 @@ SCHEMA_PLUGIN = (
     "CREATE TABLE mitgliedsrechte (spieler TEXT NOT NULL, knoten TEXT NOT NULL,"
     " bis TEXT NOT NULL, beleg TEXT NOT NULL, geaendert_am TEXT NOT NULL,"
     " PRIMARY KEY (spieler, knoten))",
+    "CREATE TABLE geschenk_gruesse (bestellung TEXT NOT NULL PRIMARY KEY, spieler TEXT NOT NULL,"
+    " geschenk INTEGER NOT NULL, was TEXT NOT NULL, von TEXT NOT NULL, gast INTEGER NOT NULL,"
+    " gruss TEXT NOT NULL, am TEXT NOT NULL, gelesen TEXT NULL)",
 )
 
 # Kennungen der Proben - erfunden, Version 4.
@@ -168,6 +175,15 @@ def lege_bestellung(engine, nummer: str, *, art: str = "goldmark", preis: int = 
              rechte, mail or mailadresse("kaeufer"), fassung, 1, 1, 1, zeit_text()))
 
 
+def lege_angaben(engine, nummer: str, *, konto: str = "k" * 32, geschenk: int = 1,
+                 fuer: str = "", von: str = "", von_gast: int = 0, gruss: str = "") -> None:
+    """Die Zeile in bestell_angaben, die die Seite VOR der Bestellung schreibt."""
+    with engine.begin() as verbindung:
+        verbindung.exec_driver_sql(
+            "INSERT INTO bestell_angaben VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (nummer, konto, geschenk, fuer, von, von_gast, gruss, zeit_text()))
+
+
 def lege_artikel(engine, artikel: str, *, art: str, rechte: str = "", preis: int = 500,
                  goldmark: int = 0, tage: int = 0, stufe: str = "") -> None:
     with engine.begin() as verbindung:
@@ -192,6 +208,8 @@ class Plugin:
         self.bucht = True
         self.gesendet: list[dict] = []
         self.reihe: list[tuple[str, str]] | None = None
+        # Die Nachrichten an die Empfaenger, getrennt von den Freischaltungen.
+        self.geschenke: list[dict] = []
 
         def frage(server, sql, werte=None, *, grenze=500):
             # Derselbe Riegel wie das Original - eine Schreibprobe faellt hier auf.
@@ -200,7 +218,9 @@ class Plugin:
             spalten = [b[0] for b in zeiger.description]
             return [dict(zip(spalten, z)) for z in zeiger.fetchmany(grenze)]
 
-        def sende(db, server, befehl, user_id, *, system_fallback=True):
+        def sende(db, server, befehl, user_id, *, system_fallback=True, leise=""):
+            if befehl.startswith("freimarken geschenk "):
+                return self.nimm_geschenk(befehl, leise)
             self.gesendet.append({"befehl": befehl, "user_id": user_id,
                                   "system_fallback": system_fallback,
                                   "server_id": server.id})
@@ -228,6 +248,23 @@ class Plugin:
         monkeypatch.setattr(fdb, "frage", frage)
         monkeypatch.setattr(process_service, "send_console_command", sende)
         monkeypatch.setattr(process_service, "is_running", lambda server_id: self.laeuft)
+
+    def nimm_geschenk(self, befehl: str, leise: str) -> tuple[bool, str]:
+        """Wie GeschenkNutzlast im Plugin: fuenf Zeilen, Base64URL ohne Auffuellung."""
+        if not self.laeuft:
+            return False, "Server ist nicht aktiv."
+        _, _, nummer, spieler, nutzlast = befehl.split(" ")
+        roh = base64.urlsafe_b64decode(nutzlast + "=" * (-len(nutzlast) % 4)).decode("utf-8")
+        geschenk, was, von, gast, gruss = roh.split(chr(10))
+        self.geschenke.append({"nummer": nummer, "spieler": spieler, "geschenk": geschenk,
+                               "was": was, "von": von, "gast": gast, "gruss": gruss,
+                               "leise": leise})
+        if self.schreibt:
+            self.db.execute("INSERT OR IGNORE INTO geschenk_gruesse VALUES (?, ?, ?, ?, ?, ?, ?,"
+                            " ?, NULL)", (nummer, spieler, int(geschenk), was, von, int(gast),
+                                          gruss, zeit_text()))
+            self.db.commit()
+        return True, "Gesendet."
 
     def setze_mitglied(self, beleg: str, spieler: str, knoten: str, bis: int) -> str:
         """Wie Mitgliedsablage.setze: NEU schreibt Beleg und Recht (genau dieses Ende, kein

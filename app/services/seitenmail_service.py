@@ -49,7 +49,7 @@ STAND_AUFBEWAHREN = timedelta(days=2)
 AUFRAEUMEN_ALLE = timedelta(hours=1)
 
 PFAD_TEXTE = Path(__file__).resolve().parents[1] / "assets" / "seiten_mails.yml"
-MIT_CODE = frozenset({"registrieren", "geraet", "kennwort"})
+MIT_CODE = frozenset({"registrieren", "geraet", "kennwort", "gast"})
 _CODE = re.compile(r"[0-9]{6}")
 
 SQL_OFFENE = (

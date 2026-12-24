@@ -37,7 +37,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import case, select, update
 from sqlalchemy.orm import Session
 
 from app.models.app_setting import AppSetting
@@ -1089,6 +1089,27 @@ def erneut_versuchen(db: Session, nummer: str,
     if ergebnis.rowcount != 1:
         return False, "Diese Bestellung ist nicht angehalten."
     return True, "Freigegeben - der naechste Takt versucht es erneut."
+
+
+def entferne_gruss(db: Session, nummer: str) -> tuple[bool, str]:
+    """Den Gruss eines Geschenks streichen, bevor er im Spiel oder auf dem Gutschein steht - und
+    mit ihm den frei gewaehlten Namen eines Gastes; das Geschenk kommt dann anonym an. Der
+    Betreiber sieht ihn auf der Bestellseite, bevor er die Zahlung bestaetigt - einen Wortfilter
+    gibt es nicht. Nach der Freischaltung ist er heraus."""
+    if not MUSTER_NUMMER.match(str(nummer or "")):
+        return False, "Keine Bestellnummer der Form FM-XXXXXXXX."
+    with SCHLOSS_VERTRAG:
+        ergebnis = db.execute(update(ShopBestellung).where(
+            ShopBestellung.nummer == nummer, ShopBestellung.freigeschaltet_am.is_(None),
+            (ShopBestellung.gruss != "") | (ShopBestellung.geschenk_von_gast.is_(True)
+                                            & (ShopBestellung.geschenk_von != "")),
+        ).values(gruss="", geschenk_von=case(
+            (ShopBestellung.geschenk_von_gast.is_(True), ""),
+            else_=ShopBestellung.geschenk_von)))
+        db.commit()
+    if ergebnis.rowcount != 1:
+        return False, "Hier gibt es nichts mehr zu streichen."
+    return True, "Der Gruss ist gestrichen - das Geschenk kommt ohne ihn an."
 
 
 def stornomail_erneut(db: Session, nummer: str) -> tuple[bool, str]:

@@ -58,7 +58,8 @@ TABELLEN_LESEN = frozenset({"shop_einstellungen", "shop_sortiment", "bestellunge
                             "bestellstand", "mitglieder_spiegel", "vertragserklaerungen",
                             "impressum", "entbannungsantraege", "entbannungsstand",
                             "ki_fragen", "ki_antworten", "ki_einstellungen",
-                            "webkonten", "mail_auftraege", "mail_stand"})
+                            "webkonten", "mail_auftraege", "mail_stand",
+                            "bestell_angaben"})
 TABELLEN_SCHREIBEN = frozenset({"shop_einstellungen", "shop_sortiment", "bestellstand",
                                 "mitglieder_spiegel", "impressum", "entbannungsstand",
                                 "ki_antworten", "ki_einstellungen", "mail_stand"})

@@ -85,10 +85,12 @@ ERWARTETE_EIGEN = {
     # Der Shop ohne Abo (Plan 12b.7). Wer welche Tabelle schreibt, hält test_shop.py gegen
     # eigene_tabellen.json.
     "shop.EIGEN_SHOP_EINSTELLUNGEN", "shop.EIGEN_SORTIMENT", "shop.EIGEN_ARTIKEL",
-    "shop.EIGEN_LETZTE_MAIL", "shop.EIGEN_EIGENE_BESTELLUNGEN", "shop.EIGEN_MONAT_BEZAHLT",
+    "shop.EIGEN_EIGENE_BESTELLUNGEN", "shop.EIGEN_MONAT_BEZAHLT",
     "shop.EIGEN_QR", "shop.EIGEN_BESTELLUNG_ANLEGEN", "shop.EIGEN_STORNIERTE_LOESCHEN",
     # 44m-n: Loeschweg 3a - bezahlte Belege nach der Aufbewahrung leeren.
-    "shop.EIGEN_BELEGE_LEEREN", "shop.EIGEN_ERKLAERUNGEN_LEEREN",
+    "shop.EIGEN_BELEGE_LEEREN", "shop.EIGEN_ERKLAERUNGEN_LEEREN", "shop.EIGEN_ANGABEN_LEEREN",
+    # Wem eine Bestellung gehört, und die Worte zu einem Geschenk (bestell_angaben).
+    "shop.EIGEN_ANGABEN_ANLEGEN", "shop.EIGEN_ANGABEN_ERSETZEN", "shop.EIGEN_VERWAISTE_ANGABEN",
     # Stufenwechsel vorab und die zweimal geschickte Übersicht (Reparaturrunde 1).
     "shop.EIGEN_LAUFENDE_ANDERE_STUFE", "shop.EIGEN_BESTELLTE_ANDERE_STUFE",
     "shop.EIGEN_EIGENE_NUMMER",
@@ -132,7 +134,7 @@ EIGENE_TABELLEN = {"sitzungen", "eingeloeste_codes", "shop_einstellungen", "shop
                    "impressum", "entbannungsantraege", "entbannungsstand", "ki_fragen",
                    "ki_antworten", "ki_einstellungen", "webkonten", "konto_kennwoerter",
                    "konto_sitzungen", "konto_geraete", "konto_vorgaenge", "mail_auftraege",
-                   "mail_stand"}
+                   "mail_stand", "bestell_angaben"}
 
 
 def _dateien(*endungen: str, mit_proben: bool = True):
@@ -505,7 +507,8 @@ def test_jeder_aufruf_nennt_eine_konstante():
     # R56 Auskunft (auskunft.py): frage_eigen +4 (Schalter, Tageszaehler, eigene Frage, Meine
     # Fragen), schreibe_eigen +2 (Frage anlegen, alte Fragen loeschen).
     # Konto (konten.py, vorgaenge.py): frage_eigen +9, schreibe_eigen +35.
-    assert befund.gezaehlt == {"frage": 45, "frage_eigen": 35, "schreibe_eigen": 56}
+    # Gastkauf und Geschenke: frage_eigen -1 (letzte Mail), schreibe_eigen +3 (Angaben).
+    assert befund.gezaehlt == {"frage": 45, "frage_eigen": 34, "schreibe_eigen": 59}
     assert set(befund.weiterreicher) == {"_eine", "_liste"}
     assert befund.weitergereicht == 20
     assert befund.durchreicher == ["zwischenspeicher.py:frage",
@@ -599,6 +602,7 @@ def test_vorlagen_maskieren_alles():
 SKRIPT = re.compile(r'<script src="/statisch/js/([a-z_]+\.js)" defer></script>')
 VORLAGEN_MIT_SKRIPT = {"altfurt.html", "base.html", "anmelden.html", "anmelden_code.html",
                        "registrieren.html", "konto.html", "passwort_vergessen.html",
+                       "gast.html", "shop_uebersicht.html",
                        "verknuepfen.html"}
 
 

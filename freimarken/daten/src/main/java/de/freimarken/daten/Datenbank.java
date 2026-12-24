@@ -3116,6 +3116,27 @@ public final class Datenbank implements AutoCloseable {
             END
             """,
             // BAHN-J56-SCHEMA: neue Schritte direkt UEBER dieser Zeile
+            // Schritt 128 - GESCHENK_GRUESSE [24.12.2026]: die Nachricht an den Empfaenger
+            // eines Shop-Kaufs. Schreiber ist allein das Plugin (freimarken geschenk); der
+            // Manager liest nur, ob die Bestellung angekommen ist. Die Laengen sind die der
+            // Nutzlast (GeschenkNutzlast), leere Texte stehen als ''. Gelesene Zeilen
+            // loescht das Plugin nach 90 Tagen. Ohne Weltspalte.
+            """
+            CREATE TABLE IF NOT EXISTS geschenk_gruesse (
+              bestellung VARCHAR(16)  NOT NULL,
+              spieler    CHAR(36)     NOT NULL,
+              geschenk   BOOLEAN      NOT NULL,
+              was        VARCHAR(80)  NOT NULL,
+              von        VARCHAR(40)  NOT NULL,
+              gast       BOOLEAN      NOT NULL,
+              gruss      VARCHAR(200) NOT NULL,
+              am         DATETIME(3)  NOT NULL,
+              gelesen    DATETIME(3)  NULL,
+              PRIMARY KEY (bestellung),
+              KEY ix_geschenk_gruesse_spieler (spieler, gelesen),
+              KEY ix_geschenk_gruesse_gelesen (gelesen)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
             // ENDWAECHTER [08.12.2026, R0]: der leere Text haelt das Listenende fest, damit
             // keine Bahn die Schlusszeile aendert; der Filter nimmt ihn wieder heraus, die
             // Nummern der Schritte bleiben ihre Positionen.
@@ -3897,6 +3918,7 @@ public final class Datenbank implements AutoCloseable {
             anweisung.execute("DELETE FROM ki_fragen");
             anweisung.execute("DELETE FROM ki_hinweis");
             // BAHN-J56-LEEREN: neue Eintraege direkt UEBER dieser Zeile
+            anweisung.execute("DELETE FROM geschenk_gruesse");
             anweisung.execute("DELETE FROM stadtfeste");
             anweisung.execute("DELETE FROM mitglied_einstellung");
             anweisung.execute("DELETE FROM gedenken");

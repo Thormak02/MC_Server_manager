@@ -42,4 +42,12 @@ FARMWELTEN = (
     Weltkarte("end", "Ende", "Die Inseln um den Drachen."),
 )
 
+def kopfbild(vorsilbe: str, kennung: str) -> str:
+    """Das Kopfbild eines Spielers, das BlueMap beim Beitritt ablegt (PlayerSkinUpdater) - vom
+    eigenen Server, kein fremder Dienst. Es fehlt, wenn er seit der Einrichtung der Karte nicht
+    da war oder der Spielserver aus ist; die Vorlage zeigt dann nur den Namen."""
+    return ("/karte/maps/" + vorsilbe + ALTFURT.welt + "/assets/playerheads/" + kennung.lower()
+            + ".png")
+
+
 ALLE = (ALTFURT, *BAUWELTEN, *FARMWELTEN)

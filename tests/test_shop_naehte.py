@@ -86,8 +86,8 @@ def test_der_leser_findet_jede_tabelle_der_seite():
     vertrag = _spaltenvertrag()
 
     assert sorted(gelesen) == sorted(vertrag)
-    # 22: dazu die Konten und ihre Mails (Schritte 15 bis 21).
-    assert len(gelesen) == 22
+    # 23: dazu die Konten und ihre Mails (15 bis 21) und bestell_angaben (22).
+    assert len(gelesen) == 23
     for name, spalten in gelesen.items():
         assert [s for s, _ in spalten] == vertrag[name]["spalten"], name
 
@@ -97,7 +97,7 @@ def test_die_attrappe_hat_die_spalten_der_seite():
     seite = _tabellen_aus_ddl(SCHEMA_SEITE.read_text(encoding="utf-8"))
     attrappe = _tabellen_der_attrappe(sa.SCHEMA_SEITE)
 
-    assert len(attrappe) == 15
+    assert len(attrappe) == 16
     for name, spalten in attrappe.items():
         assert spalten == seite[name], name
 
@@ -124,9 +124,10 @@ def test_die_plugintabellen_der_attrappe_sind_die_des_plugins():
     attrappe = _tabellen_der_attrappe(sa.SCHEMA_PLUGIN)
 
     # [P21] Seit Teil 8 P1 liest der Takt auch mitgliedsbelege, die Seite mitgliedsrechte.
-    assert list(attrappe) == ["freischaltungen", "goldbuchungen", "mitgliedsbelege",
-                              "mitgliedsrechte"]
-    for name, zahl in (("freischaltungen", 6), ("goldbuchungen", 6),
+    # [24.12.2026] geschenk_gruesse: Kam die Nachricht an den Empfaenger im Plugin an?
+    assert list(attrappe) == ["freischaltungen", "geschenk_gruesse", "goldbuchungen",
+                              "mitgliedsbelege", "mitgliedsrechte"]
+    for name, zahl in (("freischaltungen", 6), ("geschenk_gruesse", 9), ("goldbuchungen", 6),
                        ("mitgliedsbelege", 5), ("mitgliedsrechte", 5)):
         assert attrappe[name] == plugin[name], name
         assert len(plugin[name]) == zahl, name

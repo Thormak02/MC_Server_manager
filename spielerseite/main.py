@@ -88,7 +88,7 @@ PRIVATE_PFADE = ("/profil", "/meldungen", "/verknuepfen", "/abmelden", "/shop/be
                  "/shop/uebersicht", "/shop/bestellt", "/shop/bestellungen",
                  "/vertrag/widerrufen", "/vertrag/widerrufen/bestaetigen", "/vertrag/kuendigen",
                  "/entbannung", "/entbannung/stand", "/fragen", "/anmelden", "/anmelden/code",
-                 "/anmelden/code/neu", "/registrieren", "/anmelden/vergessen", "/konto",
+                 "/anmelden/code/neu", "/anmelden/gast", "/registrieren", "/anmelden/vergessen", "/konto",
                  "/konto/passwort", "/konto/geraet", "/konto/geraete", "/konto/trennen",
                  "/konto/loeschen")
 

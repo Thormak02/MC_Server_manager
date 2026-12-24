@@ -78,6 +78,25 @@ public record KiNutzlast(KiZustand zustand, String seite, String antwort) {
      * Inhalt NICHT nennt - der Aufrufer schreibt ihn ins Protokoll.
      */
     public static KiNutzlast lies(String nutzlast) {
+        String[] teile = klartext(nutzlast).split("\n", 3);
+        if (teile.length != 3) {
+            throw new IllegalArgumentException("Die Nutzlast hat nicht drei Felder"
+                    + " (zustand, seite, antwort)");
+        }
+        KiZustand zustand = KiZustand.ausWort(teile[0]);
+        if (zustand == null || !zustand.vomManager()) {
+            throw new IllegalArgumentException("Der Zustand ist unbekannt oder keiner, den"
+                    + " der Manager meldet");
+        }
+        return new KiNutzlast(zustand, teile[1], teile[2]);
+    }
+
+    /**
+     * Der Klartext einer Nutzlast: Zeichen und Laenge geprueft, Base64URL ohne Auffuellung,
+     * strenges UTF-8. Auch {@link GeschenkNutzlast} liest hier. Die Klagen nennen den Inhalt
+     * nicht.
+     */
+    static String klartext(String nutzlast) {
         if (nutzlast == null || !ZEICHEN.matcher(nutzlast).matches()) {
             throw new IllegalArgumentException("Die Nutzlast ist leer, laenger als "
                     + HOECHSTENS_NUTZLAST + " Zeichen oder traegt Zeichen ausserhalb von"
@@ -90,26 +109,14 @@ public record KiNutzlast(KiZustand zustand, String seite, String antwort) {
             // Die Meldung des Dekoders nennt ein Zeichen der Eingabe - sie bleibt draussen.
             throw new IllegalArgumentException("Die Nutzlast ist kein gueltiges Base64URL");
         }
-        String text;
         try {
-            text = StandardCharsets.UTF_8.newDecoder()
+            return StandardCharsets.UTF_8.newDecoder()
                     .onMalformedInput(CodingErrorAction.REPORT)
                     .onUnmappableCharacter(CodingErrorAction.REPORT)
                     .decode(ByteBuffer.wrap(roh)).toString();
         } catch (CharacterCodingException kaputt) {
             throw new IllegalArgumentException("Die Nutzlast ist kein gueltiges UTF-8");
         }
-        String[] teile = text.split("\n", 3);
-        if (teile.length != 3) {
-            throw new IllegalArgumentException("Die Nutzlast hat nicht drei Felder"
-                    + " (zustand, seite, antwort)");
-        }
-        KiZustand zustand = KiZustand.ausWort(teile[0]);
-        if (zustand == null || !zustand.vomManager()) {
-            throw new IllegalArgumentException("Der Zustand ist unbekannt oder keiner, den"
-                    + " der Manager meldet");
-        }
-        return new KiNutzlast(zustand, teile[1], teile[2]);
     }
 
     /** Die Gegenrichtung zu {@link #lies} - fuer Proben und als Beispiel fuer den Manager. */

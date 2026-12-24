@@ -17,11 +17,15 @@
   {% if a.art == "mitgliedschaft" %}
   <p class="leise">Endet von selbst nach {{ a.tage }} {{ "Tag" if a.tage == 1 else "Tagen" }} – kein Abo.</p>
   {% endif %}
-  {% if absage %}
+  {% set nur_verknuepft = a.art in ("goldmark", "mitgliedschaft") and not a.verschenkbar and not kaeufer.spieler %}
+  {% if absage and not nur_verknuepft %}
   <p class="hinweis warnung" role="alert">{{ absage }}</p>
   {% endif %}
   {% if not oeffnung.offen %}
   <p class="hinweis" role="status">{{ oeffnung.satz }}</p>
+  {% elif nur_verknuepft %}
+  <p class="hinweis" role="status">Diesen Artikel gibt es nur für das eigene Spielerkonto.
+    <a href="/verknuepfen?weiter=/shop">Verknüpfe erst dein Minecraft-Konto</a>.</p>
   {% else %}
   <form method="post" action="/shop/uebersicht" class="bestellformular">
     <input type="hidden" name="artikel" value="{{ a.artikel }}">
@@ -33,16 +37,60 @@
     {% else %}
     <p>Preis: <strong>{{ a.preis_cent|euro }}</strong></p>
     {% endif %}
-    {% if a.verschenkbar %}
-    <label for="empfaenger_name">Als Geschenk für (Spielername, leer lassen für dich selbst)</label>
-    <input id="empfaenger_name" name="empfaenger_name" type="text" maxlength="16"
-           autocomplete="off" spellcheck="false" value="{{ werte.empfaenger_name }}">
+    {% set im_spiel = a.art in ("goldmark", "mitgliedschaft") %}
+    {% if a.art != "kaffeekasse" and (a.verschenkbar or not im_spiel) %}
+    <fieldset class="wahl">
+      <legend>Für wen ist es?</legend>
+      <label><input type="radio" name="fuer_wen" value="mich"{% if werte.fuer_wen != "geschenk" %} checked{% endif %}> Für mich</label>
+      <label><input type="radio" name="fuer_wen" value="geschenk"{% if werte.fuer_wen == "geschenk" %} checked{% endif %}> Als Geschenk</label>
+    </fieldset>
     {% endif %}
-    <label for="mail">Deine Mailadresse</label>
-    <input id="mail" name="mail" type="email" maxlength="254" autocomplete="email"
-           value="{{ werte.mail }}" required>
-    <p class="leise">An sie gehen die Eingangsbestätigung, die Vertragsbestätigung mit den
-      Vertragstexten und die Nachricht, dass freigeschaltet ist.</p>
+    {# Welcher Teil zu sehen ist, entscheidet die Wahl oben (seite.css, .nur-mich und
+       .nur-geschenk). Was zur anderen gehört, liest die Seite nicht. #}
+    {% if im_spiel %}
+    <div class="nur-mich">
+      {% if kaeufer.spieler %}
+      <p>Geht an <strong>{{ kaeufer.name or "dein verknüpftes Minecraft-Konto" }}</strong>.</p>
+      {% else %}
+      <label for="mein_name">Dein Spielername in Minecraft</label>
+      <input id="mein_name" name="mein_name" type="text" maxlength="16" autocomplete="off"
+             spellcheck="false" value="{{ werte.mein_name }}" aria-describedby="name-hilfe">
+      <p id="name-hilfe" class="leise">Du musst schon einmal auf dem Server gewesen sein.</p>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% if a.art != "kaffeekasse" and (a.verschenkbar or not im_spiel) %}
+    <div class="nur-geschenk">
+      {% if im_spiel %}
+      <label for="empfaenger_name">Spielername des Beschenkten</label>
+      <input id="empfaenger_name" name="empfaenger_name" type="text" maxlength="16"
+             autocomplete="off" spellcheck="false" value="{{ werte.empfaenger_name }}"
+             aria-describedby="empfaenger-hilfe">
+      <p id="empfaenger-hilfe" class="leise">Er oder sie muss schon einmal auf dem Server gewesen
+        sein. Im nächsten Schritt siehst du, wen wir gefunden haben.</p>
+      {% else %}
+      <label for="fuer">Name auf dem Gutschein <span class="leise">(freiwillig)</span></label>
+      <input id="fuer" name="fuer" type="text" maxlength="{{ name_hoechstens }}" autocomplete="off"
+             value="{{ werte.fuer }}">
+      {% endif %}
+      {% if kaeufer.name %}
+      <p>Absender: <strong>{{ kaeufer.name }}</strong></p>
+      {% else %}
+      <label for="von">Von</label>
+      <input id="von" name="von" type="text" maxlength="{{ name_hoechstens }}" autocomplete="off"
+             value="{{ werte.von }}">
+      {% endif %}
+      <label class="haken"><input type="checkbox" name="anonym" value="ja"{% if werte.anonym == "ja" %} checked{% endif %}> Anonym schenken</label>
+      <label for="gruss">Gruß <span class="leise">(freiwillig)</span></label>
+      <textarea id="gruss" name="gruss" rows="3" maxlength="{{ gruss_hoechstens }}"
+                aria-describedby="gruss-hilfe">{{ werte.gruss }}</textarea>
+      <p id="gruss-hilfe" class="leise">{% if im_spiel %}Steht im Spiel im Chat, sobald das Geschenk da ist.{% else %}Steht auf dem Gutschein zum Ausdrucken, den du per Mail bekommst.{% endif %}
+        Höchstens {{ gruss_hoechstens }} Zeichen, keine Emojis.</p>
+    </div>
+    {% endif %}
+    <p class="leise">Alles zur Bestellung geht an <strong class="adresse">{{ kaeufer.mail }}</strong>:
+      die Eingangsbestätigung, die Vertragsbestätigung mit den Vertragstexten und die Nachricht,
+      dass freigeschaltet ist{% if a.art == "gutschein" %}, mit dem Code und dem Gutschein als PDF{% endif %}.</p>
     <button type="submit">Weiter zur Übersicht</button>
   </form>
   {% endif %}

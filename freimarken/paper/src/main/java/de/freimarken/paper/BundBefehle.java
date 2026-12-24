@@ -257,6 +257,21 @@ final class BundBefehle {
         void hilfe(Audience empfaenger);
     }
 
+    /**
+     * Die Nachricht an den Empfaenger eines Shop-Kaufs [24.12.2026]:
+     * {@code freimarken geschenk <bestellung> <spieler-uuid> <nutzlast>}. Fuer jeden ausser
+     * der Konsole gibt es den Zweig nicht, wie {@link KiAntwortzweig}. Eingehaengt ueber
+     * {@link #geschenkEinhaengen}; bis dahin "nicht bereit".
+     */
+    interface Geschenkzweig {
+
+        /** Alle drei Angaben ROH - die Pruefung steht im Zweig. */
+        void nimm(Audience empfaenger, String bestellung, String spieler, String nutzlast);
+
+        /** Die Benutzung - fuer jede unvollstaendige Form des Zweigs. */
+        void hilfe(Audience empfaenger);
+    }
+
     /** Das letzte darstellbare Ende einer DATETIME-Spalte, in Epochsekunden. */
     static final long MITGLIED_BIS_HOECHSTENS = 253402300799L;
 
@@ -399,6 +414,21 @@ final class BundBefehle {
     BundBefehle kiAntwortEinhaengen(KiAntwortzweig zweig) {
         if (zweig != null) {
             this.kiAntwort = zweig;
+        }
+        return this;
+    }
+
+    /** Der Zweig {@code geschenk} - bis zum Einhaengen "nicht bereit". */
+    private volatile Geschenkzweig geschenk = Geschenkbote.NICHT_BEREIT;
+
+    /**
+     * Haengt die Geschenknachricht ein - dieselbe Bauart wie {@link #kiAntwortEinhaengen}.
+     *
+     * @return dieselben Befehle, fuer den Aufruf am Ende des Baus
+     */
+    BundBefehle geschenkEinhaengen(Geschenkzweig zweig) {
+        if (zweig != null) {
+            this.geschenk = zweig;
         }
         return this;
     }
@@ -754,6 +784,18 @@ final class BundBefehle {
                                 .then(Commands.argument("nutzlast",
                                                 StringArgumentType.greedyString())
                                         .executes(this::kiAntworten))))
+                // DIE NACHRICHT ZUM SHOP-KAUF [24.12.2026]: nur die Konsole, und die Nutzlast
+                // als greedyString aus demselben Grund wie bei ki-antwort.
+                .then(Commands.literal("geschenk")
+                        .requires(quelle -> quelle.getSender() instanceof ConsoleCommandSender)
+                        .executes(z -> geschenkHilfe(z))
+                        .then(Commands.argument("bestellung", StringArgumentType.word())
+                                .executes(z -> geschenkHilfe(z))
+                                .then(Commands.argument("spieler", StringArgumentType.word())
+                                        .executes(z -> geschenkHilfe(z))
+                                        .then(Commands.argument("nutzlast",
+                                                        StringArgumentType.greedyString())
+                                                .executes(this::geschenkNehmen)))))
                 // DER TEAM-WEG DER SPEZIALWERKZEUGE [08.12.2026, F5]: ohne Geld, eigenes
                 // Recht. Jede unvollstaendige Form hat ihr eigenes .executes (Benutzung).
                 .then(werkzeugbaum())
@@ -953,6 +995,23 @@ final class BundBefehle {
             com.mojang.brigadier.context.CommandContext<CommandSourceStack> z) {
         kiAntwort.antworte(z.getSource().getSender(),
                 StringArgumentType.getString(z, "nummer"),
+                StringArgumentType.getString(z, "nutzlast"));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** {@code geschenk} ohne Nutzlast - die Benutzung (nur die Konsole kommt hierher). */
+    private int geschenkHilfe(
+            com.mojang.brigadier.context.CommandContext<CommandSourceStack> z) {
+        geschenk.hilfe(z.getSource().getSender());
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** {@code geschenk <bestellung> <spieler> <nutzlast>} - nur die Konsole (requires). */
+    private int geschenkNehmen(
+            com.mojang.brigadier.context.CommandContext<CommandSourceStack> z) {
+        geschenk.nimm(z.getSource().getSender(),
+                StringArgumentType.getString(z, "bestellung"),
+                StringArgumentType.getString(z, "spieler"),
                 StringArgumentType.getString(z, "nutzlast"));
         return Command.SINGLE_SUCCESS;
     }

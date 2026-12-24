@@ -29,7 +29,7 @@ ERWARTET = {
 # Die GET-Seiten - gegen die NAMEN geprüft, nicht gegen "nicht leer". Eine Seite mit
 # Platzhalter im Pfad wird mit dem Beispiel daneben aufgerufen.
 GET_SEITEN = {"/", "/karten", "/datenschutz", "/verknuepfen", "/anmelden", "/anmelden/code",
-              "/registrieren", "/anmelden/vergessen", "/konto", "/profil", "/meldungen",
+              "/registrieren", "/anmelden/vergessen", "/anmelden/gast", "/konto", "/profil", "/meldungen",
               "/ranglisten", "/staedte", "/staedte/{nummer}", "/bannliste", "/team",
               "/termine", "/chronik", "/chronik/wirtschaft",
               "/shop", "/shop/bestellen", "/shop/bestellungen", "/shop/qr.png", "/agb",
@@ -99,7 +99,7 @@ def test_kopfzeilen_auf_403_und_auf_einem_programmfehler():
 def test_private_seiten_werden_nie_zwischengespeichert():
     a = baue()
     for pfad in ("/profil", "/meldungen", "/verknuepfen", "/shop/bestellen", "/anmelden",
-                 "/anmelden/code", "/registrieren", "/anmelden/vergessen", "/konto",
+                 "/anmelden/code", "/registrieren", "/anmelden/vergessen", "/anmelden/gast", "/konto",
                  "/shop/bestellungen", "/vertrag/widerrufen", "/vertrag/kuendigen",
                  "/fragen", "/fragen/KI-ABCDEFGH"):                              # ohne Sitzung
         assert a.client.get(pfad).headers.get("cache-control") == "private, no-store", pfad

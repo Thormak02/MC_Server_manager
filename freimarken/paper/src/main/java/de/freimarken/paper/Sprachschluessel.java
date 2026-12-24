@@ -122,6 +122,8 @@ final class Sprachschluessel {
             UeberfallSatz.class,
             // [R56 J56] Die Auskunft (/frage).
             KiSatz.class,
+            // [24.12.2026] Die Nachricht zum Shop-Kauf.
+            GeschenkSatz.class,
             // [R61b] Die Ankunftshaeuser.
             AnkunftsSatz.class);
 

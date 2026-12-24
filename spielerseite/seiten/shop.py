@@ -3,18 +3,22 @@
 ÖFFENTLICH, alle über den Zwischenspeicher: ``/shop`` (Sortiment, Preise, Kostenbalken),
 ``/shop/qr.png`` und die Rechtstexte ``/agb``, ``/widerruf``, ``/widerruf/formular``.
 
-NUR FÜR KONTEN MIT VERKNÜPFTEM MINECRAFT-KONTO (in ``main.PRIVATE_PFADE``, nie zwischengespeichert):
-``/shop/bestellen`` (Formular), ``/shop/uebersicht`` (Übersicht zum Korrigieren, mit den
-vier Kästchen), ``/shop/bestellt`` (legt an, dann 303 auf die Liste) und
-``/shop/bestellungen``. Jede prüft zuerst die Sitzung (``konto._angemeldet``) - nie das
-bloße Cookie, das die Navigation zeigt. Der Käufer ist IMMER der Spieler der Sitzung. Aus
-der Anfrage kommen nur seine Angaben: Artikel, gesehener Preis, Betrag, Mail und - beim
-Geschenk - der Name des Empfängers; dessen Kennung löst die Seite selbst auf und vergleicht
-sie vor dem Anlegen mit der gezeigten. Die Übersicht zieht die Bestellnummer und schickt
-sie mit dem Stand des Artikels im Formular mit; eine zweimal abgeschickte Übersicht legt so
+NUR MIT KONTO (in ``main.PRIVATE_PFADE``, nie zwischengespeichert): ``/shop/bestellen``
+(Formular), ``/shop/uebersicht`` (Übersicht zum Korrigieren, mit den vier Kästchen),
+``/shop/bestellt`` (legt an, dann 303 auf die Liste) und ``/shop/bestellungen``. Jede prüft zuerst
+die Sitzung (``konto._mit_konto``) - nie das bloße Cookie, das die Navigation zeigt. Der Käufer ist
+IMMER das Konto der Sitzung, und die Mails gehen immer an dessen bestätigte Adresse: Mit einem Feld
+dafür ließen sich Fremden Mails schicken. Ein Konto ohne Minecraft-Konto bestellt als GAST, sobald
+die geltende Fassung der AGB das erlaubt (``shop.gastkauf_offen``); vorher geht es zum Verknüpfen.
+
+Aus der Anfrage kommen nur die Angaben: Artikel, gesehener Preis, Betrag, "für mich" oder
+"Geschenk", die Namen und der Gruß. Die Kennung eines genannten Spielers löst die Seite selbst auf
+und vergleicht sie vor dem Anlegen mit der gezeigten. Die Übersicht zieht die Bestellnummer und
+schickt sie mit dem Stand des Artikels im Formular mit; eine zweimal abgeschickte Übersicht legt so
 nur EINE Bestellung an. Mit der Nummer gehen ihr Zeichen und ihre Ausgabezeit mit
-(``shop.pruefe_zeichen``): Angelegt wird nur unter einer Nummer, die die Seite DIESEM
-Spieler ausgegeben hat. Eine Bestellnummer steht nie in der Adresse.
+(``shop.pruefe_zeichen``): Angelegt wird nur unter einer Nummer, die die Seite DIESEM Konto
+ausgegeben hat. Eine Bestellnummer steht nie in der Adresse und nie bei einem Beschenkten - mit ihr
+lässt sich ohne Anmeldung widerrufen und kündigen (``vertrag.py``).
 
 Ob der Shop offen ist, sagt ``shop.pruefe_offen`` - für den Knopf im GET und vor der
 Annahme im POST; dort riegelt der Satz selbst noch einmal (``EIGEN_BESTELLUNG_ANLEGEN``).
@@ -22,20 +26,22 @@ Annahme im POST; dort riegelt der Satz selbst noch einmal (``EIGEN_BESTELLUNG_AN
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from typing import Any
 
-from fastapi import APIRouter, Form
+from fastapi import APIRouter, Depends, Form
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse, Response
 
 from spielerseite import rechtstexte as RT
 from spielerseite import shop as S
+from spielerseite import weltkarten
 from spielerseite.anzeige import datum_in
 from spielerseite.darstellung import zeige
 from spielerseite.datenbank import DatenFehler
 from spielerseite.laufzeit import von
 from spielerseite.namen import bekannter_name, kennung_zum_namen
-from spielerseite.seiten.konto import _angemeldet
+from spielerseite.seiten.konto import _mit_konto, zur_anmeldung
 from spielerseite.uhr import ganze_sekunden
 
 log = logging.getLogger("spielerseite.shop")
@@ -45,7 +51,9 @@ router = APIRouter()
 # Was die Vorlage des Formulars braucht, auch wenn sie nur einen Satz zeigt.
 _LEERES_FORMULAR: dict[str, Any] = {"artikel": None, "werte": {}, "oeffnung": None,
                                     "einstellungen": None, "absage": "", "fehler": "",
-                                    "unbekannt": ""}
+                                    "unbekannt": "", "kaeufer": None,
+                                    "name_hoechstens": S.NAME_HOECHSTENS,
+                                    "gruss_hoechstens": S.GRUSS_HOECHSTENS}
 
 
 def _formular(request: Request, *, status_code: int = 200, **werte: Any) -> HTMLResponse:
@@ -54,10 +62,26 @@ def _formular(request: Request, *, status_code: int = 200, **werte: Any) -> HTML
                  **kontext)
 
 
-def _werte(artikel: str = "", preis: str = "", betrag: str = "", empfaenger_name: str = "",
-           mail: str = "") -> dict[str, str]:
-    return {"artikel": artikel, "preis": preis, "betrag": betrag,
-            "empfaenger_name": empfaenger_name, "mail": mail}
+# Was der Käufer eintippt oder wählt - mit der Länge, auf die das Formular es zurückbekommt.
+_FELDER = {"betrag": 12, "fuer_wen": 8, "mein_name": 16, "empfaenger_name": 16,
+           "fuer": S.NAME_HOECHSTENS, "von": S.NAME_HOECHSTENS, "anonym": 2,
+           "gruss": S.GRUSS_HOECHSTENS}
+
+
+def _form(artikel: str = Form(""), preis: str = Form(""), betrag: str = Form(""),
+          fuer_wen: str = Form(""), mein_name: str = Form(""), empfaenger_name: str = Form(""),
+          fuer: str = Form(""), von: str = Form(""), anonym: str = Form(""),
+          gruss: str = Form("")) -> dict[str, str]:
+    """Die Angaben einer Bestellung - dieselben Felder in allen drei Formularen."""
+    return {"artikel": artikel, "preis": preis, "betrag": betrag, "fuer_wen": fuer_wen,
+            "mein_name": mein_name, "empfaenger_name": empfaenger_name, "fuer": fuer,
+            "von": von, "anonym": anonym, "gruss": gruss}
+
+
+def _werte(zeile: dict[str, Any], form: dict[str, str] | None = None) -> dict[str, str]:
+    """Die Vorbelegung des Formulars: die bisherigen Angaben, immer mit dem AKTUELLEN Preis."""
+    werte = {name: (form or {}).get(name, "")[:laenge] for name, laenge in _FELDER.items()}
+    return {**werte, "artikel": zeile["artikel"], "preis": str(zeile["preis_cent"])}
 
 
 # --- öffentlich -------------------------------------------------------------------------------
@@ -76,7 +100,8 @@ def shop(request: Request) -> HTMLResponse:
         return zeige(request, "shop.html", titel="Shop", fehler=fehler.satz)
     oeffnung = S.pruefe_offen(einstellungen, laufzeit.einstellungen.recht_ordner)
     return zeige(request, "shop.html", titel="Shop", einstellungen=einstellungen,
-                 sortiment=sortiment, oeffnung=oeffnung, balken=balken)
+                 sortiment=sortiment, oeffnung=oeffnung, balken=balken,
+                 gast=S.gastkauf_offen(oeffnung.fassung))
 
 
 @router.get("/shop/qr.png")
@@ -111,115 +136,127 @@ def _kopf(request: Request) -> tuple[dict[str, Any] | None, S.Oeffnung]:
     return einstellungen, S.pruefe_offen(einstellungen, laufzeit.einstellungen.recht_ordner)
 
 
-@router.get("/shop/bestellen", response_class=HTMLResponse)
-def bestellen(request: Request, artikel: str = "") -> Response:
-    sitzung, sonst = _angemeldet(request, "shop_bestellen.html", "Bestellen")
-    if sitzung is None:
+def _kaeufer(request: Request, oeffnung: S.Oeffnung, anmeldung: Any
+             ) -> tuple[S.Kaeufer | None, Response | None]:
+    """Wer bestellt. Ohne Minecraft-Konto nur, wenn die geltenden AGB den Gastkauf kennen."""
+    if anmeldung.spieler is None:
+        if oeffnung.offen and not S.gastkauf_offen(oeffnung.fassung):
+            return None, zur_anmeldung(request, anmeldung)
+        return S.Kaeufer(anmeldung.konto, anmeldung.mail, ""), None
+    name = bekannter_name(von(request).quelle, anmeldung.spieler)
+    return S.Kaeufer(anmeldung.konto, anmeldung.mail, anmeldung.spieler, name), None
+
+
+def _formularseite(request: Request, form: dict[str, str]) -> Response:
+    anmeldung, sonst = _mit_konto(request, "shop_bestellen.html", "Bestellen")
+    if anmeldung is None:
         assert sonst is not None
         return sonst
-    laufzeit = von(request)
     try:
         einstellungen, oeffnung = _kopf(request)
-        zeile = S.lies_artikel(laufzeit.quelle, artikel)
-        mail = (S.letzte_mail(laufzeit.quelle, sitzung.spieler) or sitzung.mail) if zeile else ""
+        kaeufer, sonst = _kaeufer(request, oeffnung, anmeldung)
+        if kaeufer is None:
+            assert sonst is not None
+            return sonst
+        zeile = S.lies_artikel(von(request).quelle, form.get("artikel", ""))
     except DatenFehler as fehler:
         log.warning("Bestellformular nicht lesbar: %s", fehler.genauer)
         return _formular(request, fehler=fehler.satz)
     if zeile is None:
         return _formular(request, status_code=404, unbekannt=S.SATZ_ARTIKEL)
-    werte = _werte(artikel=zeile["artikel"], preis=str(zeile["preis_cent"]), mail=mail)
-    return _formular(request, artikel=zeile, werte=werte, oeffnung=oeffnung,
-                     einstellungen=einstellungen)
+    return _formular(request, artikel=zeile, werte=_werte(zeile, form), oeffnung=oeffnung,
+                     einstellungen=einstellungen, kaeufer=kaeufer)
+
+
+@router.get("/shop/bestellen", response_class=HTMLResponse)
+def bestellen(request: Request, artikel: str = "") -> Response:
+    return _formularseite(request, {"artikel": artikel})
 
 
 @router.post("/shop/bestellen", response_class=HTMLResponse)
-def bestellen_aendern(request: Request, artikel: str = Form(""), betrag: str = Form(""),
-                      empfaenger_name: str = Form(""), mail: str = Form("")) -> Response:
+def bestellen_aendern(request: Request, form: dict[str, str] = Depends(_form)) -> Response:
     """"Angaben ändern" aus der Übersicht: dasselbe Formular, mit den Angaben vorbelegt -
     und mit dem AKTUELLEN Preis."""
-    sitzung, sonst = _angemeldet(request, "shop_bestellen.html", "Bestellen")
-    if sitzung is None:
-        assert sonst is not None
-        return sonst
-    laufzeit = von(request)
-    try:
-        einstellungen, oeffnung = _kopf(request)
-        zeile = S.lies_artikel(laufzeit.quelle, artikel)
-    except DatenFehler as fehler:
-        log.warning("Bestellformular nicht lesbar: %s", fehler.genauer)
-        return _formular(request, fehler=fehler.satz)
-    if zeile is None:
-        return _formular(request, status_code=404, unbekannt=S.SATZ_ARTIKEL)
-    werte = _werte(artikel=zeile["artikel"], preis=str(zeile["preis_cent"]),
-                   betrag=betrag[:12], empfaenger_name=empfaenger_name[:16], mail=mail[:254])
-    return _formular(request, artikel=zeile, werte=werte, oeffnung=oeffnung,
-                     einstellungen=einstellungen)
+    return _formularseite(request, form)
 
 
-def _empfaenger(request: Request, ich: str, angaben: S.Angaben
+def _empfaenger(request: Request, kaeufer: S.Kaeufer, angaben: S.Angaben
                 ) -> tuple[dict[str, Any] | None, str]:
-    """Wer bekommt es? Ohne Namen der Käufer selbst; sonst der jüngste Träger des Namens.
-    Ein unbekannter Name ist eine Absage.
+    """Wer bekommt es? Ohne Namen der Käufer selbst (beim Gast mit Gutschein oder Kaffeekasse
+    niemand im Spiel); sonst der jüngste Träger des Namens. Ein unbekannter Name ist eine Absage.
 
-    Ob es ein Geschenk ist, entscheidet die Kennung KLEIN verglichen - wie der Riegel gegen
+    Ob es der Käufer ist, entscheidet die Kennung KLEIN verglichen - wie der Riegel gegen
     ausgeblendete Abzeichen in ``_vorlauf``. Der eigene Name ist kein Geschenk, auch wenn
-    ``spielernamen`` die Kennung anders schreibt; dann gilt die Kennung der Sitzung."""
+    ``spielernamen`` die Kennung anders schreibt; dann gilt die Kennung der Sitzung.
+    ``fremd`` heißt: Die Seite weiß NICHT, dass es der Käufer ist. Das gilt auch, wenn ein Gast
+    sagt "das bin ich" - was nur der Spieler selbst erfahren darf, bleibt dann ungesagt."""
     quelle = von(request).quelle
     if not angaben.empfaenger_name:
-        return {"kennung": ich, "name": bekannter_name(quelle, ich), "geschenk": False}, ""
+        # Ein verschenkter Gutschein geht an niemanden im Spiel: Der Name des Käufers stünde
+        # sonst in Übersicht, Mails und Liste als der des Beschenkten (``angaben.fuer``).
+        name = "" if angaben.geschenk else kaeufer.name
+        return {"kennung": kaeufer.spieler, "name": name, "fremd": False}, ""
     gefunden = kennung_zum_namen(quelle, angaben.empfaenger_name)
     if gefunden is None:
         return None, S.SATZ_UNBEKANNT
     kennung, name = gefunden
-    geschenk = kennung.lower() != ich.lower()
-    return {"kennung": kennung if geschenk else ich, "name": name, "geschenk": geschenk}, ""
+    fremd = not kaeufer.spieler or kennung.lower() != kaeufer.spieler.lower()
+    return {"kennung": kennung if fremd else kaeufer.spieler, "name": name, "fremd": fremd}, ""
 
 
-def _vorlauf(request: Request, ich: str, form: dict[str, str]):
-    """Gemeinsam für Übersicht und Anlegen: frische Einstellungen, Artikel, Prüfung der
+def _vorlauf(request: Request, anmeldung: Any, form: dict[str, str]):
+    """Gemeinsam für Übersicht und Anlegen: frische Einstellungen, Käufer, Artikel, Prüfung der
     Angaben, Empfänger. Gibt ``(daten, antwort)`` - genau eins davon ist None."""
     laufzeit = von(request)
     einstellungen, oeffnung = _kopf(request)
+    kaeufer, sonst = _kaeufer(request, oeffnung, anmeldung)
+    if kaeufer is None:
+        return None, sonst
     zeile = S.lies_artikel(laufzeit.quelle, form.get("artikel", ""))
     if zeile is None:
         return None, _formular(request, status_code=404, unbekannt=S.SATZ_ARTIKEL)
-    werte = _werte(artikel=zeile["artikel"], preis=str(zeile["preis_cent"]),
-                   betrag=form.get("betrag", "")[:12],
-                   empfaenger_name=form.get("empfaenger_name", "")[:16],
-                   mail=form.get("mail", "")[:254])
-    formular = dict(artikel=zeile, werte=werte, oeffnung=oeffnung, einstellungen=einstellungen)
+    formular = dict(artikel=zeile, werte=_werte(zeile, form), oeffnung=oeffnung,
+                    einstellungen=einstellungen, kaeufer=kaeufer)
     if not oeffnung.offen:
         return None, _formular(request, status_code=409, **formular)
-    angaben, absage = S.pruefe_angaben(form, zeile, einstellungen or {})
+    angaben, absage = S.pruefe_angaben(form, zeile, einstellungen or {}, kaeufer)
     if angaben is None:
         return None, _formular(request, status_code=400, absage=absage, **formular)
-    empfaenger, absage = _empfaenger(request, ich, angaben)
+    if (angaben.von_gast and S.MUSTER_NAME.fullmatch(angaben.von)
+            and kennung_zum_namen(laufzeit.quelle, angaben.von) is not None):
+        # Der Name steht im Spiel als Absender: Niemand soll sich als ein anderer ausgeben.
+        return None, _formular(request, status_code=400, absage=S.SATZ_VON_SPIELER, **formular)
+    empfaenger, absage = _empfaenger(request, kaeufer, angaben)
     if empfaenger is None:
         return None, _formular(request, status_code=400, absage=absage, **formular)
+    if angaben.geschenk and angaben.empfaenger_name and not empfaenger["fremd"]:
+        # Der eigene Name unter "Geschenk": ein Kauf für sich selbst.
+        angaben = replace(angaben, geschenk=False, von="", gruss="")
     if zeile["art"] == "mitgliedschaft":
         # Hat der Empfänger dem Abzeichen widersprochen (FMS_ABZEICHEN_AUSGEBLENDET),
         # bekommt er keine Mitgliedschaft geschenkt: EINE Absage für jedes solche Geschenk,
         # gefragt VOR andere_stufe. Sonst verrieten 409 und Satz des Stufenwechsels jedem
-        # verknüpften Konto, ob und welche Mitgliedschaft bei ihm läuft. /shop/bestellt
+        # Konto, ob und welche Mitgliedschaft bei ihm läuft. /shop/bestellt
         # läuft ebenfalls hier durch und erreicht den Anlegesatz so nie.
         # Ein ausgeblendeter NAME heißt öffentlich "ein Mitspieler"; an einer eigenen Absage
         # wäre er zu erkennen. Darum gilt für ihn, was für jeden gilt.
         ohne_geschenk = (laufzeit.einstellungen.abzeichen_ausgeblendet
                          - laufzeit.einstellungen.namen_ausgeblendet)
-        if empfaenger["geschenk"] and empfaenger["kennung"].lower() in ohne_geschenk:
+        if empfaenger["fremd"] and empfaenger["kennung"].lower() in ohne_geschenk:
             return None, _formular(request, status_code=400, absage=S.SATZ_KEIN_MITGLIED_GESCHENK,
                                    **formular)
         # Der Stufenwechsel, freundlich vorab - den Riegel trägt der Anlegesatz.
-        laufend = S.andere_stufe(laufzeit.quelle, ich=ich, empfaenger=empfaenger["kennung"],
-                                 stufe=zeile["stufe"], jetzt=laufzeit.uhr())
+        laufend = S.andere_stufe(laufzeit.quelle, kaeufer=kaeufer,
+                                 empfaenger=empfaenger["kennung"], stufe=zeile["stufe"],
+                                 jetzt=laufzeit.uhr())
         if laufend is not None:
             stufe, bis = laufend
             absage = S.satz_stufenwechsel(
                 stufe=laufzeit.einstellungen.abzeichen(stufe),
                 bis=datum_in(laufzeit.einstellungen.zone)(bis) if bis is not None else "",
-                name=empfaenger["name"] if empfaenger["geschenk"] else "")
+                name=empfaenger["name"] if empfaenger["fremd"] else "")
             return None, _formular(request, status_code=409, absage=absage, **formular)
-    return {"ich": ich, "einstellungen": einstellungen, "oeffnung": oeffnung,
+    return {"kaeufer": kaeufer, "einstellungen": einstellungen, "oeffnung": oeffnung,
             "artikel": zeile, "angaben": angaben, "empfaenger": empfaenger,
             "formular": formular}, None
 
@@ -234,26 +271,25 @@ def _uebersicht(request: Request, daten: dict[str, Any], *, status_code: int = 2
     nummer, ausgabe = ausgegeben or (S.neue_nummer(), ganze_sekunden(laufzeit.uhr()))
     angaben: S.Angaben = daten["angaben"]
     betrag = S.betrag_text(angaben.betrag) if daten["artikel"]["art"] == S.KAFFEEKASSE else ""
+    kennung = daten["empfaenger"]["kennung"]
     return zeige(request, "shop_uebersicht.html", titel="Bestellung prüfen",
+                 kopfbild=weltkarten.kopfbild(laufzeit.einstellungen.karten_vorsilbe, kennung)
+                 if kennung else "", kaeufer=daten["kaeufer"],
                  status_code=status_code, artikel=daten["artikel"], angaben=angaben,
                  betrag=betrag, empfaenger=daten["empfaenger"], oeffnung=daten["oeffnung"],
                  einstellungen=daten["einstellungen"], absage=absage, nummer=nummer,
-                 ausgabe=ausgabe, zeichen=S.nummernzeichen(laufzeit.schluessel, ich=daten["ich"],
+                 ausgabe=ausgabe, zeichen=S.nummernzeichen(laufzeit.schluessel, ich=daten["kaeufer"].konto,
                                                            nummer=nummer, ausgabe=ausgabe))
 
 
 @router.post("/shop/uebersicht", response_class=HTMLResponse)
-def uebersicht(request: Request, artikel: str = Form(""), preis: str = Form(""),
-               betrag: str = Form(""), empfaenger_name: str = Form(""),
-               mail: str = Form("")) -> Response:
-    sitzung, sonst = _angemeldet(request, "shop_bestellen.html", "Bestellen")
-    if sitzung is None:
+def uebersicht(request: Request, form: dict[str, str] = Depends(_form)) -> Response:
+    anmeldung, sonst = _mit_konto(request, "shop_bestellen.html", "Bestellen")
+    if anmeldung is None:
         assert sonst is not None
         return sonst
-    form = {"artikel": artikel, "preis": preis, "betrag": betrag,
-            "empfaenger_name": empfaenger_name, "mail": mail}
     try:
-        daten, antwort = _vorlauf(request, sitzung.spieler, form)
+        daten, antwort = _vorlauf(request, anmeldung, form)
     except DatenFehler as fehler:
         log.warning("Bestelluebersicht nicht lesbar: %s", fehler.genauer)
         return _formular(request, fehler=fehler.satz)
@@ -263,29 +299,26 @@ def uebersicht(request: Request, artikel: str = Form(""), preis: str = Form(""),
 
 
 @router.post("/shop/bestellt", response_class=HTMLResponse)
-def bestellt(request: Request, artikel: str = Form(""), preis: str = Form(""),
-             betrag: str = Form(""), empfaenger_name: str = Form(""), mail: str = Form(""),
+def bestellt(request: Request, form: dict[str, str] = Depends(_form),
              empfaenger: str = Form(""), fassung: str = Form(""),
              kenntnis: str = Form(""), beginn: str = Form(""), erloeschen: str = Form(""),
              volljaehrig: str = Form(""), nummer: str = Form(""),
              stand: str = Form(""), zeichen: str = Form(""),
              ausgabe: str = Form("")) -> Response:
-    sitzung, sonst = _angemeldet(request, "shop_bestellen.html", "Bestellen")
-    if sitzung is None:
+    anmeldung, sonst = _mit_konto(request, "shop_bestellen.html", "Bestellen")
+    if anmeldung is None:
         assert sonst is not None
         return sonst
     laufzeit = von(request)
-    ich = sitzung.spieler
-    form = {"artikel": artikel, "preis": preis, "betrag": betrag,
-            "empfaenger_name": empfaenger_name, "mail": mail}
     try:
-        daten, antwort = _vorlauf(request, ich, form)
+        daten, antwort = _vorlauf(request, anmeldung, form)
         if daten is None:
             return antwort
         # Die Nummer der Übersicht - nur in der Form, die die Seite selbst zieht, und nur
         # mit dem Zeichen, unter dem sie sie MIR vor höchstens NUMMER_GILT ausgegeben hat.
         gezeigt = S.pruefe_nummer(nummer)
-        if gezeigt is None or not S.pruefe_zeichen(laufzeit.schluessel, ich=ich,
+        if gezeigt is None or not S.pruefe_zeichen(laufzeit.schluessel,
+                                                     ich=anmeldung.konto,
                                                      nummer=gezeigt, ausgabe=ausgabe,
                                                      zeichen=zeichen, jetzt=laufzeit.uhr()):
             return _uebersicht(request, daten, status_code=400, absage=S.SATZ_NUMMER)
@@ -304,7 +337,7 @@ def bestellt(request: Request, artikel: str = Form(""), preis: str = Form(""),
         # nicht an - wie bei einem geänderten Artikel.
         gesehen = S.stand_aus(stand)
         angelegt = None if gesehen is None else S.lege_an(
-            laufzeit.quelle, ich=ich, angaben=daten["angaben"],
+            laufzeit.quelle, kaeufer=daten["kaeufer"], angaben=daten["angaben"],
             empfaenger=daten["empfaenger"]["kennung"],
             empfaenger_name=daten["empfaenger"]["name"][:16],
             fassung=daten["oeffnung"].fassung,
@@ -323,14 +356,15 @@ def bestellt(request: Request, artikel: str = Form(""), preis: str = Form(""),
 
 @router.get("/shop/bestellungen", response_class=HTMLResponse)
 def bestellungen(request: Request) -> Response:
-    sitzung, sonst = _angemeldet(request, "shop_bestellungen.html", "Deine Bestellungen")
-    if sitzung is None:
+    anmeldung, sonst = _mit_konto(request, "shop_bestellungen.html", "Deine Bestellungen")
+    if anmeldung is None:
         assert sonst is not None
         return sonst
     laufzeit = von(request)
     try:
         einstellungen = S.lies_einstellungen(laufzeit.quelle)
-        liste, gekuerzt = S.eigene_bestellungen(laufzeit.quelle, sitzung.spieler)
+        liste, gekuerzt = S.eigene_bestellungen(laufzeit.quelle, S.Kaeufer(
+            anmeldung.konto, anmeldung.mail, anmeldung.spieler or ""))
     except DatenFehler as fehler:
         log.warning("Bestellungen nicht lesbar: %s", fehler.genauer)
         return zeige(request, "shop_bestellungen.html", titel="Deine Bestellungen",

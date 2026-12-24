@@ -353,6 +353,8 @@ class GrenzeTest {
             // [R56 J56] Die Auskunft: Befehl (Absage ohne Einrichtung) und Zustellung.
             "KiFrageBefehle.java",
             "Kiauskunft.java",
+            // [24.12.2026] Die Nachricht zum Shop-Kauf: Zustellung und Konsole.
+            "Geschenkbote.java",
             // [V45] /hochwald.
             "HochwaldBefehle.java",
             "BundBefehle.java", "LadenBefehle.java", "FreistadtBefehle.java",
@@ -687,6 +689,8 @@ class GrenzeTest {
             // die eine Stelle der Auskunft (Spieler und Konsole).
             Map.entry("KiFrageBefehle.java", 1),
             Map.entry("Kiauskunft.java", 1),
+            // [24.12.2026] EINE Sendestelle (Empfaenger und Konsole).
+            Map.entry("Geschenkbote.java", 1),
             // E37 [11.12.2026]: die dritte - /freimarken farben sendet die Palette.
             Map.entry("BundBefehle.java", 3),
             // 44 + 6 fuer besitzzweig() [22.11.2026] + 14 fuer den Altfurtzweig
@@ -6539,6 +6543,13 @@ class GrenzeTest {
                                 + "hein\">\"bestellung\">\"hash\"; "
                                 + "freimarken()>\"freimarken\">\"freischaltung\">\"gutsc"
                                 + "hein\">\"bestellung\">\"hash\">\"goldmark\"; "
+                                // [24.12.2026] Die Nachricht zum Shop-Kauf - nur die Konsole.
+                                + "freimarken()>\"freimarken\">\"geschenk\"; "
+                                + "freimarken()>\"freimarken\">\"geschenk\">\"bestellung\"; "
+                                + "freimarken()>\"freimarken\">\"geschenk\">\"bestellung\""
+                                + ">\"spieler\"; "
+                                + "freimarken()>\"freimarken\">\"geschenk\">\"bestellung\""
+                                + ">\"spieler\">\"nutzlast\"; "
                                 // [R56 J56] Der Rueckweg der Auskunft - nur die Konsole.
                                 + "freimarken()>\"freimarken\">\"ki-antwort\"; "
                                 + "freimarken()>\"freimarken\">\"ki-antwort\">\"nummer\"; "
@@ -7305,6 +7316,9 @@ class GrenzeTest {
                                 + "q"
                                 + "uelle.getSender().hasPermission(RECHT_FREISCHALTUNG)"
                                 + "; "
+                                // [24.12.2026] geschenk: nur die Konsole.
+                                + "freimarken()>\"freimarken\">\"geschenk\"=quelle -> q"
+                                + "uelle.getSender() instanceof ConsoleCommandSender; "
                                 // [R56 J56] ki-antwort: nur die Konsole, fuer jeden
                                 // anderen Absender gibt es den Zweig nicht.
                                 + "freimarken()>\"freimarken\">\"ki-antwort\"=quelle -> q"

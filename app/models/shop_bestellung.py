@@ -142,6 +142,27 @@ class ShopBestellung(Base):
     # vor dem Stempel liegt und ihn keine Zeitgrenze mehr findet (Prueferbefund P23).
     # Nachgezogen in init_db._ensure_shop_schema.
     vorgezogene_knoten: Mapped[str] = mapped_column(Text, default="")
+    # [24.12.2026] Gastkauf und Geschenke - aus bestell_angaben der Seite. konto ist das Konto,
+    # dem die Bestellung gehoert; leer bei jeder Bestellung von vor den Konten. spieler ist
+    # leer, wenn der Kaeufer kein Minecraft-Konto verknuepft hat (Gast). geschenk_von ist leer
+    # bei einem anonymen Geschenk; von_gast heisst: freier Name, nicht der eines Spielers.
+    # Nachgezogen in init_db._ensure_shop_schema.
+    konto: Mapped[str] = mapped_column(String(32), default="")
+    geschenk: Mapped[bool] = mapped_column(Boolean, default=False)
+    geschenk_fuer: Mapped[str] = mapped_column(String(40), default="")
+    geschenk_von: Mapped[str] = mapped_column(String(40), default="")
+    geschenk_von_gast: Mapped[bool] = mapped_column(Boolean, default=False)
+    gruss: Mapped[str] = mapped_column(String(200), default="")
+    # Die Nachricht im Spiel an den Empfaenger: wann sie beim Plugin stand, und wie oft sie
+    # gesendet wurde, ohne dort anzukommen.
+    nachricht_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None)
+    nachricht_versuche: Mapped[int] = mapped_column(Integer, default=0)
+
+    @property
+    def ist_geschenk(self) -> bool:
+        """Vor den Konten sagte es niemand: Da war ein Geschenk, was ein anderer bekam."""
+        return bool(self.geschenk) or (not self.konto and self.spieler != self.empfaenger)
 
     __table_args__ = (
         Index("ix_shop_bestellungen_offen", "freigeschaltet_am", "storniert_am"),

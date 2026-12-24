@@ -505,6 +505,39 @@ h1 .abzeichen { font-size: 0.9rem; }
 }
 .passwort-zeigen input { width: 1.15rem; height: 1.15rem; margin: 0; }
 .nebenwege { margin-top: 1.2rem; }
+/* "Für mich" oder "Geschenk": nur der gewählte Teil ist zu sehen - ohne Skript. Ein alter
+   Browser ohne :has() zeigt beide, das Formular geht dort trotzdem. */
+.wahl { display: flex; flex-wrap: wrap; gap: 0.6rem; border: 0; padding: 0; margin: 1rem 0; }
+.wahl legend { font-weight: 700; padding: 0; margin-bottom: 0.4rem; }
+.bestellformular .wahl label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0 1rem;
+  border: 1px solid var(--feldrand);
+  border-radius: var(--rundung);
+  background: var(--flaeche);
+}
+.wahl label:has(:checked) { border-color: var(--markgold); box-shadow: inset 0 0 0 1px var(--markgold); }
+.wahl label:focus-within { outline: 3px solid var(--markgold); outline-offset: 2px; }
+.bestellformular:has(input[name="fuer_wen"][value="geschenk"]:checked) .nur-mich { display: none; }
+.bestellformular:has(input[name="fuer_wen"][value="mich"]:checked) .nur-geschenk { display: none; }
+.bestellformular .haken { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; margin: 0.4rem 0 0; font-weight: 400; }
+.wahl input, .haken input { width: 1.15rem; height: 1.15rem; margin: 0; }
+.spieler { display: inline-flex; align-items: center; gap: 0.5rem; }
+.kopfbild { width: 2rem; height: 2rem; image-rendering: pixelated; pointer-events: none; }
+.kopf-ersatz {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  background: var(--hinweis-grund);
+  border: 1px solid var(--rand);
+  font-weight: 700;
+}
+.nur-mich, .nur-geschenk { margin-bottom: 1rem; }
 .bestellformular + h2, .nebenwege + h2 { margin-top: 2rem; }
 .adresse { overflow-wrap: anywhere; }
 
@@ -560,9 +593,15 @@ h1 .abzeichen { font-size: 0.9rem; }
   color: inherit;
 }
 .kaestchen { border: 1px solid var(--rand); border-radius: var(--rundung); padding: 0.6rem 0.9rem; }
-.kaestchen label { font-weight: 400; display: flex; gap: 0.6rem; align-items: flex-start; }
-.kaestchen input { margin-top: 0.3rem; flex: none; }
+/* Kein flex am label: Die Verweise im Satz würden zu eigenen Spalten, und auf dem Handy liefe
+   der Text, dem man zustimmt, über den Rand. */
+.kaestchen { min-width: 0; }
+.kaestchen label { font-weight: 400; display: block; position: relative; padding-left: 1.9rem; }
+.kaestchen input { position: absolute; left: 0; top: 0.2rem; width: 1.15rem; height: 1.15rem; margin: 0; }
 .uebersicht th { width: 9rem; border-bottom: 1px solid var(--rand); }
+@media (max-width: 30rem) {
+  .uebersicht th { width: 6.4rem; padding-left: 0; font-size: 0.9rem; }
+}
 .bestellungen { list-style: none; padding: 0; margin: 0; }
 .bestellung { border-top: 1px solid var(--rand); padding: 0.9rem 0; }
 .bestellung:first-child { border-top: 0; }

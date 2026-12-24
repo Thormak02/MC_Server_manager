@@ -176,6 +176,73 @@ def test_40g_auskunft_schwaerzt_drittdaten_und_meldet_kuerzung(client, welt, mon
     assert not any("meldungen" in s for s in daten["stoerungen"])
 
 
+def test_auskunft_findet_kaeufe_von_vor_der_verknuepfung(client, welt, monkeypatch):
+    """Anna kaufte als Gast und verknuepfte erst danach: Ihre Kennung steht in keiner Spalte
+    des Kaufs, er gehoert ihrem Konto. Bert bekam das Geschenk und erfaehrt nicht, von wem."""
+    from app.db.session import SessionLocal
+    from app.models.shop_bestellung import ShopBestellung
+    from app.services import dsgvo_service
+
+    nummer, fremd = "FM-AAAA2222", "FM-BBBB3333"
+    seite = sa.baue_seite(monkeypatch)
+    for n, konto in ((nummer, "a" * 32), (fremd, "c" * 32)):
+        sa.lege_angaben(seite, n, konto=konto, von="Oma Gisela", von_gast=1, gruss="Hallo Bert")
+        sa.lege_bestellung(seite, n, spieler="", empfaenger=BERT, empfaenger_name="Bert",
+                           mail=sa.mailadresse(konto[0]))
+    with seite.begin() as v:
+        v.exec_driver_sql("INSERT INTO webkonten VALUES (?, ?, ?, ?, ?)",
+                          ("a" * 32, sa.mailadresse("a"), ANNA, sa.zeit_text(), sa.zeit_text()))
+        v.exec_driver_sql("INSERT INTO vertragserklaerungen VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                          (nummer, "widerruf", "seite", "", "", "Anna Alt",
+                           sa.mailadresse("a"), sa.zeit_text()))
+    with SessionLocal() as db:
+        for n, konto in ((nummer, "a" * 32), (fremd, "c" * 32)):
+            db.add(_beleg(ShopBestellung, n, konto))
+        db.commit()
+    dritte = dsgvo_service.lade_drittdaten()
+
+    def auskunft(kennung):
+        stoerungen = []
+        eigene = dsgvo_service._kontobestellungen(kennung, stoerungen)
+        teile, stoerung = dsgvo_service._seite(kennung, dritte, stoerungen, eigene)
+        with SessionLocal() as db:
+            teile.update(dsgvo_service._manager(db, kennung, dritte, eigene))
+        assert (stoerung, stoerungen) == ("", [])
+        return teile
+
+    anna = auskunft(ANNA)
+    for tabelle in ("bestellungen", "bestell_angaben", "vertragserklaerungen",
+                    "shop_bestellungen"):
+        assert [z["nummer"] for z in anna[tabelle]] == [nummer], tabelle
+    assert anna["bestellungen"][0]["mail"] == sa.mailadresse("a")
+    assert anna["vertragserklaerungen"][0]["name"] == "Anna Alt"
+    assert anna["bestell_angaben"][0]["von"] == "Oma Gisela"
+    assert anna["shop_bestellungen"][0]["gruss"] == "Hallo Bert"
+    # Der Beschenkte ist fuer Anna eine andere Person.
+    assert BERT not in str(anna) and anna["bestellungen"][0]["empfaenger_name"] != "Bert"
+
+    bert = auskunft(BERT)
+    assert len(bert["bestellungen"]) == len(bert["shop_bestellungen"]) == 2
+    for geheim in ("FM-", "Gisela", "Hallo Bert", "Anna Alt", "a" * 32, sa.mailadresse("a")):
+        assert geheim not in str(bert), geheim
+
+
+def _beleg(klasse, nummer, konto):
+    """Ein Beleg im Manager, wie der Takt ihn fuer einen Gast anlegt."""
+    from datetime import datetime
+
+    werte = {"nummer": nummer, "konto": konto, "spieler": "", "empfaenger": BERT,
+             "empfaenger_name": "Bert", "geschenk": True, "geschenk_von": "Oma Gisela",
+             "geschenk_von_gast": True, "gruss": "Hallo Bert"}
+    for spalte in klasse.__table__.columns:
+        if spalte.name in werte or spalte.nullable or spalte.default is not None \
+                or spalte.primary_key and spalte.name == "id":
+            continue
+        art = spalte.type.python_type
+        werte[spalte.name] = datetime(2026, 12, 24) if art is datetime else art()
+    return klasse(**werte)
+
+
 def test_40g_mehrdeutiger_name_verlangt_die_uuid(monkeypatch):
     from app.services import dsgvo_service as ds
 

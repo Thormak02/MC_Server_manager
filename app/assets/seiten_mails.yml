@@ -31,6 +31,21 @@ arten:
       Du hast dich nicht registriert? Dann lösche diese Mail. Ohne den Code
       entsteht kein Konto.
 
+  gast:
+    betreff: "{code} ist dein Code für Die Freimarken"
+    text: |
+      Hallo,
+
+      mit diesem Code geht es im Shop weiter:
+
+        {code}
+
+      Gib ihn auf der Seite ein, auf der du gerade bestellst. Er gilt
+      {minuten} Minuten.
+
+      Du wolltest nichts bestellen? Dann lösche diese Mail. Ohne den Code
+      passiert nichts.
+
   konto_vorhanden:
     betreff: "Du hast schon ein Konto bei Die Freimarken"
     text: |

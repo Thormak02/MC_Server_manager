@@ -33,7 +33,7 @@
         <span class="nummer">{{ b.nummer }}</span>
         <span class="stand stand-{{ b.zustand or 'neu' }}">{{ b.stand }}</span>
       </div>
-      <p><strong>{{ b.name }}</strong> – {{ b.preis_cent|euro }}{% if b.geschenk %} · Geschenk für {{ b.empfaenger_name or "einen anderen Spieler" }}{% endif %}</p>
+      <p><strong>{{ b.name }}</strong> – {{ b.preis_cent|euro }}{% if b.geschenk %} · Geschenk{% if b.empfaenger_name %} für {{ b.empfaenger_name }}{% endif %}{% endif %}</p>
       <p class="leise">bestellt {{ b.angelegt_am|zeit }}</p>
       {% if b.zahllink %}
       <p><a class="knopf" href="{{ b.zahllink }}" rel="noopener noreferrer">Mit PayPal {{ b.preis_cent|euro }} bezahlen</a>

@@ -152,7 +152,8 @@ def _an(nachricht) -> str:
 
 
 def _text(nachricht) -> str:
-    return nachricht.get_content()
+    # Die Gutscheinmail traegt das PDF als Anhang, dann steckt der Text in einem Teil.
+    return nachricht.get_body(("plain",)).get_content()
 
 
 # ------------------------------------------------------------------ ab Werk aus
@@ -2213,7 +2214,7 @@ MAILS_DES_TAKTS = {
     ("eingang",): (),
     ("vertrag",): ("rechtstexte", "zustimmungen"),
     ("freigeschaltet", "goldmark"): (),
-    ("freigeschaltet", "gutschein"): ("code", "server"),
+    ("freigeschaltet", "gutschein"): ("code", "server", "anhang"),
     ("freigeschaltet", "mitgliedschaft"): (),
     ("freigeschaltet", "kaffeekasse"): (),
     ("storniert", "unbezahlt"): (),
@@ -2234,7 +2235,8 @@ def test_jede_mail_des_takts_steht_ganz_in_der_datei():
     texte = shop_service.mailtexte()
     beleg = SimpleNamespace(nummer=NUMMER, name="n", inhalt="i", art="goldmark",
                             preis_cent=500, empfaenger_name="e", goldmark=25, tage=None,
-                            mitglied_bis=None, fassung=FASSUNG)
+                            mitglied_bis=None, fassung=FASSUNG, geschenk=True,
+                            geschenk_fuer="f", geschenk_von="v", gruss="g")
     gefuellt = set(takt._werte_fuer(beleg, {}, texte))
     assert len(gefuellt) >= 15, sorted(gefuellt)
     gesehen = 0

@@ -323,6 +323,20 @@ def _ensure_shop_schema() -> None:
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE shop_bestellungen ADD COLUMN "
                               "vorgezogene_knoten TEXT NOT NULL DEFAULT ''"))
+    # [24.12.2026] Gastkauf und Geschenke. Leer fuer jede alte Bestellung - ohne konto geht auch
+    # keine Nachricht ins Spiel, sonst bekaemen sie alle Kaeufer von frueher nachtraeglich.
+    for spalte, art in (("konto", "VARCHAR(32) NOT NULL DEFAULT ''"),
+                        ("geschenk", "BOOLEAN NOT NULL DEFAULT 0"),
+                        ("geschenk_fuer", "VARCHAR(40) NOT NULL DEFAULT ''"),
+                        ("geschenk_von", "VARCHAR(40) NOT NULL DEFAULT ''"),
+                        ("geschenk_von_gast", "BOOLEAN NOT NULL DEFAULT 0"),
+                        ("gruss", "VARCHAR(200) NOT NULL DEFAULT ''"),
+                        ("nachricht_am", "DATETIME"),
+                        ("nachricht_versuche", "INTEGER NOT NULL DEFAULT 0")):
+        if spalte not in columns:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE shop_bestellungen ADD COLUMN "
+                                  + spalte + " " + art))
 
 
 def _normalize_runtime_states() -> None:

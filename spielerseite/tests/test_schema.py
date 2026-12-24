@@ -26,9 +26,9 @@ class Ziel:
 
 def test_leeres_schema_bekommt_alle_schritte_in_der_reihenfolge():
     ziel = Ziel(stand=0)
-    assert schema.migriere(ziel, START) == 21
+    assert schema.migriere(ziel, START) == 22
     erwartet = [(schema.STAND_ANLEGEN, {}), (schema.STAND_LESEN, {})]
-    for nummer in range(1, 22):
+    for nummer in range(1, 23):
         erwartet += [(schema.SCHRITTE[nummer - 1], {}),
                      (schema.STAND_SCHREIBEN, {"schritt": nummer, "erledigt": naiv(START)})]
     assert ziel.saetze == erwartet
@@ -36,11 +36,11 @@ def test_leeres_schema_bekommt_alle_schritte_in_der_reihenfolge():
 
 def test_ab_stand_zwei_nur_die_schritte_des_shops():
     ziel = Ziel(stand=2)
-    assert schema.migriere(ziel, START) == 19
+    assert schema.migriere(ziel, START) == 20
     assert [s for s, _ in ziel.saetze] == [schema.STAND_ANLEGEN, schema.STAND_LESEN] + [
         satz for schritt in schema.SCHRITTE[2:] for satz in (schritt, schema.STAND_SCHREIBEN)]
     assert [w["schritt"] for s, w in ziel.saetze if s == schema.STAND_SCHREIBEN] == [
-        3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
+        3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
 
 
 def test_aktuelles_schema_bleibt_unberuehrt():
@@ -115,6 +115,8 @@ def test_schritte_des_shops_wie_im_vertrag(nummer, tabelle, teile):
     (19, "konto_vorgaenge", ("code_hash CHAR(64) NOT NULL", "versuche INT NOT NULL",
                              "weiter VARCHAR(300) NOT NULL", "PRIMARY KEY (vorgang)")),
     (20, "mail_auftraege", ("art VARCHAR(24) NOT NULL", "code VARCHAR(8) NOT NULL")),
+    (22, "bestell_angaben", ("nummer VARCHAR(16) NOT NULL", "konto VARCHAR(32) NOT NULL",
+                             "gruss VARCHAR(200) NOT NULL", "PRIMARY KEY (nummer)")),
     (21, "mail_stand", ("zustand VARCHAR(16) NOT NULL", "PRIMARY KEY (auftrag)")),
 ])
 def test_schritte_des_kontos_wie_festgelegt(nummer, tabelle, teile):

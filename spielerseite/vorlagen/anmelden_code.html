@@ -3,6 +3,7 @@
 <script src="/statisch/js/absenden.js" defer></script>{% endblock %}
 {% block inhalt %}
 {% set anfang = {"registrieren": ("/registrieren", "Noch einmal registrieren"),
+                 "gast": ("/anmelden/gast", "Neuen Code anfordern"),
                  "kennwort": ("/anmelden/vergessen", "Neuen Code anfordern")}.get(
                  zweck, ("/anmelden", "Zum Anmelden")) %}
 <section class="blatt schmal">
@@ -37,7 +38,7 @@
     <p id="kennwort-hilfe" class="leise">Mindestens {{ kennwort_mindestens }} Zeichen. Danach sind
       alle anderen Geräte abgemeldet.</p>
     {% endif %}
-    <button type="submit">{{ "Passwort speichern" if zweck == "kennwort" else ("Konto bestätigen" if zweck == "registrieren" else "Gerät bestätigen") }}</button>
+    <button type="submit">{{ "Passwort speichern" if zweck == "kennwort" else ("Konto bestätigen" if zweck == "registrieren" else ("Weiter" if zweck == "gast" else "Gerät bestätigen")) }}</button>
   </form>
   <h2>Keine Mail da?</h2>
   <p>Schau im Spam-Ordner nach. Die Mail kommt von „Die Freimarken“ und braucht manchmal eine

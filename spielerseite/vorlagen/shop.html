@@ -41,7 +41,7 @@
       Dieselbe Stufe verlängert eine laufende Mitgliedschaft; eine andere Stufe gibt es erst nach
       ihrem Ablauf, ohne Anrechnung der restlichen Tage.</p>
     {% endif %}
-    {% if a.verschenkbar %}<p class="leise">Auch als Geschenk für einen anderen Spieler.</p>{% endif %}
+    {% if a.verschenkbar %}<p class="leise">Auch als Geschenk für einen anderen Spieler, mit Gruß.</p>{% elif a.art == "gutschein" %}<p class="leise">Kommt als Code per Mail und als Gutschein zum Ausdrucken.</p>{% endif %}
     {% if oeffnung.offen %}
     <p class="artikel-knopf"><a class="knopf" href="/shop/bestellen?artikel={{ a.artikel|urlencode }}" aria-label="{{ a.name }} bestellen">Bestellen</a></p>
     {% endif %}
@@ -75,8 +75,9 @@
 {% endif %}
 <section class="blatt">
   <p>Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>
-  <p class="leise">Bestellen kann, wer sein Minecraft-Konto mit dieser Seite
-    <a href="/verknuepfen">verknüpft</a> hat. Es gelten die <a href="/agb">AGB</a> und die
+  <p class="leise">{% if gast %}Bestellen kannst du mit deinem Konto oder als Gast, nur mit deiner
+    Mailadresse.{% else %}Bestellen kann, wer sein Minecraft-Konto mit dieser Seite
+    <a href="/verknuepfen">verknüpft</a> hat.{% endif %} Es gelten die <a href="/agb">AGB</a> und die
     <a href="/widerruf">Widerrufsbelehrung</a>; was mit deinen Angaben geschieht, steht in
     der <a href="/datenschutz">Datenschutzerklärung</a>. Deine Bestellungen siehst du unter
     <a href="/shop/bestellungen">Deine Bestellungen</a>.</p>

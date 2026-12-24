@@ -109,6 +109,14 @@ def test_spieladresse_eingestellt_sonst_der_rechner_der_seite():
             [erwartet] if erwartet else [])
 
 
+def test_kaestchen_zerlegen_ihren_satz_nicht_in_spalten():
+    """24.12.2026: Mit display: flex am label wurde jeder Verweis im Satz eine eigene Spalte - auf
+    dem Handy lief der Text, dem man vor dem Bestellen zustimmt, über den Rand."""
+    css = (PAKET / "statisch" / "css" / "seite.css").read_text(encoding="utf-8")
+    [regel] = re.findall(r"\.kaestchen label \{([^}]*)\}", css)
+    assert "display: block" in regel and "flex" not in regel
+
+
 def test_startseite_fuehrt_zur_stadtkarte_nicht_zu_bluemap():
     """Nutzer 24.12.2026: Die ganze BlueMap auf der Startseite erzeugt Reibung."""
     knoepfe = baue(quelle=Probenbank()).client.get("/").text.split('class="knoepfe"')[1]

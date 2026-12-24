@@ -208,6 +208,7 @@ def takt() -> dict[str, Any]:
                                   ("storno", _melde_stornierte),
                                   ("erklaerungen", _bearbeite_erklaerungen),
                                   ("bezahlte", _bearbeite_bezahlte),
+                                  ("nachrichten", _sende_nachrichten),
                                   ("spiegeln", _spiegle_stand),
                                   ("mitglieder", _spiegle_mitglieder),
                                   ("erinnern", _erinnere_mitglieder),
@@ -262,6 +263,10 @@ _SPALTEN_BESTELLUNG = (
     "inhalt", "preis_cent", "goldmark", "tage", "stufe", "rechte", "mail", "fassung",
     "zustimmung_beginn", "zustimmung_erloeschen", "zustimmung_alter", "angelegt_am")
 
+# Was die Seite VOR der Bestellung in bestell_angaben schreibt - LEFT JOIN, denn Bestellungen von
+# vor den Konten haben keine Zeile.
+_SPALTEN_ANGABEN = ("konto", "geschenk", "fuer", "von", "von_gast", "gruss")
+
 # Der Anfang von letzter_fehler bei einer Bestellung, die beim Einlesen durchfiel.
 # shop_service.erneut_versuchen erkennt die Einlese-Sperre daran.
 VORSATZ_NICHT_BEARBEITET = "Nicht bearbeitet: "
@@ -279,10 +284,16 @@ def _pruefe_schnappschuss(zeile: dict[str, Any]) -> str:
 
     if not shop.MUSTER_NUMMER.match(str(zeile.get("nummer") or "")):
         return "Die Bestellnummer hat nicht die Form FM-XXXXXXXX."
-    for feld in ("spieler", "empfaenger"):
-        if not shop.MUSTER_UUID.match(str(zeile.get(feld) or "")):
-            return "Die Kennung im Feld " + feld + " ist keine UUID."
     art = str(zeile.get("art") or "")
+    # Ein Gast (Konto ohne Minecraft-Konto) hat keine eigene Kennung, und einen Empfaenger im
+    # Spiel brauchen nur Goldmark und Mitgliedschaft. Ohne Konto gilt die alte Regel.
+    gast = bool(str(zeile.get("konto") or ""))
+    for feld in ("spieler", "empfaenger"):
+        kennung = str(zeile.get(feld) or "")
+        if not kennung and gast and (feld == "spieler" or art in ("gutschein", "kaffeekasse")):
+            continue
+        if not shop.MUSTER_UUID.match(kennung):
+            return "Die Kennung im Feld " + feld + " ist keine UUID."
     if art not in shop.ARTEN:
         return "Die Art '" + art[:16] + "' gibt es nicht."
     try:
@@ -316,7 +327,7 @@ def pruefe_beleg(beleg: ShopBestellung) -> str:
     """Dieselbe Pruefung wie beim Einlesen, an den gespeicherten Feldern eines Belegs."""
     return _pruefe_schnappschuss({feld: getattr(beleg, feld) for feld in (
         "nummer", "spieler", "empfaenger", "art", "preis_cent", "goldmark", "tage",
-        "stufe", "mail")})
+        "stufe", "mail", "konto")})
 
 
 def _lies_neue(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -> None:
@@ -328,7 +339,9 @@ def _lies_neue(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) ->
     """
     zeilen = sdb.lies(
         "SELECT " + ", ".join("b." + s for s in _SPALTEN_BESTELLUNG)
+        + ", " + ", ".join("a." + s for s in _SPALTEN_ANGABEN)
         + " FROM bestellungen b LEFT JOIN bestellstand s ON s.nummer = b.nummer"
+        " LEFT JOIN bestell_angaben a ON a.nummer = b.nummer"
         " WHERE s.nummer IS NULL ORDER BY b.angelegt_am", grenze=200)
     if not zeilen:
         return
@@ -359,6 +372,12 @@ def _lies_neue(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) ->
                 zustimmung_alter=bool(_zahl(zeile.get("zustimmung_alter"))),
                 angelegt_am=sdb.als_zeit(zeile.get("angelegt_am")),
                 rechte=str(zeile.get("rechte") or "")[:300],
+                konto=str(zeile.get("konto") or "")[:32],
+                geschenk=bool(_zahl(zeile.get("geschenk"))),
+                geschenk_fuer=str(zeile.get("fuer") or "")[:40],
+                geschenk_von=str(zeile.get("von") or "")[:40],
+                geschenk_von_gast=bool(_zahl(zeile.get("von_gast"))),
+                gruss=str(zeile.get("gruss") or "")[:200],
                 server_id=(server.id if server is not None else None),
                 letzter_fehler=(VORSATZ_NICHT_BEARBEITET + problem) if problem else "",
                 fehlversuche=GRENZE_VERSUCHE if problem else 0,
@@ -403,7 +422,8 @@ def _werte_fuer(beleg: ShopBestellung, einstellungen: dict[str, Any],
         "inhalt": beleg.inhalt,
         "art": shop.art_name(beleg.art),
         "betrag": shop.betrag_text(beleg.preis_cent),
-        "empfaenger": beleg.empfaenger_name or "dich",
+        "empfaenger": (beleg.empfaenger_name or beleg.geschenk_fuer
+                       or ("Gutschein zum Verschenken" if beleg.geschenk else "dich")),
         "goldmark": beleg.goldmark if beleg.goldmark is not None else "",
         "tage": beleg.tage or "",
         # Einzahl und Mehrzahl aus den Mailtexten: "1 Tag", "30 Tage".
@@ -418,6 +438,18 @@ def _werte_fuer(beleg: ShopBestellung, einstellungen: dict[str, Any],
     }
     zeile = str((texte.get("gebucht") or {}).get(beleg.art) or "")
     werte["gebucht"] = shop.setze_ein(zeile, werte)
+    # Absender und Gruss sind freier Text des Kaeufers. Sie kommen NACH setze_ein hinein und
+    # werden selbst nie als Vorlage gelesen: "{code}" im Gruss bleibt "{code}".
+    zeilen = texte.get("geschenkzeilen") or {}
+    werte["absender"] = werte["gruss"] = werte["bescheid"] = ""
+    if beleg.geschenk:
+        werte["absender"] = shop.setze_ein(str(zeilen.get("absender") or ""), {
+            "von": beleg.geschenk_von or str(zeilen.get("anonym") or "")})
+        if beleg.gruss:
+            werte["gruss"] = shop.setze_ein(str(zeilen.get("gruss") or ""),
+                                            {"gruss": beleg.gruss})
+        if beleg.empfaenger_name:
+            werte["bescheid"] = shop.setze_ein(str(zeilen.get("bescheid") or ""), werte)
     return werte
 
 
@@ -440,7 +472,8 @@ def _ohne_leere_zeilen(vorlage: str, werte: dict[str, Any]) -> str:
 
 def _mail(db: Session, beleg: ShopBestellung, abschnitt: dict[str, Any],
           werte: dict[str, Any], einstellungen: dict[str, Any], *,
-          eigene_pause: bool = False) -> tuple[bool, str]:
+          eigene_pause: bool = False,
+          anhaenge: tuple[tuple[str, bytes], ...] = ()) -> tuple[bool, str]:
     """Eine Mail an den Kaeufer. Nach ``MAIL_SOFORT`` Fehlversuchen wartet dieselbe Mail
     immer laenger (``_mailpause``), statt jede Minute wieder zu scheitern - bis dahin kommt
     der Satz des letzten Versuchs zurueck. Aufgegeben wird sie nicht: Die Vertragsbestaetigung
@@ -455,7 +488,7 @@ def _mail(db: Session, beleg: ShopBestellung, abschnitt: dict[str, Any],
     ok, satz = meldung_service.sende_mail(
         db, beleg.mail, shop.setze_ein(abschnitt.get("betreff") or "", werte),
         shop.setze_ein(_ohne_leere_zeilen(abschnitt.get("text") or "", werte), werte),
-        antwort_an=str(einstellungen.get("betreiber_mail") or ""))
+        antwort_an=str(einstellungen.get("betreiber_mail") or ""), anhaenge=anhaenge)
     if ok:
         _MAIL_WARTET.pop(schluessel, None)
     else:
@@ -906,6 +939,7 @@ def _bearbeite_eine(db: Session, beleg: ShopBestellung, kontext: dict[str, Any],
     _bringe_stand(beleg, "freigeschaltet")
     if beleg.fertigmail_am is None:
         werte = _werte_fuer(beleg, einstellungen, texte)
+        anhaenge: tuple[tuple[str, bytes], ...] = ()
         if beleg.art == "gutschein":
             # Eingeloest wird auf dem Server, dessen Plugin den Gutschein angelegt hat.
             server = _server_fuer(db, beleg)
@@ -913,8 +947,11 @@ def _bearbeite_eine(db: Session, beleg: ShopBestellung, kontext: dict[str, Any],
             if not werte["code"]:
                 return
             werte["server"] = server.name
+            anhaenge = _gutschein_anhang(db, beleg, server, werte["code"], einstellungen)
+            werte["anhang"] = str((texte.get("geschenkzeilen") or {}).get(
+                "anhang") or "") if anhaenge else ""
         abschnitt = (texte.get("freigeschaltet") or {}).get(beleg.art) or {}
-        ok, satz = _mail(db, beleg, abschnitt, werte, einstellungen)
+        ok, satz = _mail(db, beleg, abschnitt, werte, einstellungen, anhaenge=anhaenge)
         if ok:
             beleg.fertigmail_am = _jetzt()
             beleg.letzter_fehler = ""
@@ -1289,6 +1326,106 @@ def _code_fuer_mail(db: Session, beleg: ShopBestellung, server) -> str:
                              "Mail mit dem Code ist angehalten.")
         return ""
     return shop.anzeigeform(code)
+
+
+def _spieladresse(server, domain: str) -> str:
+    """Unter welcher Adresse man den Server betritt - wie auf seiner Seite im Manager. Leer,
+    wenn sie nicht feststeht; dann nennt der Gutschein keine."""
+    name = str(server.gateway_hostname or "").strip().strip(".")
+    if "." in name:
+        return name
+    return name + "." + domain if name and domain else ""
+
+
+def _gutschein_anhang(db: Session, beleg: ShopBestellung, server, code: str,
+                      einstellungen: dict[str, Any]) -> tuple[tuple[str, bytes], ...]:
+    """Der Gutschein zum Ausdrucken. OHNE Bestellnummer, auch nicht im Dateinamen: Wer sie
+    kennt, kann den Kauf ohne Anmeldung widerrufen oder kuendigen - und das PDF bekommt der
+    Beschenkte. Scheitert es, geht die Mail mit dem Code trotzdem hinaus."""
+    from app.services import gutschein_pdf
+    from app.services.app_setting_service import get_network_domain
+
+    try:
+        domain = get_network_domain(db)
+        betreiber = chr(10).join(str(einstellungen.get(s) or "").strip() for s in (
+            "betreiber_name", "betreiber_anschrift"))
+        return (("Gutschein-Die-Freimarken.pdf", gutschein_pdf.baue(
+            code=code, goldmark=int(beleg.goldmark or 0), fuer=beleg.geschenk_fuer,
+            von=beleg.geschenk_von, gruss=beleg.gruss, server=server.name,
+            adresse=_spieladresse(server, domain), betreiber=betreiber)),)
+    except Exception:  # noqa: BLE001 - der Code ist wichtiger als sein Papier
+        logging.getLogger(__name__).exception("Gutschein-PDF nicht gebaut")
+        return ()
+
+
+# --------------------------------------------------------- Nachricht im Spiel
+
+# So lange nach der Freischaltung versucht der Takt die Nachricht; danach waere sie seltsam.
+NACHRICHT_HOECHSTENS = timedelta(days=14)
+_SQL_NACHRICHT = "SELECT bestellung FROM geschenk_gruesse WHERE bestellung = :nummer"
+
+
+def _was_text(beleg: ShopBestellung) -> str:
+    """Was der Empfaenger bekommt, als fertiger Text: "55 Goldmark" oder der Artikelname."""
+    text = (str(beleg.goldmark) + " Goldmark" if beleg.art == "goldmark"
+            else " ".join(str(beleg.name or "").split()))
+    return text[:80]
+
+
+def geschenkzeile(beleg: ShopBestellung) -> str:
+    """``freimarken geschenk <bestellung> <uuid> <nutzlast>`` - die Nutzlast traegt freien Text
+    und darum Base64URL (die Konsole liest zeilenweise; GeschenkNutzlast im Plugin)."""
+    import base64
+
+    if not shop.MUSTER_NUMMER.match(beleg.nummer) or not shop.MUSTER_UUID.match(
+            beleg.empfaenger or ""):
+        raise shop.ShopFehler("Die Nachricht im Spiel braucht Nummer und Empfaenger.")
+    felder = ["1" if beleg.geschenk else "0", _was_text(beleg),
+              beleg.geschenk_von if beleg.geschenk else "",
+              "1" if beleg.geschenk and beleg.geschenk_von_gast else "0",
+              beleg.gruss if beleg.geschenk else ""]
+    roh = chr(10).join(" ".join(feld.split()) for feld in felder).encode("utf-8")
+    return ("freimarken geschenk " + beleg.nummer + " " + beleg.empfaenger + " "
+            + base64.urlsafe_b64encode(roh).decode("ascii").rstrip("="))
+
+
+def _sende_nachrichten(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -> None:
+    """Dem Empfaenger im Spiel sagen, was er bekommen hat - sofort oder beim naechsten Beitritt
+    (das macht das Plugin). Eine NETTE Geste, keine Leistung: Sie haelt nie eine Bestellung an.
+    Ob sie ankam, sagt die Zeile des Plugins; dieselbe Zeile noch einmal ist dort folgenlos.
+    ``leise``: Gruss und Absender gehoeren in kein Protokoll."""
+    from app.services import freimarken_db_service as fdb
+    from app.services import process_service
+
+    jetzt = _jetzt()
+    for beleg in list(db.scalars(select(ShopBestellung).where(
+            ShopBestellung.konto != "", ShopBestellung.art.in_(("goldmark", "mitgliedschaft")),
+            ShopBestellung.freigeschaltet_am.is_not(None),
+            ShopBestellung.freigeschaltet_am > jetzt - NACHRICHT_HOECHSTENS,
+            ShopBestellung.nachricht_am.is_(None),
+            ShopBestellung.nachricht_versuche < GRENZE_VERSUCHE,
+            ShopBestellung.zurueckgenommen_am.is_(None),
+            ShopBestellung.storniert_am.is_(None),
+    ).order_by(ShopBestellung.freigeschaltet_am).limit(20))):
+        server = _server_fuer(db, beleg)
+        if server is None or not process_service.is_running(server.id):
+            continue
+        # Wirft, solange das Plugin die Tabelle noch nicht hat (aelterer Stand): Dann bleibt
+        # alles, wie es ist, und kein Versuch zaehlt.
+        def steht() -> bool:
+            return bool(fdb.frage(server, _SQL_NACHRICHT, {"nummer": beleg.nummer}, grenze=1))
+
+        if not steht():
+            ok, _ = process_service.send_console_command(
+                db, server, geschenkzeile(beleg), None, system_fallback=True,
+                leise="geschenk " + beleg.nummer)
+            if not ok:
+                continue
+            beleg.nachricht_versuche = int(beleg.nachricht_versuche or 0) + 1
+            db.commit()
+            continue
+        beleg.nachricht_am = _jetzt()
+        db.commit()
 
 
 # ---------------------------------------------------- Freischalten: Mitgliedschaft
@@ -1938,7 +2075,7 @@ def _erinnere_mitglieder(db: Session, kontext: dict[str, Any],
                                        and fehl_am > jetzt - ABSTAND_MITGLIEDSMAIL):
             continue
         werte = _werte_fuer(beleg, einstellungen, texte)
-        werte["geschenk"] = ("" if beleg.spieler == beleg.empfaenger else shop.setze_ein(
+        werte["geschenk"] = ("" if not beleg.ist_geschenk else shop.setze_ein(
             str(texte.get("geschenk") or ""), werte))
         ok, satz = _mail(db, beleg, abschnitt, werte, einstellungen, eigene_pause=True)
         if ok:
@@ -2014,7 +2151,8 @@ def _raeume_auf(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -
 
 
 # [44m-n] Der Ersatz fuer jede geleerte Angabe zur Person. Die Kennungsspalten sind NOT
-# NULL; eine echte Bestellung traegt dort immer eine UUID, "" also nie.
+# NULL. Bei einem Gast ist spieler von Anfang an leer - was noch zu leeren ist, sagt darum die
+# Mailadresse, die jede Bestellung traegt.
 ANONYM = ""
 # Ein Beleg, dessen Mitgliedschaft so lange vorbei ist, bekommt keine Mail mehr
 # (fristen.ablaufmail_hoechstens_tage ist hoechstens 30).
@@ -2061,7 +2199,7 @@ def _leere_alte_belege(db: Session) -> int:
     if nummern:
         db.execute(update(ShopBestellung).where(ShopBestellung.nummer.in_(nummern)).values(
             spieler=ANONYM, empfaenger=ANONYM, empfaenger_name=ANONYM, mail=ANONYM,
-            letzter_fehler="", hinweis="", bezahlt_von_user_id=None,
+            konto="", geschenk_fuer="", geschenk_von="", gruss="", letzter_fehler="", hinweis="", bezahlt_von_user_id=None,
             storniert_von_user_id=None).execution_options(synchronize_session="fetch"))
         db.execute(update(ShopErklaerung).where(ShopErklaerung.nummer.in_(nummern)).values(
             name="", mail="", grund="").execution_options(synchronize_session="fetch"))

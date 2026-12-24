@@ -73,11 +73,14 @@ regeln:
   freimarken.gedenken: {regel: pseudonymisieren, grund: "Gestiftete Tafel - Name entfernen"}
   spielerseite.mitglieder_spiegel: {regel: loeschen, grund: "Abzeichen"}
   # [R56] Spieler-Auskunft (KI): Fragen und Antworten leben ohnehin nur 30 Tage.
+  spielerseite.bestell_angaben: {regel: pseudonymisieren, grund: "Konto, Absender und Gruss einer Bestellung - bleiben mit ihr, nach der Aufbewahrung geleert"}
   spielerseite.webkonten: {regel: loeschen, grund: "Konto der Spielerseite - der Inhaber loescht es unter /konto"}
   spielerseite.ki_fragen: {regel: loeschen, grund: "Frage an die Auskunft - sonst nach 30 Tagen"}
   spielerseite.ki_antworten: {regel: loeschen, grund: "geht mit der Frage (Schreiber: Manager)"}
   freimarken.ki_fragen: {regel: loeschen, grund: "Frage an die Auskunft im Chat - sonst nach 30 Tagen"}
   freimarken.ki_hinweis: {regel: loeschen, grund: "Vermerk Hinweis gelesen"}
+  # [24.12.2026] Die Nachricht an den Empfaenger eines Shop-Kaufs, samt Gruss.
+  freimarken.geschenk_gruesse: {regel: loeschen, grund: "Nachricht an den Spieler selbst - gelesen sonst nach 90 Tagen"}
   manager.ki_spieler_vorgaenge: {regel: loeschen, grund: "Arbeitsbuch der Auskunft ohne Text - sonst nach 30 Tagen"}
 
 # Drittdaten (Art. 15 Abs. 4 DSGVO) - die Auskunft gibt keine Daten anderer Personen heraus:
@@ -93,6 +96,16 @@ drittdaten:
   felder:
     mail: [spieler, besteller]
     empfaenger_name: [empfaenger]
+    # Gastkauf und Geschenke: gehoeren dem Kaeufer. Wer es bekam, hat Gruss und Absender im
+    # Spiel gesehen; ein anonymer Kaeufer bleibt auch hier ungenannt.
+    bestell_angaben.konto: [spieler]
+    bestell_angaben.fuer: [spieler]
+    bestell_angaben.von: [spieler]
+    bestell_angaben.gruss: [spieler]
+    shop_bestellungen.konto: [spieler]
+    shop_bestellungen.geschenk_fuer: [spieler]
+    shop_bestellungen.geschenk_von: [spieler]
+    shop_bestellungen.gruss: [spieler]
     vertragserklaerungen.name: [besteller]
     # Schildtext im Blockbuch: geschrieben hat ihn, wer das Schild beschriftete - nicht
     # zwingend der, der es abbaute (spieler). Ohne Eigentuemerspalte immer geschwaerzt.

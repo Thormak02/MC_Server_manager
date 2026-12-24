@@ -3650,6 +3650,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Die Auskunft im Chat [R56 J56]: ki_assistent: lesen, offene Fragen verfallen,
         // Zustellung beim Betreten, stuendlicher Aufraeumlauf. NACH der Hilfe (Wiki-Adresse).
         richteKiAuskunftEin();
+        // Die Nachricht zum Shop-Kauf: Zustellung beim Betreten, Aufraeumlauf.
+        richteGeschenkboteEin();
         // Die Rangwache [Schritt 12 Teil C/D]. OHNE DIESE ZWEI ZEILEN ist die ganze
         // Leiter unsichtbar wirkungslos: Teil A rechnet, Teil B liest, Teil C legt
         // ab - und kein Spieler merkt davon etwas. Tafel 31cr haelt sie fest.
@@ -6171,6 +6173,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 .mitgliedEinhaengen(mitgliedszweig)
                 // [R56 J56] freimarken ki-antwort - nur die Konsole.
                 .kiAntwortEinhaengen(kiauskunft)
+                // [24.12.2026] freimarken geschenk - nur die Konsole.
+                .geschenkEinhaengen(geschenkbote)
                 .vorgabenEinhaengen(Vorgabeabgleich.zeigezweig(this),
                         Vorgabeabgleich.okzweig(this))
                 // [F37] Das FELD beim Aufruf lesen: ohne Markstadt keine Parzellenbefehle.
@@ -11047,23 +11051,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 : new de.freimarken.daten.MariaKiFragen(datenbank);
         kiauskunft = new Kiauskunft(ablage, () -> kiwerte, () -> hilfewerte.wikiAdresse(),
                 sprache, wer -> getServer().getPlayer(wer), Mitgliedsfrage::istMitglied,
-                new Kiauskunft.Faeden() {
-                    @Override
-                    public void hintergrund(Runnable arbeit) {
-                        if (isEnabled()) {
-                            getServer().getScheduler().runTaskAsynchronously(
-                                    FreimarkenPlugin.this, arbeit);
-                        }
-                    }
-
-                    @Override
-                    public void haupt(Runnable arbeit) {
-                        // Ein spaeter Rueckruf nach dem Abschalten ist kein Fehler.
-                        if (isEnabled()) {
-                            getServer().getScheduler().runTask(FreimarkenPlugin.this, arbeit);
-                        }
-                    }
-                }, uhr::instant, System::nanoTime,
+                nebenfaeden(), uhr::instant, System::nanoTime,
                 () -> wirtschaft == null ? java.time.ZoneId.of("Europe/Berlin")
                         : wirtschaft.werte().zeit().zone(), getLogger());
         kiauskunft.beimStart();
@@ -11071,6 +11059,43 @@ public final class FreimarkenPlugin extends JavaPlugin {
         getServer().getScheduler().runTaskTimer(this, kiauskunft::takt, 1_200L, 72_000L);
         getLogger().info("Auskunft (/frage): " + (kiauskunft.offen() ? "an" : "aus")
                 + (ablage == null ? " - ohne Datenbank bleibt sie zu" : "") + ".");
+    }
+
+    /** Hintergrund und Hauptfaden ueber den Bukkit-Planer - Auskunft und Geschenkbote. */
+    private Kiauskunft.Faeden nebenfaeden() {
+        return new Kiauskunft.Faeden() {
+            @Override
+            public void hintergrund(Runnable arbeit) {
+                if (isEnabled()) {
+                    getServer().getScheduler().runTaskAsynchronously(
+                            FreimarkenPlugin.this, arbeit);
+                }
+            }
+
+            @Override
+            public void haupt(Runnable arbeit) {
+                // Ein spaeter Rueckruf nach dem Abschalten ist kein Fehler.
+                if (isEnabled()) {
+                    getServer().getScheduler().runTask(FreimarkenPlugin.this, arbeit);
+                }
+            }
+        };
+    }
+
+    /** Die Nachricht zum Shop-Kauf - {@code null} bis richteGeschenkboteEin. */
+    private Geschenkbote geschenkbote;
+
+    /**
+     * DIE NACHRICHT ZUM SHOP-KAUF [24.12.2026]: Zustellung sofort oder beim Betreten,
+     * Aufraeumlauf im selben Takt wie die Auskunft. OHNE Datenbank ohne Ablage - der Manager
+     * prueft die Ankunft in der Tabelle.
+     */
+    private void richteGeschenkboteEin() {
+        geschenkbote = new Geschenkbote(datenbank == null ? null
+                : new de.freimarken.daten.MariaGeschenkgruesse(datenbank), sprache,
+                wer -> getServer().getPlayer(wer), nebenfaeden(), uhr::instant, getLogger());
+        getServer().getPluginManager().registerEvents(geschenkbote, this);
+        getServer().getScheduler().runTaskTimer(this, geschenkbote::takt, 1_200L, 72_000L);
     }
 
     /** Uebernimmt {@code ki_assistent:} beim Neuladen - je geaendertem Wert eine Zeile. */

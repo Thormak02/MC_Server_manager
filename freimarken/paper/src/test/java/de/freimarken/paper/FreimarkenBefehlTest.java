@@ -685,6 +685,9 @@ class FreimarkenBefehlTest {
                     + " der Rueckweg der Auskunft. Fuer jeden anderen Absender gibt"
                     + " es den Zweig nicht - in einer Zeile, die Menschen lesen,"
                     + " waere er ein Befehl, der ihnen nie gelingt.",
+            "geschenk", "Nur fuer den MANAGER an der Konsole [24.12.2026]: die Nachricht"
+                    + " an den Empfaenger eines Shop-Kaufs. Fuer jeden anderen Absender"
+                    + " gibt es den Zweig nicht, wie bei ki-antwort.",
             "freischaltung","Nur fuer den MANAGER an der Konsole [Plan 12b.7]:"
                     + " Er sendet ihn nach der bestaetigten Zahlung, und im Spiel"
                     + " sagt der Zweig jedem ab. Die Verwaltungszeile liest ein"

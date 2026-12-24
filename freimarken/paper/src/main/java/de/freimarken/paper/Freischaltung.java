@@ -157,7 +157,7 @@ final class Freischaltung {
      * Eine Kennung, die nicht so ankommt, wie der Manager sie aus der Verknuepfung hat,
      * ist ein Fehler auf dem Weg und keine andere Schreibweise.
      */
-    private static UUID kennung(String text) {
+    static UUID kennung(String text) {
         if (text == null) {
             return null;
         }

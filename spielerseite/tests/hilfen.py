@@ -245,6 +245,16 @@ def lege_konto(aufbau: Aufbau, mail: str, *, spieler: str | None = None,
     return konto
 
 
+def kontomail(spieler: str) -> str:
+    """Die Adresse des Kontos, das ``verknuepfe`` für diesen Spieler anlegt."""
+    return "s" + spieler[:8] + chr(64) + "probe.example"
+
+
+def konto_von(spieler: str) -> str:
+    """Die Kennung dieses Kontos (siehe ``lege_konto``)."""
+    return hashlib.sha256(kontomail(spieler).encode("ascii")).hexdigest()[:32]
+
+
 def melde_an(aufbau: Aufbau, name: str = "spieler", client: TestClient | None = None) -> str:
     """Ein angemeldetes Konto OHNE Minecraft-Konto: Konto und Gerät liegen da, die Sitzung legt
     die Seite selbst an. Gibt das Token. Den Weg über Passwort und Code prüft

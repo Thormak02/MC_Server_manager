@@ -270,6 +270,10 @@ def test_agent_erlaubt_moderatoren_normale_befehle(client, tmp_path):
     "fm freischaltung gutschein FM-ABCDEFGH " + "ab" * 32 + " 25",
     "execute as @a run freimarken freischaltung gold FM-ABCDEFGH X 1",
     "freimarken freischaltung",
+    # GESCHENK [24.12.2026]: die Nachricht zum Shop-Kauf nennt einen Absender.
+    "freimarken geschenk FM-ABCDEFGH aaaaaaaa-1111-4111-8111-111111111111 MQ",
+    "fm geschenk FM-ABCDEFGH X MQ",
+    "execute as @a run freimarken geschenk FM-ABCDEFGH X MQ",
     # RETURN RUN [29.11.2026]: der zweite Weiterleiter neben execute. "return run"
     # (Vanilla seit 1.20.3) fuehrt den Befehl dahinter mit derselben Quelle aus - an
     # der Konsole also als Konsole. Bis dahin kam jede dieser Zeilen frei durch.

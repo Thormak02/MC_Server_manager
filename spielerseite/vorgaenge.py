@@ -11,7 +11,7 @@ WIE OFT GERATEN WERDEN KANN: ``FMS_CODE_VERSUCHE`` je Vorgang - gezählt VOR dem
 im selben Satz begrenzt, gleichzeitige Anfragen kommen also nicht daran vorbei -, dazu
 höchstens ``FMS_CODES_JE_MAIL_STUNDE`` und ``..._TAG`` Vorgänge je Adresse und Zweck.
 
-NIEMAND ERFÄHRT, WELCHE ADRESSEN EIN KONTO HABEN: Registrieren und "Passwort vergessen" legen
+NIEMAND ERFÄHRT, WELCHE ADRESSEN EIN KONTO HABEN: Registrieren, Gast und "Passwort vergessen" legen
 IMMER einen Vorgang an und antworten gleich. Passt die Adresse nicht zum Wunsch, trägt er einen
 Code, den es nicht gibt (``wirksam=False``).
 """
@@ -45,11 +45,13 @@ _WEG = re.compile(r"[\s-]+")
 REGISTRIEREN = "registrieren"
 GERAET = "geraet"
 KENNWORT = "kennwort"
+GAST = "gast"
 
 # Die Arten eines Mailauftrags - der Manager kennt genau diese (seitenmail_service.ARTEN).
 MAIL_REGISTRIEREN = "registrieren"
 MAIL_VORHANDEN = "konto_vorhanden"
 MAIL_GERAET = "geraet"
+MAIL_GAST = "gast"
 MAIL_KENNWORT = "kennwort"
 MAIL_KENNWORT_GEAENDERT = "kennwort_geaendert"
 MAIL_VERKNUEPFUNG_WEG = "verknuepfung_weg"

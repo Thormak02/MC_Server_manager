@@ -725,8 +725,9 @@ def test_ziel_reist_durch_jeden_schritt():
     seite = a.client.get(registrieren).text
     assert 'name="weiter" value="' + ziel.replace("&", "&amp;") + '"' in seite
     assert _konto_steht(a, weiter=ziel).headers["location"] == ziel
-    # Dort fehlt noch das Minecraft-Konto - und auch von dort geht es zurück.
-    assert a.client.get(ziel).headers["location"] == mit_weiter("/verknuepfen", ziel)
+    # Wo ein Minecraft-Konto nötig ist, geht es zum Verknüpfen - und auch von dort zurück.
+    assert a.client.get("/meldungen?x=1").headers["location"] == mit_weiter(
+        "/verknuepfen", "/meldungen?x=1")
 
 
 def test_wer_mit_dem_code_aus_dem_spiel_kommt_erfaehrt_was_fehlt():

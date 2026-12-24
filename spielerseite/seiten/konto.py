@@ -36,10 +36,11 @@ router = APIRouter()
 
 
 SATZ_KENNWORT_FALSCH = "Dein bisheriges Passwort stimmt nicht."
+SATZ_LOESCHEN_HAKEN = "Setz bitte das Häkchen, wenn du dein Konto wirklich löschen willst."
 SATZ_LOESCHEN_FALSCH = "Das Passwort stimmt nicht – dein Konto besteht weiter."
 # Was nach einer Aktion auf /konto steht - nur diese Schlüssel, nie Text aus der Adresse.
 FERTIG = {
-    "passwort": "Dein Passwort ist geändert. Alle anderen Geräte sind abgemeldet.",
+    "passwort": "Dein Passwort ist gespeichert. Alle anderen Geräte sind abgemeldet.",
     "geraet": "Das Gerät ist abgemeldet und braucht beim nächsten Anmelden wieder einen Code.",
     "geraete": "Alle anderen Geräte sind abgemeldet.",
     "getrennt": "Dein Minecraft-Konto ist nicht mehr verknüpft.",
@@ -172,6 +173,11 @@ def _fertig(was: str) -> Response:
     return RedirectResponse("/konto?fertig=" + was, status_code=303)
 
 
+def _hat_kennwort(request: Request, anmeldung: Anmeldung) -> bool:
+    konto = konten.lies(von(request).quelle, anmeldung.konto)
+    return bool(konto and konto.kennwort)
+
+
 def _kennwort_stimmt(request: Request, anmeldung: Anmeldung, kennwort: str) -> str:
     """"" oder der Satz. Gebremst wie die Anmeldung - eine offene Sitzung ist kein Freibrief,
     das Passwort durchzuprobieren."""
@@ -206,7 +212,9 @@ def konto_passwort(request: Request, bisher: str = Form(""), neu: str = Form("")
     laufzeit = von(request)
     absage = K.pruefe_neu(neu, anmeldung.mail)
     try:
-        absage = absage or _kennwort_stimmt(request, anmeldung, bisher)
+        # Ein Gastkonto hat noch keines - dann legt es hier sein erstes fest.
+        if not absage and _hat_kennwort(request, anmeldung):
+            absage = _kennwort_stimmt(request, anmeldung, bisher)
         if absage:
             return _konto_seite(request, anmeldung, absage_passwort=absage, status_code=400)
         fertig = K.hashe(neu)
@@ -278,14 +286,18 @@ def konto_trennen(request: Request) -> Response:
 
 
 @router.post("/konto/loeschen")
-def konto_loeschen(request: Request, kennwort: str = Form("")) -> Response:
+def konto_loeschen(request: Request, kennwort: str = Form(""), sicher_: str = Form(
+        "", alias="sicher")) -> Response:
     anmeldung, sonst = _mit_konto(request, "konto.html", "Dein Konto")
     if anmeldung is None:
         assert sonst is not None
         return sonst
     laufzeit = von(request)
     try:
-        absage = _kennwort_stimmt(request, anmeldung, kennwort)
+        if _hat_kennwort(request, anmeldung):
+            absage = _kennwort_stimmt(request, anmeldung, kennwort)
+        else:
+            absage = "" if sicher_ == "ja" else SATZ_LOESCHEN_HAKEN
         if absage:
             return _konto_seite(request, anmeldung, status_code=400, absage_loeschen=(
                 SATZ_LOESCHEN_FALSCH if absage == SATZ_KENNWORT_FALSCH else absage))

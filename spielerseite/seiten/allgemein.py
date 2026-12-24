@@ -27,7 +27,7 @@ from fastapi import APIRouter
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse, Response
 
-from spielerseite import aufraeumen, auskunft, bremse, vorgaenge, weltkarten
+from spielerseite import aufraeumen, auskunft, bremse, shop, vorgaenge, weltkarten
 from spielerseite.anzeige import zahl
 from spielerseite.darstellung import zeige
 from spielerseite.datenbank import DatenFehler
@@ -77,7 +77,16 @@ def datenschutz(request: Request) -> HTMLResponse:
     einstellungen = von(request).einstellungen
     return zeige(request, "datenschutz.html", titel="Datenschutz",
                  adresse=einstellungen.adresse, auskunft_an=auskunft_an(request),
-                 **fristen(einstellungen))
+                 gast=_gastkauf(request), **fristen(einstellungen))
+
+
+def _gastkauf(request: Request) -> bool:
+    """Sagen die geltenden AGB, dass auch Gäste bestellen? Dann sagt es Abschnitt 14 auch."""
+    try:
+        zeile = shop.lies_einstellungen(von(request).oeffentlich)
+    except DatenFehler:
+        return False
+    return shop.gastkauf_offen(str((zeile or {}).get("fassung") or ""))
 
 
 # 'seite' (eigener Text) vor 'haupt' (Kopie der Hauptseite) - absteigend sortiert.

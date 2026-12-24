@@ -8522,6 +8522,27 @@ class BildGleichTest {
         assertEquals(22, tabelleJ56().size());
     }
 
+    /** Die Nachricht zum Shop-Kauf [24.12.2026]: Werte des Kaeufers bleiben Text. */
+    private static List<Zeile> tabelleGeschenk() {
+        return List.of(
+                new Zeile(GeschenkSatz.KAUF, 1L, Einsatz.von("was", "55 Goldmark"),
+                        "&#73bf96Dein Kauf ist freigeschaltet: &#edf1f355 Goldmark&#73bf96."),
+                new Zeile(GeschenkSatz.VON, 1L, Einsatz.von("von", "Bert").mit("was", "55 Goldmark"),
+                        "&#edf1f3Bert&#73bf96 schenkt dir &#edf1f355 Goldmark&#73bf96."),
+                new Zeile(GeschenkSatz.GAST, 1L, Einsatz.von("von", "Bert").mit("was", "55 Goldmark"),
+                        "&#edf1f3Bert&#e3c57e (Gast der Spielerseite)&#73bf96 schenkt dir &#edf1f355 Goldmark&#73bf96."),
+                new Zeile(GeschenkSatz.ANONYM, 1L, Einsatz.von("was", "30 Tage Foerderer"),
+                        "&#73bf96Jemand schenkt dir &#edf1f330 Tage Foerderer&#73bf96."),
+                new Zeile(GeschenkSatz.GRUSS, 1L, Einsatz.von("gruss", "Viel <red>Spass</red>!"),
+                        "&#a5b4bf\"Viel <red>Spass</red>!\""));
+    }
+
+    @Test
+    @DisplayName("11ge - die Tafel zum Shop-Kauf haelt fuenf Zeilen")
+    void tabelleGeschenkHatAlleZeilen() {
+        assertEquals(5, tabelleGeschenk().size());
+    }
+
     @Test
     @DisplayName("11g49 - die Tafel G49 haelt 27 Zeilen")
     void tabelleG49HatAlleZeilen() {
@@ -8744,7 +8765,7 @@ class BildGleichTest {
             "tabelleBahnK44", "tabelleShopmeldungK44", "tabelleGegnerQ45", "tabelleBahnV45",
             "tabelleK48", "tabelleB48", "tabelleD49", "tabelleE49", "tabelleC49", "tabelleF49",
             "tabelleG49", "tabelleF49b", "tabelleF49c", "tabelleG49b", "tabelleA50", "tabelleB50",
-            "tabelleF50", "tabelleB52", "tabelleR53", "tabelleJ56",
+            "tabelleF50", "tabelleB52", "tabelleR53", "tabelleJ56", "tabelleGeschenk",
             "tabelleR61b"})
     @DisplayName("11 - jede Zeile der Tabelle ist zeichengleich dem heutigen Bild")
     void bildIstZeichengleich(Zeile zeile) {
@@ -8812,6 +8833,7 @@ class BildGleichTest {
         tabelleR53().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R53 R53]
         tabelleR61b().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R61b]
         tabelleJ56().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R56 J56]
+        tabelleGeschenk().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleF50().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R50 F50]
         // assertEquals auf die MENGE und nicht contains: Rot, wenn ein Schluessel keine
         // Zeile hat (Menge zu klein) UND wenn eine Zeile zu einem Schluessel steht, den es

@@ -38,10 +38,13 @@ und zwar schon für die Übersicht: Sie geht als Feld ``nummer`` mit, und ``/sho
 legt genau mit ihr an. Ein zweites Abschicken derselben Übersicht trifft so dieselbe Nummer
 und legt keine zweite Bestellung an (``lege_an``). Gehört die Nummer einem anderen, zieht
 die Seite EINMAL neu. Die Nummer gilt nur mit dem Zeichen ihrer Ausgabe (Felder ``zeichen``
-und ``ausgabe``, ``nummernzeichen``): HMAC über Spieler, Nummer und Ausgabezeit mit dem
+und ``ausgabe``, ``nummernzeichen``): HMAC über Konto, Nummer und Ausgabezeit mit dem
 Schlüssel des Laufs, höchstens ``NUMMER_GILT`` alt. Eine eigene alte Nummer, die das
-Aufräumen gelöscht hat, kommt so nicht wieder. Der Spieler kommt IMMER aus der Sitzung, nie
-aus der Anfrage; jede Abfrage nach Bestellungen trägt ``:ich``.
+Aufräumen gelöscht hat, kommt so nicht wieder. Konto und Spieler kommen IMMER aus der Sitzung,
+nie aus der Anfrage; jede Abfrage nach Bestellungen trägt ``:konto`` und ``:ich`` (``_meine``).
+
+EIN GAST ist ein Konto ohne verknüpftes Minecraft-Konto (``Kaeufer.spieler`` leer). Er nennt bei
+Goldmark und Mitgliedschaft den Spieler, der es bekommt - sich selbst oder einen anderen.
 
 NUR GEMEINSAME SYNTAX von MariaDB und SQLite: kein ``ON DUPLICATE KEY``, kein ``INSERT
 IGNORE``, kein ``MONTH()``. Die Grenzen des Monats rechnet ``monatsgrenzen`` in Python, in
@@ -53,13 +56,14 @@ import hashlib
 import hmac
 import re
 import secrets
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Mapping
 from zoneinfo import ZoneInfo
 
 from spielerseite.anzeige import euro
-from spielerseite.datenbank import Doppelt, Quelle
+from spielerseite.datenbank import SATZ_GLEICHZEITIG, Doppelt, Quelle
 from spielerseite.rechtstexte import fassung_gilt
 from spielerseite.uhr import Uhr, fuer_datenbank, ganze_sekunden
 from spielerseite.verknuepfung import ALPHABET
@@ -77,6 +81,11 @@ LISTE = 100
 
 ARTEN = ("goldmark", "gutschein", "mitgliedschaft", "kaffeekasse")
 KAFFEEKASSE = "kaffeekasse"
+# Diese Arten gehen auf ein Spielerkonto und brauchen darum immer einen Empfänger.
+IM_SPIEL = ("goldmark", "mitgliedschaft")
+# Freier Text beim Verschenken - dieselben Zahlen wie die Spalten in bestell_angaben.
+NAME_HOECHSTENS = 40
+GRUSS_HOECHSTENS = 200
 
 # Die Zustände, die der Manager in bestellstand setzt. Fehlt die Zeile, ist sie "neu".
 OFFENE_ZUSTAENDE = ("eingegangen",)
@@ -93,7 +102,27 @@ STAND_WORTE = {
 # liefe unter derselben Herkunft wie die Seite.
 PNG_KOPF = b"\x89PNG\r\n\x1a\n"
 
+# Fassungen der AGB, nach denen nur bestellen kann, wer sein Minecraft-Konto verknüpft hat
+# (§ 1 und § 2 dort). Solange eine davon gilt, ist der Gastkauf zu; mit der ersten neueren, die
+# der Betreiber im Manager auswählt, geht er von selbst auf.
+FASSUNGEN_NUR_VERKNUEPFT = frozenset({"2026-11-30", "2026-12-04"})
+
+
+def gastkauf_offen(fassung: str) -> bool:
+    return bool(fassung) and fassung not in FASSUNGEN_NUR_VERKNUEPFT
+
+
 # --- Sätze --------------------------------------------------------------------------------
+
+def _meine(b: str, a: str) -> str:
+    """Die Bedingung "diese Bestellung gehört mir" - ``b`` ist die Bestellung, ``a`` ihre Zeile in
+    bestell_angaben (LEFT JOIN). Sie gehört dem KONTO. Nur zwei Bestellungen hängen noch am
+    Minecraft-Konto: eine aus der Zeit vor den Konten, und eine, deren Konto gelöscht ist - wer
+    danach ein neues Konto verknüpft, findet sie wieder. Ein Gast (:ich leer) trifft nie über
+    den Spieler, sonst sähen alle Gäste die Bestellungen der anderen."""
+    return ("(" + a + ".konto = :konto OR (:ich <> '' AND " + b + ".spieler = :ich AND ("
+            + a + ".nummer IS NULL OR " + a + ".konto NOT IN (SELECT konto FROM webkonten))))")
+
 
 EIGEN_SHOP_EINSTELLUNGEN = (
     "SELECT offen, paypal_link, qr_geaendert_am, bearbeitungszeit, monatskosten_cent, "
@@ -120,20 +149,40 @@ EIGEN_LAUFENDE_ANDERE_STUFE = (
 
 EIGEN_BESTELLTE_ANDERE_STUFE = (
     "SELECT o.stufe FROM bestellungen o LEFT JOIN bestellstand z ON z.nummer = o.nummer "
-    "WHERE o.empfaenger = :empfaenger AND o.spieler = :ich AND o.art = 'mitgliedschaft' "
+    "LEFT JOIN bestell_angaben a ON a.nummer = o.nummer "
+    "WHERE o.empfaenger = :empfaenger AND " + _meine("o", "a") + " AND o.art = 'mitgliedschaft' "
     "AND o.stufe <> :stufe AND (z.zustand IS NULL OR z.zustand IN ('eingegangen', 'bezahlt'))")
 
 # Ist diese Nummer schon MEINE Bestellung? Dann war es dieselbe Übersicht, zweimal geschickt.
-EIGEN_EIGENE_NUMMER = "SELECT nummer FROM bestellungen WHERE nummer = :nummer AND spieler = :ich"
+EIGEN_EIGENE_NUMMER = ("SELECT b.nummer FROM bestellungen b "
+                       "LEFT JOIN bestell_angaben a ON a.nummer = b.nummer "
+                       "WHERE b.nummer = :nummer AND " + _meine("b", "a"))
 
-EIGEN_LETZTE_MAIL = ("SELECT mail FROM bestellungen WHERE spieler = :ich "
-                     "ORDER BY angelegt_am DESC, nummer DESC LIMIT :grenze")
+# Die Angaben ZUERST (siehe schema.py, Schritt 22). Kommt dieselbe Übersicht noch einmal, bevor
+# die Bestellung steht, gelten die Angaben des letzten Versuchs - danach ändert sie nichts mehr.
+# NOT EXISTS: Eine Zeile zu einer SCHON VORHANDENEN Bestellung machte diese zu meiner - eine aus
+# der Zeit vor den Konten hat keine Angaben und wäre sonst zu haben.
+EIGEN_ANGABEN_ANLEGEN = (
+    "INSERT INTO bestell_angaben (nummer, konto, geschenk, fuer, von, von_gast, gruss, angelegt_am) "
+    "SELECT :nummer, :konto, :geschenk, :fuer, :von, :von_gast, :gruss, :jetzt "
+    "FROM shop_einstellungen e WHERE e.schluessel = 'shop' "
+    "AND NOT EXISTS (SELECT b.nummer FROM bestellungen b WHERE b.nummer = :nummer)")
+EIGEN_ANGABEN_ERSETZEN = (
+    "UPDATE bestell_angaben SET geschenk = :geschenk, fuer = :fuer, von = :von, "
+    "von_gast = :von_gast, gruss = :gruss, angelegt_am = :jetzt "
+    "WHERE nummer = :nummer AND konto = :konto "
+    "AND nummer NOT IN (SELECT nummer FROM bestellungen)")
+# Angaben ohne Bestellung: Ein Riegel griff, oder die Bestellung ist gelöscht.
+EIGEN_VERWAISTE_ANGABEN = ("DELETE FROM bestell_angaben WHERE angelegt_am < :grenze "
+                           "AND nummer NOT IN (SELECT nummer FROM bestellungen)")
 
 EIGEN_EIGENE_BESTELLUNGEN = (
     "SELECT b.nummer, b.art, b.name, b.preis_cent, b.empfaenger, b.empfaenger_name, "
-    "b.tage, b.angelegt_am, t.zustand, t.bezahlt_am, t.freigeschaltet_am "
+    "b.tage, b.angelegt_am, t.zustand, t.bezahlt_am, t.freigeschaltet_am, "
+    "b.spieler, a.konto, a.geschenk, a.fuer "
     "FROM bestellungen b LEFT JOIN bestellstand t ON t.nummer = b.nummer "
-    "WHERE b.spieler = :ich ORDER BY b.angelegt_am DESC, b.nummer DESC LIMIT :grenze")
+    "LEFT JOIN bestell_angaben a ON a.nummer = b.nummer "
+    "WHERE " + _meine("b", "a") + " ORDER BY b.angelegt_am DESC, b.nummer DESC LIMIT :grenze")
 
 # Der Kostenbalken: was im laufenden Monat BEZAHLT wurde, gleich welcher Art.
 EIGEN_MONAT_BEZAHLT = (
@@ -173,17 +222,22 @@ EIGEN_BESTELLUNG_ANLEGEN = (
     "AND ((s.art <> 'kaffeekasse' AND s.preis_cent = :gezeigt) "
     "OR (s.art = 'kaffeekasse' AND :betrag = :gezeigt "
     "AND :betrag >= e.kaffee_min_cent AND :betrag <= e.kaffee_max_cent)) "
+    "AND EXISTS (SELECT g.nummer FROM bestell_angaben g "
+    "WHERE g.nummer = :nummer AND g.konto = :konto) "
     "AND (s.verschenkbar = 1 OR :empfaenger = :ich) "
+    "AND (s.art NOT IN ('goldmark', 'mitgliedschaft') OR :empfaenger <> '') "
     "AND (s.art <> 'mitgliedschaft' OR (NOT EXISTS (SELECT m.spieler FROM mitglieder_spiegel m "
     "WHERE m.spieler = :empfaenger AND m.stufe <> s.stufe AND m.bis > :jetzt) "
     "AND NOT EXISTS (SELECT w.nummer FROM bestellungen w "
     "LEFT JOIN bestellstand y ON y.nummer = w.nummer "
-    "WHERE w.empfaenger = :empfaenger AND w.spieler = :ich AND w.art = 'mitgliedschaft' "
+    "LEFT JOIN bestell_angaben v ON v.nummer = w.nummer "
+    "WHERE w.empfaenger = :empfaenger AND " + _meine("w", "v") + " AND w.art = 'mitgliedschaft' "
     "AND w.stufe <> s.stufe "
     "AND (y.zustand IS NULL OR y.zustand IN ('eingegangen', 'bezahlt'))))) "
     "AND (SELECT COUNT(o.nummer) FROM bestellungen o "
     "LEFT JOIN bestellstand z ON z.nummer = o.nummer "
-    "WHERE o.spieler = :ich AND (z.zustand IS NULL OR z.zustand = 'eingegangen')) "
+    "LEFT JOIN bestell_angaben u ON u.nummer = o.nummer "
+    "WHERE " + _meine("o", "u") + " AND (z.zustand IS NULL OR z.zustand = 'eingegangen')) "
     "< e.max_offene")
 
 # Nur NIE bezahlte, stornierte Bestellungen: Eine bezahlte ist ein Beleg und bleibt, auch
@@ -202,6 +256,11 @@ EIGEN_BELEGE_LEEREN = (
     "WHERE (spieler <> '' OR empfaenger <> '' OR empfaenger_name <> '' OR mail <> '') "
     "AND nummer IN (SELECT t.nummer FROM bestellstand t "
     "WHERE t.bezahlt_am IS NOT NULL AND t.bezahlt_am < :grenze)")
+EIGEN_ANGABEN_LEEREN = (
+    "UPDATE bestell_angaben SET konto = '', fuer = '', von = '', gruss = '' "
+    "WHERE (konto <> '' OR fuer <> '' OR von <> '' OR gruss <> '') "
+    "AND nummer IN (SELECT t.nummer FROM bestellstand t "
+    "WHERE t.bezahlt_am IS NOT NULL AND t.bezahlt_am < :grenze)")
 EIGEN_ERKLAERUNGEN_LEEREN = (
     "UPDATE vertragserklaerungen SET name = '', mail = '', grund = '' "
     "WHERE (name <> '' OR mail <> '' OR grund <> '') "
@@ -218,8 +277,6 @@ SAETZE_ZU = {
     "einrichtung": "Der Shop nimmt noch keine Bestellungen an: Er ist noch nicht fertig "
                    "eingerichtet.",
 }
-SATZ_MAIL = ("Bitte gib eine gültige Mailadresse an – an sie gehen die Bestätigung und die "
-             "Vertragsunterlagen.")
 SATZ_BETRAG = "Bitte gib einen Betrag zwischen {min} und {max} an."
 SATZ_PREIS = ("Der Preis hat sich gerade geändert – unten steht der aktuelle. Bitte prüf die "
               "Bestellung noch einmal.")
@@ -227,6 +284,18 @@ SATZ_NAME = "Ein Spielername besteht aus höchstens 16 Buchstaben, Ziffern oder 
 SATZ_UNBEKANNT = ("Diesen Spieler kennt der Server nicht – er muss mindestens einmal "
                   "auf dem Server gewesen sein.")
 SATZ_KEIN_GESCHENK = "Diesen Artikel kann man nicht verschenken."
+SATZ_WER_DU = "Bitte gib deinen Spielernamen in Minecraft an – dorthin geht der Kauf."
+SATZ_WER_BEKOMMT = "Bitte gib den Spielernamen an, der das Geschenk bekommt."
+SATZ_VON = ("Bitte schreib, von wem das Geschenk kommt – oder wähle „anonym“.")
+SATZ_VON_SPIELER = ("So heißt schon ein Spieler auf dem Server. Nimm einen anderen Namen, oder "
+                    "verknüpfe dein Minecraft-Konto, wenn du es bist.")
+SATZ_TEXT_ZEICHEN = ("Im {feld} steht ein Zeichen, das sich nicht anzeigen oder drucken lässt – "
+                     "Buchstaben, Ziffern und Satzzeichen gehen, Emojis nicht.")
+SATZ_TEXT_DRUCK = ("Im {feld} steht ein Zeichen, das sich auf dem Gutschein nicht drucken lässt – "
+                   "es gehen nur lateinische Buchstaben, Ziffern und Satzzeichen.")
+SATZ_NUR_VERKNUEPFT = ("Diesen Artikel gibt es nur für das eigene Spielerkonto. Verknüpfe dafür "
+                       "erst dein Minecraft-Konto.")
+SATZ_TEXT_LANG = "Der {feld} darf höchstens {hoechstens} Zeichen haben."
 # Ein Spieler, der dem Abzeichen widersprochen hat (FMS_ABZEICHEN_AUSGEBLENDET), bekommt keine
 # Mitgliedschaft geschenkt. Derselbe Satz für jedes solche Geschenk: ohne Stufe, Laufzeit und
 # ohne, ob bei ihm eine läuft - er verrät nur, dass es an ihn nicht geht.
@@ -296,8 +365,23 @@ class Angaben:
     artikel: str
     gezeigt: int               # der Preis, den er gesehen hat (bei der Kaffeekasse sein Betrag)
     betrag: int                # bei der Kaffeekasse der Betrag, sonst 0
-    empfaenger_name: str       # "" heißt: für mich
+    empfaenger_name: str       # "" heißt: für mich (oder es gibt keinen Empfänger im Spiel)
+    mail: str                  # die bestätigte Adresse des Kontos, nie aus dem Formular
+    geschenk: bool = False
+    mein_name: bool = False    # empfaenger_name ist der eigene, von einem Gast angegeben
+    fuer: str = ""             # der Name auf einem verschenkten Gutschein
+    von: str = ""              # "" beim Geschenk heißt anonym
+    von_gast: bool = False     # von ist frei gewählt, nicht der geprüfte Spielername
+    gruss: str = ""
+
+
+@dataclass(frozen=True)
+class Kaeufer:
+    """Wer bestellt: immer ein Konto, mit oder ohne verknüpftes Minecraft-Konto."""
+    konto: str
     mail: str
+    spieler: str               # "" beim Gast
+    name: str = ""             # der Spielername, wenn verknüpft und bekannt
 
 
 def _zahl(wert: Any) -> int:
@@ -358,14 +442,14 @@ def pruefe_nummer(text: str) -> str | None:
 
 def nummernzeichen(schluessel: bytes, *, ich: str, nummer: str, ausgabe: int) -> str:
     """Das Zeichen, mit dem die Übersicht eine Nummer ausgibt: HMAC-SHA256 über
-    ``ich|nummer|ausgabe`` mit dem Schlüssel des Laufs (``Laufzeit.schluessel``)."""
+    ``ich|nummer|ausgabe`` (``ich`` ist das Konto) mit dem Schlüssel des Laufs (``Laufzeit.schluessel``)."""
     text = ich + "|" + nummer + "|" + str(ausgabe)
     return hmac.new(schluessel, text.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def pruefe_zeichen(schluessel: bytes, *, ich: str, nummer: str, ausgabe: str, zeichen: str,
                    jetzt: datetime) -> bool:
-    """Hat die Seite DIESEM Spieler diese Nummer ausgegeben, und ist das höchstens
+    """Hat die Seite DIESEM Konto diese Nummer ausgegeben, und ist das höchstens
     ``NUMMER_GILT`` her? Fehlt ein Feld, ist es verdorben oder aus der Zukunft: nein."""
     if not MUSTER_AUSGABE.fullmatch(ausgabe or "") or not MUSTER_ZEICHEN.fullmatch(zeichen or ""):
         return False
@@ -411,30 +495,108 @@ def pruefe_mail(text: str) -> str | None:
     return mail
 
 
+# Unicode-Klassen, die weder im Spiel noch auf dem Gutschein etwas zeigen oder die Zeile
+# verdrehen: Steuer-, Format- und private Zeichen, nicht vergebene, Ersatzzeichen, Bildzeichen.
+_KEIN_TEXT = frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "So"})
+
+
+# Zeichen, die als Buchstaben gelten und doch nichts zeigen (Hangul-Füller) - ein Absender daraus
+# wäre ein leerer Name. Dazu das Paragrafenzeichen: Es färbt in Minecraft.
+_LEERE_BUCHSTABEN = frozenset({chr(0x115F), chr(0x1160), chr(0x3164), chr(0xFFA0), chr(0xA7)})
+# Mehr als zwei Akzente übereinander schreibt niemand; ein Stapel überdeckt die Zeilen daneben.
+_AKZENTE_HOECHSTENS = 2
+# Buchstaben, die der Gutschein umschreibt, obwohl sie sich nicht in Grundzeichen und Akzent
+# zerlegen - dieselbe Tafel führt app/services/gutschein_pdf.py (eine Probe hält beide gleich).
+_DRUCK_UMSCHRIFT = frozenset("łŁıȷđĐħĦŧŦŋŊĸəƏ‐‑‒―−ʼ′″")
+
+
+def druckbar(text: str) -> bool:
+    """Lässt sich der Text auf dem Gutschein drucken? Die Schriften dort kennen die Zeichen von
+    Westeuropa; andere lateinische Buchstaben verlieren ihren Akzent, Kyrillisch und andere
+    Schriften würden zu Fragezeichen."""
+    for zeichen in text:
+        grund = "".join(z for z in unicodedata.normalize("NFKD", zeichen)
+                        if not unicodedata.combining(z) and z not in _DRUCK_UMSCHRIFT)
+        for form in (zeichen, grund):
+            try:
+                form.encode("cp1252")
+                break
+            except UnicodeEncodeError:
+                continue
+        else:
+            return False
+    return True
+
+
+def pruefe_text(text: str, hoechstens: int, feld: str, *, drucken: bool = False
+                ) -> tuple[str, str]:
+    """Freier Text in EINER Zeile: ``(gesäubert, "")`` oder ``("", Satz)``. Umbrüche werden
+    Leerzeichen. ``drucken``: Er kommt auf den Gutschein."""
+    zeile = " ".join(unicodedata.normalize("NFC", text or "").split())
+    stapel = 0
+    for z in zeile:
+        stapel = stapel + 1 if unicodedata.combining(z) else 0
+        if (stapel > _AKZENTE_HOECHSTENS or z in _LEERE_BUCHSTABEN
+                or unicodedata.category(z) in _KEIN_TEXT):
+            return "", SATZ_TEXT_ZEICHEN.format(feld=feld)
+    if drucken and not druckbar(zeile):
+        return "", SATZ_TEXT_DRUCK.format(feld=feld)
+    if len(zeile) > hoechstens:
+        return "", SATZ_TEXT_LANG.format(feld=feld, hoechstens=hoechstens)
+    return zeile, ""
+
+
 def pruefe_angaben(form: Mapping[str, str], artikel: Mapping[str, Any],
-                   einstellungen: Mapping[str, Any]) -> tuple[Angaben | None, str]:
-    """Jedes Feld serverseitig: Länge, Zeichen, Mailform, Betrag in den Grenzen. Gibt die
-    Angaben - oder None und den Satz, warum nicht."""
-    mail = pruefe_mail(form.get("mail", ""))
-    if mail is None:
-        return None, SATZ_MAIL
-    name = (form.get("empfaenger_name") or "").strip()
-    if name:
-        if not MUSTER_NAME.fullmatch(name):
-            return None, SATZ_NAME
-        if _zahl(artikel.get("verschenkbar")) != 1:
-            return None, SATZ_KEIN_GESCHENK
-    if artikel.get("art") == KAFFEEKASSE:
+                   einstellungen: Mapping[str, Any], kaeufer: Kaeufer
+                   ) -> tuple[Angaben | None, str]:
+    """Jedes Feld serverseitig: Länge, Zeichen, Betrag in den Grenzen, und was zur Wahl "für mich"
+    oder "Geschenk" gehört. Gibt die Angaben - oder None und den Satz, warum nicht. Was zur
+    anderen Wahl gehört, fällt still weg: Das Formular zeigt es dann gar nicht."""
+    art = artikel.get("art")
+    kennung = str(artikel["artikel"])
+    if art == KAFFEEKASSE:
         unten = _zahl(einstellungen.get("kaffee_min_cent"))
         oben = _zahl(einstellungen.get("kaffee_max_cent"))
         betrag = cent_aus(form.get("betrag", ""))
         if betrag is None or betrag < unten or betrag > oben or betrag <= 0:
             return None, SATZ_BETRAG.format(min=euro(unten), max=euro(oben))
-        return Angaben(str(artikel["artikel"]), betrag, betrag, name, mail), ""
+        return Angaben(kennung, betrag, betrag, "", kaeufer.mail), ""
     preis = (form.get("preis") or "").strip()
     if not MUSTER_PREIS.fullmatch(preis) or int(preis) != _zahl(artikel.get("preis_cent")):
         return None, SATZ_PREIS
-    return Angaben(str(artikel["artikel"]), int(preis), 0, name, mail), ""
+    geschenk = form.get("fuer_wen") == "geschenk"
+    im_spiel = art in IM_SPIEL
+    if im_spiel and not kaeufer.spieler and _zahl(artikel.get("verschenkbar")) != 1:
+        # Bei einem Gast weiß die Seite nicht, ob der genannte Spieler er selbst ist.
+        return None, SATZ_NUR_VERKNUEPFT
+    name = (form.get("empfaenger_name" if geschenk else "mein_name") or "").strip()
+    if not im_spiel or (not geschenk and kaeufer.spieler):
+        name = ""
+    elif not name:
+        return None, SATZ_WER_BEKOMMT if geschenk else SATZ_WER_DU
+    elif not MUSTER_NAME.fullmatch(name):
+        return None, SATZ_NAME
+    if geschenk and im_spiel and _zahl(artikel.get("verschenkbar")) != 1:
+        return None, SATZ_KEIN_GESCHENK
+    if not geschenk:
+        return Angaben(kennung, int(preis), 0, name, kaeufer.mail, mein_name=bool(name)), ""
+    fuer, absage = pruefe_text("" if im_spiel else form.get("fuer", ""), NAME_HOECHSTENS,
+                               "Namen des Beschenkten", drucken=True)
+    gruss, absage_gruss = pruefe_text(form.get("gruss", ""), GRUSS_HOECHSTENS, "Gruß",
+                                      drucken=not im_spiel)
+    von, absage_von = pruefe_text(form.get("von", ""), NAME_HOECHSTENS, "Absender",
+                                  drucken=not im_spiel)
+    if form.get("anonym") == "ja":
+        von, absage_von = "", ""
+    elif kaeufer.name:
+        von, absage_von = kaeufer.name, ""
+    elif not von and not absage_von:
+        absage_von = SATZ_VON
+    absage = absage or absage_von or absage_gruss
+    if absage:
+        return None, absage
+    return Angaben(kennung, int(preis), 0, name, kaeufer.mail, geschenk=True, fuer=fuer, von=von,
+                   von_gast=bool(von) and not kaeufer.name, gruss=gruss), ""
 
 
 # --- Lesen ----------------------------------------------------------------------------------
@@ -471,7 +633,7 @@ def _artikel(zeile: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def andere_stufe(quelle: Quelle, *, ich: str, empfaenger: str, stufe: str,
+def andere_stufe(quelle: Quelle, *, kaeufer: Kaeufer, empfaenger: str, stufe: str,
                  jetzt: datetime) -> tuple[str, datetime | None] | None:
     """Der Stufenwechsel vorab: ``(stufe, bis)`` einer laufenden Mitgliedschaft einer ANDEREN
     Stufe des Empfängers, ``(stufe, None)`` für eine von MIR bestellte, noch nicht
@@ -482,7 +644,8 @@ def andere_stufe(quelle: Quelle, *, ich: str, empfaenger: str, stufe: str,
     if zeilen:
         return str(zeilen[0].get("stufe") or ""), zeilen[0].get("bis")
     zeilen = quelle.frage_eigen(EIGEN_BESTELLTE_ANDERE_STUFE,
-                                {"empfaenger": empfaenger, "ich": ich, "stufe": stufe}, grenze=1)
+                                {"empfaenger": empfaenger, "ich": kaeufer.spieler,
+                                 "konto": kaeufer.konto, "stufe": stufe}, grenze=1)
     if zeilen:
         return str(zeilen[0].get("stufe") or ""), None
     return None
@@ -499,17 +662,11 @@ def satz_stufenwechsel(*, stufe: str, bis: str, name: str) -> str:
     return SATZ_STUFE_BESTELLT.format(wer=name or "dich", stufe=stufe)
 
 
-def letzte_mail(quelle: Quelle, ich: str) -> str:
-    """Die Mail der letzten eigenen Bestellung - für die Vorbelegung."""
-    zeilen = quelle.frage_eigen(EIGEN_LETZTE_MAIL, {"ich": ich, "grenze": 1}, grenze=1)
-    return str(zeilen[0].get("mail") or "") if zeilen else ""
-
-
-def eigene_bestellungen(quelle: Quelle, ich: str) -> tuple[list[dict[str, Any]], bool]:
+def eigene_bestellungen(quelle: Quelle, kaeufer: Kaeufer) -> tuple[list[dict[str, Any]], bool]:
     """Die eigenen Bestellungen, neueste zuerst, und ob die Liste gekürzt ist."""
     grenze = LISTE + 1
-    zeilen = quelle.frage_eigen(EIGEN_EIGENE_BESTELLUNGEN, {"ich": ich, "grenze": grenze},
-                                grenze=grenze)
+    zeilen = quelle.frage_eigen(EIGEN_EIGENE_BESTELLUNGEN, {
+        "ich": kaeufer.spieler, "konto": kaeufer.konto, "grenze": grenze}, grenze=grenze)
     liste = []
     for z in zeilen[:LISTE]:
         zustand = str(z.get("zustand") or "")
@@ -519,8 +676,10 @@ def eigene_bestellungen(quelle: Quelle, ich: str) -> tuple[list[dict[str, Any]],
             "name": str(z.get("name") or ""),
             "preis_cent": _zahl(z.get("preis_cent")),
             "tage": _zahl(z.get("tage")),
-            "geschenk": str(z.get("empfaenger") or "") != ich,
-            "empfaenger_name": str(z.get("empfaenger_name") or ""),
+            # Vor den Konten gab es keine Angaben: Da war ein Geschenk, was ein anderer bekam.
+            "geschenk": (bool(_zahl(z.get("geschenk"))) if z.get("konto") is not None
+                         else str(z.get("empfaenger") or "") != str(z.get("spieler") or "")),
+            "empfaenger_name": str(z.get("empfaenger_name") or "") or str(z.get("fuer") or ""),
             "angelegt_am": z.get("angelegt_am"),
             "zustand": zustand,
             "stand": STAND_WORTE.get(zustand, zustand),
@@ -581,10 +740,19 @@ def qr_bild(leser: Any) -> tuple[bytes, str] | None:
 
 # --- Schreiben ------------------------------------------------------------------------------
 
-def lege_an(quelle: Quelle, *, ich: str, angaben: Angaben, empfaenger: str,
+def _lege_angaben_an(quelle: Quelle, werte: dict[str, Any]) -> bool:
+    """Die Zeile in bestell_angaben. False: Zu dieser Nummer gibt es schon eine Bestellung (meine
+    oder eine fremde), oder ein anderes Konto hält sie."""
+    try:
+        return bool(quelle.schreibe_eigen(EIGEN_ANGABEN_ANLEGEN, werte))
+    except Doppelt:
+        return bool(quelle.schreibe_eigen(EIGEN_ANGABEN_ERSETZEN, werte))
+
+
+def lege_an(quelle: Quelle, *, kaeufer: Kaeufer, angaben: Angaben, empfaenger: str,
             empfaenger_name: str, fassung: str, paypal_link: str, jetzt: datetime,
             nummer: str, stand: datetime) -> str | None:
-    """Legt die Bestellung mit EINEM Satz an - mit der Nummer aus der Übersicht und nur im
+    """Legt erst die Angaben und dann die Bestellung mit EINEM Satz an - mit der Nummer aus der Übersicht und nur im
     gezeigten Stand des Artikels. Gibt die Nummer - oder None, wenn ein Riegel griff.
 
     Ist die Nummer schon MEINE Bestellung (dieselbe Übersicht zweimal abgeschickt), kommt
@@ -593,7 +761,8 @@ def lege_an(quelle: Quelle, *, ich: str, angaben: Angaben, empfaenger: str,
     gerade gefüllt hat). Gehört sie einem anderen, wird EINMAL neu gezogen; ein zweites
     Doppelt geht als DatenFehler an den Aufrufer."""
     werte: dict[str, Any] = {
-        "ich": ich,
+        "ich": kaeufer.spieler,
+        "konto": kaeufer.konto,
         "empfaenger": empfaenger,
         "empfaenger_name": empfaenger_name,
         "artikel": angaben.artikel,
@@ -610,20 +779,36 @@ def lege_an(quelle: Quelle, *, ich: str, angaben: Angaben, empfaenger: str,
         "stand": stand,
         "nummer": nummer,
     }
-    try:
-        anzahl = quelle.schreibe_eigen(EIGEN_BESTELLUNG_ANLEGEN, werte)
-    except Doppelt:
+    zusatz: dict[str, Any] = {
+        "konto": kaeufer.konto, "geschenk": int(angaben.geschenk), "fuer": angaben.fuer,
+        "von": angaben.von, "von_gast": int(angaben.von_gast), "gruss": angaben.gruss,
+        "jetzt": werte["jetzt"]}
+    for versuch in (1, 2):
+        if versuch == 2:
+            # Die Nummer gehört einem anderen: einmal neu ziehen.
+            werte["nummer"] = neue_nummer()
+        nummer = str(werte["nummer"])
         anzahl = None
-    if anzahl == 1:
-        return nummer
-    if quelle.frage_eigen(EIGEN_EIGENE_NUMMER, {"nummer": nummer, "ich": ich}, grenze=1):
-        return nummer
-    if anzahl is not None:
-        return None
-    # Die Nummer gehört einem anderen: einmal neu ziehen.
-    werte["nummer"] = neue_nummer()
-    anzahl = quelle.schreibe_eigen(EIGEN_BESTELLUNG_ANLEGEN, werte)
-    return str(werte["nummer"]) if anzahl == 1 else None
+        if _lege_angaben_an(quelle, {**zusatz, "nummer": nummer}):
+            try:
+                anzahl = quelle.schreibe_eigen(EIGEN_BESTELLUNG_ANLEGEN, werte)
+            except Doppelt:
+                pass  # genau in diesem Moment vergeben
+        if anzahl == 1:
+            return nummer
+        if quelle.frage_eigen(EIGEN_EIGENE_NUMMER, {"nummer": nummer, "ich": kaeufer.spieler,
+                                                    "konto": kaeufer.konto}, grenze=1):
+            return nummer
+        if anzahl is not None:
+            return None
+    raise Doppelt(SATZ_GLEICHZEITIG, "zwei Bestellnummern nacheinander schon vergeben")
+
+
+def raeume_verwaiste_angaben_auf(quelle: Quelle, uhr: Uhr) -> int:
+    """Angaben ohne Bestellung, älter als eine Stunde - so lange gilt keine Übersicht mehr als
+    gerade abgeschickt. Ruft der Takt."""
+    return quelle.schreibe_eigen(EIGEN_VERWAISTE_ANGABEN, {
+        "grenze": fuer_datenbank(uhr()) - timedelta(hours=1)})
 
 
 def raeume_stornierte_auf(quelle: Quelle, uhr: Uhr, tage: int) -> int:
@@ -652,5 +837,6 @@ def leere_alte_belege(quelle: Quelle, uhr: Uhr, jahre: int) -> int:
         return 0
     grenze = fuer_datenbank(belege_grenze(uhr(), jahre))
     anzahl = quelle.schreibe_eigen(EIGEN_BELEGE_LEEREN, {"grenze": grenze})
+    quelle.schreibe_eigen(EIGEN_ANGABEN_LEEREN, {"grenze": grenze})
     quelle.schreibe_eigen(EIGEN_ERKLAERUNGEN_LEEREN, {"grenze": grenze})
     return anzahl

@@ -94,6 +94,11 @@
     "mail_stand": {
       "schreiber": "manager",
       "spalten": ["auftrag", "zustand", "versuche", "wieder_am", "geaendert_am"]
+    },
+    "bestell_angaben": {
+      "schreiber": "seite",
+      "manager_liest": true,
+      "spalten": ["nummer", "konto", "geschenk", "fuer", "von", "von_gast", "gruss", "angelegt_am"]
     }
   }
 }

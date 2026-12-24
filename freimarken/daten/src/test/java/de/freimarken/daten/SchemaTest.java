@@ -197,6 +197,7 @@ class SchemaTest {
         // BAHN-U-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
         -37937968, // Schritt 127 - Tabellen ki_fragen und ki_hinweis [19.12.2026, R56 Bahn J56, Entwurf KI 10.2]
         // BAHN-J56-PRUEFSUMMEN: neue Eintraege direkt UEBER dieser Zeile
+        -1347227642, // Schritt 128 - Tabelle geschenk_gruesse [24.12.2026]
     };
 
     private static String datenbanktext() {

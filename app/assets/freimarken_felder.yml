@@ -1328,3 +1328,7 @@ tabellen-ohne-seite:
     Der Vermerk "Hinweis zur Auskunft gelesen" je Spieler (vor der ersten Frage). Nur das
     Plugin schreibt; personenbezogen, daher keine Managerseite. Bleibt bis zur Loeschung des
     Spielers.
+  geschenk_gruesse: >-
+    Die Nachricht an den Empfaenger eines Shop-Kaufs (was, von wem, Gruss). Schreiber ist das
+    Plugin; der Manager liest nur, ob die Bestellung angekommen ist. Personenbezogen, daher
+    keine Managerseite. Gelesene Zeilen loescht das Plugin nach 90 Tagen.

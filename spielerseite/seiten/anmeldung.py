@@ -6,11 +6,14 @@ DER WEG
   einmal den Code.
 - ``/anmelden/vergessen``: Code und neues Passwort zusammen auf der Code-Seite; danach sind
   alle anderen Geräte abgemeldet.
-- ``/anmelden/code``: die Eingabe für alle drei. Welcher Vorgang läuft, sagt das Cookie
+- ``/anmelden/gast``: nur Adresse und Code, ohne Passwort - für eine Bestellung im Shop. Gibt es
+  noch kein Konto, entsteht eines ohne Passwort. Ein Konto MIT Passwort kommt hier nicht hinein:
+  Der Code allein wäre sonst ein zweiter, schwächerer Weg daran vorbei.
+- ``/anmelden/code``: die Eingabe für alle vier. Welcher Vorgang läuft, sagt das Cookie
   ``fm_vorgang``, nie die Adresse.
 
 Das Ziel (``weiter``) reist durch alle Schritte und wird überall neu geprüft (``ziel.py``).
-Registrieren und "Passwort vergessen" antworten für jede Adresse gleich.
+Registrieren, Gast und "Passwort vergessen" antworten für jede Adresse gleich.
 """
 from __future__ import annotations
 
@@ -45,6 +48,7 @@ SATZ_FALSCH = "Mailadresse oder Passwort stimmt nicht."
 SATZ_KEINE_MAILS = ("Die Seite kann gerade keine Mails verschicken – ohne den Code aus der Mail "
                     "geht es hier nicht weiter. Versuch es später noch einmal.")
 SATZ_SCHON_DA = ("Für diese Mailadresse gibt es inzwischen ein Konto – melde dich damit an.")
+SATZ_JETZT_MIT_PASSWORT = "Dieses Konto hat inzwischen ein Passwort – melde dich damit an."
 SATZ_MAIL_GESCHEITERT = ("Die Mail mit dem Code ließ sich nicht zustellen. Prüfe die Adresse "
                          "und fang noch einmal an.")
 
@@ -74,7 +78,26 @@ def _seite(request: Request, vorlage: str, titel: str, *, status_code: int = 200
 
 
 def _anmelden(request: Request, **werte: Any) -> HTMLResponse:
-    return _seite(request, "anmelden.html", "Anmelden", **werte)
+    return _seite(request, "anmelden.html", "Anmelden", **{
+        "gast": _gast_moeglich(request, str(werte.get("weiter") or "")), **werte})
+
+
+def _gast(request: Request, **werte: Any) -> HTMLResponse:
+    return _seite(request, "gast.html", "Als Gast bestellen", **werte)
+
+
+def _gast_moeglich(request: Request, weiter: str) -> bool:
+    """Steht "Als Gast bestellen" auf der Anmeldeseite? Nur auf dem Weg in den Shop, und nur wenn
+    die geltenden AGB es erlauben. Über den Zwischenspeicher, wie jede öffentliche Seite."""
+    if weiter != "/shop" and not weiter.startswith("/shop/"):
+        return False
+    laufzeit = von(request)
+    try:
+        oeffnung = S.pruefe_offen(S.lies_einstellungen(laufzeit.oeffentlich),
+                                  laufzeit.einstellungen.recht_ordner)
+    except DatenFehler:
+        return False
+    return oeffnung.offen and S.gastkauf_offen(oeffnung.fassung)
 
 
 def _registrieren(request: Request, **werte: Any) -> HTMLResponse:
@@ -126,6 +149,10 @@ def _fordere_einen_an(laufzeit: Laufzeit, *, zweck: str, mail: str, konto: str =
             wirksam = vorhanden is None
             art = vorgaenge.MAIL_REGISTRIEREN if wirksam else vorgaenge.MAIL_VORHANDEN
             kennwort = kennwort if wirksam else ""
+        elif zweck == vorgaenge.GAST:
+            wirksam = vorhanden is None or not vorhanden.kennwort
+            art = vorgaenge.MAIL_GAST if wirksam else vorgaenge.MAIL_VORHANDEN
+            konto = vorhanden.konto if vorhanden and wirksam else ""
         else:
             wirksam = vorhanden is not None
             art = vorgaenge.MAIL_KENNWORT if wirksam else None
@@ -230,6 +257,33 @@ def vergessen_absenden(request: Request, mail: str = Form(""),
         return _vergessen(request, **werte, fehler=fehler.satz, status_code=503)
     if absage:
         return _vergessen(request, **werte, absage=absage, status_code=429)
+    return _zum_code(von(request), token)
+
+
+@router.get("/anmelden/gast", response_class=HTMLResponse)
+def gast(request: Request, weiter: str = "") -> Response:
+    try:
+        return _schon_drin(request, weiter) or _gast(request, weiter=sicher(weiter))
+    except DatenFehler as fehler:
+        log.warning("Gastseite nicht moeglich: %s", fehler.genauer)
+        return _gast(request, weiter=sicher(weiter), fehler=fehler.satz)
+
+
+@router.post("/anmelden/gast")
+def gast_absenden(request: Request, mail: str = Form(""), weiter: str = Form("")) -> Response:
+    werte = {"mail": mail.strip()[:S.MAIL_HOECHSTENS], "weiter": sicher(weiter)}
+    adresse = S.pruefe_mail(mail)
+    if adresse is None:
+        return _gast(request, **werte, status_code=400,
+                     absage="Bitte gib eine gültige Mailadresse ein.")
+    try:
+        token, absage = _mit_mailbremse(request, zweck=vorgaenge.GAST, mail=adresse.lower(),
+                                        weiter=weiter)
+    except DatenFehler as fehler:
+        log.warning("Gastanmeldung gescheitert: %s", fehler.genauer)
+        return _gast(request, **werte, fehler=fehler.satz, status_code=503)
+    if absage:
+        return _gast(request, **werte, absage=absage, status_code=429)
     return _zum_code(von(request), token)
 
 
@@ -390,11 +444,17 @@ def _nach_dem_code(request: Request, vorgang: vorgaenge.Vorgang, neues: str) -> 
     laufzeit = von(request)
     quelle, jetzt = laufzeit.quelle, laufzeit.uhr()
     konto = vorgang.konto
-    if vorgang.zweck == vorgaenge.REGISTRIEREN:
+    if vorgang.zweck == vorgaenge.REGISTRIEREN or (vorgang.zweck == vorgaenge.GAST and not konto):
         konto = konten.lege_an(quelle, vorgang.mail, vorgang.kennwort, jetzt)
-    elif konten.lies(quelle, konto) is None:
-        # Inzwischen gelöscht.
-        return _anmelden(request, absage=SATZ_FALSCH, status_code=400)
+    else:
+        vorhanden = konten.lies(quelle, konto)
+        if vorhanden is None:
+            # Inzwischen gelöscht.
+            return _anmelden(request, absage=SATZ_FALSCH, status_code=400)
+        if vorgang.zweck == vorgaenge.GAST and vorhanden.kennwort:
+            # Inzwischen hat es ein Passwort - dann gilt auch hier nur noch das.
+            return _anmelden(request, mail=vorgang.mail, weiter=vorgang.weiter,
+                             absage=SATZ_JETZT_MIT_PASSWORT, status_code=409)
     if vorgang.zweck == vorgaenge.KENNWORT:
         # Erst alles beenden, dann das neue Passwort: Bricht es dazwischen ab, ist niemand mehr
         # angemeldet - andersherum bliebe ein Fremder drin, und der Inhaber wüsste es nicht.

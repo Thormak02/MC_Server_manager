@@ -25,7 +25,7 @@
     <form method="post" action="/konto/trennen"><button type="submit" class="leise">Verknüpfung lösen</button></form>
   </div>
   {% else %}
-  <p>Noch nicht verknüpft. Ohne Verknüpfung siehst du kein Profil und kannst nicht bestellen.</p>
+  <p>Noch nicht verknüpft. Mit der Verknüpfung siehst du dein Profil und deine Meldungen.</p>
   <p><a class="knopf" href="/verknuepfen?weiter=/konto">Jetzt verknüpfen</a></p>
   {% endif %}
 </section>
@@ -55,20 +55,23 @@
 </section>
 
 <section class="blatt" id="passwort">
-  <h2>Passwort ändern</h2>
+  <h2>{{ "Passwort ändern" if mein.kennwort else "Passwort festlegen" }}</h2>
+  {% if not mein.kennwort %}<p>Dein Konto hat noch keins. Bis dahin meldest du dich mit einem Code per Mail an.</p>{% endif %}
   {% if absage_passwort %}<p class="hinweis warnung" role="alert">{{ absage_passwort }}</p>{% endif %}
   <form method="post" action="/konto/passwort" class="bestellformular">
     <input type="hidden" name="mail" value="{{ mein.mail }}" autocomplete="username">
+    {% if mein.kennwort %}
     <label for="bisher">Bisheriges Passwort</label>
     <input id="bisher" name="bisher" type="password" autocomplete="current-password"
            maxlength="{{ kennwort_hoechstens }}" required>
+    {% endif %}
     <label for="neu">Neues Passwort</label>
     <input id="neu" name="neu" type="password" autocomplete="new-password"
            minlength="{{ kennwort_mindestens }}" maxlength="{{ kennwort_hoechstens }}"
            aria-describedby="neu-hilfe" data-passwort required>
     <p id="neu-hilfe" class="leise">Mindestens {{ kennwort_mindestens }} Zeichen. Alle anderen Geräte
       werden dabei abgemeldet.</p>
-    <button type="submit">Passwort ändern</button>
+    <button type="submit">{{ "Passwort ändern" if mein.kennwort else "Passwort festlegen" }}</button>
   </form>
 </section>
 
@@ -83,14 +86,20 @@
       <a href="/vertrag/kuendigen">Kündigen</a> und
       <a href="/vertrag/widerrufen">Widerrufen</a>.</p>
     <form method="post" action="/konto/loeschen" class="bestellformular">
+      {% if mein.kennwort %}
       <label for="loesch-kennwort">Dein Passwort</label>
       <input id="loesch-kennwort" name="kennwort" type="password" autocomplete="current-password"
              maxlength="{{ kennwort_hoechstens }}" required>
+      {% else %}
+      <label class="passwort-zeigen"><input type="checkbox" name="sicher" value="ja" required>
+        Ja, ich will mein Konto löschen.</label>
+      {% endif %}
       <button type="submit" class="leise">Konto endgültig löschen</button>
     </form>
   </details>
 </section>
 
+<p><a class="knopf leise" href="/shop/bestellungen">Deine Bestellungen</a></p>
 <form method="post" action="/abmelden"><button type="submit" class="leise">Abmelden</button></form>
 </div>
 {% endif %}

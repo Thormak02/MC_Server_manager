@@ -106,11 +106,13 @@ def lies(quelle: Quelle, konto: str) -> Konto | None:
 
 
 def lege_an(quelle: Quelle, mail: str, kennwort: str, jetzt: datetime) -> str:
-    """Ein neues Konto. ``Doppelt`` geht an den Aufrufer: Die Adresse hat inzwischen eines."""
+    """Ein neues Konto - ohne ``kennwort`` ein Gastkonto: Es meldet sich mit einem Code per Mail
+    an, bis der Inhaber eines festlegt. ``Doppelt`` geht an den Aufrufer: Die Adresse hat inzwischen eines."""
     konto = neue_kennung()
     quelle.schreibe_eigen(EIGEN_KONTO_ANLEGEN,
                           {"konto": konto, "mail": mail, "jetzt": fuer_datenbank(jetzt)})
-    setze_kennwort(quelle, konto, kennwort, jetzt)
+    if kennwort:
+        setze_kennwort(quelle, konto, kennwort, jetzt)
     return konto
 
 

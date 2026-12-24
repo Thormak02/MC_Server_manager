@@ -2066,10 +2066,13 @@ def test_shop_abschnitt_steht_hinten_und_nennt_was_der_vertrag_verlangt():
     shop = abschnitte[14]
     assert shop.startswith("Shop und Bestellungen")
     for satz in (
-            "eine Bestellnummer, Ihre Minecraft-Kennung (UUID), Kennung und Spielername des "
-            "Empfängers (bei einem Geschenk der des Beschenkten, sonst Ihre), der Artikel mit "
-            "Inhalt und Preis, Ihre Mailadresse, der Zeitpunkt der Bestellung, die Fassung der "
-            "Vertragsbedingungen",
+            "eine Bestellnummer, Ihr Konto und, wenn verknüpft, Ihre Minecraft-Kennung (UUID), "
+            "Kennung und Spielername des Empfängers (bei einem Geschenk der des Beschenkten, sonst "
+            "Ihre), der Artikel mit Inhalt und Preis, die bestätigte Mailadresse Ihres Kontos, der "
+            "Zeitpunkt der Bestellung, die Fassung der Vertragsbedingungen",
+            # Gastkauf und Geschenke (24.12.2026)
+            "der Absender (Ihr Spielername oder ein freier Name; bei „anonym“ keiner), Ihr Gruß",
+            "Ihre Mailadresse und die Bestellnummer erfährt der Beschenkte nie.",
             "Ihre Bestätigungen (Beginn vor Ablauf der Widerrufsfrist",
             "Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO",
             "ntfy bekommt dabei nur Bestellnummer, Art und Betrag – keine Mailadresse, keinen "
@@ -2098,6 +2101,20 @@ def test_shop_abschnitt_steht_hinten_und_nennt_was_der_vertrag_verlangt():
     assert "Entbannungsantrag: wie in Abschnitt 15 beschrieben." in abschnitte[8]
     assert abschnitte[15].startswith("Entbannungsantrag")
     assert "Stand: 24.12.2026" in _text(_seite())
+
+
+def test_gastkauf_steht_erst_da_wenn_die_agb_ihn_erlauben(monkeypatch):
+    from spielerseite import shop
+    from spielerseite.tests.shophilfen import EINSTELLUNGEN
+
+    for gesperrt in (False, True):
+        a = baue()
+        a.quelle.eigen.lege("shop_einstellungen", EINSTELLUNGEN)
+        monkeypatch.setattr(shop, "FASSUNGEN_NUR_VERKNUEPFT",
+                            frozenset({EINSTELLUNGEN["fassung"]} if gesperrt else ()))
+        text = _abschnitte(a.client.get("/datenschutz").text)[14]
+        assert ("Als Gast bestätigen Sie nur Ihre Mailadresse" in text) is not gesperrt
+        assert ("mit verknüpftem Minecraft-Konto" in text) is gesperrt
 
 
 def test_beim_geschenk_traegt_lit_f_mit_widerspruch():
@@ -2136,7 +2153,7 @@ def test_shop_saetze_haengen_an_ihren_stellen_im_code():
     assert "< e.max_offene" in shop.EIGEN_BESTELLUNG_ANLEGEN
     assert "t.bezahlt_am IS NULL" in shop.EIGEN_STORNIERTE_LOESCHEN
     assert "t.zustand = 'storniert'" in shop.EIGEN_STORNIERTE_LOESCHEN
-    assert shop.EIGEN_LETZTE_MAIL.startswith("SELECT mail FROM bestellungen WHERE spieler = :ich")
+    assert "AS mail" not in shop.EIGEN_BESTELLUNG_ANLEGEN and not hasattr(shop, "EIGEN_LETZTE_MAIL")
     takt = (PAKET / "aufraeumen.py").read_text(encoding="utf-8")
     assert "raeume_stornierte_auf, laufzeit.quelle, laufzeit.uhr," in takt
     assert "laufzeit.einstellungen.stornierte_loeschen_tage)" in takt

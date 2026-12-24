@@ -302,9 +302,9 @@ def _satz_zum_smtp_fehler(fehler: Exception) -> str:
     return "Die Mail liess sich nicht senden (" + art + ")."
 
 
-def sende_mail(db: Session, an: str, betreff: str, inhalt: str, *,
-               antwort_an: str = "") -> tuple[bool, str]:
-    """Eine Mail senden. Rueckgabe ``(gesendet, Satz)`` - der Satz nennt keine Adresse."""
+def sende_mail(db: Session, an: str, betreff: str, inhalt: str, *, antwort_an: str = "",
+               anhaenge: tuple[tuple[str, bytes], ...] = ()) -> tuple[bool, str]:
+    """Eine Mail senden, auf Wunsch mit PDF-Anhaengen (Dateiname, Bytes). Rueckgabe ``(gesendet, Satz)`` - der Satz nennt keine Adresse."""
     from email.message import EmailMessage
     from email.utils import formataddr, formatdate, make_msgid
 
@@ -328,6 +328,9 @@ def sende_mail(db: Session, an: str, betreff: str, inhalt: str, *,
     nachricht["Date"] = formatdate(localtime=False)
     nachricht["Message-ID"] = make_msgid(domain=werte["smtp_absender"].rpartition("@")[2])
     nachricht.set_content(inhalt, charset="utf-8")
+    for dateiname, daten in anhaenge:
+        nachricht.add_attachment(daten, maintype="application", subtype="pdf",
+                                 filename=dateiname)
     try:
         _smtp_senden(werte["smtp_host"], int(werte["smtp_port"]), werte["smtp_verfahren"],
                      werte["smtp_benutzer"], kennwort, nachricht)

@@ -451,7 +451,7 @@ mark:
       # Der Shop ohne Abo [Plan 12b.7]: beide Zeilen stehen im GOLDbuch. Der Kauf
       #   bucht beim Empfaenger - auch beim Beschenkten -, der Gutschein erst beim
       #   Einloesen und bei dem, der ihn einloest.
-      goldkauf: "Goldmark gekauft"
+      goldkauf: "Goldmark aus dem Shop"
       gutschein-eingeloest: "Gutschein eingeloest"
       # Der direkte Handel (/handel). Die letzten zwei fallen nur, wenn die Ware nach dem
       #   Zahlen nicht gewechselt hat: Dann kommt die Mark von selbst zurueck.
@@ -8484,5 +8484,25 @@ ankunft:
       # {welt}
       name: "<kopf>Zurueck nach {welt}</kopf>"
       erklaerung: "<fliesstext>Immer kostenlos</fliesstext>"
+
+# DIE NACHRICHT ZUM SHOP-KAUF [24.12.2026]: Der Empfaenger liest sie, sobald der Kauf
+#   freigeschaltet ist - sofort oder beim naechsten Betreten. {was}, {von} und {gruss}
+#   stammen vom Kaeufer und werden woertlich gezeigt - ein Tag darin wirkt nicht.
+geschenk:
+  # Der eigene Kauf.
+  # {was}
+  kauf: "<bestaetigung>Dein Kauf ist freigeschaltet: </bestaetigung><betont>{was}</betont><bestaetigung>.</bestaetigung>"
+  # Ein Geschenk von einem Spieler mit bestaetigtem Konto.
+  # {von} {was}
+  von: "<betont>{von}</betont><bestaetigung> schenkt dir </bestaetigung><betont>{was}</betont><bestaetigung>.</bestaetigung>"
+  # Ein Geschenk von einem Gast. Der Zusatz ist wichtig: Den Namen hat niemand geprueft.
+  # {von} {was}
+  gast: "<betont>{von}</betont><hinweis> (Gast der Spielerseite)</hinweis><bestaetigung> schenkt dir </bestaetigung><betont>{was}</betont><bestaetigung>.</bestaetigung>"
+  # Der Kaeufer will nicht genannt werden.
+  # {was}
+  anonym: "<bestaetigung>Jemand schenkt dir </bestaetigung><betont>{was}</betont><bestaetigung>.</bestaetigung>"
+  # Der Gruss, eine eigene Zeile darunter.
+  # {gruss}
+  gruss: "<fliesstext>\"{gruss}\"</fliesstext>"
 
 # BAHN-J56: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile

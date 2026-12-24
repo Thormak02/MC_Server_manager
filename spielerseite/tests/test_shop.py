@@ -27,8 +27,8 @@ from spielerseite.datenbank import SATZ_NICHT_ERREICHBAR, DatenFehler, Doppelt
 from spielerseite.sicherheit import HOECHSTER_KOERPER
 from spielerseite.main import create_app
 from spielerseite.tests.hilfen import (ADRESSE, PROBE_SCHLUESSEL, SPIELER_A, SPIELER_B, START,
-                                       Attrappe, Uhr, baue, hinweise, naiv, sende,
-                                       sql_konstanten, verknuepfe)
+                                       Attrappe, Uhr, baue, hinweise, konto_von, kontomail,
+                                       naiv, sende, sql_konstanten, verknuepfe)
 from spielerseite.tests.hilfen import einstellungen as probe_einstellungen
 from spielerseite.tests.probenbank import EigenesSchema, Probenbank
 from spielerseite.tests.shophilfen import (AT, EINSTELLUNGEN, FASSUNG, MAIL, PAYPAL, SORTIMENT,
@@ -52,19 +52,25 @@ def _zeichen(nummer: str, ausgabe: str, ich: str = SPIELER_A,
              schluessel: bytes = PROBE_SCHLUESSEL) -> str:
     """Das Zeichen einer Nummer, wie der Vertrag es beschreibt - hier selbst gerechnet,
     nicht über shop.nummernzeichen (Notiz erwartung-aus-dem-gepruefen)."""
-    return hmac.new(schluessel, (ich + "|" + nummer + "|" + ausgabe).encode("utf-8"),
+    return hmac.new(schluessel, (konto_von(ich) + "|" + nummer + "|" + ausgabe).encode("utf-8"),
                     hashlib.sha256).hexdigest()
 
 
 def _bestellt_daten(**anders: str) -> dict[str, str]:
-    daten = {"artikel": "gold10", "preis": "1000", "betrag": "", "empfaenger_name": "",
-             "mail": MAIL, "empfaenger": SPIELER_A, "fassung": FASSUNG, "kenntnis": "ja",
+    daten = {"artikel": "gold10", "preis": "1000", "betrag": "", "fuer_wen": "mich",
+             "mein_name": "", "empfaenger_name": "", "fuer": "", "von": "", "anonym": "",
+             "gruss": "", "empfaenger": SPIELER_A, "fassung": FASSUNG, "kenntnis": "ja",
              "beginn": "ja", "erloeschen": "ja", "volljaehrig": "ja", "nummer": NUMMER,
              "stand": STAND, "ausgabe": AUSGABE}
     daten.update(anders)
+    if anders.get("empfaenger_name") and "fuer_wen" not in anders:
+        daten["fuer_wen"] = "geschenk"
     # Ohne eigenes Zeichen: das gültige für A, Nummer und Ausgabezeit der Daten.
     daten.setdefault("zeichen", _zeichen(daten["nummer"], daten["ausgabe"]))
     return daten
+
+
+KAEUFER_A = S.Kaeufer(konto_von(SPIELER_A), kontomail(SPIELER_A), SPIELER_A)
 
 
 def _bestellungen(a) -> list[dict]:
@@ -321,30 +327,31 @@ def test_post_von_fremder_herkunft_vor_jeder_abfrage(pfad):
 
 def test_formular_bleibt_unter_der_koerpergrenze():
     """Jedes Feld so lang, wie die Seite es annimmt, jedes Zeichen als %XX."""
-    laengen = {"artikel": 32, "preis": 9, "betrag": 9, "empfaenger_name": 16, "mail": 254,
-               "empfaenger": 36, "fassung": 32, "kenntnis": 2, "beginn": 2, "erloeschen": 2,
+    laengen = {"artikel": 32, "preis": 9, "betrag": 9, "fuer_wen": 8, "mein_name": 16,
+               "empfaenger_name": 16, "anonym": 2, "empfaenger": 36, "fassung": 32, "kenntnis": 2, "beginn": 2, "erloeschen": 2,
                "volljaehrig": 2, "nummer": 11, "stand": 23, "zeichen": 64, "ausgabe": 12}
-    koerper = sum(len(name) + 1 + 3 * laenge for name, laenge in laengen.items()) + len(laengen)
-    assert koerper < 2000 < HOECHSTER_KOERPER
-    assert set(laengen) == set(_bestellt_daten())
+    # Freier Text darf Buchstaben aus drei Byte tragen, also neun Zeichen je Buchstabe.
+    freie = {"fuer": S.NAME_HOECHSTENS, "von": S.NAME_HOECHSTENS, "gruss": S.GRUSS_HOECHSTENS}
+    koerper = (sum(len(n) + 2 + 3 * laenge for n, laenge in laengen.items())
+               + sum(len(n) + 2 + 9 * laenge for n, laenge in freie.items()))
+    assert koerper < HOECHSTER_KOERPER
+    assert set(laengen) | set(freie) == set(_bestellt_daten())
 
 
 # --- Formular und Übersicht -----------------------------------------------------------------------
 
-def test_formular_mit_der_mail_der_letzten_eigenen_bestellung(tmp_path, monkeypatch):
+def test_formular_zeigt_die_adresse_des_kontos_und_nimmt_keine_andere(tmp_path, monkeypatch):
+    """Die Mails gehen an die BESTÄTIGTE Adresse. Mit einem Feld dafür ließen sich Fremden
+    Mails schicken, und ein Tippfehler kostete Vertragsunterlagen und Gutscheincode."""
     a = offener_shop(tmp_path, monkeypatch)
-    eigen = a.quelle.eigen
-    fremd = "fremd" + AT + "probe.example"
-    alt = "alt" + AT + "probe.example"
-    eigen.lege("bestellungen", bestellung("FM-1", SPIELER_A, mail=alt,
-                                          angelegt=START - timedelta(days=2)),
-               bestellung("FM-2", SPIELER_A, mail=MAIL, angelegt=START - timedelta(days=1)),
-               bestellung("FM-3", SPIELER_B, mail=fremd, angelegt=START))
     verknuepfe(a, SPIELER_A)
     html = a.client.get("/shop/bestellen", params={"artikel": "gold10"}).text
-    assert 'value="' + MAIL + '"' in html and fremd not in html and alt not in html
+    assert kontomail(SPIELER_A) in html and 'name="mail"' not in html
     assert 'action="/shop/uebersicht"' in html
     assert 'name="empfaenger_name"' in html                 # verschenkbar
+    assert sende(a.client, "/shop/bestellt", {**_bestellt_daten(), "mail": MAIL}
+                 ).status_code == 303
+    assert _bestellungen(a)[0]["mail"] == kontomail(SPIELER_A)
 
 
 def test_formular_ohne_geschenkfeld_und_kaffee_mit_betrag(tmp_path, monkeypatch):
@@ -367,8 +374,7 @@ def test_unbekannter_artikel_ist_404(tmp_path, monkeypatch, artikel_wert):
 def test_uebersicht_zeigt_alles_und_kreuzt_nichts_vor(tmp_path, monkeypatch):
     a = offener_shop(tmp_path, monkeypatch)
     verknuepfe(a, SPIELER_A)
-    antwort = sende(a.client, "/shop/uebersicht", {"artikel": "foerderer", "preis": "1050",
-                                                   "mail": " " + MAIL + " "})
+    antwort = sende(a.client, "/shop/uebersicht", {"artikel": "foerderer", "preis": "1050"})
     assert antwort.status_code == 200, hinweise(antwort.text)
     html = antwort.text
     assert html.count('type="checkbox"') == 4 and "checked" not in html
@@ -382,7 +388,7 @@ def test_uebersicht_zeigt_alles_und_kreuzt_nichts_vor(tmp_path, monkeypatch):
     assert "endet von selbst nach 30 Tagen" in html and "10,50 €" in html
     assert 'name="fassung" value="' + FASSUNG + '"' in html
     assert 'name="empfaenger" value="' + SPIELER_A + '"' in html
-    assert 'name="mail" value="' + MAIL + '"' in html          # ohne Leerzeichen
+    assert "<td>" + kontomail(SPIELER_A) + "</td>" in html
     assert 'formaction="/shop/bestellen"' in html             # zum Korrigieren
     assert _bestellungen(a) == []                              # noch nichts angelegt
 
@@ -430,8 +436,7 @@ def test_der_link_im_kaestchen_zeigt_die_zugestimmte_fassung_im_wechsel(tmp_path
                             "WHERE schluessel = 'shop'", {"fassung": neu})
     a.uhr.vor(seconds=30)
     verknuepfe(a, SPIELER_A)
-    html = sende(a.client, "/shop/uebersicht", {"artikel": "gold10", "preis": "1000",
-                                                "mail": MAIL}).text
+    html = sende(a.client, "/shop/uebersicht", {"artikel": "gold10", "preis": "1000"}).text
     assert _feld(html, "fassung") == neu
     links = _links_im_kaestchen(html, "kenntnis")
     assert links == ["/agb?fassung=" + neu, "/widerruf?fassung=" + neu,
@@ -454,7 +459,7 @@ def test_uebersicht_schickt_stand_und_eine_frische_nummer_mit(tmp_path, monkeypa
     a = offener_shop(tmp_path, monkeypatch, sortiment=[
         artikel("gold10", geaendert_am=datetime(2026, 3, 9, 8, 15, 30, 123000))])
     verknuepfe(a, SPIELER_A)
-    daten = {"artikel": "gold10", "preis": "1000", "mail": MAIL}
+    daten = {"artikel": "gold10", "preis": "1000"}
     eins = sende(a.client, "/shop/uebersicht", daten).text
     zwei = sende(a.client, "/shop/uebersicht", daten).text
     assert _feld(eins, "stand") == "2026-03-09 08:15:30.123"
@@ -477,7 +482,7 @@ def test_uebersicht_nennt_die_gutschrift_aus_der_spalte(tmp_path, monkeypatch, k
     verknuepfe(a, SPIELER_A)
     preis = {"gold10": "1000", "gutschein5": "500", "foerderer": "1050"}.get(kennung, "")
     html = sende(a.client, "/shop/uebersicht", {"artikel": kennung, "preis": preis,
-                                                "betrag": "5", "mail": MAIL}).text
+                                                "betrag": "5"}).text
     gutschrift = re.findall(r'<tr><th scope="row">Gutschrift</th><td>([^<]*)</td></tr>', html)
     assert gutschrift == ([zeile] if zeile else [])
 
@@ -486,8 +491,7 @@ def test_kaestchen_c_nennt_das_erloeschen_bei_der_mitgliedschaft(tmp_path, monke
     """recht-4: Der Satz steht wortgleich am Ende von Kästchen (c) - wie im Vertrag."""
     a = offener_shop(tmp_path, monkeypatch)
     verknuepfe(a, SPIELER_A)
-    html = sende(a.client, "/shop/uebersicht", {"artikel": "foerderer", "preis": "1050",
-                                                "mail": MAIL}).text
+    html = sende(a.client, "/shop/uebersicht", {"artikel": "foerderer", "preis": "1050"}).text
     assert _kaestchen(html, "erloeschen") == (
         "Mir ist bekannt: Bei Goldmark und Gutscheinen erlischt mein Widerrufsrecht, sobald sie "
         "freigeschaltet sind; widerrufe ich eine Mitgliedschaft, nachdem sie begonnen hat, "
@@ -502,7 +506,7 @@ def test_bearbeitungszeit_steht_ohne_doppelten_vorsatz(tmp_path, monkeypatch):
     a.quelle.eigen.lege("bestellungen", bestellung("FM-NEU", SPIELER_A))
     verknuepfe(a, SPIELER_A)
     uebersicht = " ".join(sende(a.client, "/shop/uebersicht",
-                                {"artikel": "gold10", "preis": "1000", "mail": MAIL}).text.split())
+                                {"artikel": "gold10", "preis": "1000"}).text.split())
     liste = " ".join(a.client.get("/shop/bestellungen").text.split())
     assert "nach Zahlungseingang, in der Regel innerhalb von zwei Tagen</td>" in uebersicht
     assert "Nach dem Zahlungseingang wird in der Regel innerhalb von zwei Tagen freigeschaltet." \
@@ -512,29 +516,19 @@ def test_bearbeitungszeit_steht_ohne_doppelten_vorsatz(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("daten, satz", [
-    ({"mail": ""}, S.SATZ_MAIL),
-    ({"mail": "ohne-at.probe.example"}, S.SATZ_MAIL),
-    ({"mail": "a" + AT + "b"}, S.SATZ_MAIL),
-    ({"mail": "a b" + AT + "probe.example"}, S.SATZ_MAIL),
-    ({"mail": "<a>" + AT + "probe.example"}, S.SATZ_MAIL),
-    ({"mail": "a" * 250 + AT + "probe.example"}, S.SATZ_MAIL),
-    # Jeder Teil für sich gültig, zusammen über 254 Zeichen.
-    ({"mail": "a" * 64 + AT + ("b" * 60 + ".") * 4 + "de"}, S.SATZ_MAIL),
-    # Gültiger Anfang, danach mehr: nur die GANZE Eingabe zählt.
-    ({"mail": MAIL + "<script>"}, S.SATZ_MAIL),
-    ({"empfaenger_name": "zu-viel"}, S.SATZ_NAME),
-    ({"empfaenger_name": "x" * 17}, S.SATZ_NAME),
+    ({"fuer_wen": "geschenk", "empfaenger_name": "zu-viel"}, S.SATZ_NAME),
+    ({"fuer_wen": "geschenk", "empfaenger_name": "x" * 17}, S.SATZ_NAME),
+    ({"fuer_wen": "geschenk"}, S.SATZ_WER_BEKOMMT),
     ({"preis": "900"}, S.SATZ_PREIS),
     ({"preis": "10,00"}, S.SATZ_PREIS),
     ({"preis": ""}, S.SATZ_PREIS),
-], ids=["ohne-mail", "ohne-at", "ohne-endung", "leerzeichen", "klammer", "zu-lang",
-        "zu-lang-im-ganzen", "mehr-dahinter", "zeichen-im-namen", "name-zu-lang",
+], ids=["zeichen-im-namen", "name-zu-lang", "geschenk-ohne-namen",
         "anderer-preis", "preis-mit-komma", "ohne-preis"])
 def test_jedes_feld_wird_geprueft(tmp_path, monkeypatch, daten, satz):
     a = offener_shop(tmp_path, monkeypatch)
     verknuepfe(a, SPIELER_A)
     antwort = sende(a.client, "/shop/uebersicht",
-                    {"artikel": "gold10", "preis": "1000", "mail": MAIL, **daten})
+                    {"artikel": "gold10", "preis": "1000", **daten})
     assert antwort.status_code == 400
     assert hinweise(antwort.text) == [satz]
 
@@ -546,8 +540,7 @@ def test_jedes_feld_wird_geprueft(tmp_path, monkeypatch, daten, satz):
 def test_kaffeekasse_nur_in_den_grenzen(tmp_path, monkeypatch, betrag, gut):
     a = offener_shop(tmp_path, monkeypatch)
     verknuepfe(a, SPIELER_A)
-    antwort = sende(a.client, "/shop/uebersicht", {"artikel": "kaffee", "betrag": betrag,
-                                                   "mail": MAIL})
+    antwort = sende(a.client, "/shop/uebersicht", {"artikel": "kaffee", "betrag": betrag})
     if gut:
         assert antwort.status_code == 200, hinweise(antwort.text)
     else:
@@ -557,10 +550,10 @@ def test_kaffeekasse_nur_in_den_grenzen(tmp_path, monkeypatch, betrag, gut):
 
 
 def test_geschenk_nur_bei_verschenkbar(tmp_path, monkeypatch):
-    a = offener_shop(tmp_path, monkeypatch)
+    a = offener_shop(tmp_path, monkeypatch, sortiment=[artikel("gold10", verschenkbar=0)])
     verknuepfe(a, SPIELER_A)
-    antwort = sende(a.client, "/shop/uebersicht", {"artikel": "gutschein5", "preis": "500",
-                                                   "empfaenger_name": "Berta", "mail": MAIL})
+    antwort = sende(a.client, "/shop/uebersicht", {"artikel": "gold10", "preis": "1000",
+                                                   "fuer_wen": "geschenk", "empfaenger_name": "Berta"})
     assert antwort.status_code == 400 and hinweise(antwort.text) == [S.SATZ_KEIN_GESCHENK]
 
 
@@ -580,16 +573,17 @@ def test_empfaenger_ohne_gross_klein_und_der_juengste(tmp_path, monkeypatch, ein
     a = _mit_namen(tmp_path, monkeypatch)
     verknuepfe(a, SPIELER_A)
     html = sende(a.client, "/shop/uebersicht", {"artikel": "gold10", "preis": "1000",
-                                                "empfaenger_name": eingabe, "mail": MAIL}).text
+                                                "fuer_wen": "geschenk", "empfaenger_name": eingabe}).text
     assert 'name="empfaenger" value="' + SPIELER_B + '"' in html
-    assert "Geschenk für <strong>berta</strong>" in html and SPIELER_C not in html
+    assert "<strong>berta</strong>" in html and "Geschenk – du bleibst" in html
+    assert SPIELER_C not in html
 
 
 def test_unbekannter_empfaenger_ist_eine_absage(tmp_path, monkeypatch):
     a = _mit_namen(tmp_path, monkeypatch)
     verknuepfe(a, SPIELER_A)
     antwort = sende(a.client, "/shop/uebersicht", {"artikel": "gold10", "preis": "1000",
-                                                   "empfaenger_name": "Niemand", "mail": MAIL})
+                                                   "fuer_wen": "geschenk", "empfaenger_name": "Niemand"})
     assert antwort.status_code == 400 and hinweise(antwort.text) == [S.SATZ_UNBEKANNT]
 
 
@@ -654,8 +648,7 @@ def test_beim_geschenk_nennt_der_satz_den_beschenkten(tmp_path, monkeypatch):
         assert "15.03.2026" not in antwort.text and "2026-03-15" not in antwort.text, pfad
     assert a.quelle.geschrieben(S.EIGEN_BESTELLUNG_ANLEGEN) == [] and _bestellungen(a) == []
     # Für sich selbst bestellt A dieselbe Stufe ungehindert.
-    assert sende(a.client, "/shop/uebersicht", {"artikel": "foerderer", "preis": "1050",
-                                                "mail": MAIL}).status_code == 200
+    assert sende(a.client, "/shop/uebersicht", {"artikel": "foerderer", "preis": "1050"}).status_code == 200
 
 
 # --- Widerspruch gegen das Abzeichen: kein Mitgliedschafts-Geschenk (Punkt 23) ---------------------
@@ -715,7 +708,7 @@ def test_ausgeblendeter_name_bekommt_die_antwort_jedes_anderen(tmp_path, monkeyp
                                 _spiegel(SPIELER_B, "stifter", START + timedelta(days=5)))
         verknuepfe(a, SPIELER_A)
         antwort = sende(a.client, "/shop/uebersicht", {
-            "artikel": "foerderer", "preis": "1050", "empfaenger_name": "Berta", "mail": MAIL})
+            "artikel": "foerderer", "preis": "1050", "fuer_wen": "geschenk", "empfaenger_name": "Berta"})
         antworten.append((antwort.status_code, hinweise(antwort.text)))
     assert antworten[0] == antworten[1] == antworten[2]
     assert antworten[0][0] == status
@@ -729,14 +722,13 @@ def test_ausgeblendet_sperrt_nur_mitgliedschafts_geschenke(tmp_path, monkeypatch
     a = _ausgeblendet(tmp_path, monkeypatch)
     verknuepfe(a, SPIELER_A)
     gold = sende(a.client, "/shop/uebersicht", {"artikel": "gold10", "preis": "1000",
-                                                "empfaenger_name": "Berta", "mail": MAIL})
+                                                "fuer_wen": "geschenk", "empfaenger_name": "Berta"})
     assert gold.status_code == 200, hinweise(gold.text)
     assert 'name="empfaenger" value="' + SPIELER_B + '"' in gold.text
     b = a.neuer_client()
     verknuepfe(a, SPIELER_B, client=b, code="WXYZ-6789")
-    for form in ({}, {"empfaenger_name": "Berta"}):
-        selbst = sende(b, "/shop/uebersicht", {"artikel": "foerderer", "preis": "1050",
-                                               "mail": MAIL, **form})
+    for form in ({}, {"fuer_wen": "geschenk", "empfaenger_name": "Berta"}):
+        selbst = sende(b, "/shop/uebersicht", {"artikel": "foerderer", "preis": "1050", **form})
         assert selbst.status_code == 200, (form, hinweise(selbst.text))
         assert 'name="empfaenger" value="' + SPIELER_B + '"' in selbst.text
 
@@ -747,7 +739,7 @@ def test_ausgeblendet_greift_auch_bei_gross_geschriebener_kennung(tmp_path, monk
     a = _ausgeblendet(tmp_path, monkeypatch, kennung_b=SPIELER_B.upper())
     verknuepfe(a, SPIELER_A)
     antwort = sende(a.client, "/shop/uebersicht", {"artikel": "foerderer", "preis": "1050",
-                                                   "empfaenger_name": "Berta", "mail": MAIL})
+                                                   "fuer_wen": "geschenk", "empfaenger_name": "Berta"})
     assert (antwort.status_code, hinweise(antwort.text)) == (400, [SATZ_AUSGEBLENDET])
     assert _stufe_gefragt(a) == []
 
@@ -765,10 +757,11 @@ def test_der_eigene_name_in_anderer_schreibung_ist_kein_geschenk(tmp_path, monke
     verknuepfe(a, SPIELER_A)
 
     antwort = sende(a.client, "/shop/uebersicht", {"artikel": "foerderer", "preis": "1050",
-                                                   "empfaenger_name": "anna", "mail": MAIL})
+                                                   "fuer_wen": "geschenk", "empfaenger_name": "anna",
+                                                   "anonym": "ja"})
 
     assert antwort.status_code == 200, hinweise(antwort.text)
-    assert "Geschenk für" not in antwort.text
+    assert "Geschenk –" not in antwort.text
     assert 'name="empfaenger" value="' + SPIELER_A + '"' in antwort.text
 
 
@@ -776,8 +769,7 @@ def test_eine_bestellte_andere_stufe_sagt_es_ohne_ende(tmp_path, monkeypatch):
     a = offener_shop(tmp_path, monkeypatch)
     a.quelle.eigen.lege("bestellungen", _mitglied_bestellt("FM-STIFTER", SPIELER_A, "stifter"))
     verknuepfe(a, SPIELER_A)
-    antwort = sende(a.client, "/shop/uebersicht", {"artikel": "foerderer", "preis": "1050",
-                                                   "mail": MAIL})
+    antwort = sende(a.client, "/shop/uebersicht", {"artikel": "foerderer", "preis": "1050"})
     assert antwort.status_code == 409
     assert hinweise(antwort.text) == [
         "Du hast für dich schon eine Mitgliedschaft der Stufe Stifter bestellt; eine andere "
@@ -792,7 +784,7 @@ def test_ein_fremdes_offenes_geschenk_sperrt_den_beschenkten_nicht(tmp_path, mon
     a.quelle.eigen.lege("bestellungen", _mitglied_bestellt("FM-FREMD", SPIELER_B, "stifter",
                                                          empfaenger=SPIELER_A))
     verknuepfe(a, SPIELER_A)
-    form = {"artikel": "foerderer", "preis": "1050", "mail": MAIL}
+    form = {"artikel": "foerderer", "preis": "1050"}
     html = sende(a.client, "/shop/uebersicht", form)
     assert html.status_code == 200, hinweise(html.text)
     antwort = sende(a.client, "/shop/bestellt", _bestellt_daten(
@@ -804,7 +796,7 @@ def test_ein_fremdes_offenes_geschenk_sperrt_den_beschenkten_nicht(tmp_path, mon
     # Gegenrichtung: das eigene offene Geschenk an Berta.
     a.quelle.eigen.lege("bestellungen", _mitglied_bestellt("FM-MEINS", SPIELER_A, "stifter",
                                                          empfaenger=SPIELER_B))
-    antwort = sende(a.client, "/shop/uebersicht", {**form, "empfaenger_name": "Berta"})
+    antwort = sende(a.client, "/shop/uebersicht", {**form, "fuer_wen": "geschenk", "empfaenger_name": "Berta"})
     assert antwort.status_code == 409
     assert hinweise(antwort.text) == [
         "Du hast für berta schon eine Mitgliedschaft der Stufe Stifter bestellt; eine andere "
@@ -845,7 +837,7 @@ def test_bestellung_haelt_den_schnappschuss_aus_der_tabelle(tmp_path, monkeypatc
                      "artikel": "foerderer", "art": "mitgliedschaft", "name": "Förderer",
                      "inhalt": "Zuschlag\nAbzeichen", "preis_cent": 1050, "goldmark": 0,
                      "tage": 30, "stufe": "foerderer", "rechte": "freimarken.extra.parzellen.2",
-                     "mail": MAIL, "zustimmung_beginn": 1, "zustimmung_erloeschen": 1,
+                     "mail": kontomail(SPIELER_A), "zustimmung_beginn": 1, "zustimmung_erloeschen": 1,
                      "zustimmung_alter": 1, "angelegt_am": naiv(START)}
     assert list(a.quelle.eigen.spalten["bestellungen"]).index("rechte") == \
         list(a.quelle.eigen.spalten["bestellungen"]).index("stufe") + 1
@@ -868,8 +860,7 @@ def test_spieler_kommt_aus_der_sitzung_nie_aus_der_anfrage(tmp_path, monkeypatch
 def test_kaffeekasse_mit_dem_eigenen_betrag(tmp_path, monkeypatch):
     a = offener_shop(tmp_path, monkeypatch)
     verknuepfe(a, SPIELER_A)
-    uebersicht = sende(a.client, "/shop/uebersicht", {"artikel": "kaffee", "betrag": "7,5",
-                                                      "mail": MAIL}).text
+    uebersicht = sende(a.client, "/shop/uebersicht", {"artikel": "kaffee", "betrag": "7,5"}).text
     assert 'name="betrag" value="7.50"' in uebersicht and 'name="preis" value="750"' in uebersicht
     antwort = sende(a.client, "/shop/bestellt", _bestellt_daten(artikel="kaffee", preis="750",
                                                                  betrag="7.50"))
@@ -926,7 +917,7 @@ def test_artikel_geaendert_zwischen_uebersicht_und_bestellung(tmp_path, monkeypa
     der Käufer auf der Übersicht steht. Angelegt wird nur, was er gesehen hat."""
     a = offener_shop(tmp_path, monkeypatch)
     verknuepfe(a, SPIELER_A)
-    form = {"artikel": "gold10", "preis": "1000", "mail": MAIL}
+    form = {"artikel": "gold10", "preis": "1000"}
     alt = sende(a.client, "/shop/uebersicht", form).text
     a.quelle.eigen.entferne("shop_sortiment", "gold10")
     a.quelle.eigen.lege("shop_sortiment", artikel("gold10", goldmark=50,
@@ -963,8 +954,7 @@ def test_dieselbe_uebersicht_zweimal_abgeschickt_legt_eine_bestellung_an(tmp_pat
     die Grenze - auch dann ist die zweite kein Fehler, sondern dieselbe."""
     a = offener_shop(tmp_path, monkeypatch, einstellungen={"max_offene": max_offene})
     verknuepfe(a, SPIELER_A)
-    html = sende(a.client, "/shop/uebersicht", {"artikel": "gold10", "preis": "1000",
-                                                "mail": MAIL}).text
+    html = sende(a.client, "/shop/uebersicht", {"artikel": "gold10", "preis": "1000"}).text
     daten = _bestellt_daten(nummer=_feld(html, "nummer"), stand=_feld(html, "stand"),
                             zeichen=_feld(html, "zeichen"), ausgabe=_feld(html, "ausgabe"))
     eins = sende(a.client, "/shop/bestellt", daten)
@@ -1006,7 +996,7 @@ def test_nummer_in_falscher_form_ist_eine_absage(tmp_path, monkeypatch, nummer):
 def _uebersicht_fuer(a, client=None) -> dict[str, str]:
     """Nummer, Zeichen, Ausgabezeit und Stand einer echten Übersicht für gold10."""
     html = sende(client or a.client, "/shop/uebersicht",
-                 {"artikel": "gold10", "preis": "1000", "mail": MAIL}).text
+                 {"artikel": "gold10", "preis": "1000"}).text
     return {name: _feld(html, name) for name in ("nummer", "zeichen", "ausgabe", "stand")}
 
 
@@ -1139,7 +1129,7 @@ class _Quelle(Attrappe):
 
 
 def _lege(eigen: EigenesSchema, **anders) -> str | None:
-    werte = dict(ich=SPIELER_A, angaben=S.Angaben("gold10", 1000, 0, "", MAIL),
+    werte = dict(kaeufer=KAEUFER_A, angaben=S.Angaben("gold10", 1000, 0, "", MAIL),
                  empfaenger=SPIELER_A, empfaenger_name="", fassung=FASSUNG,
                  paypal_link=PAYPAL, jetzt=START, nummer=NUMMER, stand=naiv(START))
     werte.update(anders)
@@ -1324,7 +1314,7 @@ def test_andere_stufe_vorab_wie_der_satz(spiegel, bestellt, erwartet):
         eigen.lege("bestellungen", zeile)
         if zustand:
             eigen.lege("bestellstand", stand(zeile["nummer"], zustand, bezahlt=START))
-    assert S.andere_stufe(_Quelle(eigen), ich=SPIELER_A, empfaenger=SPIELER_A,
+    assert S.andere_stufe(_Quelle(eigen), kaeufer=KAEUFER_A, empfaenger=SPIELER_A,
                           stufe="foerderer", jetzt=START) == erwartet
 
 
@@ -1333,7 +1323,7 @@ def test_andere_stufe_vorab_beim_geschenk_nur_die_eigene_bestellung():
     eigen = _eigen()
     eigen.lege("bestellungen", _mitglied_bestellt("FM-C", SPIELER_C, "stifter",
                                                  empfaenger=SPIELER_B))
-    frage = dict(ich=SPIELER_A, empfaenger=SPIELER_B, stufe="foerderer", jetzt=START)
+    frage = dict(kaeufer=KAEUFER_A, empfaenger=SPIELER_B, stufe="foerderer", jetzt=START)
     assert S.andere_stufe(_Quelle(eigen), **frage) is None
     eigen.lege("bestellungen", _mitglied_bestellt("FM-A", SPIELER_A, "stifter",
                                                  empfaenger=SPIELER_B))
@@ -1669,10 +1659,10 @@ def test_tabellenliste_ist_das_schema():
         "schema_stand", "sitzungen", "eingeloeste_codes", "bestellungen",
         "vertragserklaerungen", "entbannungsantraege", "ki_fragen", "webkonten",
         "konto_kennwoerter", "konto_sitzungen", "konto_geraete", "konto_vorgaenge",
-        "mail_auftraege"}
+        "mail_auftraege", "bestell_angaben"}
     assert [name for name, t in tabellen.items() if t.manager_liest] == [
         "bestellungen", "vertragserklaerungen", "entbannungsantraege", "ki_fragen", "webkonten",
-        "mail_auftraege"]
+        "mail_auftraege", "bestell_angaben"]
     # Jede Tabelle hat einen Schritt, und kein Schritt legt eine fremde an.
     angelegt = {re.match(r"CREATE TABLE IF NOT EXISTS ([a-z_]+)", s).group(1)
                 for s in (schema.STAND_ANLEGEN, *schema.SCHRITTE)}
@@ -1693,7 +1683,7 @@ def test_rechte_je_konto_von_hand():
                       "ki_einstellungen": ("SELECT", "CREATE"), "webkonten": voll,
                       "konto_kennwoerter": voll, "konto_sitzungen": voll, "konto_geraete": voll,
                       "konto_vorgaenge": voll, "mail_auftraege": voll,
-                      "mail_stand": ("SELECT", "CREATE")}
+                      "mail_stand": ("SELECT", "CREATE"), "bestell_angaben": voll}
     schreiben = ("SELECT", "INSERT", "UPDATE", "DELETE")
     assert ET.rechte(ET.lade(), "manager") == {
         "shop_einstellungen": schreiben, "shop_sortiment": schreiben,
@@ -1702,7 +1692,8 @@ def test_rechte_je_konto_von_hand():
         "entbannungsantraege": ("SELECT",), "entbannungsstand": schreiben,
         "ki_fragen": ("SELECT",), "ki_antworten": schreiben, "ki_einstellungen": schreiben,
         # Kennwörter, Sitzungen, Geräte und Codes: kein Recht für den Manager.
-        "webkonten": ("SELECT",), "mail_auftraege": ("SELECT",), "mail_stand": schreiben}
+        "webkonten": ("SELECT",), "mail_auftraege": ("SELECT",), "mail_stand": schreiben,
+        "bestell_angaben": ("SELECT",)}
 
 
 def test_tabellenliste_ist_einfaches_json_fuer_powershell():

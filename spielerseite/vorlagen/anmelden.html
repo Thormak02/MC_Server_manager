@@ -23,6 +23,12 @@
   <p class="nebenwege">
     <a href="/anmelden/vergessen{% if weiter %}?weiter={{ weiter|urlencode }}{% endif %}">Passwort vergessen</a>
   </p>
+  {% if gast %}
+  <h2>Ohne Passwort bestellen</h2>
+  <p>Für eine Bestellung oder ein Geschenk reicht deine Mailadresse. Ein Minecraft-Konto brauchst
+    du nicht.</p>
+  <p><a class="knopf leise" href="/anmelden/gast?weiter={{ weiter|urlencode }}">Als Gast bestellen</a></p>
+  {% endif %}
   <h2>Noch kein Konto?</h2>
   <p>Mit einem Konto siehst du dein Profil, bestellst im Shop und verfolgst deine Meldungen.
     Dein Minecraft-Konto verknüpfst du danach mit einem Code aus dem Spiel.</p>

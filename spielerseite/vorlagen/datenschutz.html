@@ -120,7 +120,7 @@
   <p>Für Profil, Meldungen und Bestellungen brauchen Sie ein Konto. Dafür speichert die
     Seite:</p>
   <ul>
-    <li>Ihre Mailadresse, Ihr Passwort nur als Hash, aus dem es sich nicht
+    <li>Ihre Mailadresse, Ihr Passwort (wenn Sie eines festlegen) nur als Hash, aus dem es sich nicht
       zurückrechnen lässt, und wann das Konto entstand und verknüpft wurde;</li>
     <li>je Gerät, auf dem Sie sich angemeldet haben, eine Prüfsumme des Geräteschlüssels, Browser
       und Betriebssystem in Worten (etwa „Firefox auf Windows“) und die Zeitpunkte der ersten
@@ -128,7 +128,7 @@
     <li>eine Sitzung: eine Prüfsumme des Sitzungsschlüssels, das Konto und das Gerät, wann die
       Sitzung begann und wann sie zuletzt benutzt wurde.</li>
   </ul>
-  <p>Beim Registrieren, auf einem neuen Gerät und für ein neues Passwort schickt der Betreiber
+  <p>Beim Registrieren, als Gast im Shop, auf einem neuen Gerät und für ein neues Passwort schickt der Betreiber
     Ihnen einen Code per Mail. Er gilt {{ code_minuten }}. Bis er eingegeben ist, speichert die Seite
     dazu Ihre Mailadresse, eine Prüfsumme des Codes, beim Registrieren das Passwort als Hash und
     die Seite, zu der Sie zurückwollten; ein Konto gibt es erst nach dem Code. Den Code selbst
@@ -337,26 +337,35 @@
   <p>Ändert sich, was die Seite tut, wird diese Erklärung angepasst.</p>
 
   <h2>14. Shop und Bestellungen</h2>
-  <p>Im <a href="/shop">Shop</a> können Spieler mit verknüpftem Konto Goldmark, Gutscheine und
-    Mitgliedschaften kaufen oder einen freien Betrag in die Kaffeekasse geben. Das Sortiment
-    ist öffentlich; bestellen kann nur, wer sein Konto verknüpft hat (Abschnitt 5). Die
-    Seite setzt dafür kein weiteres Cookie. Die Mailadresse Ihres Kontos schlägt sie bei der
-    ersten Bestellung vor.</p>
+  <p>Im <a href="/shop">Shop</a> können Sie Goldmark, Gutscheine und Mitgliedschaften kaufen,
+    für sich oder als Geschenk, oder einen freien Betrag in die Kaffeekasse geben. Das Sortiment
+    ist öffentlich; zum Bestellen brauchen Sie ein Konto (Abschnitt 5){% if gast %}. Ein Minecraft-Konto
+    müssen Sie dafür nicht verknüpfen: Als Gast bestätigen Sie nur Ihre Mailadresse, und es
+    entsteht ein Konto ohne Passwort{% else %} mit verknüpftem Minecraft-Konto{% endif %}. Die Seite
+    setzt dafür kein weiteres Cookie.</p>
   <ul>
-    <li><strong>Was gespeichert wird:</strong> je Bestellung eine Bestellnummer, Ihre
-      Minecraft-Kennung (UUID), Kennung und Spielername des Empfängers (bei einem Geschenk
-      der des Beschenkten, sonst Ihre), der Artikel mit Inhalt und Preis, Ihre Mailadresse,
+    <li><strong>Was gespeichert wird:</strong> je Bestellung eine Bestellnummer, Ihr
+      Konto und, wenn verknüpft, Ihre Minecraft-Kennung (UUID), Kennung und Spielername des
+      Empfängers (bei einem Geschenk der des Beschenkten, sonst Ihre), der Artikel mit Inhalt und
+      Preis, die bestätigte Mailadresse Ihres Kontos,
       der Zeitpunkt der Bestellung, die Fassung der Vertragsbedingungen, die Sie bestätigt
       haben, und Ihre Bestätigungen (Beginn vor Ablauf der Widerrufsfrist, Kenntnis vom
       Erlöschen des Widerrufsrechts bzw. vom Wertersatz, Volljährigkeit oder Einverständnis
       der Erziehungsberechtigten); dazu der Stand der Bestellung mit den Zeitpunkten von
-      Zahlung und Freischaltung. Die Mailadresse Ihrer letzten Bestellung schlägt die Seite
-      bei der nächsten wieder vor.</li>
+      Zahlung und Freischaltung. Bei einem Geschenk kommen hinzu, was Sie angeben: der Absender
+      (Ihr Spielername oder ein freier Name; bei „anonym“ keiner), Ihr Gruß und bei einem
+      Gutschein der Name, der darauf stehen soll.</li>
+    <li><strong>Was der Beschenkte erfährt:</strong> Goldmark und Mitgliedschaften kündigt der
+      Spielserver dem Empfänger im Chat an, mit Absender und Gruß. Einen Gutschein bekommen nur
+      Sie, per Mail als Code und als PDF mit diesen Angaben; Sie geben ihn selbst weiter. Schenken
+      Sie anonym, nennen wir Ihren Namen dem Beschenkten nicht; der Betreiber sieht die Bestellung
+      mit Ihrer Mailadresse. Ihre Mailadresse und die Bestellnummer erfährt der Beschenkte
+      nie.</li>
     <li><strong>Wozu:</strong> Neue Bestellungen liest die Verwaltung des Servers, die auf
       demselben Rechner läuft und eine Kopie jeder Bestellung als Beleg ablegt. An Ihre
       Mailadresse schickt der Betreiber eine Eingangsbestätigung, nach Ihrer Zahlung die
       Vertragsbestätigung mit den Vertragstexten und eine Nachricht, sobald freigeschaltet
-      ist (beim Gutschein mit dem Code); storniert er eine Bestellung, erhalten Sie auch
+      ist (beim Gutschein mit dem Code und dem Gutschein als PDF); storniert er eine Bestellung, erhalten Sie auch
       darüber eine Nachricht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO: Ohne
       diese Angaben lässt sich der Vertrag nicht schließen und erfüllen. Bei einem Geschenk
       ist der Beschenkte nicht Vertragspartner: Seine Kennung und seinen Spielernamen
@@ -395,8 +404,8 @@
       gespeichert, solange die Aufbewahrungspflicht des Steuer- und Handelsrechts läuft
       (Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 147 AO und § 257 HGB); das gilt auch,
       wenn sie danach storniert wurde.{% if belege_jahre %} Die Pflicht endet {{ belege_jahre }}
-      nach dem Ende des Jahres der Zahlung. Dann löscht die Seite Ihre Spielerkennung, den
-      Namen des Empfängers und Ihre Mailadresse aus der Bestellung, dazu Name, Mailadresse
+      nach dem Ende des Jahres der Zahlung. Dann löscht die Seite Ihre Spielerkennung, Ihr
+      Konto, den Namen des Empfängers, Absender, Gruß und Ihre Mailadresse aus der Bestellung, dazu Name, Mailadresse
       und Grund aus Ihrem Widerruf oder Ihrer Kündigung – spätestens {{ eigen_takt }}
       danach; die Verwaltung des Servers tut dasselbe mit ihrer Kopie. Es bleiben
       Bestellnummer, Artikel, Preis und Zeitpunkte. Was der Spielserver zur Freischaltung

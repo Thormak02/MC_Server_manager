@@ -7,6 +7,7 @@
 #   {nummer} {artikel} {inhalt} {art} {betrag} {empfaenger} {goldmark} {tage}
 #   {tage_wort} {bis} {bearbeitungszeit} {betreiber_name} {zahllink} {code} {server}
 #   {fassung} {gebucht} {zustimmungen} {rechtstexte} {geschenk}
+#   {absender} {gruss} {bescheid} {anhang}
 # {geschenk} ist bei einer verschenkten Mitgliedschaft die Zeile "geschenk" unten mit dem
 # Namen des Beschenkten, sonst leer (die Zeile entfaellt dann).
 # {code} und {server} (der Server, auf dem der Gutschein eingeloest wird) gibt es nur
@@ -43,6 +44,16 @@ tage_wort:
   eins: "Tag"
   mehr: "Tage"
 
+# Nur bei einem Geschenk; sonst entfallen die Zeilen. Absender und Gruss tippt der Kaeufer ein.
+# Die Bestellnummer steht nie auf dem Gutschein und nie im Spiel: Mit ihr laesst sich ein Kauf
+# widerrufen.
+geschenkzeilen:
+  absender: "Absender:      {von}"
+  anonym: "anonym"
+  gruss: "Gruß:          „{gruss}“"
+  bescheid: "Im Spiel sagen wir {empfaenger} Bescheid, sofort oder beim nächsten Besuch."
+  anhang: "Im Anhang ist der Gutschein zum Ausdrucken."
+
 eingang:
   betreff: "Deine Bestellung {nummer} ist eingegangen"
   text: |
@@ -55,6 +66,8 @@ eingang:
       Inhalt:        {inhalt}
       {gebucht}
       Empfänger:     {empfaenger}
+      {absender}
+      {gruss}
       Preis:         {betrag}
 
     Diese Mail bestätigt nur den Eingang. Sie ist noch keine Annahme deiner
@@ -86,6 +99,8 @@ vertrag:
       Inhalt:        {inhalt}
       {gebucht}
       Empfänger:     {empfaenger}
+      {absender}
+      {gruss}
       Preis:         {betrag}
 
     Bei der Bestellung hast du erklärt:
@@ -118,6 +133,7 @@ freigeschaltet:
 
       deine Bestellung {nummer} ist freigeschaltet: {inhalt}
       Die Goldmark stehen auf dem Konto von {empfaenger}.
+      {bescheid}
 
       Viele Grüße
       {betreiber_name}
@@ -134,6 +150,7 @@ freigeschaltet:
         /gutschein {code}
       Er verfällt nicht. Gib ihn nur an jemanden weiter, dem du ihn schenken willst -
       wer den Code kennt, kann ihn einlösen.
+      {anhang}
 
       Viele Grüße
       {betreiber_name}
@@ -145,6 +162,7 @@ freigeschaltet:
       deine Bestellung {nummer} ist freigeschaltet: {inhalt}
       Sie gilt für {empfaenger} bis {bis} (UTC) und endet von selbst - es gibt kein
       Abo und nichts zu kündigen.
+      {bescheid}
 
       Viele Grüße
       {betreiber_name}

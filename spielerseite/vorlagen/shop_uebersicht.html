@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {# Die Übersicht vor der Bestellung: alles noch einmal zum Prüfen und Korrigieren, vier
    Kästchen, KEINES vorangekreuzt, und der Knopf mit genau diesen Worten (§ 312j BGB). #}
+{% block kopf %}<script src="/statisch/js/absenden.js" defer></script>{% endblock %}
 {% block inhalt %}
 <section class="blatt schmal">
   <p class="vorzeile"><a href="/shop">Shop</a></p>
@@ -20,9 +21,18 @@
       <tr><th scope="row">Laufzeit</th><td>endet von selbst nach {{ a.tage }} {{ "Tag" if a.tage == 1 else "Tagen" }} – kein Abo</td></tr>
       {% endif %}
       <tr><th scope="row">Empfänger</th><td>
-        {% if empfaenger.geschenk %}Geschenk für <strong>{{ empfaenger.name }}</strong> <span class="leise">(Kennung <code class="kennung">{{ empfaenger.kennung }}</code>)</span> – du bleibst Vertragspartner.
-        {% else %}du selbst{% if empfaenger.name %} ({{ empfaenger.name }}){% endif %}{% endif %}
+        {% if empfaenger.kennung and empfaenger.name %}
+        <span class="spieler">{% if kopfbild %}<object class="kopfbild" type="image/png" data="{{ kopfbild }}" aria-hidden="true" tabindex="-1"><span class="kopf-ersatz">{{ empfaenger.name[:1]|upper }}</span></object>{% endif %}<strong>{{ empfaenger.name }}</strong></span>
+        {% endif %}
+        {% if angaben.geschenk %}{{ "Geschenk – du bleibst Vertragspartner." if empfaenger.kennung and empfaenger.name else ("Geschenk für " ~ angaben.fuer if angaben.fuer else "Gutschein zum Verschenken") }}
+        {% elif angaben.mein_name %}Das bist du? Dann passt es – an dieses Spielerkonto geht der Kauf.
+        {% else %}du selbst{% endif %}
+        {% if empfaenger.fremd and empfaenger.kennung %}<br><span class="leise">Kennung <code class="kennung">{{ empfaenger.kennung }}</code></span>{% endif %}
       </td></tr>
+      {% if angaben.geschenk %}
+      <tr><th scope="row">Absender</th><td>{{ angaben.von or "anonym – dein Name wird nicht genannt" }}</td></tr>
+      {% if angaben.gruss %}<tr><th scope="row">Gruß</th><td class="adresse">„{{ angaben.gruss }}“</td></tr>{% endif %}
+      {% endif %}
       <tr><th scope="row">Mailadresse</th><td>{{ angaben.mail }}</td></tr>
       <tr><th scope="row">Zahlweg</th><td>Vorkasse per PayPal – den Link mit dem Betrag zeigt die Seite nach der Bestellung.</td></tr>
       {% if einstellungen and einstellungen.bearbeitungszeit %}
@@ -36,8 +46,13 @@
     <input type="hidden" name="artikel" value="{{ a.artikel }}">
     <input type="hidden" name="preis" value="{{ angaben.gezeigt }}">
     <input type="hidden" name="betrag" value="{{ betrag }}">
-    <input type="hidden" name="empfaenger_name" value="{{ angaben.empfaenger_name }}">
-    <input type="hidden" name="mail" value="{{ angaben.mail }}">
+    <input type="hidden" name="fuer_wen" value="{{ "geschenk" if angaben.geschenk else "mich" }}">
+    <input type="hidden" name="mein_name" value="{{ angaben.empfaenger_name if angaben.mein_name else "" }}">
+    <input type="hidden" name="empfaenger_name" value="{{ angaben.empfaenger_name if angaben.geschenk else "" }}">
+    <input type="hidden" name="fuer" value="{{ angaben.fuer }}">
+    <input type="hidden" name="von" value="{{ angaben.von }}">
+    <input type="hidden" name="anonym" value="{{ "ja" if angaben.geschenk and not angaben.von else "" }}">
+    <input type="hidden" name="gruss" value="{{ angaben.gruss }}">
     <input type="hidden" name="empfaenger" value="{{ empfaenger.kennung }}">
     <input type="hidden" name="fassung" value="{{ oeffnung.fassung }}">
     <input type="hidden" name="stand" value="{{ a.stand }}">

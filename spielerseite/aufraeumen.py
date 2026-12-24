@@ -49,7 +49,8 @@ from starlette.concurrency import run_in_threadpool
 from spielerseite import auskunft, entbannung, konten, vorgaenge
 from spielerseite.datenbank import DatenFehler
 from spielerseite.laufzeit import Laufzeit
-from spielerseite.shop import leere_alte_belege, raeume_stornierte_auf
+from spielerseite.shop import (leere_alte_belege, raeume_stornierte_auf,
+                               raeume_verwaiste_angaben_auf)
 from spielerseite.verknuepfung import raeume_codes_auf
 from spielerseite.vertrag import raeume_verwaiste_auf
 
@@ -110,6 +111,7 @@ async def _eigen_takt(laufzeit: Laufzeit) -> None:
     stornierte = partial(raeume_stornierte_auf, laufzeit.quelle, laufzeit.uhr,
                          laufzeit.einstellungen.stornierte_loeschen_tage)
     verwaiste = partial(raeume_verwaiste_auf, laufzeit.quelle)
+    angaben = partial(raeume_verwaiste_angaben_auf, laufzeit.quelle, laufzeit.uhr)
     belege = partial(leere_alte_belege, laufzeit.quelle, laufzeit.uhr,
                      laufzeit.einstellungen.belege_aufbewahren_jahre)
     antraege = partial(entbannung.raeume_auf, laufzeit.quelle, laufzeit.uhr,
@@ -122,6 +124,7 @@ async def _eigen_takt(laufzeit: Laufzeit) -> None:
         await _einmal("der eingeloesten Codes", codes, im_faden=True)
         await _einmal("der stornierten Bestellungen", stornierte, im_faden=True)
         await _einmal("der verwaisten Erklaerungen", verwaiste, im_faden=True)
+        await _einmal("der Angaben ohne Bestellung", angaben, im_faden=True)
         await _einmal("der alten Belege", belege, im_faden=True)
         await _einmal("der Entbannungsantraege", antraege, im_faden=True)
         await _einmal("der Fragen an die Auskunft", fragen, im_faden=True)

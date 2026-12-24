@@ -388,6 +388,20 @@ async def bestellung_erneut(request: Request, db: Session = Depends(get_db)):
     return _zurueck(request, satz, "success" if ok else "error", "/bestellungen")
 
 
+@router.post("/bestellungen/gruss")
+async def bestellung_gruss(request: Request, db: Session = Depends(get_db)):
+    """Den Gruss eines Geschenks streichen (vor der Freischaltung)."""
+    current_user = _fuer_shop(request, db)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    nummer = await _nummer(request)
+    ok, satz = shop_service.entferne_gruss(db, nummer)
+    if ok:
+        audit_service.log_action(db, action="shop.gruss", user_id=current_user.id,
+                                 details="Gruss gestrichen: " + nummer)
+    return _zurueck(request, satz, "success" if ok else "error", "/bestellungen")
+
+
 @router.post("/bestellungen/stornomail")
 async def bestellung_stornomail(request: Request, db: Session = Depends(get_db)):
     """Eine aufgegebene Stornomail noch einmal versuchen - senden wird sie der Takt."""

@@ -2080,6 +2080,11 @@ SUPER_ADMIN_ZWEIGE: dict[str, dict[str, str]] = {
         # zu, aber an die Konsole kommt ueber den Manager jeder mit Konsolenrecht.
         "freischaltung": ("schaltet eine Shop-Bestellung frei - bucht Goldmark auf ein"
                           " Konto oder legt einen einloesbaren Gutschein an"),
+        # GESCHENK [24.12.2026]: die Nachricht an den Empfaenger eines Shop-Kaufs. Name und
+        # Text kommen aus der Zeile - offen koennte jeder mit Konsolenrecht einem Spieler
+        # etwas im Namen eines anderen schreiben.
+        "geschenk": ("schreibt einem Spieler eine Shop-Nachricht im Namen eines"
+                     " anderen"),
         # MITGLIEDSRECHTE [09.12.2026, Teil 8 P1]: der Weg des Shops, des Handeintrags und
         # der Ruecknahme. Er setzt Zuschlaege, Premiumwelten und die Mitgliedsstufe -
         # bezahlte Leistung, also Sache des Super-Admins wie die Freischaltung.

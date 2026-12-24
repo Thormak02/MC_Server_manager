@@ -62,9 +62,19 @@ SEITE: dict[str, tuple[str, ...]] = {
     "mitglieder_spiegel": ("spieler",),
     "entbannungsantraege": ("spieler",),
 }
+# Bestellungen gehoeren dem KONTO. Wer als Gast kaufte und erst danach verknuepfte, steht in
+# keiner Kennungsspalte dieser Kaeufe - gefunden werden sie ueber sein Konto.
+SQL_KONTO_NUMMERN = ("SELECT a.nummer FROM bestell_angaben a "
+                     "JOIN webkonten w ON w.konto = a.konto WHERE w.spieler = :k")
 SQL_SEITE_ERKLAERUNGEN = (
     "SELECT v.*, b.spieler AS besteller FROM vertragserklaerungen v "
     "JOIN bestellungen b ON b.nummer = v.nummer "
+    "WHERE b.spieler = :k OR b.empfaenger = :k LIMIT :grenze")
+# Absender, Gruss und Konto einer Bestellung. Die Kennungen kommen aus der Bestellung mit, damit
+# die Schwaerzung weiss, wem die Zeile gehoert.
+SQL_SEITE_ANGABEN = (
+    "SELECT a.*, b.spieler, b.empfaenger FROM bestell_angaben a "
+    "JOIN bestellungen b ON b.nummer = a.nummer "
     "WHERE b.spieler = :k OR b.empfaenger = :k LIMIT :grenze")
 SQL_SEITE_ENTBANNUNGSSTAND = (
     "SELECT s.* FROM entbannungsstand s JOIN entbannungsantraege a ON a.nummer = s.nummer "
@@ -77,6 +87,7 @@ SEITE_KI: tuple[tuple[str, str], ...] = (
     ("ki_antworten", "SELECT a.* FROM ki_antworten a JOIN ki_fragen f ON f.nummer = a.nummer "
                      "WHERE f.spieler = :k LIMIT :grenze"),
     # Das Konto der Spielerseite (Schritt 15): Mailadresse, Spieler, Zeiten.
+    ("bestell_angaben", SQL_SEITE_ANGABEN),
     ("webkonten", "SELECT * FROM webkonten WHERE spieler = :k LIMIT :grenze"),
 )
 
@@ -88,7 +99,8 @@ HINWEISE = (
     "Zum Konto der Spielerseite gehoeren ausserdem Geraete (Browser, System, Zeiten), Sitzungen "
     "und das Passwort als Hash; der Manager liest sie nicht. Die Geraete sieht der Inhaber "
     "selbst unter /konto, dort loescht er das Konto auch. Ein Konto ohne verknuepftes "
-    "Minecraft-Konto findet diese Suche nicht.",
+    "Minecraft-Konto findet diese Suche nicht, auch nicht seine Bestellungen: Dort in der Liste "
+    "der Bestellungen nach der Mailadresse sehen.",
     "Das Audit-Log des Managers nennt Spieler nur in Freitext.",
 )
 
@@ -113,11 +125,28 @@ def lade_drittdaten(datei: Path = PLAN_DATEI) -> dict[str, Any]:
     return {"ersatz": str(roh.get("ersatz") or "(geschwaerzt)"), "felder": felder}
 
 
+# Eine Bestellnummer irgendwo im Text. Wer sie kennt, kann den Kauf ohne Anmeldung widerrufen
+# oder kuendigen (spielerseite/vertrag.py) - sie gehoert allein dem Kaeufer.
+MUSTER_BESTELLNUMMER = re.compile(r"FM-[0-9A-Z]{8}")
+# Nur in diesen Tabellen sagt die Zeile, wer der Kaeufer ist. In den Tabellen des Plugins ist
+# "spieler" der Empfaenger, und in der Mitgliederliste steht der Beleg neben dem Beschenkten.
+_KAEUFERSPALTEN = {"bestellungen": ("spieler",), "bestell_angaben": ("spieler",),
+                   "shop_bestellungen": ("spieler",), "vertragserklaerungen": ("besteller",)}
+
+
 def schwaerze(zeile: dict[str, Any], kennung: str, dritte: dict[str, Any],
-              tabelle: str = "") -> dict[str, Any]:
-    """Eine Zeile ohne Daten anderer Personen: fremde Kennungen und fremde Felder."""
+              tabelle: str = "", eigene: frozenset[str] = frozenset()) -> dict[str, Any]:
+    """Eine Zeile ohne Daten anderer Personen: fremde Kennungen und fremde Felder. ``eigene``
+    sind die Bestellungen, die dem Konto dieser Person gehoeren (``_kontobestellungen``)."""
     ersatz = dritte["ersatz"]
     ergebnis: dict[str, Any] = {}
+    kaeuferspalten = _KAEUFERSPALTEN.get(tabelle, ())
+    # Wem die Zeile gehoert: beim Kauf als Gast sagt es das Konto, nicht die leere Spalte.
+    gehoert = {s for s, w in zeile.items() if str(w or "").strip().lower() == kennung}
+    if kaeuferspalten and str(zeile.get("nummer") or "") in eigene:
+        gehoert.update(kaeuferspalten)
+    ist_kaeufer = any(s in gehoert for s in kaeuferspalten)
+    eigene_nummer = str(zeile.get("nummer") or "") if ist_kaeufer else ""
     for spalte, wert in zeile.items():
         if isinstance(wert, str) and MUSTER_KENNUNG.fullmatch(wert.strip().lower()) \
                 and wert.strip().lower() != kennung:
@@ -125,9 +154,13 @@ def schwaerze(zeile: dict[str, Any], kennung: str, dritte: dict[str, Any],
             continue
         eigner = dritte["felder"].get(tabelle + "." + spalte, dritte["felder"].get(spalte))
         if eigner is not None and wert not in (None, "") and not any(
-                str(zeile.get(s) or "").strip().lower() == kennung for s in eigner):
+                s in gehoert for s in eigner):
             ergebnis[spalte] = ersatz
             continue
+        if isinstance(wert, str):
+            # Auch mitten im Text ("Wartet auf FM-..." nennt die Nummer eines anderen).
+            wert = MUSTER_BESTELLNUMMER.sub(
+                lambda t: t.group(0) if t.group(0) == eigene_nummer else ersatz, wert)
         ergebnis[spalte] = wert
     return ergebnis
 
@@ -174,12 +207,13 @@ def _wert(v: Any) -> Any:
 
 
 def _zeilen(zeilen: list[dict[str, Any]], kennung: str, dritte: dict[str, Any], *,
-            wo: str, stoerungen: list[str]) -> list[dict[str, Any]]:
+            wo: str, stoerungen: list[str],
+            eigene: frozenset[str] = frozenset()) -> list[dict[str, Any]]:
     if len(zeilen) >= GRENZE:
         stoerungen.append("Gekuerzt auf " + str(GRENZE) + " Zeilen: " + wo
                           + " - Rest von Hand nachlesen.")
     tabelle = wo.rsplit(".", 1)[-1]
-    return [schwaerze({k: _wert(v) for k, v in z.items()}, kennung, dritte, tabelle)
+    return [schwaerze({k: _wert(v) for k, v in z.items()}, kennung, dritte, tabelle, eigene)
             for z in zeilen]
 
 
@@ -196,39 +230,62 @@ def _plugin(server, kennung: str, spalten: dict[str, list[str]], dritte: dict[st
     return gefunden
 
 
-def _seite(kennung: str, dritte: dict[str, Any],
-           stoerungen: list[str]) -> tuple[dict[str, list], str]:
+def _kontobestellungen(kennung: str, stoerungen: list[str]) -> frozenset[str]:
+    """Die Nummern aller Bestellungen, die dem Seitenkonto dieses Spielers gehoeren."""
+    try:
+        zeilen = sdb.lies(SQL_KONTO_NUMMERN + " LIMIT :grenze",
+                          {"k": kennung, "grenze": GRENZE}, grenze=GRENZE)
+    except sdb.SpielerseiteDbFehler as fehler:
+        stoerungen.append("Spielerseite, Bestellungen des Kontos: " + str(fehler))
+        return frozenset()
+    return frozenset(str(z["nummer"]) for z in zeilen)
+
+
+def _seite(kennung: str, dritte: dict[str, Any], stoerungen: list[str],
+           eigene: frozenset[str] = frozenset()) -> tuple[dict[str, list], str]:
     gefunden: dict[str, list] = {}
+
+    def mit_konto(satz: str) -> str:
+        # Nur wenn es solche Kaeufe gibt - dann sind die Tabellen auch da und lesbar.
+        return satz.replace("b.empfaenger = :k", "b.empfaenger = :k OR b.nummer IN ("
+                            + SQL_KONTO_NUMMERN + ")") if eigene else satz
+
     try:
         for tabelle, namen in SEITE.items():
             bedingung = " OR ".join(s + " = :k" for s in namen)
+            if tabelle == "bestellungen" and eigene:
+                bedingung += " OR nummer IN (" + SQL_KONTO_NUMMERN + ")"
             zeilen = sdb.lies("SELECT * FROM " + tabelle + " WHERE " + bedingung
                               + " LIMIT :grenze", {"k": kennung, "grenze": GRENZE},
                               grenze=GRENZE)
             if zeilen:
                 gefunden[tabelle] = _zeilen(zeilen, kennung, dritte,
-                                            wo="spielerseite." + tabelle, stoerungen=stoerungen)
+                                            wo="spielerseite." + tabelle, stoerungen=stoerungen,
+                                            eigene=eigene)
         for tabelle, satz in (("vertragserklaerungen", SQL_SEITE_ERKLAERUNGEN),
                               ("entbannungsstand", SQL_SEITE_ENTBANNUNGSSTAND)):
-            zeilen = sdb.lies(satz, {"k": kennung, "grenze": GRENZE}, grenze=GRENZE)
+            zeilen = sdb.lies(mit_konto(satz), {"k": kennung, "grenze": GRENZE}, grenze=GRENZE)
             if zeilen:
                 gefunden[tabelle] = _zeilen(zeilen, kennung, dritte,
-                                            wo="spielerseite." + tabelle, stoerungen=stoerungen)
+                                            wo="spielerseite." + tabelle, stoerungen=stoerungen,
+                                            eigene=eigene)
     except sdb.SpielerseiteDbFehler as fehler:
         return gefunden, str(fehler)
     for tabelle, satz in SEITE_KI:
         try:
-            zeilen = sdb.lies(satz, {"k": kennung, "grenze": GRENZE}, grenze=GRENZE)
+            zeilen = sdb.lies(mit_konto(satz), {"k": kennung, "grenze": GRENZE}, grenze=GRENZE)
         except sdb.SpielerseiteDbFehler as fehler:
             stoerungen.append("Spielerseite " + tabelle + ": " + str(fehler))
             continue
         if zeilen:
             gefunden[tabelle] = _zeilen(zeilen, kennung, dritte,
-                                        wo="spielerseite." + tabelle, stoerungen=stoerungen)
+                                        wo="spielerseite." + tabelle, stoerungen=stoerungen,
+                                        eigene=eigene)
     return gefunden, ""
 
 
-def _manager(db, kennung: str, dritte: dict[str, Any]) -> dict[str, list]:
+def _manager(db, kennung: str, dritte: dict[str, Any],
+             eigene: frozenset[str] = frozenset()) -> dict[str, list]:
     from sqlalchemy import or_
 
     from app.models.shop_bestellung import ShopBestellung
@@ -237,12 +294,13 @@ def _manager(db, kennung: str, dritte: dict[str, Any]) -> dict[str, list]:
 
     gefunden: dict[str, list] = {}
     belege = db.query(ShopBestellung).filter(or_(ShopBestellung.spieler == kennung,
-                                                 ShopBestellung.empfaenger == kennung)).all()
+                                                 ShopBestellung.empfaenger == kennung,
+                                                 ShopBestellung.nummer.in_(eigene))).all()
     if belege:
         spalten = [c.name for c in ShopBestellung.__table__.columns]
         gefunden["shop_bestellungen"] = [
             schwaerze({s: _wert(getattr(b, s)) for s in spalten}, kennung, dritte,
-                      "shop_bestellungen") for b in belege]
+                      "shop_bestellungen", eigene) for b in belege]
     # Das Arbeitsbuch der Spieler-Auskunft: Kennung, Zeiten, Zustand, Verbrauch - kein Text.
     vorgaenge = db.query(KiSpielerVorgang).filter(
         KiSpielerVorgang.spieler == kennung).limit(GRENZE).all()
@@ -267,10 +325,11 @@ def auskunft(db, server, eingabe: str, *, plan: dict | None = None) -> dict[str,
     for kennung in kennungen:
         teile = {"freimarken": _plugin(server, kennung, spalten, dritte,
                                        ergebnis["stoerungen"])}
-        teile["spielerseite"], stoerung = _seite(kennung, dritte, ergebnis["stoerungen"])
+        eigene = _kontobestellungen(kennung, ergebnis["stoerungen"])
+        teile["spielerseite"], stoerung = _seite(kennung, dritte, ergebnis["stoerungen"], eigene)
         if stoerung:
             ergebnis["stoerungen"].append("Spielerseite: " + stoerung)
-        teile["manager"] = _manager(db, kennung, dritte)
+        teile["manager"] = _manager(db, kennung, dritte, eigene)
         ergebnis["daten"][kennung] = teile
         for schema, tabellen in teile.items():
             for tabelle, zeilen in tabellen.items():

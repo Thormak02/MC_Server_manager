@@ -75,7 +75,7 @@ def test_ein_auftrag_geht_genau_einmal_hinaus(seite):
     assert seite.stand() == {"a1": ("gesendet", 1)}
 
 
-@pytest.mark.parametrize("art", ["registrieren", "konto_vorhanden", "geraet", "kennwort",
+@pytest.mark.parametrize("art", ["registrieren", "gast", "konto_vorhanden", "geraet", "kennwort",
                                  "kennwort_geaendert", "verknuepfung_weg"])
 def test_jede_art_hat_einen_text_ohne_offene_platzhalter(art):
     betreff, inhalt = sms.baue(art, "123456", 15, EINSTELLUNGEN)

@@ -353,6 +353,26 @@ SCHRITTE: tuple[str, ...] = (
       PRIMARY KEY (auftrag)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """.strip(),
+    # Schritt 22: was zu einer Bestellung ausser dem Artikel gehört - wem sie gehört und bei einem
+    # Geschenk die Worte dazu. Eigene Tabelle, denn bestellungen lässt sich nicht erweitern (das
+    # Konto der Seite hat kein ALTER). Die Zeile entsteht VOR der Bestellung, und diese nur mit
+    # ihr: Der Manager liest jede Bestellung genau einmal und fände sie sonst ohne Angaben.
+    # konto ist der Eigentümer (bestellungen.spieler ist leer, wenn ein Gast kauft); von ist
+    # leer bei einem anonymen Geschenk; fuer steht nur auf einem Gutschein.
+    """
+    CREATE TABLE IF NOT EXISTS bestell_angaben (
+      nummer      VARCHAR(16)  NOT NULL,
+      konto       VARCHAR(32)  NOT NULL,
+      geschenk    TINYINT      NOT NULL,
+      fuer        VARCHAR(40)  NOT NULL,
+      von         VARCHAR(40)  NOT NULL,
+      von_gast    TINYINT      NOT NULL,
+      gruss       VARCHAR(200) NOT NULL,
+      angelegt_am DATETIME(3)  NOT NULL,
+      PRIMARY KEY (nummer),
+      KEY ix_bestell_angaben_konto (konto)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
 )
 
 
