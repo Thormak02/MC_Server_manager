@@ -918,7 +918,8 @@ def startcheck(db: Session, server) -> list[dict[str, str]]:
     else:
         punkte.append(_punkt("ok", "Welten", "jede Welt hat einen anzeigename."))
 
-    # 4. Op-Liste. Feste Operatoren des Managers kommen jede Minute zurueck.
+    # 4. Op-Liste: nur WEITERE Operatoren. Der fest verdrahtete ist gewollt und bleibt es
+    # immer (Entscheid 24.12.2026) - er bekommt keinen Punkt.
     try:
         ops = json.loads((basis / "ops.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -929,13 +930,14 @@ def startcheck(db: Session, server) -> list[dict[str, str]]:
     for eintrag in ops if isinstance(ops, list) else []:
         name = str(eintrag.get("name") or "?")
         herkunft = fest.get(name.lower())
-        namen.append(name + (" (fest verdrahtet)" if herkunft is True
-                             else " (Manager-Liste)" if herkunft is False else ""))
-    punkte.append(_punkt("warnung" if namen else "ok", "Operatoren",
-                         ("ops.json: " + ", ".join(namen) + ". Vor dem Start pruefen; wer "
-                          "in der Op-Liste des Managers steht, kommt nach einem deop "
-                          "sofort zurueck - dort zuerst entfernen.") if namen
-                         else "ops.json ist leer."))
+        if herkunft is True:
+            continue
+        namen.append(name + (" (Manager-Liste)" if herkunft is False else ""))
+    if namen:
+        punkte.append(_punkt("warnung", "Operatoren",
+                             "weitere Operatoren in ops.json: " + ", ".join(namen) + ". Wer "
+                             "in der Op-Liste des Managers steht, kommt nach einem deop "
+                             "sofort zurueck - dort zuerst entfernen."))
 
     # 5. Whitelist, log-ips, Anti-Xray.
     eigenschaften = properties_service.lies_alle(basis / SERVER_PROPERTIES) \

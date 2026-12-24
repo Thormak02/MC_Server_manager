@@ -779,14 +779,30 @@ def test_40a_5_startcheck_nennt_was_fehlt(tmp_path, client):
     assert punkte["Welten"]["stufe"] == "warnung" and "hochwald" in punkte["Welten"]["text"]
     assert "markstadt" not in punkte["Welten"]["text"]
     assert punkte["Operatoren"]["stufe"] == "warnung"
-    assert fest + " (fest verdrahtet)" in punkte["Operatoren"]["text"]
     assert "Gast" in punkte["Operatoren"]["text"]
+    assert fest not in punkte["Operatoren"]["text"]
     assert punkte["log-ips"]["stufe"] == "warnung"
     assert punkte["Anti-Xray"]["stufe"] == "warnung"
     assert punkte["Spielschema"]["stufe"] == "fehler"
     # ohne Zugangsdatei "warnung"; mit (nach dem Merge) sperrt conftest die Verbindung
     assert punkte["Spielerseite"]["stufe"] in ("warnung", "fehler")
     assert "Testdaten" in punkte
+
+
+def test_40a_5_der_feste_operator_ist_kein_punkt(tmp_path, client):
+    """Entscheid 24.12.2026: Er ist immer Op, ein Hinweis darauf ist nur Laerm."""
+    from app.services import betrieb_service as b
+    from app.services import global_access_service
+
+    server, db = _paper_server(tmp_path, "check-op", 25976)
+    fest = global_access_service.geschuetzte_ops()[0]["name"]
+    (Path(server.base_path) / "ops.json").write_text(
+        json.dumps([{"name": fest.upper(), "level": 4}]), encoding="utf-8")
+    try:
+        titel = [p["titel"] for p in b.startcheck(db, server)]
+    finally:
+        db.close()
+    assert "Operatoren" not in titel
 
 
 def test_40a_5_startcheck_aendert_nichts(tmp_path, client):
