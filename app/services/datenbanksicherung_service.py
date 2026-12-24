@@ -371,7 +371,9 @@ def einspielbefehl(pfad_im_serverordner: str) -> str:
 # Einstellungen, Mitgliederspiegel, Impressum). Die drei anderen fehlen MIT ABSICHT:
 # ``sitzungen`` und ``eingeloeste_codes`` tragen Hashes von Anmeldungen (derselbe Grund
 # wie bei den verknuepfcodes oben), und ``schema_stand`` fuehrt die Seite selbst - sie
-# legt ihre Tabellen bei jedem Start an. Eine Wiederherstellung laeuft darum so: erst
+# legt ihre Tabellen bei jedem Start an. Von den Konten kommt nur ``webkonten`` mit
+# (Mailadresse, Spieler): Kennwoerter, Sitzungen und Geraete liest der Manager nicht. Nach
+# einer Wiederherstellung setzt jeder ueber "Passwort vergessen" ein neues. Eine Wiederherstellung laeuft darum so: erst
 # die Seite (oder datenbank_einrichten.ps1) die Tabellen anlegen lassen, dann diesen
 # Abzug einspielen.
 #
@@ -386,11 +388,15 @@ def einspielbefehl(pfad_im_serverordner: str) -> str:
 # der Zip (``backup_service.seitenabzug_pfad``), ohne Web-Download.
 
 
+NICHT_IM_ABZUG = frozenset({"mail_auftraege", "mail_stand"})
+
+
 def tabellen_spielerseite() -> tuple[str, ...]:
-    """Die Tabellen des Abzugs - dieselbe Liste, die der Manager lesen darf."""
+    """Die Tabellen des Abzugs - die Liste, die der Manager lesen darf, ohne die Mails, die
+    gerade hinausgehen: Darin stehen Codes im Klartext, und sie gelten nur Minuten."""
     from app.services.spielerseite_db_service import TABELLEN_LESEN
 
-    return tuple(sorted(TABELLEN_LESEN))
+    return tuple(sorted(TABELLEN_LESEN - NICHT_IM_ABZUG))
 
 
 def _zugang_spielerseite() -> dict[str, str] | None:

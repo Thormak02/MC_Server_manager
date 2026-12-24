@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block kopf %}<script src="/statisch/js/passwort.js" defer></script>
+<script src="/statisch/js/absenden.js" defer></script>{% endblock %}
+{% block inhalt %}
+{% set anfang = {"registrieren": ("/registrieren", "Noch einmal registrieren"),
+                 "kennwort": ("/anmelden/vergessen", "Neuen Code anfordern")}.get(
+                 zweck, ("/anmelden", "Zum Anmelden")) %}
+<section class="blatt schmal">
+  <h1>{{ "Neues Passwort wählen" if zweck == "kennwort" else "Code eingeben" }}</h1>
+  {% if fehler %}<p class="hinweis warnung" role="alert">{{ fehler }}</p>{% endif %}
+  {% if absage %}<p class="hinweis warnung" role="alert">{{ absage }}</p>{% endif %}
+  {% if laeuft %}
+  {% if neu is defined and neu %}<p class="hinweis" role="status">Ein neuer Code ist unterwegs. Der alte gilt nicht mehr.</p>{% endif %}
+  {% if zweck == "kennwort" %}
+  <p>Gibt es ein Konto mit der Adresse <strong class="adresse">{{ mail }}</strong>, ist ein Code dorthin
+    unterwegs. Er gilt {{ code_minuten }}.</p>
+  {% elif zweck == "geraet" %}
+  <p>Dieses Gerät kennt die Seite noch nicht. Darum ist ein Code an
+    <strong class="adresse">{{ mail }}</strong> unterwegs. Er gilt {{ code_minuten }}.</p>
+  {% else %}
+  <p>An <strong class="adresse">{{ mail }}</strong> ist eine Mail unterwegs. Der Code darin gilt
+    {{ code_minuten }}.</p>
+  {% endif %}
+  <form method="post" action="/anmelden/code" class="codeformular bestellformular">
+    <label for="code">Code aus der Mail</label>
+    <div class="codezeile">
+      <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
+             maxlength="12" placeholder="123456" value="{{ eingabe|default('') }}" required
+             {% if not absage %}autofocus{% endif %}>
+    </div>
+    {% if zweck == "kennwort" %}
+    <input type="hidden" name="mail" value="{{ mail }}" autocomplete="username">
+    <label for="kennwort">Neues Passwort</label>
+    <input id="kennwort" name="kennwort" type="password" autocomplete="new-password"
+           minlength="{{ kennwort_mindestens }}" maxlength="{{ kennwort_hoechstens }}"
+           aria-describedby="kennwort-hilfe" data-passwort required>
+    <p id="kennwort-hilfe" class="leise">Mindestens {{ kennwort_mindestens }} Zeichen. Danach sind
+      alle anderen Geräte abgemeldet.</p>
+    {% endif %}
+    <button type="submit">{{ "Passwort speichern" if zweck == "kennwort" else ("Konto bestätigen" if zweck == "registrieren" else "Gerät bestätigen") }}</button>
+  </form>
+  <h2>Keine Mail da?</h2>
+  <p>Schau im Spam-Ordner nach. Die Mail kommt von „Die Freimarken“ und braucht manchmal eine
+    Minute.</p>
+  <form method="post" action="/anmelden/code/neu">
+    <button type="submit" class="leise">Neuen Code schicken</button>
+  </form>
+  <p class="nebenwege"><a href="{{ anfang[0] }}{% if weiter %}?weiter={{ weiter|urlencode }}{% endif %}">Andere Adresse verwenden</a></p>
+  {% else %}
+  {% if not absage and not fehler %}<p>Hier wartet gerade kein Code auf dich.</p>{% endif %}
+  <p><a class="knopf" href="{{ anfang[0] }}{% if weiter %}?weiter={{ weiter|urlencode }}{% endif %}">{{ anfang[1] }}</a></p>
+  {% endif %}
+</section>
+{% endblock %}

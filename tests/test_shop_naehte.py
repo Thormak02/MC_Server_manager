@@ -36,7 +36,7 @@ SKRIPTE = WURZEL / "spielerseite" / "skripte"
 
 _KOPF = re.compile(r"^CREATE TABLE IF NOT EXISTS ([a-z_]+) \($")
 # AUTO_INCREMENT kennt nur das Plugin (goldbuchungen.id); die Seite verbietet es.
-_SPALTE = re.compile(r"^([a-z_]+)\s+[A-Z]+(?:\(\d+\))?\s+(NOT NULL|NULL)(?: AUTO_INCREMENT)?,?$")
+_SPALTE = re.compile(r"^([a-z_]+)\s+[A-Z]+(?:\(\d+\))?\s+(NOT NULL|NULL)(?: AUTO_INCREMENT| UNIQUE)?,?$")
 
 
 def _tabellen_aus_ddl(text: str) -> dict[str, list[tuple[str, bool]]]:
@@ -86,8 +86,8 @@ def test_der_leser_findet_jede_tabelle_der_seite():
     vertrag = _spaltenvertrag()
 
     assert sorted(gelesen) == sorted(vertrag)
-    # 15: dazu die Auskunft (ki_fragen, ki_antworten, ki_einstellungen; Schritte 12 bis 14).
-    assert len(gelesen) == 15
+    # 22: dazu die Konten und ihre Mails (Schritte 15 bis 21).
+    assert len(gelesen) == 22
     for name, spalten in gelesen.items():
         assert [s for s, _ in spalten] == vertrag[name]["spalten"], name
 
@@ -97,7 +97,7 @@ def test_die_attrappe_hat_die_spalten_der_seite():
     seite = _tabellen_aus_ddl(SCHEMA_SEITE.read_text(encoding="utf-8"))
     attrappe = _tabellen_der_attrappe(sa.SCHEMA_SEITE)
 
-    assert len(attrappe) == 12
+    assert len(attrappe) == 15
     for name, spalten in attrappe.items():
         assert spalten == seite[name], name
 

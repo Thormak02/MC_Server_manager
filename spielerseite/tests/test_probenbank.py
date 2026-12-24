@@ -46,6 +46,17 @@ def test_die_eigenen_tabellen_kommen_aus_den_schemaschritten(monkeypatch):
         "ki_fragen": ["nummer", "spieler", "text", "gestellt_am"],
         "ki_antworten": ["nummer", "zustand", "antwort", "seiten", "beantwortet_am"],
         "ki_einstellungen": ["schluessel", "wert", "geaendert_am"],
+        # Das Konto und seine Mails (Schritte 15 bis 21).
+        "webkonten": ["konto", "mail", "spieler", "angelegt_am", "verknuepft_am"],
+        "konto_kennwoerter": ["konto", "kennwort", "geaendert_am"],
+        "konto_sitzungen": ["token_hash", "konto", "geraet", "angelegt_am", "zuletzt_am"],
+        "konto_geraete": ["geraet", "token_hash", "konto", "bezeichnung", "angelegt_am",
+                          "zuletzt_am"],
+        "konto_vorgaenge": ["vorgang", "zweck", "mail", "zaehlt_fuer", "konto", "kennwort",
+                            "code_hash", "versuche", "offen", "weiter", "auftrag", "angelegt_am",
+                            "gueltig_bis"],
+        "mail_auftraege": ["auftrag", "art", "mail", "code", "angelegt_am", "gueltig_bis"],
+        "mail_stand": ["auftrag", "zustand", "versuche", "wieder_am", "geaendert_am"],
     }
     assert eigen.schluessel == {"bestellstand": "nummer", "bestellungen": "nummer",
                                 "eingeloeste_codes": "code_hash", "mitglieder_spiegel": "spieler",
@@ -54,7 +65,11 @@ def test_die_eigenen_tabellen_kommen_aus_den_schemaschritten(monkeypatch):
                                 "vertragserklaerungen": "nummer, art",
                                 "impressum": "schluessel", "entbannungsantraege": "nummer",
                                 "entbannungsstand": "nummer", "ki_fragen": "nummer",
-                                "ki_antworten": "nummer", "ki_einstellungen": "schluessel"}
+                                "ki_antworten": "nummer", "ki_einstellungen": "schluessel",
+                                "webkonten": "konto", "konto_kennwoerter": "konto",
+                                "konto_sitzungen": "token_hash", "konto_geraete": "geraet",
+                                "konto_vorgaenge": "vorgang", "mail_auftraege": "auftrag",
+                                "mail_stand": "auftrag"}
     # Ein neuer Schritt der Seite kommt von selbst mit - es gibt keine zweite Liste.
     neu = ("CREATE TABLE IF NOT EXISTS merkzettel (\n  nummer INT NOT NULL,\n"
            "  text CHAR(10) NOT NULL,\n  PRIMARY KEY (nummer),\n  KEY ix_text (text)\n"
@@ -77,14 +92,14 @@ def test_nur_index_und_speicherart_werden_herausgenommen():
 
 def test_doppelter_schluessel_ist_doppelt_jede_andere_bedingung_ein_datenfehler():
     bank = Probenbank()
-    werte = {"h": "a" * 64, "spieler": SPIELER_A, "jetzt": naiv(START)}
+    werte = {"h": "a" * 64, "konto": "k1", "geraet": "g1", "jetzt": naiv(START)}
     assert bank.schreibe_eigen(S.EIGEN_SITZUNG_ANLEGEN, werte) == 1
     with pytest.raises(Doppelt):
         bank.schreibe_eigen(S.EIGEN_SITZUNG_ANLEGEN, werte)
     # NOT NULL verletzt: ein DatenFehler, aber KEIN Doppelt - sonst hielte die Seite einen
     # kaputten Satz für einen schon eingelösten Code.
     with pytest.raises(DatenFehler) as fehler:
-        bank.schreibe_eigen(S.EIGEN_SITZUNG_ANLEGEN, {**werte, "h": "b" * 64, "spieler": None})
+        bank.schreibe_eigen(S.EIGEN_SITZUNG_ANLEGEN, {**werte, "h": "b" * 64, "konto": None})
     assert not isinstance(fehler.value, Doppelt)
     # Die Zahl der Zeilen kommt von SQLite.
     assert bank.schreibe_eigen(S.EIGEN_SITZUNG_LOESCHEN, {"h": "c" * 64}) == 0

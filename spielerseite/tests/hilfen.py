@@ -10,6 +10,7 @@ import hashlib
 import importlib
 import pkgutil
 import re
+import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -152,6 +153,14 @@ def einstellungen(**anders: Any) -> Einstellungen:
         sitzung_leerlauf_tage=14,
         sitzung_hoechstdauer_tage=60,
         codes_aufbewahren_tage=7,
+        geraet_tage=90,
+        code_minuten=15,
+        code_versuche=5,
+        bremse_je_konto=4,
+        codes_je_mail_stunde=5,
+        codes_je_mail_tag=10,
+        codes_je_anschluss_und_mail=50,
+        codes_gesamt_stunde=60,
         bremse_fenster_sekunden=600,
         bremse_je_adresse=3,
         bremse_gesamt=10,
@@ -222,13 +231,45 @@ def sende(client: TestClient, pfad: str, daten: dict[str, str] | None = None, *,
     return client.post(pfad, data=daten or {}, headers=kopf)
 
 
+def lege_konto(aufbau: Aufbau, mail: str, *, spieler: str | None = None,
+               kennwort: str = "") -> str:
+    """Ein bestätigtes Konto, an der Seite vorbei. ``kennwort`` ist der fertige Hash."""
+    konto = hashlib.sha256(mail.encode("ascii")).hexdigest()[:32]
+    if konto not in aufbau.quelle.eigen.blick("webkonten"):
+        aufbau.quelle.eigen.lege("webkonten", {
+            "konto": konto, "mail": mail, "spieler": spieler,
+            "angelegt_am": naiv(aufbau.uhr()), "verknuepft_am": None})
+        if kennwort:
+            aufbau.quelle.eigen.lege("konto_kennwoerter", {
+                "konto": konto, "kennwort": kennwort, "geaendert_am": naiv(aufbau.uhr())})
+    return konto
+
+
+def melde_an(aufbau: Aufbau, name: str = "spieler", client: TestClient | None = None) -> str:
+    """Ein angemeldetes Konto OHNE Minecraft-Konto: Konto und Gerät liegen da, die Sitzung legt
+    die Seite selbst an. Gibt das Token. Den Weg über Passwort und Code prüft
+    ``test_anmeldung.py``."""
+    client = client or aufbau.client
+    konto = lege_konto(aufbau, name + chr(64) + "probe.example")
+    geraet = secrets.token_hex(16)
+    aufbau.quelle.eigen.lege("konto_geraete", {
+        "geraet": geraet, "token_hash": secrets.token_hex(32), "konto": konto,
+        "bezeichnung": "Firefox auf Windows", "angelegt_am": naiv(aufbau.uhr()),
+        "zuletzt_am": naiv(aufbau.uhr())})
+    token = aufbau.laufzeit.sitzungen.lege_an(konto, geraet)
+    client.cookies.set(S.COOKIE, token, domain="testserver.local", path="/")
+    return token
+
+
 def verknuepfe(aufbau: Aufbau, spieler: str, client: TestClient | None = None,
                code: str = CODE) -> str:
-    """Der echte Weg: Code im Spielschema hinterlegen, einlösen. Gibt das Token.
+    """Anmelden (``melde_an``, ein Konto je Spieler) und der echte Weg zur Verknüpfung: Code im
+    Spielschema hinterlegen, einlösen. Gibt das Token.
 
     Mit einer Probenbank als Quelle steht der Code als Zeile in ``verknuepfcodes``, und
     ``SQL_CODE_PRUEFEN`` läuft wirklich; mit der Attrappe antwortet ``gilt_bis``."""
     client = client or aufbau.client
+    token = melde_an(aufbau, "s" + spieler[:8], client)
     h = hashlib.sha256(code.replace("-", "").upper().encode("ascii")).hexdigest()
     bis = aufbau.uhr() + timedelta(minutes=5)
     if isinstance(aufbau.quelle, Probenbank):
@@ -237,8 +278,6 @@ def verknuepfe(aufbau: Aufbau, spieler: str, client: TestClient | None = None,
         aufbau.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(spieler, bis, h)
     antwort = sende(client, "/verknuepfen", {"code": code})
     assert antwort.status_code == 303, antwort.text
-    token = client.cookies.get(S.COOKIE)
-    assert token
     return token
 
 

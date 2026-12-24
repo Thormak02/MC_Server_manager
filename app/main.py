@@ -72,6 +72,11 @@ async def lifespan(app: FastAPI):
     from app.services import shop_takt_service
 
     shop_takt_service.melde_beim_planer_an()
+    # Die Mails zum Konto der Spielerseite (alle 5 s): Codes fuer Registrierung, neues Geraet
+    # und neues Passwort. Ohne Postfach oder ohne Spielerseite tut der Takt nichts.
+    from app.services import seitenmail_service
+
+    seitenmail_service.melde_beim_planer_an()
     # Der Melder der Bundesprojekte (alle 300 s): sagt dem Betreiber, wenn eines sein Ziel
     # erreicht hat. Meldet nur, wenn ein Meldeweg eingerichtet ist.
     from app.services import bundesprojekte_takt_service

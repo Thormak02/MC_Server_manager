@@ -10,14 +10,15 @@ import time
 from datetime import timedelta
 
 import pytest
+from starlette.responses import RedirectResponse
 
 from spielerseite import aufraeumen
 from spielerseite import sitzung as S
 from spielerseite import verknuepfung as V
 from spielerseite.datenbank import SATZ_NICHT_ERREICHBAR, DatenFehler, Doppelt
 from spielerseite.sitzung import COOKIE, Sitzungen, token_hash
-from spielerseite.tests.hilfen import (ADRESSE, CODE, SPIELER_A, SPIELER_B, START, Attrappe, Uhr,
-                                       baue, einstellungen, gilt_bis, naiv, sende, verknuepfe)
+from spielerseite.tests.hilfen import (ADRESSE, SPIELER_A, SPIELER_B, START, Attrappe, Uhr, baue,
+                                       einstellungen, melde_an, naiv, sende, verknuepfe)
 
 
 def warte_bis(bedingung, sekunden: float = 5.0) -> bool:
@@ -48,7 +49,7 @@ def test_leerlauf_eine_millisekunde_darueber_endet():
     a.uhr.vor(days=14, milliseconds=1)
     antwort = a.client.get("/profil")
     assert antwort.status_code == 303
-    assert antwort.headers["location"] == "/verknuepfen"
+    assert antwort.headers["location"] == "/anmelden?weiter=/profil"
     # Die Zeile ist weg, und das Cookie wird gelöscht.
     assert token_hash(token) not in a.quelle.sitzungen
     assert "max-age=0" in antwort.headers["set-cookie"].lower()
@@ -130,9 +131,9 @@ def test_cookie_ohne_secure_nur_ueber_die_einstellung():
     # Gleicher Weg, gleicher Client - nur die Einstellung ist anders.
     for sicher in (True, False):
         a = baue(cookie_sicher=sicher)
-        a.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(SPIELER_A, START + timedelta(minutes=5))
-        antwort = sende(a.client, "/verknuepfen", {"code": CODE})
-        assert antwort.status_code == 303
+        melde_an(a)
+        antwort = RedirectResponse("/")
+        a.laufzeit.sitzungen.setze_cookie(antwort, S.neues_token())
         keks = antwort.headers["set-cookie"].lower()
         assert ("secure" in keks) is sicher
         assert "httponly" in keks and "samesite=lax" in keks
@@ -161,7 +162,15 @@ def test_token_ist_zufaellig_und_lang():
 # --- die Sätze im eigenen Schema ----------------------------------------------------------
 
 def _zeile(quelle: Attrappe, h: str, angelegt, zuletzt, spieler: str = SPIELER_A) -> None:
-    quelle.sitzungen[h] = {"spieler": spieler, "angelegt_am": naiv(angelegt),
+    konto = "k" + spieler[:8]
+    if konto not in quelle.eigen.blick("webkonten"):
+        quelle.eigen.lege("webkonten", {"konto": konto, "mail": konto, "spieler": spieler,
+                                        "angelegt_am": naiv(START)})
+        quelle.eigen.lege("konto_geraete", {
+            "geraet": "g" + spieler[:8], "token_hash": "t" * 64, "konto": konto,
+            "bezeichnung": "Browser", "angelegt_am": naiv(START), "zuletzt_am": naiv(START)})
+    quelle.sitzungen[h] = {"konto": konto, "geraet": "g" + spieler[:8],
+                           "angelegt_am": naiv(angelegt),
                            "zuletzt_am": naiv(zuletzt)}
 
 
@@ -179,17 +188,19 @@ def test_beruehren_und_holen_treffen_genau_die_eine_zeile():
     _zeile(quelle, token_hash(fremdes), START, START, spieler=SPIELER_B)
     _zeile(quelle, token_hash(eigenes), START, START, spieler=SPIELER_A)
     uhr.vor(days=3)
-    assert sitzungen.pruefe(eigenes) == S.Sitzung(spieler=SPIELER_A)
+    assert sitzungen.pruefe(eigenes) == S.Anmeldung(
+        konto="k" + SPIELER_A[:8], geraet="g" + SPIELER_A[:8], mail="k" + SPIELER_A[:8], spieler=SPIELER_A)
     assert dict(quelle.sitzungen[token_hash(eigenes)]) == {
-        "spieler": SPIELER_A, "angelegt_am": naiv(START),
+        "konto": "k" + SPIELER_A[:8], "geraet": "g" + SPIELER_A[:8], "angelegt_am": naiv(START),
         "zuletzt_am": naiv(START + timedelta(days=3))}
     assert dict(quelle.sitzungen[token_hash(fremdes)]) == {
-        "spieler": SPIELER_B, "angelegt_am": naiv(START), "zuletzt_am": naiv(START)}
+        "konto": "k" + SPIELER_B[:8], "geraet": "g" + SPIELER_B[:8], "angelegt_am": naiv(START),
+        "zuletzt_am": naiv(START)}
 
 
 def test_dieselbe_sitzung_zweimal_anlegen_scheitert_am_primaerschluessel():
     quelle = Attrappe()
-    werte = {"h": "a" * 64, "spieler": SPIELER_A, "jetzt": naiv(START)}
+    werte = {"h": "a" * 64, "konto": "k1", "geraet": "g1", "jetzt": naiv(START)}
     assert quelle.schreibe_eigen(S.EIGEN_SITZUNG_ANLEGEN, werte) == 1
     # Derselbe Satz mit einem anderen Hash geht durch - der Hash ist der einzige Unterschied.
     assert quelle.schreibe_eigen(S.EIGEN_SITZUNG_ANLEGEN, {**werte, "h": "b" * 64}) == 1

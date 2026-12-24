@@ -459,13 +459,17 @@ Was er tut, steht in `data\logs\bluemap-einrichtung.log` (nur Änderungen und Fe
 neue Fehlerlage geht außerdem einmal über den Meldeweg. Abschalten:
 `MCSM_BLUEMAP_EINRICHTEN=false` in der `.env` des Managers — dann gilt wieder Handarbeit.
 
-**Welche Karten:** Gerendert werden nur `altfurt`, `markstadt`, `freistaedte`,
-`hafenwerder`, `wolkenwerder` und `hochwald` — die Liste, ihre Namen im Kartenmenü und die
+**Welche Karten:** Gerendert werden alle Welten des Plugins: `altfurt`, `markstadt`,
+`freistaedte`, `hafenwerder`, `wolkenwerder`, `hochwald`, `kornmark`, `stollenberg`, `vogtei`,
+`nether` und `end` (seit 24.12.2026; die letzten beiden mit den Einstellungen von Nether und
+Ende). Die Spielerseite verlinkt jede einzeln unter `/karten`
+(`/karte/#world_freimarken_<welt>`; heißt der Hauptweltordner nicht `world`:
+`FMS_KARTEN_VORSILBE`). Die Liste, ihre Namen im Kartenmenü und die
 Reihenfolge stehen in `karte.yml`. Die Kartendateien heißen auf Paper nach dem
 Hauptweltordner, nicht nach der Welt: Die Karte von `altfurt` ist
 `maps\<level-name>_freimarken_altfurt.conf` mit `dimension: "freimarken:altfurt"`. Der
 Manager wählt darum nach der Zeile `dimension:`. Jede andere Karte legt er nach
-`maps-aus\` (BlueMap liest nur `maps\`; gelöscht wird nichts). Fehlt eine der sechs —
+`maps-aus\` (BlueMap liest nur `maps\`; gelöscht wird nichts). Fehlt eine —
 BlueMap legt Karten nur für die Welten an, die bei seinem ersten Start schon geladen sind —,
 entsteht sie aus der Karte der Oberwelt.
 
@@ -482,7 +486,7 @@ zeilenweise geändert; ihre Erklärungen bleiben stehen.
 - `plugin.conf`: `live-player-markers` bleibt `true`.
   - `hide-different-world: true` (ab Werk `false`): Sonst steht in `live/players.json`
     **jeder** Karte auch jeder Spieler aus einer anderen Welt, mit Koordinaten — auch aus
-    Welten ohne Karte (Farmwelt, Nether). Mit `true` nur die Spieler in der Welt der Karte.
+    Welten ohne Karte (eine Welt außerhalb des Plugins). Mit `true` nur die Spieler in der Welt der Karte.
   - `skin-download` bleibt `true` (ab Werk; Skins auf der Karte an, entschieden
     28.11.2026): Der Server holt beim Beitritt jedes Spielers dessen Skin von Mojangs
     Servern, übermittelt dafür die UUID und legt je Karte ein Kopfbild unter
@@ -513,7 +517,7 @@ Die Schlüssel stehen im BlueMap-Wiki (<https://bluemap.bluecolored.de/wiki/conf
 zum Tag `v5.29` (`common/src/main/resources/de/bluecolored/bluemap/config/`).
 
 **Prüfen** (nach dem ersten Start und spätestens fünf Minuten danach; das erste Rendern der
-sechs Welten dauert eine Weile):
+Welten dauert eine Weile):
 
 ```powershell
 $server = "C:\mc_server_manager\mc_server_manager\managed_servers\<Ordner des Freimarken-Servers>"

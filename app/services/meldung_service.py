@@ -72,6 +72,12 @@ class MeldewegFehler(Exception):
 
 # ------------------------------------------------------------------ Einstellungen
 
+# Der Name, der im Postfach des Empfaengers steht - bei JEDER Mail (Nutzer, 24.12.2026).
+ABSENDERNAME = "Die Freimarken"
+# Endgueltig (SMTP 5xx): Diese Adresse gibt es nicht, ein zweiter Versuch aendert nichts.
+SATZ_EMPFAENGER_ABGELEHNT = "Das Postfach lehnt die Empfaengeradresse endgueltig ab."
+
+
 def _zeile(db: Session, name: str) -> AppSetting | None:
     return db.scalar(select(AppSetting).where(AppSetting.key == PRAEFIX + name))
 
@@ -278,6 +284,9 @@ def _satz_zum_smtp_fehler(fehler: Exception) -> str:
     if isinstance(fehler, smtplib.SMTPAuthenticationError):
         return "Das Postfach weist Benutzer oder Kennwort ab (" + art + ")."
     if isinstance(fehler, smtplib.SMTPRecipientsRefused):
+        codes = [antwort[0] for antwort in (fehler.recipients or {}).values()]
+        if codes and all(isinstance(c, int) and c >= 500 for c in codes):
+            return SATZ_EMPFAENGER_ABGELEHNT
         return "Das Postfach nimmt die Empfaengeradresse nicht an (" + art + ")."
     if isinstance(fehler, smtplib.SMTPSenderRefused):
         return "Das Postfach nimmt den Absender nicht an (" + art + ")."
@@ -297,7 +306,7 @@ def sende_mail(db: Session, an: str, betreff: str, inhalt: str, *,
                antwort_an: str = "") -> tuple[bool, str]:
     """Eine Mail senden. Rueckgabe ``(gesendet, Satz)`` - der Satz nennt keine Adresse."""
     from email.message import EmailMessage
-    from email.utils import formatdate, make_msgid
+    from email.utils import formataddr, formatdate, make_msgid
 
     werte = einstellungen(db)
     if not werte["postfach_eingerichtet"]:
@@ -310,7 +319,7 @@ def sende_mail(db: Session, an: str, betreff: str, inhalt: str, *,
         return False, str(fehler)
 
     nachricht = EmailMessage()
-    nachricht["From"] = werte["smtp_absender"]
+    nachricht["From"] = formataddr((ABSENDERNAME, werte["smtp_absender"]))
     nachricht["To"] = an
     if antwort_an and ist_mailadresse(antwort_an):
         nachricht["Reply-To"] = antwort_an

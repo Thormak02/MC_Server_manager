@@ -119,8 +119,13 @@ class Vorgabe:
     fassung_id: str
     sha512: str
     welten: dict[str, str]
+    # Dimension -> Dimension der Vorlage, nur fuer Welten mit eigener Umgebung.
+    umgebungen: dict[str, str] = field(default_factory=dict)
 
 
+OBERWELT = "minecraft:overworld"
+# umgebung in karte.yml -> die Welt von Minecraft, deren Karte die Vorlage ist.
+UMGEBUNGEN = {"normal": OBERWELT, "nether": "minecraft:the_nether", "ende": "minecraft:the_end"}
 _DIMENSION_FORM = re.compile(r"[a-z0-9_.-]+:[a-z0-9_./-]+")
 
 
@@ -146,15 +151,26 @@ def lies_vorgabe(pfad: Path | None = None) -> Vorgabe:
     welten = roh.get("welten")
     if not isinstance(welten, dict) or not welten:
         raise BlueMapFehler(f"{pfad.name}: welten fehlt")
+    namen: dict[str, str] = {}
+    umgebungen: dict[str, str] = {}
     for dimension, name in welten.items():
+        if isinstance(name, dict):
+            umgebung = name.get("umgebung", "normal")
+            if umgebung not in UMGEBUNGEN:
+                raise BlueMapFehler(f"{pfad.name}: umgebung von {dimension} ist nicht "
+                                    f"normal, nether oder ende")
+            if umgebung != "normal":
+                umgebungen[dimension] = UMGEBUNGEN[umgebung]
+            name = name.get("name")
         if not isinstance(dimension, str) or not _DIMENSION_FORM.fullmatch(dimension):
             raise BlueMapFehler(f"{pfad.name}: {dimension!r} ist keine Dimension "
                                 f"wie freimarken:altfurt")
         if not isinstance(name, str) or not name.strip() or "\n" in name:
             raise BlueMapFehler(f"{pfad.name}: Name fuer {dimension} fehlt")
+        namen[dimension] = name.strip()
     return Vorgabe(fassung=werte["fassung"], projekt=werte["modrinth-projekt"],
                    fassung_id=werte["modrinth-fassung"], sha512=werte["sha512"].lower(),
-                   welten={d: n.strip() for d, n in welten.items()})
+                   welten=namen, umgebungen=umgebungen)
 
 
 # ------------------------------------------------------------- Zeilen setzen
@@ -301,14 +317,22 @@ def _hocon_text(wert: str) -> str:
     return '"' + wert.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def ordne_karten(ordner: Path, welten: dict[str, str]) -> tuple[list[str], list[str], bool]:
+# Ab Werk behandelt BlueMap eine Welt des Plugins immer wie die Oberwelt (BlueMapConfigManager,
+# default-Zweig) - auch den Nether: mit Decke und ohne Hoehlen, also ein graues Brett. Daran ist
+# so eine Karte zu erkennen; wer den Wert von Hand aendert, behaelt seine Karte.
+_AB_WERK_WIE_OBERWELT = re.compile(r"^remove-caves-below-y[ \t]*[:=][ \t]*55[ \t]*\r?$", re.M)
+
+
+def ordne_karten(ordner: Path, welten: dict[str, str],
+                 umgebungen: dict[str, str] | None = None) -> tuple[list[str], list[str], bool]:
     """maps/ auf genau die Welten aus karte.yml bringen. Rueckgabe: Zeilen, Fehler, geaendert.
 
     Eine Karte, deren dimension nicht in welten steht (oder die zweite fuer dieselbe),
     kommt nach maps-aus/. Fehlt eine, entsteht sie aus der Karte der Oberwelt
     (``dimension: "minecraft:overworld"``, aus maps/ oder maps-aus/), mit
-    ``dimension-type: "minecraft:overworld"`` - karte.yml nennt nur Welten mit normaler
-    Umgebung. Name und Reihenfolge im Menue kommen aus welten.
+    ``dimension-type: "minecraft:overworld"``. Eine Welt aus umgebungen nimmt stattdessen die
+    Karte dieser Welt (Nether, Ende), und eine Karte, die BlueMap fuer sie wie eine Oberwelt
+    angelegt hat, weicht ihr. Name und Reihenfolge im Menue kommen aus welten.
     """
     karten = ordner / "maps"
     aus = ordner / "maps-aus"
@@ -330,19 +354,33 @@ def ordne_karten(ordner: Path, welten: dict[str, str]) -> tuple[list[str], list[
                       f"nach maps-aus/{neu.name}")
         geaendert = True
     kandidaten = sorted(karten.glob("*.conf")) + (sorted(aus.glob("*.conf")) if aus.is_dir() else [])
-    vorlage = next((k for k in kandidaten
-                    if dimension_aus(_lies(k)) == "minecraft:overworld"), None)
+    vorlagen: dict[str, Path] = {}
+    for kandidat in kandidaten:
+        vorlagen.setdefault(dimension_aus(_lies(kandidat)) or "", kandidat)
+    # Die ID einer Karte beginnt immer mit der ID der Oberwelt (karten_id).
+    oberwelt = vorlagen.get(OBERWELT)
     for reihe, (dimension, name) in enumerate(welten.items()):
+        umgebung = (umgebungen or {}).get(dimension, OBERWELT)
+        vorlage = vorlagen.get(umgebung) if oberwelt is not None else None
         datei = behalten.get(dimension)
+        if (datei is not None and umgebung != OBERWELT and vorlage is not None
+                and datei.suffix.lower() == ".conf"
+                and _AB_WERK_WIE_OBERWELT.search(_lies(datei))):
+            neu = _verschiebe(datei, aus)
+            zeilen.append(f"Karte {datei.name} war wie eine Oberwelt eingestellt, "
+                          f"nach maps-aus/{neu.name}")
+            datei = None
         if datei is None:
             if vorlage is None:
-                fehler.append(f"Keine Karte fuer {dimension} und keine Karte der Oberwelt als "
+                was = {OBERWELT: "der Oberwelt", "minecraft:the_nether": "des Nethers",
+                       "minecraft:the_end": "des Endes"}[umgebung]
+                fehler.append(f"Keine Karte fuer {dimension} und keine Karte {was} als "
                               f"Vorlage (maps/ oder maps-aus/).")
                 continue
-            datei = karten / (karten_id(vorlage.stem, dimension) + ".conf")
+            datei = karten / (karten_id(oberwelt.stem, dimension) + ".conf")
             alt = ""
             text = setze(_lies(vorlage), "dimension", json.dumps(dimension))
-            text = setze(text, "dimension-type", '"minecraft:overworld"')
+            text = setze(text, "dimension-type", json.dumps(umgebung))
             zeilen.append(f"Karte {datei.name} fuer {dimension} aus {vorlage.name} angelegt")
         else:
             alt = text = _lies(datei)
@@ -793,7 +831,8 @@ def _richte_ein(server, ergebnis: Ergebnis, *, laeuft: bool, karte: bool,
             ergebnis.fehler.append(f"plugins/BlueMap/{name}: " + _satz(fehler))
 
     try:
-        zeilen, fehler, geaendert = ordne_karten(ordner, vorgabe.welten)
+        zeilen, fehler, geaendert = ordne_karten(ordner, vorgabe.welten,
+                                                 vorgabe.umgebungen)
         ergebnis.zeilen += zeilen
         ergebnis.fehler += fehler
         ergebnis.neu_laden = ergebnis.neu_laden or geaendert

@@ -523,6 +523,32 @@ def test_ein_fremder_beleg_beim_plugin_haelt_an(aufbau):
     assert not [m for m in aufbau.mails if "Gutschein" in str(m["Subject"])]
 
 
+def test_eine_gescheiterte_vertragsmail_wartet_immer_laenger(aufbau, monkeypatch):
+    """Dreimal gleich nacheinander, dann 5, 10, 20 ... Minuten Abstand - und sie geht hinaus,
+    sobald das Postfach wieder da ist. Vorher kam jede Minute ein Versuch, ohne Ende."""
+    import smtplib
+
+    from app.services import shop_takt_service as takt
+
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+    jetzt = {"wert": takt._jetzt()}
+    monkeypatch.setattr(takt, "_jetzt", lambda: jetzt["wert"])
+    aufbau.mailfehler.append(smtplib.SMTPServerDisconnected("weg"))
+    vorher = len(aufbau.reihe)
+    for minute in range(1, 41):
+        jetzt["wert"] += timedelta(minutes=1)
+        _takt()
+    versuche = [r for r in aufbau.reihe[vorher:] if r[0] == "mail"]
+    assert len(versuche) == 6                         # Minute 1, 2, 3, 8, 18 und 38
+    assert "Vertragsbestaetigung" in _beleg().letzter_fehler
+    aufbau.mailfehler.clear()
+    jetzt["wert"] += timedelta(hours=1)
+    _takt()
+    assert _beleg().vertragsmail_am is not None and takt._MAIL_WARTET == {}
+
+
 def test_passt_der_hash_nicht_mehr_geht_keine_codemail(aufbau):
     """Freigeschaltet, aber die Mail kam nicht hinaus - und dann aendert sich das
     Geheimnis. Der neu abgeleitete Code waere einer, den /gutschein nicht kennt."""

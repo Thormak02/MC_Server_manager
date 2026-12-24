@@ -248,6 +248,111 @@ SCHRITTE: tuple[str, ...] = (
       PRIMARY KEY (schluessel)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """.strip(),
+    # Schritte 15 bis 21: das Konto mit Mailadresse und Kennwort (konten.py, vorgaenge.py).
+    #
+    # Schritt 15: die Konten. Eine Zeile entsteht erst, wenn der Code aus der Mail eingegeben
+    # ist - es gibt kein unbestätigtes Konto. spieler ist NULL, bis das Minecraft-Konto
+    # verknüpft ist. Der Manager liest mit (Sicherung, Auskunft nach Art. 15); das Kennwort
+    # steht darum in einer eigenen Tabelle, die er nicht lesen darf.
+    """
+    CREATE TABLE IF NOT EXISTS webkonten (
+      konto          VARCHAR(32)  NOT NULL,
+      mail           VARCHAR(254) NOT NULL UNIQUE,
+      spieler        CHAR(36)     NULL UNIQUE,
+      angelegt_am    DATETIME(3)  NOT NULL,
+      verknuepft_am  DATETIME(3)  NULL,
+      PRIMARY KEY (konto)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
+    # Schritt 16: das Kennwort als Argon2id-Hash (kennwort.py). Fehlt die Zeile, hat das
+    # Konto (noch) keines - nach einer Wiederherstellung hilft "Passwort vergessen".
+    """
+    CREATE TABLE IF NOT EXISTS konto_kennwoerter (
+      konto       VARCHAR(32)  NOT NULL,
+      kennwort    VARCHAR(255) NOT NULL,
+      geaendert_am DATETIME(3) NOT NULL,
+      PRIMARY KEY (konto)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
+    # Schritt 17: die Sitzungen eines Kontos (sitzung.py). Sie lösen die Tabelle sitzungen
+    # ab, die am Spieler hing.
+    """
+    CREATE TABLE IF NOT EXISTS konto_sitzungen (
+      token_hash  CHAR(64)    NOT NULL,
+      konto       VARCHAR(32) NOT NULL,
+      geraet      VARCHAR(32) NOT NULL,
+      angelegt_am DATETIME(3) NOT NULL,
+      zuletzt_am  DATETIME(3) NOT NULL,
+      PRIMARY KEY (token_hash),
+      KEY ix_konto_sitzungen_konto (konto)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
+    # Schritt 18: die bestätigten Geräte. Ein Browser trägt EIN Token; nutzen ihn zwei
+    # Konten, steht er zweimal hier - darum ist nicht der Hash der Schlüssel.
+    """
+    CREATE TABLE IF NOT EXISTS konto_geraete (
+      geraet      VARCHAR(32) NOT NULL,
+      token_hash  CHAR(64)    NOT NULL,
+      konto       VARCHAR(32) NOT NULL,
+      bezeichnung VARCHAR(60) NOT NULL,
+      angelegt_am DATETIME(3) NOT NULL,
+      zuletzt_am  DATETIME(3) NOT NULL,
+      PRIMARY KEY (geraet),
+      KEY ix_konto_geraete_token (token_hash),
+      KEY ix_konto_geraete_konto (konto)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
+    # Schritt 19: die Vorgänge, die auf einen Code aus der Mail warten (vorgaenge.py). Der
+    # Schlüssel ist der Hash des Tokens im Cookie: Ein Code gilt nur in dem Browser, der ihn
+    # angefordert hat. zaehlt_fuer ist die Adresse ohne "+zusatz" (alles landet im selben
+    # Postfach); auftrag ist leer, wenn keine Mail hinausgeht.
+    """
+    CREATE TABLE IF NOT EXISTS konto_vorgaenge (
+      vorgang     CHAR(64)     NOT NULL,
+      zweck       VARCHAR(16)  NOT NULL,
+      mail        VARCHAR(254) NOT NULL,
+      zaehlt_fuer VARCHAR(254) NOT NULL,
+      konto       VARCHAR(32)  NOT NULL,
+      kennwort    VARCHAR(255) NOT NULL,
+      code_hash   CHAR(64)     NOT NULL,
+      versuche    INT          NOT NULL,
+      offen       TINYINT      NOT NULL,
+      weiter      VARCHAR(300) NOT NULL,
+      auftrag     VARCHAR(32)  NOT NULL,
+      angelegt_am DATETIME(3)  NOT NULL,
+      gueltig_bis DATETIME(3)  NOT NULL,
+      PRIMARY KEY (vorgang),
+      KEY ix_konto_vorgaenge_mail (zaehlt_fuer, angelegt_am),
+      KEY ix_konto_vorgaenge_zeit (angelegt_am)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
+    # Schritt 20: die Mails, die der Manager schicken soll. Hier steht nur die Art, die
+    # Adresse und der Code - den Text baut der Manager, so kann die Seite keinen freien Text
+    # verschicken. Nach gueltig_bis sendet er nicht mehr, und die Seite löscht die Zeile.
+    """
+    CREATE TABLE IF NOT EXISTS mail_auftraege (
+      auftrag     VARCHAR(32)  NOT NULL,
+      art         VARCHAR(24)  NOT NULL,
+      mail        VARCHAR(254) NOT NULL,
+      code        VARCHAR(8)   NOT NULL,
+      angelegt_am DATETIME(3)  NOT NULL,
+      gueltig_bis DATETIME(3)  NOT NULL,
+      PRIMARY KEY (auftrag),
+      KEY ix_mail_auftraege_zeit (angelegt_am)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
+    # Schritt 21: was aus einem Auftrag wurde (gesendet, gescheitert). Schreiber: der
+    # Manager. Fehlt die Zeile, ist die Mail noch nicht hinaus.
+    """
+    CREATE TABLE IF NOT EXISTS mail_stand (
+      auftrag      VARCHAR(32) NOT NULL,
+      zustand      VARCHAR(16) NOT NULL,
+      versuche     INT         NOT NULL,
+      wieder_am    DATETIME(3) NULL,
+      geaendert_am DATETIME(3) NOT NULL,
+      PRIMARY KEY (auftrag)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
 )
 
 

@@ -64,6 +64,13 @@ SCHEMA_SEITE = (
     " antwort TEXT NOT NULL, seiten TEXT NOT NULL, beantwortet_am TEXT NOT NULL)",
     "CREATE TABLE ki_einstellungen (schluessel TEXT NOT NULL PRIMARY KEY,"
     " wert TEXT NOT NULL, geaendert_am TEXT NOT NULL)",
+    "CREATE TABLE webkonten (konto TEXT NOT NULL PRIMARY KEY, mail TEXT NOT NULL UNIQUE,"
+    " spieler TEXT NULL UNIQUE, angelegt_am DATETIME NOT NULL, verknuepft_am DATETIME NULL)",
+    "CREATE TABLE mail_auftraege (auftrag TEXT NOT NULL PRIMARY KEY, art TEXT NOT NULL,"
+    " mail TEXT NOT NULL, code TEXT NOT NULL, angelegt_am DATETIME NOT NULL,"
+    " gueltig_bis DATETIME NOT NULL)",
+    "CREATE TABLE mail_stand (auftrag TEXT NOT NULL PRIMARY KEY, zustand TEXT NOT NULL,"
+    " versuche INTEGER NOT NULL, wieder_am DATETIME NULL, geaendert_am DATETIME NOT NULL)",
 )
 
 SCHEMA_PLUGIN = (

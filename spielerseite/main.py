@@ -58,7 +58,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.staticfiles import StaticFiles
 
-from spielerseite import aufraeumen, seiten
+from spielerseite import aufraeumen, seiten, vorgaenge
 from spielerseite.bremse import Bremse
 from spielerseite.darstellung import baue_vorlagen, zeige
 from spielerseite.datenbank import DatenFehler, Datenquelle, Quelle
@@ -78,7 +78,8 @@ log = logging.getLogger("spielerseite")
 STATISCH = Path(__file__).resolve().parent / "statisch"
 
 # Seiten mit den Daten EINES Spielers: nie zwischenspeichern (Cache-Control private,
-# no-store). Die Code-Eingabe und das Abmelden setzen bzw. löschen das Sitzungscookie. Die
+# no-store). Die Anmeldung und das Konto tragen Mailadresse, Geräte und Cookies. Die
+# Code-Eingabe und das Abmelden setzen bzw. löschen das Sitzungscookie. Die
 # Bestellstrecke des Shops trägt Mailadresse und Bestellungen des Spielers, Widerruf und
 # Kündigung Name und Mailadresse, der Entbannungsantrag Name und Text, die Auskunft die
 # eigenen Fragen. Verglichen wird der Pfad genau: Eine einzelne Frage (/fragen/<nummer>)
@@ -86,7 +87,10 @@ STATISCH = Path(__file__).resolve().parent / "statisch"
 PRIVATE_PFADE = ("/profil", "/meldungen", "/verknuepfen", "/abmelden", "/shop/bestellen",
                  "/shop/uebersicht", "/shop/bestellt", "/shop/bestellungen",
                  "/vertrag/widerrufen", "/vertrag/widerrufen/bestaetigen", "/vertrag/kuendigen",
-                 "/entbannung", "/entbannung/stand", "/fragen")
+                 "/entbannung", "/entbannung/stand", "/fragen", "/anmelden", "/anmelden/code",
+                 "/anmelden/code/neu", "/registrieren", "/anmelden/vergessen", "/konto",
+                 "/konto/passwort", "/konto/geraet", "/konto/geraete", "/konto/trennen",
+                 "/konto/loeschen")
 
 # So startet scripts/spielerseite_starten.ps1 die Seite: python -m uvicorn ZIEL ...
 ZIEL = "spielerseite.main:app"
@@ -179,6 +183,27 @@ def create_app(einstellungen: Einstellungen | None = None, *, quelle: Quelle | N
             fenster_sekunden=einstellungen.bremse_fenster_sekunden,
             je_adresse=einstellungen.bremse_je_adresse,
             gesamt=einstellungen.bremse_je_adresse * einstellungen.bremse_adressen_hoechstens,
+            adressen_hoechstens=einstellungen.bremse_adressen_hoechstens, uhr=uhr),
+        anmeldebremse=Bremse(
+            fenster_sekunden=einstellungen.bremse_fenster_sekunden,
+            je_adresse=einstellungen.bremse_je_adresse,
+            gesamt=einstellungen.bremse_je_adresse * einstellungen.bremse_adressen_hoechstens,
+            adressen_hoechstens=einstellungen.bremse_adressen_hoechstens, uhr=uhr),
+        kontobremse=Bremse(
+            fenster_sekunden=einstellungen.bremse_fenster_sekunden,
+            je_adresse=einstellungen.bremse_je_konto,
+            gesamt=einstellungen.bremse_je_konto * einstellungen.bremse_adressen_hoechstens,
+            adressen_hoechstens=einstellungen.bremse_adressen_hoechstens, uhr=uhr),
+        mailbremse=Bremse(
+            fenster_sekunden=einstellungen.bremse_fenster_sekunden,
+            je_adresse=einstellungen.bremse_je_adresse,
+            gesamt=einstellungen.bremse_je_adresse * einstellungen.bremse_adressen_hoechstens,
+            adressen_hoechstens=einstellungen.bremse_adressen_hoechstens, uhr=uhr),
+        codebremse=Bremse(
+            fenster_sekunden=int(vorgaenge.AUFBEWAHREN.total_seconds()),
+            je_adresse=einstellungen.codes_je_anschluss_und_mail,
+            gesamt=(einstellungen.codes_je_anschluss_und_mail
+                    * einstellungen.bremse_adressen_hoechstens),
             adressen_hoechstens=einstellungen.bremse_adressen_hoechstens, uhr=uhr),
         sitzungen=Sitzungen(quelle, einstellungen, uhr),
         vorlagen=baue_vorlagen(einstellungen),

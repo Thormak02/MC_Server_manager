@@ -19,8 +19,12 @@ sha512: "e936198eaf7ea83429e1d08b8e2a5447dd359c0252e3410cb3cc101860c933abcc05546
 # Plugins (freimarken) und der Name der Welt wie unter "welten:" in seiner config.yml
 # (Weltenbau: new NamespacedKey(plugin, name)). Wert = Name im Kartenmenue. Die Reihenfolge
 # hier ist die im Menue. Jede andere Karte legt der Manager nach plugins/BlueMap/maps-aus/
-# (BlueMap liest nur maps/); geloescht wird nichts. NUR WELTEN MIT NORMALER UMGEBUNG: Fehlt
-# eine Karte, entsteht sie aus der Karte der Oberwelt (Himmel, Hoehlen, Licht wie dort).
+# (BlueMap liest nur maps/); geloescht wird nichts. Fehlt eine Karte, entsteht sie aus der
+# Karte der Oberwelt (Himmel, Hoehlen, Licht wie dort) - mit "umgebung: nether" bzw. "ende"
+# aus der des Nethers (ohne Decke) bzw. des Endes.
+#
+# DIESELBE LISTE steht mit Beschreibungen in spielerseite/weltkarten.py: Die Seite /karten
+# verlinkt jede Karte einzeln. Eine Probe haelt beide zusammen (tests/test_bluemap_service.py).
 welten:
   "freimarken:altfurt": "Altfurt"
   "freimarken:markstadt": "Markstadt"
@@ -28,3 +32,8 @@ welten:
   "freimarken:hafenwerder": "Hafenwerder"
   "freimarken:wolkenwerder": "Wolkenwerder"
   "freimarken:hochwald": "Hochwald"
+  "freimarken:kornmark": "Kornmark"
+  "freimarken:stollenberg": "Stollenberg"
+  "freimarken:vogtei": "Vogtei"
+  "freimarken:nether": { name: "Nether", umgebung: nether }
+  "freimarken:end": { name: "Ende", umgebung: ende }

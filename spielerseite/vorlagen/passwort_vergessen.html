@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block kopf %}<script src="/statisch/js/absenden.js" defer></script>{% endblock %}
+{% block inhalt %}
+<section class="blatt schmal">
+  <h1>Passwort vergessen</h1>
+  <p>Gib die Mailadresse deines Kontos ein. Du bekommst einen Code und wählst damit ein neues
+    Passwort.</p>
+  {% if fehler %}<p class="hinweis warnung" role="alert">{{ fehler }}</p>{% endif %}
+  {% if absage %}<p class="hinweis warnung" role="alert">{{ absage }}</p>{% endif %}
+  <form method="post" action="/anmelden/vergessen" class="bestellformular">
+    <input type="hidden" name="weiter" value="{{ weiter }}">
+    <label for="mail">Mailadresse</label>
+    <input id="mail" name="mail" type="email" autocomplete="username" maxlength="254"
+           value="{{ mail }}" required>
+    <button type="submit">Code anfordern</button>
+  </form>
+  <p class="nebenwege">
+    <a href="/anmelden{% if weiter %}?weiter={{ weiter|urlencode }}{% endif %}">Zurück zum Anmelden</a></p>
+</section>
+{% endblock %}

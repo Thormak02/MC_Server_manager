@@ -76,6 +76,8 @@ SEITE_KI: tuple[tuple[str, str], ...] = (
     ("ki_fragen", "SELECT * FROM ki_fragen WHERE spieler = :k LIMIT :grenze"),
     ("ki_antworten", "SELECT a.* FROM ki_antworten a JOIN ki_fragen f ON f.nummer = a.nummer "
                      "WHERE f.spieler = :k LIMIT :grenze"),
+    # Das Konto der Spielerseite (Schritt 15): Mailadresse, Spieler, Zeiten.
+    ("webkonten", "SELECT * FROM webkonten WHERE spieler = :k LIMIT :grenze"),
 )
 
 HINWEISE = (
@@ -83,6 +85,10 @@ HINWEISE = (
     "Adresse - von Hand nach dem Namen durchsuchen.",
     "Sitzungen und eingeloeste Codes der Spielerseite liegen nur als Hash vor; der Manager "
     "liest sie nicht. Sie verfallen nach den Fristen der Datenschutzerklaerung.",
+    "Zum Konto der Spielerseite gehoeren ausserdem Geraete (Browser, System, Zeiten), Sitzungen "
+    "und das Passwort als Hash; der Manager liest sie nicht. Die Geraete sieht der Inhaber "
+    "selbst unter /konto, dort loescht er das Konto auch. Ein Konto ohne verknuepftes "
+    "Minecraft-Konto findet diese Suche nicht.",
     "Das Audit-Log des Managers nennt Spieler nur in Freitext.",
 )
 

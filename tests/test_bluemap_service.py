@@ -139,12 +139,21 @@ def test_karte_yml_ist_gueltig_und_geheftet():
     assert re.fullmatch(r"[0-9a-f]{128}", vorgabe.sha512)
     assert list(vorgabe.welten) == [
         "freimarken:altfurt", "freimarken:markstadt", "freimarken:freistaedte",
-        "freimarken:hafenwerder", "freimarken:wolkenwerder", "freimarken:hochwald"]
+        "freimarken:hafenwerder", "freimarken:wolkenwerder", "freimarken:hochwald",
+        "freimarken:kornmark", "freimarken:stollenberg", "freimarken:vogtei",
+        "freimarken:nether", "freimarken:end"]
+    assert vorgabe.umgebungen == {"freimarken:nether": "minecraft:the_nether",
+                                  "freimarken:end": "minecraft:the_end"}
     # Jede Welt gibt es im Plugin: Name wie unter "welten:" in seiner config.yml.
     config = (WURZEL / "freimarken" / "paper" / "src" / "main" / "resources"
               / "config.yml").read_text(encoding="utf-8")
     for dimension in vorgabe.welten:
         assert re.search(rf"^  {dimension.split(':')[1]}:$", config, re.M), dimension
+    # Und keine Welt des Plugins bleibt ohne Karte (Nutzer 24.12.2026).
+    abschnitt = config.split(NL + "welten:" + NL)[1]
+    abschnitt = re.split(r"^[a-z]", abschnitt, maxsplit=1, flags=re.M)[0]
+    assert {"freimarken:" + w for w in re.findall(r"^  ([a-z]+):$", abschnitt, re.M)} == set(
+        vorgabe.welten)
     # Der Namensraum ist der des Plugins (NamespacedKey(plugin, ...), plugin.yml name).
     plugin_yml = (WURZEL / "freimarken" / "paper" / "src" / "main" / "resources"
                   / "plugin.yml").read_text(encoding="utf-8")
@@ -162,6 +171,27 @@ def test_karte_yml_falsch_sagt_warum(tmp_path, zeile, satz):
     datei = tmp_path / "karte.yml"
     datei.write_text(text, encoding="utf-8")
     with pytest.raises(B.BlueMapFehler, match=satz):
+        B.lies_vorgabe(datei)
+
+
+def test_die_spielerseite_nennt_dieselben_karten():
+    """Naht: /karten verlinkt genau die Karten, die der Manager einrichtet, unter der ID, die
+    BlueMap bildet."""
+    from spielerseite import weltkarten
+    from spielerseite.einstellungen import Einstellungen
+
+    vorgabe = B.lies_vorgabe()
+    assert {"freimarken:" + k.welt: k.name for k in weltkarten.ALLE} == vorgabe.welten
+    vorsilbe = Einstellungen.model_fields["karten_vorsilbe"].default
+    for karte in weltkarten.ALLE:
+        assert karte.ziel(vorsilbe) == "/karte/#" + B.karten_id("world", "freimarken:" + karte.welt)
+
+
+def test_karte_yml_mit_falscher_umgebung(tmp_path):
+    datei = tmp_path / "karte.yml"
+    datei.write_text(B.KARTE_DATEI.read_text(encoding="utf-8").replace(
+        "umgebung: nether }", "umgebung: hoelle }"), encoding="utf-8")
+    with pytest.raises(B.BlueMapFehler, match="normal, nether oder ende"):
         B.lies_vorgabe(datei)
 
 
@@ -297,6 +327,55 @@ def test_karten_nach_dimension_nicht_nach_dateiname(tmp_path):
     assert "Karte world_freimarken_markstadt.conf fuer freimarken:markstadt aus world.conf angelegt" in zeilen
     # Ein zweiter Lauf findet nichts mehr.
     assert B.ordne_karten(tmp_path, WELTEN) == ([], [], False)
+
+
+def _nether(dimension: str, hoehlen: str, typ: str | None = None) -> str:
+    return _karte(dimension, "x", 100, typ) + NL + "remove-caves-below-y: " + hoehlen + NL
+
+
+def test_nether_und_ende_nach_ihrer_eigenen_vorlage(tmp_path):
+    """BlueMap legt freimarken:nether wie eine Oberwelt an - mit Decke, also ein graues Brett.
+    So eine Karte weicht der Vorlage des Nethers; eine von Hand geaenderte bleibt."""
+    welten = {"freimarken:altfurt": "Altfurt", "freimarken:nether": "Nether",
+              "freimarken:end": "Ende"}
+    umgebungen = {"freimarken:nether": "minecraft:the_nether",
+                  "freimarken:end": "minecraft:the_end"}
+    karten = _maps(tmp_path, {
+        "world.conf": _nether("minecraft:overworld", "55"),
+        "world_the_nether.conf": _nether("minecraft:the_nether", "-10000"),
+        "world_the_end.conf": _nether("minecraft:the_end", "-10000"),
+        "world_freimarken_altfurt.conf": _nether("freimarken:altfurt", "55"),
+        "world_freimarken_nether.conf": _nether("freimarken:nether", "55", "minecraft:the_nether"),
+    })
+    _, fehler, geaendert = B.ordne_karten(tmp_path, welten, umgebungen)
+    assert fehler == [] and geaendert
+    assert sorted(p.name for p in karten.iterdir()) == [
+        "world_freimarken_altfurt.conf", "world_freimarken_end.conf",
+        "world_freimarken_nether.conf"]
+    for welt, typ in (("nether", "minecraft:the_nether"), ("end", "minecraft:the_end")):
+        text = (karten / f"world_freimarken_{welt}.conf").read_text(encoding="utf-8")
+        assert B.dimension_aus(text) == "freimarken:" + welt
+        assert _zeilen(text, r"^dimension-type") == [f'dimension-type: "{typ}"']
+        assert _zeilen(text, r"^remove-caves") == ["remove-caves-below-y: -10000"]
+    # Altfurt ist eine Oberwelt und bleibt, wie BlueMap sie angelegt hat.
+    assert "remove-caves-below-y: 55" in (karten / "world_freimarken_altfurt.conf").read_text()
+    assert B.ordne_karten(tmp_path, welten, umgebungen) == ([], [], False)
+    # Von Hand geaendert: bleibt.
+    datei = karten / "world_freimarken_nether.conf"
+    datei.write_text(datei.read_text(encoding="utf-8").replace("-10000", "40"), encoding="utf-8")
+    assert B.ordne_karten(tmp_path, welten, umgebungen) == ([], [], False)
+
+
+def test_ohne_vorlage_des_nethers_ein_fehler_und_die_vorhandene_karte_bleibt(tmp_path):
+    karten = _maps(tmp_path, {
+        "world.conf": _nether("minecraft:overworld", "55"),
+        "world_freimarken_nether.conf": _nether("freimarken:nether", "55")})
+    welten = {"freimarken:nether": "Nether", "freimarken:end": "Ende"}
+    _, fehler, _ = B.ordne_karten(tmp_path, welten, {
+        "freimarken:nether": "minecraft:the_nether", "freimarken:end": "minecraft:the_end"})
+    assert fehler == ["Keine Karte fuer freimarken:end und keine Karte des Endes als Vorlage "
+                      "(maps/ oder maps-aus/)."]
+    assert [p.name for p in karten.iterdir()] == ["world_freimarken_nether.conf"]
 
 
 def test_ohne_karte_der_oberwelt_ein_fehler(tmp_path):

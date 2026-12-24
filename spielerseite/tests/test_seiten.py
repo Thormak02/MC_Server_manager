@@ -44,11 +44,11 @@ def _profil(a, **antworten) -> str:
 # --- ohne Sitzung -------------------------------------------------------------------
 
 @pytest.mark.parametrize("pfad", ["/profil", "/meldungen"])
-def test_ohne_sitzung_geht_es_zur_verknuepfung(pfad):
+def test_ohne_sitzung_geht_es_zur_anmeldung(pfad):
     a = baue()
     antwort = a.client.get(pfad)
     assert antwort.status_code == 303
-    assert antwort.headers["location"] == "/verknuepfen"
+    assert antwort.headers["location"] == "/anmelden?weiter=" + pfad
     assert a.quelle.aufrufe == []
 
 
@@ -585,16 +585,16 @@ def test_namen_fuer_viele_kennungen(monkeypatch):
 
 # --- Rahmen und Pflichtseiten -------------------------------------------------------------
 
-def test_navigation_zeigt_verknuepfen_oder_profil():
+def test_navigation_zeigt_anmelden_oder_profil():
     a = baue()
     html = a.client.get("/").text
-    assert 'href="/verknuepfen"' in html and 'href="/profil"' not in html
+    assert 'href="/anmelden"' in html and 'href="/profil"' not in html
     a.client.cookies.set(COOKIE, "irgendwas", domain="testserver.local")
     html = a.client.get("/").text
     assert 'href="/profil"' in html
 
 
-@pytest.mark.parametrize("pfad", ["/", "/datenschutz", "/verknuepfen", "/gibt-es-nicht"])
+@pytest.mark.parametrize("pfad", ["/", "/datenschutz", "/anmelden", "/registrieren", "/gibt-es-nicht"])
 def test_impressum_und_datenschutz_im_fuss_jeder_seite(pfad):
     a = baue()
     html = a.client.get(pfad).text
@@ -629,7 +629,7 @@ def test_datenschutz_nennt_was_die_seite_tut():
              bremse_fenster_sekunden=1200)
     html = a.client.get("/datenschutz").text
     text = " ".join(re.sub(r"<[^>]+>", " ", html).split())
-    for stelle in ("Stand: 12.12.2026", "fm_sitzung", "Art. 15", "Art. 21", "Niedersachsen",
+    for stelle in ("Stand: 24.12.2026", "fm_sitzung", "fm_geraet", "fm_vorgang", "Art. 15", "Art. 21", "Niedersachsen",
                    "BlueMap", "Positionen der gerade eingeloggten Spieler", "Arbeitsspeicher",
                    "Keine Zugriffsprotokolle", "Cloudflare", "nicht über Cloudflare",
                    "Bannliste mit Spielername, Grund und Zeitraum", "Teamliste",

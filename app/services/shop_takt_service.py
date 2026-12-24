@@ -92,6 +92,11 @@ BESTAETIGEN_HOECHSTENS = timedelta(days=3)
 
 ZWISCHENWERT_GILT = timedelta(minutes=5)
 
+# So oft wird eine Mail an den Kaeufer jede Minute versucht, danach in wachsendem Abstand.
+MAIL_SOFORT = 3
+# (Bestellung, Betreffvorlage) -> (Fehlschlaege, naechster Versuch, letzter Satz).
+_MAIL_WARTET: dict[tuple[str, str], tuple[int, datetime | None, str]] = {}
+
 HERKUNFT = "PayPal (Shop)"
 
 _ZWISCHENWERT: tuple[int, datetime] | None = None
@@ -434,13 +439,37 @@ def _ohne_leere_zeilen(vorlage: str, werte: dict[str, Any]) -> str:
 
 
 def _mail(db: Session, beleg: ShopBestellung, abschnitt: dict[str, Any],
-          werte: dict[str, Any], einstellungen: dict[str, Any]) -> tuple[bool, str]:
+          werte: dict[str, Any], einstellungen: dict[str, Any], *,
+          eigene_pause: bool = False) -> tuple[bool, str]:
+    """Eine Mail an den Kaeufer. Nach ``MAIL_SOFORT`` Fehlversuchen wartet dieselbe Mail
+    immer laenger (``_mailpause``), statt jede Minute wieder zu scheitern - bis dahin kommt
+    der Satz des letzten Versuchs zurueck. Aufgegeben wird sie nicht: Die Vertragsbestaetigung
+    muss hinaus. Der Zaehler liegt im Speicher; ein Neustart versucht es sofort wieder.
+    ``eigene_pause``: Der Aufrufer wartet und zaehlt selbst (Storno, Mitgliedschaft)."""
     from app.services import meldung_service
 
-    return meldung_service.sende_mail(
+    schluessel = (beleg.nummer, str(abschnitt.get("betreff") or ""))
+    fehlschlaege, naechster, letzter_satz = _MAIL_WARTET.get(schluessel, (0, None, ""))
+    if not eigene_pause and naechster is not None and _jetzt() < naechster:
+        return False, letzter_satz
+    ok, satz = meldung_service.sende_mail(
         db, beleg.mail, shop.setze_ein(abschnitt.get("betreff") or "", werte),
         shop.setze_ein(_ohne_leere_zeilen(abschnitt.get("text") or "", werte), werte),
         antwort_an=str(einstellungen.get("betreiber_mail") or ""))
+    if ok:
+        _MAIL_WARTET.pop(schluessel, None)
+    else:
+        fehlschlaege += 1
+        pause = _mailpause(fehlschlaege)
+        _MAIL_WARTET[schluessel] = (fehlschlaege, _jetzt() + pause if pause else None, satz)
+    return ok, satz
+
+
+def _mailpause(fehlschlaege: int) -> timedelta | None:
+    """5, 10, 20, 40 Minuten, dann jede Stunde - die ersten Versuche ohne Pause."""
+    if fehlschlaege < MAIL_SOFORT:
+        return None
+    return min(timedelta(hours=1), timedelta(minutes=5) * 2 ** min(fehlschlaege - MAIL_SOFORT, 6))
 
 
 # ----------------------------------------------------------------- 3. Melden
@@ -513,7 +542,7 @@ def _melde_stornierte(db: Session, kontext: dict[str, Any], bericht: dict[str, A
         fassung = "bezahlt" if beleg.bezahlt_am is not None else "unbezahlt"
         abschnitt = (texte.get("storniert") or {}).get(fassung) or {}
         ok, satz = _mail(db, beleg, abschnitt, _werte_fuer(beleg, einstellungen, texte),
-                         einstellungen)
+                         einstellungen, eigene_pause=True)
         if ok:
             beleg.storno_mail_am = _jetzt()
             db.commit()
@@ -1911,7 +1940,7 @@ def _erinnere_mitglieder(db: Session, kontext: dict[str, Any],
         werte = _werte_fuer(beleg, einstellungen, texte)
         werte["geschenk"] = ("" if beleg.spieler == beleg.empfaenger else shop.setze_ein(
             str(texte.get("geschenk") or ""), werte))
-        ok, satz = _mail(db, beleg, abschnitt, werte, einstellungen)
+        ok, satz = _mail(db, beleg, abschnitt, werte, einstellungen, eigene_pause=True)
         if ok:
             setattr(beleg, spalte, _jetzt())
             beleg.mitgliedsmail_fehlversuche = 0

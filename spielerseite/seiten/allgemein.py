@@ -27,7 +27,7 @@ from fastapi import APIRouter
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse, Response
 
-from spielerseite import aufraeumen, auskunft, bremse
+from spielerseite import aufraeumen, auskunft, bremse, vorgaenge, weltkarten
 from spielerseite.anzeige import zahl
 from spielerseite.darstellung import zeige
 from spielerseite.datenbank import DatenFehler
@@ -111,6 +111,14 @@ def regeln(request: Request) -> HTMLResponse:
     return zeige(request, "regeln.html", titel="Nutzungsregeln")
 
 
+@router.get("/karten", response_class=HTMLResponse)
+def karten(request: Request) -> HTMLResponse:
+    """Jede Welt mit ihrer eigenen Karte - ohne Datenbank."""
+    return zeige(request, "karten.html", titel="Weltkarten", altfurt=weltkarten.ALTFURT,
+                 bauwelten=weltkarten.BAUWELTEN, farmwelten=weltkarten.FARMWELTEN,
+                 vorsilbe=von(request).einstellungen.karten_vorsilbe)
+
+
 # Antwortet BlueMap unter /karte/ nicht (502-504), holt Caddy diese Seite (handle_errors in
 # deploy/Caddyfile) - statt einer leeren 502 von Caddy. Die Adresse im Browser bleibt /karte/.
 KARTE_NICHT_ERREICHBAR = "/karte-nicht-erreichbar"
@@ -177,6 +185,11 @@ def fristen(einstellungen: Einstellungen) -> dict[str, Any]:
         "hoechstdauer_tage": tage(e.sitzung_hoechstdauer_tage),
         "hoechstdauer_tagen": tagen(e.sitzung_hoechstdauer_tage),
         "codes_tage": tage(e.codes_aufbewahren_tage),
+        # Das Konto (konten.py, vorgaenge.py).
+        "geraet_tage": tage(e.geraet_tage),
+        "geraet_tagen": tagen(e.geraet_tage),
+        "code_minuten": dauer(e.code_minuten * 60),
+        "vorgang_dauer": tage(vorgaenge.AUFBEWAHREN.days),
         "stornierte_tage": tage(e.stornierte_loeschen_tage),
         # 44m-n: None = aus; dann sagt der Text, dass der Betreiber leert.
         "belege_jahre": (None if e.belege_aufbewahren_jahre <= 0 else

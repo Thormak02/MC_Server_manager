@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import json
 import re
+from urllib.parse import quote
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -25,7 +26,7 @@ from spielerseite import shop as S
 from spielerseite.datenbank import SATZ_NICHT_ERREICHBAR, DatenFehler, Doppelt
 from spielerseite.sicherheit import HOECHSTER_KOERPER
 from spielerseite.main import create_app
-from spielerseite.tests.hilfen import (PROBE_SCHLUESSEL, SPIELER_A, SPIELER_B, START,
+from spielerseite.tests.hilfen import (ADRESSE, PROBE_SCHLUESSEL, SPIELER_A, SPIELER_B, START,
                                        Attrappe, Uhr, baue, hinweise, naiv, sende,
                                        sql_konstanten, verknuepfe)
 from spielerseite.tests.hilfen import einstellungen as probe_einstellungen
@@ -289,7 +290,8 @@ def test_monatsgrenzen_an_beiden_seiten_von_mitternacht():
 def test_ohne_sitzung_get_zur_verknuepfung_ohne_abfrage(pfad):
     a = baue()
     antwort = a.client.get(pfad)
-    assert antwort.status_code == 303 and antwort.headers["location"] == "/verknuepfen"
+    assert antwort.status_code == 303
+    assert antwort.headers["location"] == "/anmelden?weiter=" + quote(pfad, safe="/")
     assert a.quelle.aufrufe == []
 
 
@@ -297,7 +299,13 @@ def test_ohne_sitzung_get_zur_verknuepfung_ohne_abfrage(pfad):
 def test_ohne_sitzung_post_zur_verknuepfung_ohne_abfrage(pfad):
     a = baue()
     antwort = sende(a.client, pfad, _bestellt_daten())
-    assert antwort.status_code == 303 and antwort.headers["location"] == "/verknuepfen"
+    assert antwort.status_code == 303 and antwort.headers["location"] == "/anmelden"
+    # Zurück geht es zur Seite, auf der das Formular stand - nur, wenn sie von hier ist.
+    for herkunft, ziel in ((ADRESSE, "/anmelden?weiter=/shop/bestellen%3Fartikel%3Dgold10"),
+                           ("https://boese.probe", "/anmelden")):
+        antwort = sende(a.client, pfad, _bestellt_daten(),
+                        referer=herkunft + "/shop/bestellen?artikel=gold10")
+        assert antwort.headers["location"] == ziel
     assert a.quelle.aufrufe == []
 
 
@@ -1659,9 +1667,12 @@ def test_tabellenliste_ist_das_schema():
     assert {name: list(t.spalten) for name, t in tabellen.items()} == eigen.spalten
     assert {name for name, t in tabellen.items() if t.schreiber == "seite"} == {
         "schema_stand", "sitzungen", "eingeloeste_codes", "bestellungen",
-        "vertragserklaerungen", "entbannungsantraege", "ki_fragen"}
+        "vertragserklaerungen", "entbannungsantraege", "ki_fragen", "webkonten",
+        "konto_kennwoerter", "konto_sitzungen", "konto_geraete", "konto_vorgaenge",
+        "mail_auftraege"}
     assert [name for name, t in tabellen.items() if t.manager_liest] == [
-        "bestellungen", "vertragserklaerungen", "entbannungsantraege", "ki_fragen"]
+        "bestellungen", "vertragserklaerungen", "entbannungsantraege", "ki_fragen", "webkonten",
+        "mail_auftraege"]
     # Jede Tabelle hat einen Schritt, und kein Schritt legt eine fremde an.
     angelegt = {re.match(r"CREATE TABLE IF NOT EXISTS ([a-z_]+)", s).group(1)
                 for s in (schema.STAND_ANLEGEN, *schema.SCHRITTE)}
@@ -1679,14 +1690,19 @@ def test_rechte_je_konto_von_hand():
                       "vertragserklaerungen": voll, "impressum": ("SELECT", "CREATE"),
                       "entbannungsantraege": voll, "entbannungsstand": ("SELECT", "CREATE"),
                       "ki_fragen": voll, "ki_antworten": ("SELECT", "CREATE"),
-                      "ki_einstellungen": ("SELECT", "CREATE")}
+                      "ki_einstellungen": ("SELECT", "CREATE"), "webkonten": voll,
+                      "konto_kennwoerter": voll, "konto_sitzungen": voll, "konto_geraete": voll,
+                      "konto_vorgaenge": voll, "mail_auftraege": voll,
+                      "mail_stand": ("SELECT", "CREATE")}
     schreiben = ("SELECT", "INSERT", "UPDATE", "DELETE")
     assert ET.rechte(ET.lade(), "manager") == {
         "shop_einstellungen": schreiben, "shop_sortiment": schreiben,
         "bestellungen": ("SELECT",), "bestellstand": schreiben, "mitglieder_spiegel": schreiben,
         "vertragserklaerungen": ("SELECT",), "impressum": schreiben,
         "entbannungsantraege": ("SELECT",), "entbannungsstand": schreiben,
-        "ki_fragen": ("SELECT",), "ki_antworten": schreiben, "ki_einstellungen": schreiben}
+        "ki_fragen": ("SELECT",), "ki_antworten": schreiben, "ki_einstellungen": schreiben,
+        # Kennwörter, Sitzungen, Geräte und Codes: kein Recht für den Manager.
+        "webkonten": ("SELECT",), "mail_auftraege": ("SELECT",), "mail_stand": schreiben}
 
 
 def test_tabellenliste_ist_einfaches_json_fuer_powershell():

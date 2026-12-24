@@ -1,0 +1,96 @@
+# Die Mails zum Konto der Spielerseite (seitenmail_service). Die Seite bestellt nur die Art,
+# die Adresse und den Code - jeder Satz steht hier.
+#
+# PLATZHALTER: {code} {minuten} {betreiber_name} {betreiber_anschrift} {betreiber_mail}
+# Der Fuss haengt an jeder Mail. Mit Absicht ohne Links: Wer nie einen bekommt, faellt auf
+# eine gefaelschte Mail mit Link weniger leicht herein.
+
+fuss: |
+
+  Viele Grüße
+  Die Freimarken
+
+  --
+  {betreiber_name}
+  {betreiber_anschrift}
+  {betreiber_mail}
+
+arten:
+  registrieren:
+    betreff: "{code} ist dein Code für Die Freimarken"
+    text: |
+      Hallo,
+
+      mit diesem Code bestätigst du dein neues Konto:
+
+        {code}
+
+      Gib ihn auf der Seite ein, auf der du dich gerade registrierst. Er gilt
+      {minuten} Minuten.
+
+      Du hast dich nicht registriert? Dann lösche diese Mail. Ohne den Code
+      entsteht kein Konto.
+
+  konto_vorhanden:
+    betreff: "Du hast schon ein Konto bei Die Freimarken"
+    text: |
+      Hallo,
+
+      gerade wollte jemand mit dieser Mailadresse ein Konto erstellen. Es gibt
+      aber schon eins. Melde dich auf der Seite damit an. Ist das Passwort weg,
+      wählst du dort unter "Passwort vergessen" ein neues.
+
+      Du warst das nicht? Dann ist nichts zu tun, an deinem Konto hat sich
+      nichts geändert.
+
+  geraet:
+    betreff: "{code} ist dein Code für Die Freimarken"
+    text: |
+      Hallo,
+
+      jemand meldet sich mit deinem Passwort auf einem Gerät an, das die Seite
+      noch nicht kennt. Bist du das, gib dort diesen Code ein:
+
+        {code}
+
+      Er gilt {minuten} Minuten.
+
+      Du bist das nicht? Dann kennt jemand dein Passwort. Gib den Code nicht
+      weiter und wähle auf der Seite unter "Passwort vergessen" ein neues.
+
+  kennwort:
+    betreff: "{code} ist dein Code für ein neues Passwort"
+    text: |
+      Hallo,
+
+      mit diesem Code wählst du ein neues Passwort für dein Konto:
+
+        {code}
+
+      Er gilt {minuten} Minuten.
+
+      Du wolltest das nicht? Dann lösche diese Mail. Dein bisheriges Passwort
+      gilt weiter.
+
+  kennwort_geaendert:
+    betreff: "Dein Passwort bei Die Freimarken ist geändert"
+    text: |
+      Hallo,
+
+      das Passwort deines Kontos wurde gerade geändert. Alle anderen Geräte
+      sind abgemeldet.
+
+      Du warst das nicht? Dann wähle auf der Seite unter "Passwort vergessen"
+      sofort ein neues und schreib uns.
+
+  verknuepfung_weg:
+    betreff: "Dein Minecraft-Konto ist jetzt mit einem anderen Konto verknüpft"
+    text: |
+      Hallo,
+
+      das Minecraft-Konto, das zu deinem Konto auf der Spielerseite gehörte,
+      wurde gerade mit einem anderen Konto verknüpft. Das geht nur mit einem
+      Code, den man im Spiel mit diesem Minecraft-Konto abruft.
+
+      Du warst das nicht? Dann hat jemand Zugriff auf dein Minecraft-Konto.
+      Ändere dort dein Passwort und schreib uns.

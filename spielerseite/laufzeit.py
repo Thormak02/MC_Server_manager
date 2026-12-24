@@ -45,6 +45,13 @@ class Laufzeit:
     # Fuer die Auskunft (KI-Fragen, auskunft.py) eine eigene, nur je Adresse: Jede Frage
     # zaehlt. Eine gemeinsame mit der Code-Eingabe sperrte deren Gesamtgrenze fuer alle.
     fragebremse: Bremse
+    # Das Konto (seiten/anmeldung.py): falsche Kennwörter je Anschluss, falsche Kennwörter je
+    # Konto (gezählt unter dem Hash der Mailadresse) und angeforderte Codes je Anschluss.
+    anmeldebremse: Bremse
+    kontobremse: Bremse
+    mailbremse: Bremse
+    # Codes je Anschluss UND Adresse über einen Tag (gezählt unter einer Prüfsumme aus beiden).
+    codebremse: Bremse
     sitzungen: Sitzungen
     vorlagen: Jinja2Templates
     oeffentlich: Zwischenspeicher

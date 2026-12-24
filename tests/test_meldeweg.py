@@ -89,6 +89,8 @@ def test_ein_umbruch_im_betreff_wird_keine_zweite_kopfzeile(client, _nie_wirklic
     assert ok
     nachricht = _nie_wirklich_melden["mail"][0]
     assert nachricht["Bcc"] is None
+    # Der Absender heisst bei jeder Mail gleich; die Adresse bleibt die des Postfachs.
+    assert nachricht["From"] == "Die Freimarken <" + sa.mailadresse("shop") + ">"
     assert chr(10) not in str(nachricht["Subject"])
 
 

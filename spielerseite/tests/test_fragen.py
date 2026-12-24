@@ -90,7 +90,8 @@ def test_ohne_sitzung_kein_post_und_keine_einzelne_frage_ohne_abfrage():
     a = baue()
     _schalter(a, an=1)
     for antwort in (_frage_ab(a), a.client.get("/fragen/KI-ABCDEFGH")):
-        assert antwort.status_code == 303 and antwort.headers["location"] == "/verknuepfen"
+        assert antwort.status_code == 303
+        assert antwort.headers["location"].startswith("/anmelden")
         assert antwort.headers["cache-control"] == "private, no-store"
     assert a.quelle.aufrufe == [] and _fragen(a) == []
 
@@ -447,8 +448,9 @@ def test_datenschutz_nennt_die_auskunft_nur_wenn_sie_an_ist():
     for text in (aus, an):
         assert "PRUEFEN" not in text            # Prüfhinweise nur als Jinja-Kommentar
     assert "Anthropic" not in aus and "/fragen" not in aus.split("<main")[1]
-    assert "Außer beim Shop gibt die Seite keine Daten an Dritte weiter." in abschnitte_aus[9]
-    assert "Stand: 12.12.2026" in _text(aus) and "19.12.2026" not in aus
+    assert ("Außer beim Shop und bei den Mails zu Ihrem Konto gibt die Seite keine Daten an Dritte "
+            "weiter.") in abschnitte_aus[9]
+    assert "Stand: 24.12.2026" in _text(aus)
     # An: Abschnitt 16 mit allem, was Abschnitt 7 des Entwurfs verlangt.
     ki = abschnitte_an[16]
     assert ki.startswith("Fragen an die Auskunft (KI)")
@@ -464,12 +466,12 @@ def test_datenschutz_nennt_die_auskunft_nur_wenn_sie_an_ist():
                  "als Antwort einer KI gekennzeichnet",
                  "Die Administratoren des Servers können Fragen und Antworten"):
         assert satz in ki, satz
-    assert ("Außer beim Shop und bei der Auskunft gibt die Seite keine Daten an Dritte "
-            "weiter.") in abschnitte_an[9]
+    assert ("Außer beim Shop, bei der Auskunft und bei den Mails zu Ihrem Konto gibt die Seite "
+            "keine Daten an Dritte weiter.") in abschnitte_an[9]
     assert "Bei der Auskunft kommt Anthropic (USA) hinzu" in abschnitte_an[9]
     assert "Fragen an die Auskunft: wie in Abschnitt 16 beschrieben." in abschnitte_an[8]
     assert "Abschnitt 16" in abschnitte_an[2] and "Abschnitt 16" in abschnitte_an[10]
-    assert "Stand: 19.12.2026" in _text(an) and "12.12.2026" not in an
+    assert "Stand: 24.12.2026" in _text(an) and "12.12.2026" not in an
 
 
 def test_datenschutz_aus_ist_wort_fuer_wort_der_text_ohne_auskunft():

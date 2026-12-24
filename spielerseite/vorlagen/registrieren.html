@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block kopf %}<script src="/statisch/js/passwort.js" defer></script>
+<script src="/statisch/js/absenden.js" defer></script>{% endblock %}
+{% block inhalt %}
+<section class="blatt schmal">
+  <h1>Konto erstellen</h1>
+  {% if fehler %}<p class="hinweis warnung" role="alert">{{ fehler }}</p>{% endif %}
+  {% if absage %}<p class="hinweis warnung" role="alert">{{ absage }}</p>{% endif %}
+  {% if weiter.startswith("/verknuepfen") and not absage and not fehler %}
+  <p class="hinweis">Zum Verknüpfen brauchst du zuerst ein Konto auf dieser Seite. Läuft der Code
+    aus dem Spiel solange ab, hol dir mit <code>/verknuepfen</code> einfach einen neuen.</p>
+  {% endif %}
+  <form method="post" action="/registrieren" class="bestellformular">
+    <input type="hidden" name="weiter" value="{{ weiter }}">
+    <label for="mail">Mailadresse</label>
+    <input id="mail" name="mail" type="email" autocomplete="username" maxlength="254"
+           value="{{ mail }}" aria-describedby="mail-hilfe" required>
+    <p id="mail-hilfe" class="leise">An sie geht gleich ein Code mit sechs Ziffern.</p>
+    <label for="kennwort">Passwort</label>
+    <input id="kennwort" name="kennwort" type="password" autocomplete="new-password"
+           minlength="{{ kennwort_mindestens }}" maxlength="{{ kennwort_hoechstens }}"
+           aria-describedby="kennwort-hilfe" data-passwort required>
+    <p id="kennwort-hilfe" class="leise">Mindestens {{ kennwort_mindestens }} Zeichen. Nimm nicht
+      das Passwort deines Minecraft-Kontos.</p>
+    <button type="submit">Code anfordern</button>
+  </form>
+  <p class="nebenwege">Schon ein Konto?
+    <a href="/anmelden{% if weiter %}?weiter={{ weiter|urlencode }}{% endif %}">Anmelden</a></p>
+  <p class="leise">Was die Seite über dich speichert, steht in der
+    <a href="/datenschutz">Datenschutzerklärung</a>. Löschen kannst du dein Konto jederzeit
+    selbst.</p>
+</section>
+{% endblock %}

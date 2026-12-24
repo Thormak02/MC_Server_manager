@@ -51,13 +51,17 @@ ERNEUERN_NACH = 1800
 # Manager liest sie nur (die Antwort auf einen Entbannungsantrag: entbannungsstand).
 # Spieler-Auskunft (Entwurf 10.1): ki_fragen schreibt die SEITE, der Manager liest;
 # ki_antworten und ki_einstellungen schreibt der Manager.
+# Konten: webkonten (Mailadresse, Spieler) und mail_auftraege schreibt die SEITE; mail_stand
+# schreibt der Manager (seitenmail_service). Kennwoerter, Sitzungen, Geraete und Codes der
+# Konten stehen NICHT hier: Der Manager hat darauf kein Leserecht.
 TABELLEN_LESEN = frozenset({"shop_einstellungen", "shop_sortiment", "bestellungen",
                             "bestellstand", "mitglieder_spiegel", "vertragserklaerungen",
                             "impressum", "entbannungsantraege", "entbannungsstand",
-                            "ki_fragen", "ki_antworten", "ki_einstellungen"})
+                            "ki_fragen", "ki_antworten", "ki_einstellungen",
+                            "webkonten", "mail_auftraege", "mail_stand"})
 TABELLEN_SCHREIBEN = frozenset({"shop_einstellungen", "shop_sortiment", "bestellstand",
                                 "mitglieder_spiegel", "impressum", "entbannungsstand",
-                                "ki_antworten", "ki_einstellungen"})
+                                "ki_antworten", "ki_einstellungen", "mail_stand"})
 
 _TABELLE = re.compile(r"\b(?:from|join|into|update)\s+`?([a-z_][a-z0-9_]*)`?")
 _ZIEL = re.compile(r"^(?:insert\s+into|update|delete\s+from)\s+`?([a-z_][a-z0-9_]*)`?")

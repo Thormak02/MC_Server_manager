@@ -64,6 +64,36 @@
     "ki_einstellungen": {
       "schreiber": "manager",
       "spalten": ["schluessel", "wert", "geaendert_am"]
+    },
+    "webkonten": {
+      "schreiber": "seite",
+      "manager_liest": true,
+      "spalten": ["konto", "mail", "spieler", "angelegt_am", "verknuepft_am"]
+    },
+    "konto_kennwoerter": {
+      "schreiber": "seite",
+      "spalten": ["konto", "kennwort", "geaendert_am"]
+    },
+    "konto_sitzungen": {
+      "schreiber": "seite",
+      "spalten": ["token_hash", "konto", "geraet", "angelegt_am", "zuletzt_am"]
+    },
+    "konto_geraete": {
+      "schreiber": "seite",
+      "spalten": ["geraet", "token_hash", "konto", "bezeichnung", "angelegt_am", "zuletzt_am"]
+    },
+    "konto_vorgaenge": {
+      "schreiber": "seite",
+      "spalten": ["vorgang", "zweck", "mail", "zaehlt_fuer", "konto", "kennwort", "code_hash", "versuche", "offen", "weiter", "auftrag", "angelegt_am", "gueltig_bis"]
+    },
+    "mail_auftraege": {
+      "schreiber": "seite",
+      "manager_liest": true,
+      "spalten": ["auftrag", "art", "mail", "code", "angelegt_am", "gueltig_bis"]
+    },
+    "mail_stand": {
+      "schreiber": "manager",
+      "spalten": ["auftrag", "zustand", "versuche", "wieder_am", "geaendert_am"]
     }
   }
 }

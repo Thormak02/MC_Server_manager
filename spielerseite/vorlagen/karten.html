@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{# Jede Welt einzeln (weltkarten.py). BlueMap öffnet in einem neuen Tab: Die Karte ist eine
+   eigene Anwendung ohne das Menü dieser Seite. #}
+{% macro karte(k, wort=none) %}
+  <li><a href="{{ k.ziel(vorsilbe) }}" target="_blank" rel="noopener"><strong>{{ wort or k.name }}</strong>
+    <span>{{ k.text }}</span></a></li>
+{% endmacro %}
+{% block inhalt %}
+<section>
+  <h1>Weltkarten</h1>
+  <p class="einleitung">Jede Welt in 3D, zum Drehen und Heranzoomen. Die Karten öffnen sich in
+    einem neuen Tab und zeigen auch, wer gerade dort unterwegs ist.</p>
+
+  <h2>Bauwelten</h2>
+  <ul class="weltkarten">
+    {% for k in bauwelten %}{{ karte(k) }}{% endfor %}
+  </ul>
+
+  <h2>Hauptstadt</h2>
+  <ul class="weltkarten">
+    <li><a href="/altfurt"><strong>Stadtkarte von Altfurt</strong>
+      <span>Von oben und beschriftet: Gebäude, Portale und Rundgang zum Antippen.</span></a></li>
+    {{ karte(altfurt, "Altfurt in 3D") }}
+  </ul>
+
+  <h2>Farmwelten, Nether und Ende</h2>
+  <ul class="weltkarten">
+    {% for k in farmwelten %}{{ karte(k) }}{% endfor %}
+  </ul>
+</section>
+{% endblock %}

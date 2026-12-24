@@ -244,7 +244,7 @@ class MitEigenemSchema:
 
     @property
     def sitzungen(self) -> Tabellenblick:
-        return self.eigen.blick("sitzungen")
+        return self.eigen.blick("konto_sitzungen")
 
     @property
     def eingeloest(self) -> Tabellenblick:

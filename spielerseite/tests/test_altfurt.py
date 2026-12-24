@@ -97,7 +97,7 @@ def test_navigation_und_startseite_verweisen_auf_altfurt():
     assert '<a href="/altfurt" aria-current="page">Stadt</a>' in seite
     start = a.client.get("/").text
     assert '<h3><a href="/altfurt">Altfurt</a></h3>' in start
-    assert start.count('href="/altfurt"') == 2              # Navigation und Tafel
+    assert start.count('href="/altfurt"') == 3              # Navigation, Knopf und Tafel
 
 
 def test_unbekannte_ansicht_ist_404():

@@ -3,7 +3,7 @@
 ÖFFENTLICH, alle über den Zwischenspeicher: ``/shop`` (Sortiment, Preise, Kostenbalken),
 ``/shop/qr.png`` und die Rechtstexte ``/agb``, ``/widerruf``, ``/widerruf/formular``.
 
-NUR FÜR VERKNÜPFTE KONTEN (in ``main.PRIVATE_PFADE``, nie zwischengespeichert):
+NUR FÜR KONTEN MIT VERKNÜPFTEM MINECRAFT-KONTO (in ``main.PRIVATE_PFADE``, nie zwischengespeichert):
 ``/shop/bestellen`` (Formular), ``/shop/uebersicht`` (Übersicht zum Korrigieren, mit den
 vier Kästchen), ``/shop/bestellt`` (legt an, dann 303 auf die Liste) und
 ``/shop/bestellungen``. Jede prüft zuerst die Sitzung (``konto._angemeldet``) - nie das
@@ -121,7 +121,7 @@ def bestellen(request: Request, artikel: str = "") -> Response:
     try:
         einstellungen, oeffnung = _kopf(request)
         zeile = S.lies_artikel(laufzeit.quelle, artikel)
-        mail = S.letzte_mail(laufzeit.quelle, sitzung.spieler) if zeile else ""
+        mail = (S.letzte_mail(laufzeit.quelle, sitzung.spieler) or sitzung.mail) if zeile else ""
     except DatenFehler as fehler:
         log.warning("Bestellformular nicht lesbar: %s", fehler.genauer)
         return _formular(request, fehler=fehler.satz)

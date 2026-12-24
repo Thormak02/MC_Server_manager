@@ -28,7 +28,7 @@ from spielerseite import ranglisten as R
 from spielerseite import staedte as S
 from spielerseite import ueberblick as U
 from spielerseite.datenbank import SATZ_NICHT_ERREICHBAR, DatenFehler
-from spielerseite.tests.hilfen import SPIELER_A, Attrappe, Uhr, baue, hinweise, verknuepfe
+from spielerseite.tests.hilfen import PAKET, SPIELER_A, Attrappe, Uhr, baue, hinweise, verknuepfe
 from spielerseite.tests.probenbank import Probenbank
 
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -94,7 +94,7 @@ def test_start_zeigt_kennzahlen_und_die_wege():
     assert stand and re.sub(r"<[^>]+>", "", stand.group(1)) == (
         "Bisher waren 10 Spieler im Bund, 1 Freistadt ist gegründet.")
     for ziel in ("/termine", "/ranglisten", "/staedte", "/chronik", "/bannliste", "/team",
-                 "/karte/", "/verknuepfen"):
+                 "/karten", "/anmelden"):
         assert 'href="' + ziel + '"' in seite
     assert "Altfurt" in seite and "online" not in seite.lower()
 
@@ -109,6 +109,28 @@ def test_spieladresse_eingestellt_sonst_der_rechner_der_seite():
             [erwartet] if erwartet else [])
 
 
+def test_startseite_fuehrt_zur_stadtkarte_nicht_zu_bluemap():
+    """Nutzer 24.12.2026: Die ganze BlueMap auf der Startseite erzeugt Reibung."""
+    knoepfe = baue(quelle=Probenbank()).client.get("/").text.split('class="knoepfe"')[1]
+    assert 'href="/altfurt">Stadtkarte öffnen</a>' in knoepfe.split("</p>")[0]
+
+
+def test_jede_welt_hat_ihre_eigene_karte_im_neuen_tab():
+    from spielerseite import weltkarten
+
+    a = baue(quelle=Probenbank(), karten_vorsilbe="hauptwelt_freimarken_")
+    seite = a.client.get("/karten").text
+    ziele = re.findall(r'<a href="(/karte/#[^"]+)" target="_blank" rel="noopener">', seite)
+    assert sorted(ziele) == sorted("/karte/#hauptwelt_freimarken_" + k.welt
+                                   for k in weltkarten.ALLE)
+    # Die Bauwelten stehen vorn.
+    assert ziele[:5] == ["/karte/#hauptwelt_freimarken_" + k.welt for k in weltkarten.BAUWELTEN]
+    # Nirgends auf der Seite öffnet BlueMap im selben Tab.
+    for vorlage in (PAKET / "vorlagen").glob("*.html"):
+        for verweis in re.findall(r'<a [^>]*href="/karte/[^>]*>', vorlage.read_text("utf-8")):
+            assert 'target="_blank"' in verweis, vorlage.name
+
+
 def test_menue_gruppen_nennen_jede_seite_und_die_eigene_gruppe():
     a = baue(quelle=Probenbank())
     seite = a.client.get("/termine").text
@@ -116,9 +138,9 @@ def test_menue_gruppen_nennen_jede_seite_und_die_eigene_gruppe():
     assert re.findall(r"<summary[^>]*>([^<]+)</summary>", kopf) == ["Welt", "Wirtschaft", "Bund"]
     assert re.findall(r'<summary class="hier">([^<]+)</summary>', kopf) == ["Bund"]
     assert set(re.findall(r'href="([^"]+)"', kopf)) == {
-        "/karte/", "/altfurt", "/staedte", "/markt", "/auftragsbrett", "/bundesprojekte",
+        "/karten", "/altfurt", "/staedte", "/markt", "/auftragsbrett", "/bundesprojekte",
         "/termine", "/ranglisten", "/chronik", "/team", "/bannliste", "/wiki", "/shop",
-        "/verknuepfen"}
+        "/anmelden"}
 
 
 def test_start_ohne_datenbank_erscheint_trotzdem():

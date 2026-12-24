@@ -73,6 +73,10 @@ class Einstellungen(BaseSettings):
     # ORTSDATUM unter dieser Zone, und "heute" heißt auf der Seite dasselbe wie im Spiel.
     zeitzone: str = "Europe/Berlin"
 
+    # Womit die ID jeder Weltkarte beginnt (weltkarten.py): der Hauptweltordner des Servers
+    # (level-name) und der Namensraum des Plugins, wie BlueMap sie zusammensetzt.
+    karten_vorsilbe: str = Field(default="world_freimarken_", pattern=r"^[A-Za-z0-9_]{1,80}$")
+
     # --- Datenbank ----------------------------------------------------------------
     # url, url.test, benutzer, passwort - siehe zugang.py. Liegt nie im Repo.
     zugang_datei: Path = DATENORDNER / "zugang.properties"
@@ -92,6 +96,25 @@ class Einstellungen(BaseSettings):
     # verknuepfung.frist-minuten im Plugin, sonst wäre ein Code nach dem Aufräumen ein
     # zweites Mal einlösbar.
     codes_aufbewahren_tage: int = Field(default=7, gt=0)
+
+    # --- Konto --------------------------------------------------------------------
+    # So lange braucht ein bestätigtes Gerät beim Anmelden keinen Code; jede Anmeldung
+    # beginnt die Frist neu.
+    geraet_tage: int = Field(default=90, gt=0)
+    # So lange gilt ein Code aus der Mail.
+    code_minuten: int = Field(default=15, gt=0)
+    code_versuche: int = Field(default=5, gt=0)
+    # Falsche Kennwörter je Konto im Fenster der Bremse. Ein bestätigtes Gerät ist davon
+    # ausgenommen - sonst sperrte ein Fremder den Inhaber aus.
+    bremse_je_konto: int = Field(default=10, gt=0)
+    # Codes je Mailadresse und Zweck, und alle zusammen: Gegen Mailbomben, und damit das
+    # Postfach für die Mails des Shops frei bleibt. Gezählt in der Datenbank.
+    codes_je_mail_stunde: int = Field(default=5, gt=0)
+    codes_je_mail_tag: int = Field(default=12, gt=0)
+    # Davon je Anschluss für EINE Adresse am Tag: Sonst füllte ein einzelner Fremder das
+    # Kontingent, und der Inhaber käme nicht mehr an "Passwort vergessen".
+    codes_je_anschluss_und_mail: int = Field(default=4, gt=0)
+    codes_gesamt_stunde: int = Field(default=60, gt=0)
 
     # --- Bremse der Code-Eingabe ----------------------------------------------------
     bremse_fenster_sekunden: int = Field(default=900, gt=0)

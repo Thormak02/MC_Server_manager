@@ -32,12 +32,13 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 import pytest
+from starlette.responses import RedirectResponse
 
-from spielerseite import aufraeumen, bremse, datenbank, main, schema
+from spielerseite import aufraeumen, bremse, datenbank, main, schema, vorgaenge
 from spielerseite import verknuepfung as V
 from spielerseite.einstellungen import WURZEL, Einstellungen
 from spielerseite.namen import AUSGEBLENDET, anzeigename
-from spielerseite.sitzung import COOKIE
+from spielerseite.sitzung import COOKIE, neues_token
 from spielerseite.tests.hilfen import (CODE, PAKET, SPIELER_A, baue, gilt_bis, sende,
                                        starter_argumente)
 from spielerseite.tests.test_betrieb import _powershell
@@ -96,15 +97,21 @@ def test_jede_zahl_im_text_kommt_aus_dem_kontext(monkeypatch):
                         codes_aufbewahren_tage=4, bremse_fenster_sekunden=1260,
                         zwischenspeicher_sekunden=45, stornierte_loeschen_tage=11,
                         entbannung_antwort_tage=13,
-                        belege_aufbewahren_jahre=17))  # 44m-n
+                        belege_aufbewahren_jahre=17,
+                        geraet_tage=88, code_minuten=14))
     for satz in (
             # Sitzung und Cookie
             "spätestens nach 9 Tagen ohne Nutzung und in jedem Fall nach 33 Tagen.",
-            "Ihr Browser behält es bis zu 33 Tage ab der Verknüpfung.",
+            "Das Sitzungscookie behält Ihr Browser bis zu 33 Tage ab der Anmeldung.",
+            # Das Konto: Geräte und Codes per Mail
+            "bis zu 88 Tage ab der letzten Anmeldung", "Er gilt 14 Minuten.",
+            "bis Sie sie abmelden, sonst 88 Tage nach der letzten Anmeldung und spätestens "
+            "30 Minuten danach",
+            "sobald der Code nicht mehr gilt, spätestens 3 Minuten danach",
             "Das Cookie behält Ihr Browser bis zu 33 Tage",
             "löscht sie spätestens 30 Minuten später aus ihrer Datenbank",
             # Codes
-            "Eingelöste Codes: 4 Tage nach der Einlösung; spätestens 30 Minuten danach",
+            "Eingelöste Codes aus dem Spiel: 4 Tage nach der Einlösung; spätestens 30 Minuten danach",
             # Bremse
             "das /56-Netz",
             "bis Ihre letzte falsche Eingabe 21 Minuten zurückliegt; spätestens 3 Minuten "
@@ -131,7 +138,8 @@ def test_jede_zahl_im_text_kommt_aus_dem_kontext(monkeypatch):
         assert satz not in text, satz
     # Keine Zahl, die nicht aus dem Kontext kommt - und keine fehlt.
     assert _zahlen(text) == {9, 33, 4, 1260 // 60, 180 // 60, 1800 // 60, 56, 250, 2, 7, 6, 45,
-                             11, 13, 17}
+                             11, 13, 17, 88, 14,
+                             vorgaenge.AUFBEWAHREN.days}
 
 
 def test_einzahl(monkeypatch):
@@ -140,10 +148,11 @@ def test_einzahl(monkeypatch):
                BIBLIOTHEKEN_VORGAENGER=1)
     text = _text(_seite(sitzung_leerlauf_tage=1, sitzung_hoechstdauer_tage=1,
                         codes_aufbewahren_tage=1, bremse_fenster_sekunden=60,
-                        zwischenspeicher_sekunden=1, stornierte_loeschen_tage=1))
+                        zwischenspeicher_sekunden=1, stornierte_loeschen_tage=1,
+                        geraet_tage=1, code_minuten=1))
     for satz in ("spätestens nach 1 Tag ohne Nutzung und in jedem Fall nach 1 Tag.",
-                 "bis zu 1 Tag ab der Verknüpfung",
-                 "Eingelöste Codes: 1 Tag nach der Einlösung",
+                 "bis zu 1 Tag ab der Anmeldung", "Er gilt 1 Minute.",
+                 "Eingelöste Codes aus dem Spiel: 1 Tag nach der Einlösung",
                  "1 Minute zurückliegt; spätestens 1 Minute nach Ablauf",
                  "spätestens 1 Minute später",
                  "höchstens 1 Byte groß",
@@ -167,14 +176,16 @@ def test_eine_frist_wird_nie_gerundet(monkeypatch):
                         codes_aufbewahren_tage=5, bremse_fenster_sekunden=125,
                         zwischenspeicher_sekunden=45, stornierte_loeschen_tage=12,
                         entbannung_antwort_tage=16,
-                        belege_aufbewahren_jahre=19))  # 44m-n
+                        belege_aufbewahren_jahre=19,
+                        geraet_tage=87, code_minuten=13))
     for satz in ("125 Sekunden zurückliegt; spätestens 90 Sekunden nach Ablauf",
                  "spätestens 90 Minuten später",
                  "höchstens 1.500 kB groß",
                  "hält sie bei höchstens 2.500 kB und"):
         assert satz in text, satz
     # Gerundet stünde hier 2 (Minuten) oder 1 bzw. 2 oder 3 (Stunden, MB).
-    assert _zahlen(text) == {8, 31, 5, 125, 90, 48, 1500, 3, 2500, 7, 45, 12, 16, 19}
+    assert _zahlen(text) == {8, 31, 5, 125, 90, 48, 1500, 3, 2500, 7, 45, 12, 16, 19, 87, 13,
+                             vorgaenge.AUFBEWAHREN.days}
 
 
 def test_ohne_wert_steht_ein_eigener_satz():
@@ -426,8 +437,8 @@ def test_namensaufloesung_nennt_den_cname_der_doku():
     assert "Beide sehen nur die Anfrage zur Namensauflösung" in dns
     empfaenger = abschnitte[9]
     # Seit dem Shop (Plan 12b.7) gibt es Empfänger: PayPal und der Mailanbieter.
-    assert empfaenger.startswith("Empfänger und Drittländer Außer beim Shop gibt die Seite "
-                                 "keine Daten an Dritte weiter.")
+    assert empfaenger.startswith("Empfänger und Drittländer Außer beim Shop und bei den Mails "
+                                 "zu Ihrem Konto gibt die Seite keine Daten an Dritte weiter.")
     assert "Beteiligt sind sonst nur die Namensauflösung (Abschnitt 4) und, für die " \
         "Kopfbilder der Karte, Mojang" in empfaenger
     assert "Beim Shop kommen PayPal und der Mailanbieter des Betreibers hinzu (Abschnitt 14)." \
@@ -1989,14 +2000,13 @@ def test_pluginpruefung_schlaegt_an_jeder_stelle_an(datei, alt, neu, befund):
 def test_cookie_lebt_so_lange_wie_der_text_sagt():
     """Fund datenschutz/S3: Max-Age des Cookies ist die Höchstdauer, und die nennt der Text."""
     a = baue(sitzung_leerlauf_tage=9, sitzung_hoechstdauer_tage=33)
-    a.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(SPIELER_A, a.uhr() + timedelta(minutes=5))
-    antwort = sende(a.client, "/verknuepfen", {"code": CODE})
-    assert antwort.status_code == 303
+    antwort = RedirectResponse("/")
+    a.laufzeit.sitzungen.setze_cookie(antwort, neues_token())
     kopf = antwort.headers["set-cookie"]
     assert kopf.startswith(COOKIE + "=")
     assert "Max-Age=" + str(33 * 86400) in kopf
     text = _text(a.client.get("/datenschutz").text)
-    assert "Ihr Browser behält es bis zu 33 Tage ab der Verknüpfung." in text
+    assert "Das Sitzungscookie behält Ihr Browser bis zu 33 Tage ab der Anmeldung." in text
     assert "ist das Cookie danach wirkungslos" in text
 
 
@@ -2079,15 +2089,15 @@ def test_shop_abschnitt_steht_hinten_und_nennt_was_der_vertrag_verlangt():
         assert satz in shop, satz
     # Die zwei Sätze, die mit dem Shop falsch geworden wären, sind berichtigt.
     assert "keine Mailadresse." not in abschnitte[2]
-    assert ("Die Seite verlangt kein Passwort. Eine Mailadresse verlangt sie nur, wenn Sie im "
-            "Shop bestellen oder einen Vertrag widerrufen oder kündigen (Abschnitt 14).") in abschnitte[2]
+    assert ("Eine Mailadresse verlangt sie für ein Konto (Abschnitt 5), für eine Bestellung im "
+            "Shop und für einen Widerruf oder eine Kündigung (Abschnitt 14).") in abschnitte[2]
     assert not abschnitte[9].startswith("Empfänger und Drittländer Die Seite gibt keine Daten")
     # Das Abzeichen steht auch bei den öffentlichen Listen und im Profil.
     assert "das Abzeichen einer laufenden Mitgliedschaft (Abschnitt 14)" in abschnitte[6]
     assert "Shop und Bestellungen: wie in Abschnitt 14 beschrieben." in abschnitte[8]
     assert "Entbannungsantrag: wie in Abschnitt 15 beschrieben." in abschnitte[8]
     assert abschnitte[15].startswith("Entbannungsantrag")
-    assert "Stand: 12.12.2026" in _text(_seite())
+    assert "Stand: 24.12.2026" in _text(_seite())
 
 
 def test_beim_geschenk_traegt_lit_f_mit_widerspruch():

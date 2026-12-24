@@ -10,11 +10,12 @@ from datetime import timedelta
 import pytest
 
 from spielerseite import aufraeumen
+from spielerseite import konten as K
 from spielerseite import verknuepfung as V
 from spielerseite.bremse import Bremse, Sperre, schluessel
 from spielerseite.sitzung import COOKIE
 from spielerseite.tests.hilfen import (CODE, SPIELER_A, START, Attrappe, Uhr, baue, gilt_bis,
-                                       hinweise, sende)
+                                       hinweise, melde_an, sende)
 
 
 def bremse(uhr: Uhr, **anders) -> Bremse:
@@ -299,6 +300,7 @@ def _fehlversuch(client) -> None:
 
 def test_gesperrt_fragt_die_datenbank_nicht_mehr():
     a = baue(bremse_je_adresse=3, bremse_gesamt=100)
+    melde_an(a)
     a.quelle.spiel[V.SQL_CODE_PRUEFEN] = []
     for _ in range(3):
         _fehlversuch(a.client)
@@ -311,10 +313,11 @@ def test_gesperrt_fragt_die_datenbank_nicht_mehr():
     [satz] = hinweise(antwort.text)
     assert "10 Minuten" in satz
     assert len(a.quelle.gefragt(V.SQL_CODE_PRUEFEN)) == 3
-    assert a.client.cookies.get(COOKIE) is None
+    assert a.quelle.geschrieben(K.EIGEN_SPIELER_SETZEN) == []
 
     # Eine andere Adresse kommt durch (request.client.host).
     andere = a.neuer_client("10.9.9.9")
+    melde_an(a, "andere", andere)
     assert sende(andere, "/verknuepfen", {"code": CODE}).status_code == 303
 
     # Und nach dem Fenster auch die erste wieder.
@@ -326,12 +329,18 @@ def test_gesperrt_fragt_die_datenbank_nicht_mehr():
 
 def test_gesamtgrenze_ueber_die_seite():
     a = baue(bremse_je_adresse=3, bremse_gesamt=4)
+
+    def angemeldet(adresse):
+        client = a.neuer_client(adresse)
+        melde_an(a, client=client)
+        return client
+
     a.quelle.spiel[V.SQL_CODE_PRUEFEN] = []
     for _ in range(3):
-        _fehlversuch(a.neuer_client("10.3.0.1"))
-    _fehlversuch(a.neuer_client("10.3.0.2"))
+        _fehlversuch(angemeldet("10.3.0.1"))
+    _fehlversuch(angemeldet("10.3.0.2"))
     a.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(SPIELER_A, START + timedelta(minutes=5))
-    antwort = sende(a.neuer_client("10.3.0.3"), "/verknuepfen", {"code": CODE})
+    antwort = sende(angemeldet("10.3.0.3"), "/verknuepfen", {"code": CODE})
     assert antwort.status_code == 429
     assert "zu viele falsche Codes ein" in hinweise(antwort.text)[0]
 
@@ -340,6 +349,7 @@ def test_ein_datenbankfehler_ist_kein_fehlversuch():
     from spielerseite.datenbank import SATZ_NICHT_ERREICHBAR, DatenFehler
 
     a = baue(bremse_je_adresse=2, bremse_gesamt=100)
+    melde_an(a)
     a.quelle.spiel[V.SQL_CODE_PRUEFEN] = DatenFehler(SATZ_NICHT_ERREICHBAR, "Probe")
     for _ in range(4):
         sende(a.client, "/verknuepfen", {"code": CODE})
@@ -349,6 +359,7 @@ def test_ein_datenbankfehler_ist_kein_fehlversuch():
 
 def test_falsches_format_zaehlt_nicht():
     a = baue(bremse_je_adresse=2, bremse_gesamt=100)
+    melde_an(a)
     for _ in range(5):
         assert sende(a.client, "/verknuepfen", {"code": "zu-kurz"}).status_code == 400
     a.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(SPIELER_A, START + timedelta(minutes=5))
@@ -359,6 +370,7 @@ def test_ein_schon_eingeloester_code_ist_ein_fehlversuch():
     # Der Code GILT noch im Spielschema - nur die eigene Tabelle kennt ihn schon. So kommt
     # jeder Versuch bis zum INSERT, und erst der Primärschlüssel sagt nein.
     a = baue(bremse_je_adresse=2, bremse_gesamt=100)
+    melde_an(a)
     a.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(SPIELER_A, START + timedelta(minutes=5))
     a.quelle.eingeloest[V.code_hash(CODE)] = {"spieler": SPIELER_A,
                                               "eingeloest_am": START.replace(tzinfo=None)}

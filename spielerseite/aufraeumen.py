@@ -6,9 +6,11 @@ keiner, bliebe alles stehen - länger, als die Datenschutzerklärung zusagt.
 
 - Alle ``BREMSE_TAKT_SEKUNDEN`` vergisst die Bremse jede Adresse, deren Fenster vorbei ist
   (``Bremse.raeume_auf``). Eine Adresse steht also höchstens so lange über ihr Fenster
-  hinaus im Arbeitsspeicher.
+  hinaus im Arbeitsspeicher. Im selben Takt gehen die abgelaufenen Codes aus den Mails
+  (``vorgaenge.raeume_auf``).
 - Gleich nach dem Start und dann alle ``EIGEN_TAKT_SEKUNDEN`` löscht er im eigenen Schema
-  die abgelaufenen Sitzungen (``Sitzungen.raeume_auf``: Leerlauf ODER Höchstdauer) und die
+  die abgelaufenen Sitzungen (``Sitzungen.raeume_auf``: Leerlauf ODER Höchstdauer), die
+  Geräte nach ``FMS_GERAET_TAGE`` (``konten.raeume_geraete_auf``) und die
   Hashes eingelöster Codes nach ``FMS_CODES_AUFBEWAHREN_TAGE`` (``raeume_codes_auf``), dazu
   die nie bezahlten Bestellungen, die länger als ``FMS_STORNIERTE_LOESCHEN_TAGE`` storniert
   sind (``shop.raeume_stornierte_auf``) und mit ihnen ihre Widerrufe und Kündigungen
@@ -44,7 +46,7 @@ from typing import Callable
 
 from starlette.concurrency import run_in_threadpool
 
-from spielerseite import auskunft, entbannung
+from spielerseite import auskunft, entbannung, konten, vorgaenge
 from spielerseite.datenbank import DatenFehler
 from spielerseite.laufzeit import Laufzeit
 from spielerseite.shop import leere_alte_belege, raeume_stornierte_auf
@@ -77,6 +79,16 @@ async def beende(aufgaben: list[asyncio.Task[None]]) -> None:
     await asyncio.gather(*aufgaben, return_exceptions=True)
 
 
+def _vorgaenge(laufzeit: Laufzeit) -> None:
+    vorgaenge.raeume_auf(laufzeit.quelle, laufzeit.uhr())
+
+
+def _geraete(laufzeit: Laufzeit) -> None:
+    konten.raeume_geraete_auf(laufzeit.quelle, laufzeit.uhr(),
+                              laufzeit.einstellungen.geraet_tage)
+    konten.raeume_verwaiste_kennwoerter_auf(laufzeit.quelle)
+
+
 async def _bremse_takt(laufzeit: Laufzeit) -> None:
     while True:
         await asyncio.sleep(BREMSE_TAKT_SEKUNDEN)
@@ -84,6 +96,12 @@ async def _bremse_takt(laufzeit: Laufzeit) -> None:
         await _einmal("der Vertragsbremse", laufzeit.vertragsbremse.raeume_auf, im_faden=False)
         await _einmal("der Antragsbremse", laufzeit.antragsbremse.raeume_auf, im_faden=False)
         await _einmal("der Fragebremse", laufzeit.fragebremse.raeume_auf, im_faden=False)
+        await _einmal("der Anmeldebremse", laufzeit.anmeldebremse.raeume_auf, im_faden=False)
+        await _einmal("der Kontobremse", laufzeit.kontobremse.raeume_auf, im_faden=False)
+        await _einmal("der Mailbremse", laufzeit.mailbremse.raeume_auf, im_faden=False)
+        await _einmal("der Codebremse", laufzeit.codebremse.raeume_auf, im_faden=False)
+        # Codes gelten Minuten: Abgelaufene gehen in diesem kurzen Takt, nicht im stündlichen.
+        await _einmal("der Codes per Mail", partial(_vorgaenge, laufzeit), im_faden=True)
 
 
 async def _eigen_takt(laufzeit: Laufzeit) -> None:
@@ -100,6 +118,7 @@ async def _eigen_takt(laufzeit: Laufzeit) -> None:
     while True:
         # Erst räumen, dann schlafen: der erste Lauf kommt gleich nach dem Start.
         await _einmal("der Sitzungen", laufzeit.sitzungen.raeume_auf, im_faden=True)
+        await _einmal("der Geraete", partial(_geraete, laufzeit), im_faden=True)
         await _einmal("der eingeloesten Codes", codes, im_faden=True)
         await _einmal("der stornierten Bestellungen", stornierte, im_faden=True)
         await _einmal("der verwaisten Erklaerungen", verwaiste, im_faden=True)

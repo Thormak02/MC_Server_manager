@@ -105,11 +105,34 @@ ERWARTETE_EIGEN = {
     # Grenze im selben Satz, Meine Fragen, die eigene Frage, Löschen nach der Frist.
     "auskunft.EIGEN_SCHALTER", "auskunft.EIGEN_HEUTE_GEZAEHLT", "auskunft.EIGEN_FRAGE_ANLEGEN",
     "auskunft.EIGEN_MEINE_FRAGEN", "auskunft.EIGEN_FRAGE", "auskunft.EIGEN_ALTE_FRAGEN_LOESCHEN",
+    # Das Konto: Mailadresse, Kennwort, Geräte, Codes per Mail (konten.py, vorgaenge.py).
+    "sitzung.EIGEN_FRUEHERE_SITZUNGEN_LOESCHEN", "konten.EIGEN_KONTO_ZUR_MAIL",
+    "konten.EIGEN_KONTO", "konten.EIGEN_KONTO_ANLEGEN", "konten.EIGEN_KENNWORT_AENDERN",
+    "konten.EIGEN_KENNWORT_ANLEGEN", "konten.EIGEN_KONTO_DES_SPIELERS",
+    "konten.EIGEN_SPIELER_FREIGEBEN", "konten.EIGEN_SPIELER_SETZEN",
+    "konten.EIGEN_VERKNUEPFUNG_LOESEN", "konten.EIGEN_GERAET_PRUEFEN",
+    "konten.EIGEN_GERAET_TOKEN_WECHSELN", "konten.EIGEN_GERAET_ANLEGEN",
+    "konten.EIGEN_GERAET_BERUEHREN", "konten.EIGEN_GERAETE", "konten.EIGEN_GERAET_LOESCHEN",
+    "konten.EIGEN_GERAET_DOPPELT_LOESCHEN", "konten.EIGEN_ANDERE_GERAETE_LOESCHEN",
+    "konten.EIGEN_SITZUNGEN_DES_GERAETS", "konten.EIGEN_ANDERE_SITZUNGEN",
+    "konten.EIGEN_GERAETE_AUFRAEUMEN", "konten.EIGEN_KONTO_LOESCHEN",
+    "konten.EIGEN_KONTO_KENNWORT_LOESCHEN", "konten.EIGEN_VERWAISTE_KENNWOERTER",
+    "vorgaenge.EIGEN_VORGAENGE_DES_KONTOS_SCHLIESSEN", "konten.EIGEN_KONTO_GERAETE_LOESCHEN",
+    "konten.EIGEN_KONTO_SITZUNGEN_LOESCHEN", "konten.EIGEN_KONTO_VORGAENGE_LOESCHEN",
+    "konten.EIGEN_KONTO_MAILS_LOESCHEN", "vorgaenge.EIGEN_CODES_ZAEHLEN",
+    "vorgaenge.EIGEN_CODES_ALLE_ZAEHLEN", "vorgaenge.EIGEN_VORGANG_ANLEGEN",
+    "vorgaenge.EIGEN_VORGANG_HOLEN", "vorgaenge.EIGEN_VERSUCH_ZAEHLEN",
+    "vorgaenge.EIGEN_VORGANG_EINLOESEN", "vorgaenge.EIGEN_VORGANG_SCHLIESSEN",
+    "vorgaenge.EIGEN_VORGAENGE_ABLAUFEN", "vorgaenge.EIGEN_VORGAENGE_LOESCHEN",
+    "vorgaenge.EIGEN_MAIL_EINREIHEN", "vorgaenge.EIGEN_MAIL_STAND",
+    "vorgaenge.EIGEN_MAILS_LOESCHEN",
 }
 EIGENE_TABELLEN = {"sitzungen", "eingeloeste_codes", "shop_einstellungen", "shop_sortiment",
                    "bestellungen", "bestellstand", "mitglieder_spiegel", "vertragserklaerungen",
                    "impressum", "entbannungsantraege", "entbannungsstand", "ki_fragen",
-                   "ki_antworten", "ki_einstellungen"}
+                   "ki_antworten", "ki_einstellungen", "webkonten", "konto_kennwoerter",
+                   "konto_sitzungen", "konto_geraete", "konto_vorgaenge", "mail_auftraege",
+                   "mail_stand"}
 
 
 def _dateien(*endungen: str, mit_proben: bool = True):
@@ -481,7 +504,8 @@ def test_jeder_aufruf_nennt_eine_konstante():
     # Y47-B: frage +1 (chronik.SQL_CHRONIK_SIEGE, die Siege mit eigener Grenze).
     # R56 Auskunft (auskunft.py): frage_eigen +4 (Schalter, Tageszaehler, eigene Frage, Meine
     # Fragen), schreibe_eigen +2 (Frage anlegen, alte Fragen loeschen).
-    assert befund.gezaehlt == {"frage": 45, "frage_eigen": 26, "schreibe_eigen": 21}
+    # Konto (konten.py, vorgaenge.py): frage_eigen +9, schreibe_eigen +35.
+    assert befund.gezaehlt == {"frage": 45, "frage_eigen": 35, "schreibe_eigen": 56}
     assert set(befund.weiterreicher) == {"_eine", "_liste"}
     assert befund.weitergereicht == 20
     assert befund.durchreicher == ["zwischenspeicher.py:frage",
@@ -573,7 +597,9 @@ def test_vorlagen_maskieren_alles():
 # Ein Skript nur als eigene Datei unter /statisch/js/, ohne Inhalt im HTML - die CSP sperrte
 # Inline-Skript und Inline-Handler ohnehin. Welche Vorlage eines lädt, steht hier.
 SKRIPT = re.compile(r'<script src="/statisch/js/([a-z_]+\.js)" defer></script>')
-VORLAGEN_MIT_SKRIPT = {"altfurt.html", "base.html"}
+VORLAGEN_MIT_SKRIPT = {"altfurt.html", "base.html", "anmelden.html", "anmelden_code.html",
+                       "registrieren.html", "konto.html", "passwort_vergessen.html",
+                       "verknuepfen.html"}
 
 
 def test_nichts_wird_von_fremden_servern_geladen():

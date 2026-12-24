@@ -472,7 +472,8 @@ h1 .abzeichen { font-size: 0.9rem; }
 .sortiment .wert { font-size: 1.25rem; font-weight: 700; color: var(--gold-text); }
 .bestellformular label { display: block; font-weight: 700; margin: 0.9rem 0 0.3rem; }
 .bestellformular input[type="text"], .bestellformular input[type="email"],
-.bestellformular input[type="date"], .bestellformular select {
+.bestellformular input[type="password"], .bestellformular input[type="date"],
+.bestellformular select {
   width: 100%;
   max-width: 26rem;
   font: inherit;
@@ -493,6 +494,58 @@ h1 .abzeichen { font-size: 0.9rem; }
   color: inherit;
 }
 .bestellformular button { display: block; margin-top: 1rem; }
+.bestellformular label + input + .leise, .bestellformular .passwort-zeigen + .leise { margin: 0.3rem 0 0; }
+.bestellformular .passwort-zeigen {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin: 0;
+  font-weight: 400;
+}
+.passwort-zeigen input { width: 1.15rem; height: 1.15rem; margin: 0; }
+.nebenwege { margin-top: 1.2rem; }
+.bestellformular + h2, .nebenwege + h2 { margin-top: 2rem; }
+.adresse { overflow-wrap: anywhere; }
+
+/* Weltkarten: je Welt eine Zeile, ganz anklickbar. */
+.weltkarten {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.6rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 0.8rem;
+}
+.weltkarten a {
+  display: block;
+  height: 100%;
+  padding: 0.9rem 1.1rem;
+  color: inherit;
+  text-decoration: none;
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: var(--rundung);
+}
+.weltkarten a:hover { border-color: var(--linie); }
+.weltkarten strong { display: block; font-family: var(--schrift-titel); font-size: 1.15rem; }
+.weltkarten a:hover strong { text-decoration: underline; }
+.weltkarten span { color: var(--leise); }
+
+/* Das Konto: eine ruhige Spalte, die Geräte als Liste mit einem Knopf je Zeile. */
+.kontoseite { max-width: var(--lesebreite); margin-inline: auto; }
+.geraete { list-style: none; padding: 0; margin: 0 0 1rem; }
+.geraete li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--rand);
+}
+.geraete li .leise:not(button) { display: block; }
+.geraete .abzeichen { margin-left: 0.3rem; }
 .suche { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-bottom: 1rem; }
 .suche label { flex-basis: 100%; font-weight: 700; }
 .suche input {
@@ -687,7 +740,7 @@ button.karte-schalter[aria-pressed="false"] { opacity: 0.55; text-decoration: li
   border: 1px solid var(--feldrand); border-radius: var(--rundung); background: var(--flaeche); color: var(--text); }
 .wiki-suche .codezeile input { font-family: inherit; font-size: 1rem; letter-spacing: normal; text-transform: none; }
 .wiki-suche .codezeile { max-width: var(--lesebreite); }
-.wiki-raster { grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.wiki-raster { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
 .wiki-liste { list-style: none; padding: 0; margin: 0; }
 .wiki-liste li { margin-bottom: 0.55em; }
 .wiki-liste a[aria-current="page"] { font-weight: 700; color: var(--text); }

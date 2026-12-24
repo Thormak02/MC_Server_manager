@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block kopf %}<script src="/statisch/js/passwort.js" defer></script>
+<script src="/statisch/js/absenden.js" defer></script>{% endblock %}
+{% block inhalt %}
+{% if fehler or not mein %}
+<section class="blatt schmal">
+  <h1>Dein Konto</h1>
+  <p class="hinweis warnung" role="alert">{{ fehler or "Dein Konto ist gerade nicht lesbar." }}</p>
+</section>
+{% else %}
+<div class="kontoseite">
+<header>
+  <p class="vorzeile"><a href="/profil">Profil</a></p>
+  <h1>Dein Konto</h1>
+  <p class="adresse">{{ mein.mail }}</p>
+  {% if fertig %}<p class="hinweis" role="status">{{ fertig }}</p>{% endif %}
+</header>
+
+<section class="blatt">
+  <h2>Minecraft-Konto</h2>
+  {% if mein.spieler %}
+  <p>Verknüpft mit <strong>{{ spielername }}</strong>{% if mein.verknuepft_am %} seit {{ mein.verknuepft_am|zeit }}{% endif %}.</p>
+  <div class="aktionen">
+    <a class="knopf leise" href="/verknuepfen?weiter=/konto">Anderes verknüpfen</a>
+    <form method="post" action="/konto/trennen"><button type="submit" class="leise">Verknüpfung lösen</button></form>
+  </div>
+  {% else %}
+  <p>Noch nicht verknüpft. Ohne Verknüpfung siehst du kein Profil und kannst nicht bestellen.</p>
+  <p><a class="knopf" href="/verknuepfen?weiter=/konto">Jetzt verknüpfen</a></p>
+  {% endif %}
+</section>
+
+<section class="blatt">
+  <h2>Geräte</h2>
+  <p class="leise">Auf diesen Geräten reicht dein Passwort. Nach
+    {{ geraet_tage }} {{ "Tag" if geraet_tage == 1 else "Tagen" }} ohne Anmeldung fragt die Seite
+    wieder nach einem Code.</p>
+  <ul class="geraete">
+    {% for g in geraete %}
+    <li>
+      <div>
+        <strong>{{ g.bezeichnung }}</strong>{% if g.geraet == dieses %} <span class="abzeichen">dieses Gerät</span>{% endif %}
+        <span class="leise">zuletzt angemeldet {{ g.zuletzt_am|zeit }}</span>
+      </div>
+      <form method="post" action="/konto/geraet">
+        <input type="hidden" name="geraet" value="{{ g.geraet }}">
+        <button type="submit" class="leise" aria-label="{{ g.bezeichnung }} abmelden">Abmelden</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if geraete|length > 1 %}
+  <form method="post" action="/konto/geraete"><button type="submit" class="leise">Alle anderen abmelden</button></form>
+  {% endif %}
+</section>
+
+<section class="blatt" id="passwort">
+  <h2>Passwort ändern</h2>
+  {% if absage_passwort %}<p class="hinweis warnung" role="alert">{{ absage_passwort }}</p>{% endif %}
+  <form method="post" action="/konto/passwort" class="bestellformular">
+    <input type="hidden" name="mail" value="{{ mein.mail }}" autocomplete="username">
+    <label for="bisher">Bisheriges Passwort</label>
+    <input id="bisher" name="bisher" type="password" autocomplete="current-password"
+           maxlength="{{ kennwort_hoechstens }}" required>
+    <label for="neu">Neues Passwort</label>
+    <input id="neu" name="neu" type="password" autocomplete="new-password"
+           minlength="{{ kennwort_mindestens }}" maxlength="{{ kennwort_hoechstens }}"
+           aria-describedby="neu-hilfe" data-passwort required>
+    <p id="neu-hilfe" class="leise">Mindestens {{ kennwort_mindestens }} Zeichen. Alle anderen Geräte
+      werden dabei abgemeldet.</p>
+    <button type="submit">Passwort ändern</button>
+  </form>
+</section>
+
+<section class="blatt" id="loeschen">
+  <h2>Konto löschen</h2>
+  {% if absage_loeschen %}<p class="hinweis warnung" role="alert">{{ absage_loeschen }}</p>{% endif %}
+  <details{% if absage_loeschen %} open{% endif %}>
+    <summary>Was dabei passiert</summary>
+    <p>Mailadresse, Passwort, Geräte und die Verknüpfung sind sofort und endgültig weg. Dein
+      Spielstand auf dem Server bleibt. Bestellungen bleiben gespeichert, solange das Gesetz es
+      verlangt; einen Vertrag beendest du damit nicht, dafür gibt es
+      <a href="/vertrag/kuendigen">Kündigen</a> und
+      <a href="/vertrag/widerrufen">Widerrufen</a>.</p>
+    <form method="post" action="/konto/loeschen" class="bestellformular">
+      <label for="loesch-kennwort">Dein Passwort</label>
+      <input id="loesch-kennwort" name="kennwort" type="password" autocomplete="current-password"
+             maxlength="{{ kennwort_hoechstens }}" required>
+      <button type="submit" class="leise">Konto endgültig löschen</button>
+    </form>
+  </details>
+</section>
+
+<form method="post" action="/abmelden"><button type="submit" class="leise">Abmelden</button></form>
+</div>
+{% endif %}
+{% endblock %}

@@ -15,8 +15,9 @@ from fastapi.routing import APIRoute
 from spielerseite import main
 from spielerseite import verknuepfung as V
 from spielerseite.sicherheit import CSP, SATZ_FREMD, SATZ_PROGRAMMFEHLER, SATZ_ZU_GROSS
-from spielerseite.tests.hilfen import (ADRESSE, FREMD, PAKET, SPIELER_A, baue, sende,
-                                       starter_argumente, verknuepfe)
+from spielerseite.tests.hilfen import (ADRESSE, FREMD, PAKET, SPIELER_A, baue, melde_an,
+                                       sende, starter_argumente, verknuepfe)
+from spielerseite.sitzung import COOKIE
 
 ERWARTET = {
     "content-security-policy":
@@ -27,7 +28,8 @@ ERWARTET = {
 
 # Die GET-Seiten - gegen die NAMEN geprüft, nicht gegen "nicht leer". Eine Seite mit
 # Platzhalter im Pfad wird mit dem Beispiel daneben aufgerufen.
-GET_SEITEN = {"/", "/datenschutz", "/verknuepfen", "/profil", "/meldungen",
+GET_SEITEN = {"/", "/karten", "/datenschutz", "/verknuepfen", "/anmelden", "/anmelden/code",
+              "/registrieren", "/anmelden/vergessen", "/konto", "/profil", "/meldungen",
               "/ranglisten", "/staedte", "/staedte/{nummer}", "/bannliste", "/team",
               "/termine", "/chronik", "/chronik/wirtschaft",
               "/shop", "/shop/bestellen", "/shop/bestellungen", "/shop/qr.png", "/agb",
@@ -96,12 +98,13 @@ def test_kopfzeilen_auf_403_und_auf_einem_programmfehler():
 
 def test_private_seiten_werden_nie_zwischengespeichert():
     a = baue()
-    for pfad in ("/profil", "/meldungen", "/verknuepfen", "/shop/bestellen",
+    for pfad in ("/profil", "/meldungen", "/verknuepfen", "/shop/bestellen", "/anmelden",
+                 "/anmelden/code", "/registrieren", "/anmelden/vergessen", "/konto",
                  "/shop/bestellungen", "/vertrag/widerrufen", "/vertrag/kuendigen",
                  "/fragen", "/fragen/KI-ABCDEFGH"):                              # ohne Sitzung
         assert a.client.get(pfad).headers.get("cache-control") == "private, no-store", pfad
     verknuepfe(a, SPIELER_A)
-    for pfad in ("/profil", "/meldungen", "/shop/bestellungen", "/fragen"):     # mit Sitzung
+    for pfad in ("/profil", "/meldungen", "/shop/bestellungen", "/fragen", "/konto"):
         antwort = a.client.get(pfad)
         assert antwort.status_code == 200
         assert antwort.headers.get("cache-control") == "private, no-store", pfad
@@ -146,6 +149,7 @@ def test_post_von_fremder_herkunft_wird_abgewiesen(origin, referer):
 ])
 def test_post_von_hier_kommt_durch(origin, referer):
     a = baue()
+    melde_an(a)
     antwort = sende(a.client, "/verknuepfen", {"code": "ABCD-2345"}, origin=origin,
                     referer=referer)
     assert antwort.status_code == 400          # unbekannter Code - aber geprüft
@@ -163,6 +167,7 @@ def test_jeder_post_auch_auf_unbekanntem_pfad():
 def test_vergleich_mit_der_einstellung_nicht_mit_der_anfrage():
     # Die Anfrage kommt bei "testserver" an; erwartet wird trotzdem nur die Einstellung.
     a = baue(adresse="https://andere.probe")
+    melde_an(a)
     assert sende(a.client, "/verknuepfen", {"code": "ABCD-2345"},
                  origin="https://testserver").status_code == 403
     assert sende(a.client, "/verknuepfen", {"code": "ABCD-2345"},
@@ -180,13 +185,15 @@ def _formular(laenge: int) -> bytes:
     return anfang + b"x" * (laenge - len(anfang))
 
 
-def _roh(app, stuecke: list[bytes], laenge: int | None = None):
+def _roh(app, stuecke: list[bytes], laenge: int | None = None, token: str = ""):
     """Eine Anfrage unmittelbar über ASGI, der Körper in diesen Stücken. Gibt Status,
     Kopfzeilen, Körper der Antwort und wie oft receive gerufen wurde."""
     kopf = [(b"host", b"testserver"), (b"origin", ADRESSE.encode()),
             (b"content-type", b"application/x-www-form-urlencoded")]
     if laenge is not None:
         kopf.append((b"content-length", str(laenge).encode()))
+    if token:
+        kopf.append((b"cookie", (COOKIE + "=" + token).encode()))
     scope = {"type": "http", "http_version": "1.1", "method": "POST", "path": "/verknuepfen",
              "raw_path": b"/verknuepfen", "root_path": "", "scheme": "https",
              "query_string": b"", "headers": kopf, "client": ("203.0.113.7", 50000),
@@ -228,7 +235,7 @@ def test_zu_grosses_content_length_wird_abgewiesen_ohne_ein_byte_zu_lesen():
 def test_genau_die_grenze_kommt_durch():
     for laenge in (None, 4096):
         a = baue()
-        status, _, _, _ = _roh(a.app, [_formular(4096)], laenge=laenge)
+        status, _, _, _ = _roh(a.app, [_formular(4096)], laenge=laenge, token=melde_an(a))
         assert status == 400                     # unbekannter Code - aber geprüft
         assert len(a.quelle.gefragt(V.SQL_CODE_PRUEFEN)) == 1, laenge
 
@@ -243,7 +250,8 @@ def test_ohne_content_length_zaehlt_die_schicht_ueber_alle_stuecke():
     # Gegenrichtung: in Stücken genau an der Grenze.
     b = baue()
     ganz = _formular(4096)
-    status, _, _, _ = _roh(b.app, [ganz[:1000], ganz[1000:3000], ganz[3000:]])
+    status, _, _, _ = _roh(b.app, [ganz[:1000], ganz[1000:3000], ganz[3000:]],
+                           token=melde_an(b))
     assert status == 400
     assert len(b.quelle.gefragt(V.SQL_CODE_PRUEFEN)) == 1
 
@@ -261,6 +269,7 @@ def test_grosser_koerper_ueber_den_client_mit_und_ohne_laenge():
     assert ohne.request.headers.get("transfer-encoding") == "chunked"
     assert a.quelle.aufrufe == []
     # Ein gewöhnlicher POST geht weiter durch.
+    melde_an(a)
     assert a.client.post("/verknuepfen", content=b"code=ABCD-2345",
                          headers=FORMULAR).status_code == 400
     assert len(a.quelle.gefragt(V.SQL_CODE_PRUEFEN)) == 1

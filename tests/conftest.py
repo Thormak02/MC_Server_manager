@@ -190,6 +190,7 @@ def _nie_wirklich_melden(monkeypatch, request):
     # Zuruecksetzen zeigte eine FREMDE Probe nach einer Shop-Probe "Bestellungen (2)".
     monkeypatch.setattr(shop_takt_service, "_ZWISCHENWERT", None)
     monkeypatch.setattr(shop_takt_service, "_LETZTER_BERICHT", None)
+    monkeypatch.setattr(shop_takt_service, "_MAIL_WARTET", {})
     if request.node.get_closest_marker("echter_meldeweg"):
         return mitschrift
 
@@ -213,6 +214,11 @@ def _nie_wirklich_melden(monkeypatch, request):
     from app.services import ki_spieler_takt_service
 
     monkeypatch.setattr(ki_spieler_takt_service, "planer_takt", nur_planer_merken)
+    # Die Mails zum Konto der Spielerseite alle 5 s.
+    from app.services import seitenmail_service
+
+    monkeypatch.setattr(seitenmail_service, "planer_takt", nur_planer_merken)
+    seitenmail_service.zuruecksetzen()
     return mitschrift
 
 

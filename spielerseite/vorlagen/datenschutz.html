@@ -37,11 +37,12 @@
       Inhalte sozialer Netzwerke.</li>
     <li>Schriften, Bilder und Stylesheets kommen von dieser Seite selbst; es werden keine
       fremden Schriften oder Skripte geladen.</li>
-    <li>Ohne Verknüpfung setzt die Seite kein Cookie. Nach der Verknüpfung setzt sie genau
-      eines, das Sitzungscookie (Abschnitt 5). Auch die Karte legt von sich aus nichts in
-      Ihrem Browser ab (Abschnitt 7).</li>
-    <li>Die Seite verlangt kein Passwort. Eine Mailadresse verlangt sie nur, wenn Sie im Shop
-      bestellen oder einen Vertrag widerrufen oder kündigen (Abschnitt 14).</li>
+    <li>Zum Ansehen brauchen Sie kein Konto, und die Seite setzt dabei kein Cookie. Erst mit
+      einem Konto setzt sie Cookies, und nur solche, die für die Anmeldung nötig sind
+      (Abschnitt 5). Auch die Karte legt von sich aus nichts in Ihrem Browser ab
+      (Abschnitt 7).</li>
+    <li>Eine Mailadresse verlangt sie für ein Konto (Abschnitt 5), für eine Bestellung im Shop
+      und für einen Widerruf oder eine Kündigung (Abschnitt 14).</li>
     {% if auskunft_an %}
     <li>Verknüpfte Spieler können der Auskunft Fragen zum Spiel stellen. Die Antwort schreibt
       eine KI; dafür geht nur der Fragetext an einen Dienst in den USA (Abschnitt 16).</li>
@@ -57,11 +58,15 @@
       Webserver (Caddy) noch der Webserver der Karte schreiben Protokolle über
       Seitenaufrufe. Das Startprogramm der Seite schaltet sie ab; Caddy und die Karte sind
       ohne sie eingerichtet.</li>
-    <li><strong>Bremse der Code-Eingabe:</strong> Damit niemand Verknüpfungscodes durchprobiert,
-      merkt sich die Seite bei einer falschen Code-Eingabe – oder einer unbekannten Bestellnummer beim
-      Widerrufen oder Kündigen – Ihre IP-Adresse – bei IPv6 nur
+    <li><strong>Bremse der Code-Eingabe:</strong> Damit niemand Codes oder Passwörter durchprobiert,
+      merkt sich die Seite bei einer falschen Code-Eingabe, einem falschen Passwort, einer
+      Anforderung eines Codes per Mail oder einer unbekannten Bestellnummer beim
+      Widerrufen oder Kündigen Ihre IP-Adresse – bei IPv6 nur
       ihren vorderen Teil, das /{{ ipv6_praefix }}-Netz – und den Zeitpunkt, ausschließlich
-      im Arbeitsspeicher, nicht in einer Datenbank und nicht auf der Festplatte. Gespeichert
+      im Arbeitsspeicher, nicht in einer Datenbank und nicht auf der Festplatte. Bei einem
+      falschen Passwort zählt sie ebenso je Konto, unter einer Prüfsumme der Mailadresse. Wie viele
+      Codes per Mail ein Anschluss für eine Mailadresse anfordert, zählt sie dort {{ vorgang_dauer }}
+      lang, unter einer Prüfsumme aus beiden. Gespeichert
       bleibt sie, bis Ihre letzte falsche Eingabe {{ bremse_fenster }} zurückliegt; spätestens
       {{ bremse_takt }} nach Ablauf dieser Frist ist sie gelöscht, bei einem Neustart der
       Seite sofort. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte
@@ -111,21 +116,47 @@
     zur Namensauflösung, die in der Regel Ihr Internetanbieter oder Ihr DNS-Dienst
     stellt.</p>
 
-  <h2>5. Verknüpfung mit dem Minecraft-Konto und Sitzungscookie</h2>
+  <h2>5. Konto, Verknüpfung mit dem Minecraft-Konto und Cookies</h2>
+  <p>Für Profil, Meldungen und Bestellungen brauchen Sie ein Konto. Dafür speichert die
+    Seite:</p>
+  <ul>
+    <li>Ihre Mailadresse, Ihr Passwort nur als Hash, aus dem es sich nicht
+      zurückrechnen lässt, und wann das Konto entstand und verknüpft wurde;</li>
+    <li>je Gerät, auf dem Sie sich angemeldet haben, eine Prüfsumme des Geräteschlüssels, Browser
+      und Betriebssystem in Worten (etwa „Firefox auf Windows“) und die Zeitpunkte der ersten
+      und der letzten Anmeldung;</li>
+    <li>eine Sitzung: eine Prüfsumme des Sitzungsschlüssels, das Konto und das Gerät, wann die
+      Sitzung begann und wann sie zuletzt benutzt wurde.</li>
+  </ul>
+  <p>Beim Registrieren, auf einem neuen Gerät und für ein neues Passwort schickt der Betreiber
+    Ihnen einen Code per Mail. Er gilt {{ code_minuten }}. Bis er eingegeben ist, speichert die Seite
+    dazu Ihre Mailadresse, eine Prüfsumme des Codes, beim Registrieren das Passwort als Hash und
+    die Seite, zu der Sie zurückwollten; ein Konto gibt es erst nach dem Code. Den Code selbst
+    enthält nur der Auftrag an die Verwaltung des Servers, die auf demselben Rechner läuft und
+    die Mail verschickt. Auch über ein geändertes Passwort, über einen Versuch, mit Ihrer
+    Adresse ein zweites Konto anzulegen, und wenn Ihr Minecraft-Konto mit einem anderen Konto
+    verknüpft wird, erhalten Sie eine Mail. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (das Konto),
+    für die Bestätigung neuer Geräte und die Warnungen auch lit. f; das berechtigte Interesse
+    ist der Schutz Ihres Kontos.</p>
+  <p>Ihr Konto können Sie jederzeit selbst löschen (Abschnitt 11).</p>
   <p>Zum Verknüpfen tippen Sie im Spiel <code>/verknuepfen</code> und geben den gezeigten Code
     hier ein. Der Server legt dazu nur eine Prüfsumme des Codes ab, nie den Code selbst; er
     gilt wenige Minuten und nur einmal. Bei der Einlösung speichert die Seite:</p>
   <ul>
     <li>die Prüfsumme des eingelösten Codes, Ihre Minecraft-Kennung (UUID) und den
       Zeitpunkt – damit derselbe Code kein zweites Mal gilt;</li>
-    <li>eine Sitzung: eine Prüfsumme des Sitzungsschlüssels, Ihre Minecraft-Kennung, wann
-      die Sitzung begann und wann sie zuletzt benutzt wurde.</li>
+    <li>Ihre Minecraft-Kennung bei Ihrem Konto. Zu jedem Minecraft-Konto gehört höchstens ein
+      Konto dieser Seite; verknüpfen Sie es mit einem anderen, endet die bisherige
+      Verknüpfung.</li>
   </ul>
   <p>Den Sitzungsschlüssel selbst trägt nur Ihr Browser, im Cookie <code>fm_sitzung</code>.
-    Es ist technisch notwendig, damit die Seite Sie nach der Verknüpfung wiedererkennt
-    (§ 25 Abs. 2 Nr. 2 TDDDG), wird nur über eine verschlüsselte Verbindung gesendet und
-    ist für Skripte nicht lesbar. Ihr Browser behält es bis zu {{ hoechstdauer_tage }} ab der
-    Verknüpfung. Endet die Sitzung früher (Abschnitt 8), ist das Cookie danach wirkungslos;
+    Zwei weitere Cookies gelten nur auf den Seiten der Anmeldung: <code>fm_geraet</code> erkennt
+    Ihr bestätigtes Gerät wieder, bis zu {{ geraet_tage }} ab der letzten Anmeldung, und
+    <code>fm_vorgang</code> gehört zu einem Code, auf den die Seite wartet, bis zu
+    {{ vorgang_dauer }}. Alle drei sind technisch notwendig, damit Sie sich anmelden können
+    (§ 25 Abs. 2 Nr. 2 TDDDG), werden nur über eine verschlüsselte Verbindung gesendet und
+    sind für Skripte nicht lesbar. Das Sitzungscookie behält Ihr Browser bis zu
+    {{ hoechstdauer_tage }} ab der Anmeldung. Endet die Sitzung früher (Abschnitt 8), ist das Cookie danach wirkungslos;
     beim Abmelden löscht die Seite es sofort, sonst beim nächsten Aufruf Ihres Profils.
     Rechtsgrundlage der Verknüpfung ist Art. 6 Abs. 1 lit. b DSGVO: Sie verlangen, Ihr
     Profil zu sehen, und dafür muss die Seite wissen, welches Konto Ihres ist.</p>
@@ -181,7 +212,7 @@
     Goldmark erscheinen in keiner öffentlichen Liste.</p>
 
   <h2>7. Live-Karte</h2>
-  <p>Unter <a href="/karte/">/karte/</a> zeigt die Seite eine Karte der Spielwelten
+  <p>Unter <a href="/karte/" target="_blank" rel="noopener">/karte/</a> zeigt die Seite eine Karte der Spielwelten
     (BlueMap). Sie wird von unserem Server ausgeliefert und zeigt öffentlich auch die
     <strong>Positionen der gerade eingeloggten Spieler</strong> mit ihrem Namen. Abrufbar
     sind dabei je Spieler sein Name, seine Minecraft-Kennung (UUID), seine Position und seine
@@ -211,7 +242,18 @@
       Datenbank, löscht die Seite trotzdem das Cookie, und die Sitzung endet wie eine
       unbenutzte. Das Cookie behält Ihr Browser bis zu {{ hoechstdauer_tage }}
       (Abschnitt 5).</li>
-    <li>Eingelöste Codes: {{ codes_tage }} nach der Einlösung; spätestens {{ eigen_takt }}
+    <li>Konto mit Mailadresse, Passwort-Hash und Verknüpfung: bis Sie es löschen.
+      Sicherungskopien enthalten Mailadresse, Verknüpfung und Zeitpunkte, nie das Passwort oder
+      seinen Hash. Sie liegen auf eigenen Geräten des Betreibers; eine feste Löschfrist gibt es
+      nicht, alte Sicherungen löscht der Betreiber von Hand.</li>
+    <li>Geräte: bis Sie sie abmelden, sonst {{ geraet_tage }} nach der letzten Anmeldung und
+      spätestens {{ eigen_takt }} danach.</li>
+    <li>Codes per Mail: Der Auftrag mit dem Code und der Hash des Passworts gehen, sobald der Code
+      nicht mehr gilt, spätestens {{ bremse_takt }} danach. Dass und wofür ein Code
+      angefordert wurde, bleibt mit der Mailadresse {{ vorgang_dauer }} gespeichert, damit
+      niemand Ihr Postfach überfluten kann; so lange höchstens auch der Auftrag für eine Mail
+      ohne Code.</li>
+    <li>Eingelöste Codes aus dem Spiel: {{ codes_tage }} nach der Einlösung; spätestens {{ eigen_takt }}
       danach sind sie gelöscht.</li>
     <li>Code beim Minecraft-Server: Die Prüfsumme, die der Server mit Ihrer
       Minecraft-Kennung ablegt (Abschnitt 5), ersetzt er, sobald Sie mit
@@ -255,12 +297,13 @@
   </ul>
 
   <h2>9. Empfänger und Drittländer</h2>
-  <p>Außer beim Shop{% if auskunft_an %} und bei der Auskunft{% endif %} gibt die Seite keine Daten an Dritte weiter. Beteiligt sind sonst nur
+  <p>Außer beim Shop{% if auskunft_an %}, bei der Auskunft{% endif %} und bei den Mails zu Ihrem Konto gibt die Seite keine Daten an Dritte weiter. Beteiligt sind sonst nur
     die Namensauflösung (Abschnitt 4) und, für die Kopfbilder der Karte, Mojang (Mojang AB,
     Schweden, ein Unternehmen von Microsoft): Tritt ein Spieler bei, übermittelt der Server
     dorthin seine Minecraft-Kennung, um den Skin abzurufen (Abschnitt 7, dort auch
     Rechtsgrundlage und berechtigtes Interesse). Beim Shop kommen PayPal und der
-    Mailanbieter des Betreibers hinzu (Abschnitt 14).{% if auskunft_an %} Bei der Auskunft
+    Mailanbieter des Betreibers hinzu (Abschnitt 14). Die Mails zu Ihrem Konto
+    (Abschnitt 5) verschickt derselbe Mailanbieter im Auftrag des Betreibers (Art. 28 DSGVO).{% if auskunft_an %} Bei der Auskunft
     kommt Anthropic (USA) hinzu, das den Fragetext ohne Angaben zu Ihrer Person erhält
     (Abschnitt 16).{% endif %}</p>
 
@@ -276,7 +319,10 @@
     DSGVO beruht, können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben,
     jederzeit widersprechen (Art. 21 DSGVO). Schreiben Sie dafür an den Betreiber; wie,
     steht im <a href="{{ impressum }}">Impressum</a>. Ihre Sitzung können Sie jederzeit
-    selbst beenden: im Profil über „Abmelden“.</p>
+    selbst beenden: im Profil über „Abmelden“. Ihr Konto löschen Sie selbst unter
+    <a href="/konto">Dein Konto</a>: Mailadresse, Passwort, Geräte, Sitzungen und Verknüpfung sind
+    dann sofort aus der Datenbank entfernt, nicht aus älteren Sicherungskopien (Abschnitt 8). Bestellungen und Vertragserklärungen bleiben, solange Fristen des
+    Handels- und Steuerrechts es verlangen (Abschnitt 14).</p>
   <p>Nach einem Widerspruch gegen die Nennung Ihres Spielernamens zeigen die Ranglisten, das
     Städteverzeichnis, die Stadtseiten, die Termine und die Chronik statt des Namens „ein
     Mitspieler“, ohne Abzeichen. Für die Bann- und die Teamliste und für die Live-Karte
@@ -291,10 +337,11 @@
   <p>Ändert sich, was die Seite tut, wird diese Erklärung angepasst.</p>
 
   <h2>14. Shop und Bestellungen</h2>
-  <p>Im <a href="/shop">Shop</a> können verknüpfte Spieler Goldmark, Gutscheine und
+  <p>Im <a href="/shop">Shop</a> können Spieler mit verknüpftem Konto Goldmark, Gutscheine und
     Mitgliedschaften kaufen oder einen freien Betrag in die Kaffeekasse geben. Das Sortiment
     ist öffentlich; bestellen kann nur, wer sein Konto verknüpft hat (Abschnitt 5). Die
-    Seite setzt dafür kein weiteres Cookie.</p>
+    Seite setzt dafür kein weiteres Cookie. Die Mailadresse Ihres Kontos schlägt sie bei der
+    ersten Bestellung vor.</p>
   <ul>
     <li><strong>Was gespeichert wird:</strong> je Bestellung eine Bestellnummer, Ihre
       Minecraft-Kennung (UUID), Kennung und Spielername des Empfängers (bei einem Geschenk
@@ -431,6 +478,6 @@
       keine Entscheidung über Sie im Sinne von Art. 22 DSGVO.</li>
   </ul>
   {% endif %}
-  <p class="leise">Stand: {% if auskunft_an %}19.12.2026{% else %}12.12.2026{% endif %}</p>
+  <p class="leise">Stand: 24.12.2026</p>
 </article>
 {% endblock %}

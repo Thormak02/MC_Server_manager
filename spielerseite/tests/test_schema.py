@@ -26,9 +26,9 @@ class Ziel:
 
 def test_leeres_schema_bekommt_alle_schritte_in_der_reihenfolge():
     ziel = Ziel(stand=0)
-    assert schema.migriere(ziel, START) == 14
+    assert schema.migriere(ziel, START) == 21
     erwartet = [(schema.STAND_ANLEGEN, {}), (schema.STAND_LESEN, {})]
-    for nummer in range(1, 15):
+    for nummer in range(1, 22):
         erwartet += [(schema.SCHRITTE[nummer - 1], {}),
                      (schema.STAND_SCHREIBEN, {"schritt": nummer, "erledigt": naiv(START)})]
     assert ziel.saetze == erwartet
@@ -36,11 +36,11 @@ def test_leeres_schema_bekommt_alle_schritte_in_der_reihenfolge():
 
 def test_ab_stand_zwei_nur_die_schritte_des_shops():
     ziel = Ziel(stand=2)
-    assert schema.migriere(ziel, START) == 12
+    assert schema.migriere(ziel, START) == 19
     assert [s for s, _ in ziel.saetze] == [schema.STAND_ANLEGEN, schema.STAND_LESEN] + [
         satz for schritt in schema.SCHRITTE[2:] for satz in (schritt, schema.STAND_SCHREIBEN)]
     assert [w["schritt"] for s, w in ziel.saetze if s == schema.STAND_SCHREIBEN] == [
-        3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
 
 
 def test_aktuelles_schema_bleibt_unberuehrt():
@@ -104,6 +104,24 @@ def test_schritte_des_shops_wie_im_vertrag(nummer, tabelle, teile):
     # Die Regeln der Seite (Vertrag 3): nur, was SQLite UND MariaDB so verstehen.
     for verboten in ("AUTO_INCREMENT", "UNIQUE", "DEFAULT CURRENT", "ENUM", "COMMENT"):
         assert verboten not in satz.upper(), verboten
+
+
+@pytest.mark.parametrize("nummer, tabelle, teile", [
+    (15, "webkonten", ("mail VARCHAR(254) NOT NULL UNIQUE", "spieler CHAR(36) NULL UNIQUE",
+                       "PRIMARY KEY (konto)")),
+    (16, "konto_kennwoerter", ("kennwort VARCHAR(255) NOT NULL", "PRIMARY KEY (konto)")),
+    (17, "konto_sitzungen", ("token_hash CHAR(64) NOT NULL", "PRIMARY KEY (token_hash)")),
+    (18, "konto_geraete", ("token_hash CHAR(64) NOT NULL", "PRIMARY KEY (geraet)")),
+    (19, "konto_vorgaenge", ("code_hash CHAR(64) NOT NULL", "versuche INT NOT NULL",
+                             "weiter VARCHAR(300) NOT NULL", "PRIMARY KEY (vorgang)")),
+    (20, "mail_auftraege", ("art VARCHAR(24) NOT NULL", "code VARCHAR(8) NOT NULL")),
+    (21, "mail_stand", ("zustand VARCHAR(16) NOT NULL", "PRIMARY KEY (auftrag)")),
+])
+def test_schritte_des_kontos_wie_festgelegt(nummer, tabelle, teile):
+    satz = _flach(schema.SCHRITTE[nummer - 1])
+    assert satz.startswith("CREATE TABLE IF NOT EXISTS " + tabelle + " (")
+    for teil in teile:
+        assert teil in satz, teil
 
 
 def test_eingeloeste_codes_wie_festgelegt():

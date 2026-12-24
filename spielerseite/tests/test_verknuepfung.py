@@ -12,12 +12,13 @@ from datetime import timedelta
 
 import pytest
 
-from spielerseite import sitzung as S
+from spielerseite import konten as K
+from spielerseite import vorgaenge as VG
 from spielerseite import verknuepfung as V
 from spielerseite.datenbank import SATZ_NICHT_ERREICHBAR, DatenFehler
-from spielerseite.sitzung import COOKIE, token_hash
+from spielerseite.sitzung import token_hash
 from spielerseite.tests.hilfen import (CODE, CODE_HASH, SPIELER_A, SPIELER_B, START, Attrappe,
-                                       Uhr, baue, gilt_bis, hinweise, lege_code, naiv, sende,
+                                       Uhr, baue, gilt_bis, hinweise, lege_code, melde_an, naiv, sende,
                                        verknuepfe)
 from spielerseite.tests.probenbank import Probenbank
 
@@ -83,38 +84,73 @@ def test_normalisierung_schlecht(eingabe):
 
 # --- Einlösen über die Seite --------------------------------------------------------
 
-def test_gueltiger_code_gibt_sitzung_und_weiterleitung():
-    a = baue()
-    a.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(SPIELER_A, START + timedelta(minutes=5))
-    antwort = sende(a.client, "/verknuepfen", {"code": "abcd-2345"})
+def _spieler(a) -> list[str | None]:
+    """Welche Minecraft-Konten verknüpft sind - eine Stelle je Konto."""
+    return [z["spieler"] for z in a.quelle.eigen.zeilen("webkonten")]
 
-    assert antwort.status_code == 303
-    assert antwort.headers["location"] == "/profil"
-    keks = antwort.headers["set-cookie"].lower()
-    for teil in ("fm_sitzung=", "httponly", "secure", "samesite=lax", "path=/",
-                 "max-age=" + str(60 * 86400)):
-        assert teil in keks
+
+def test_gueltiger_code_verknuepft_das_konto_und_leitet_weiter():
+    a = baue()
+    token = melde_an(a)
+    a.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(SPIELER_A, START + timedelta(minutes=5))
+    # Ohne Verknüpfung gibt es kein Profil - und nach dem Verknüpfen geht es dorthin zurück.
+    antwort = a.client.get("/profil")
+    assert (antwort.status_code, antwort.headers["location"]) == (
+        303, "/verknuepfen?weiter=/profil")
+    antwort = sende(a.client, "/verknuepfen", {"code": "abcd-2345", "weiter": "/meldungen"})
+    assert (antwort.status_code, antwort.headers["location"]) == (303, "/meldungen")
+    # Es bleibt dieselbe Sitzung: Verknüpfen ist keine Anmeldung.
+    assert "set-cookie" not in antwort.headers
+    assert list(a.quelle.sitzungen) == [token_hash(token)]
 
     # Gefragt wurde EINMAL, mit dem Hash und der Uhrzeit der Naht, Grenze 1.
     [aufruf] = a.quelle.gefragt(V.SQL_CODE_PRUEFEN)
     assert aufruf[2] == {"h": CODE_HASH, "jetzt": naiv(START)}
     assert aufruf[3] == 1
 
-    # In der Tabelle steht nur der Hash des Tokens, nie das Token selbst.
-    token = a.client.cookies.get(COOKIE)
-    assert list(a.quelle.sitzungen) == [token_hash(token)]
-    assert token not in a.quelle.sitzungen
-    assert a.quelle.sitzungen[token_hash(token)]["spieler"] == SPIELER_A
+    [konto] = a.quelle.eigen.zeilen("webkonten")
+    assert (konto["spieler"], konto["verknuepft_am"]) == (SPIELER_A, naiv(START))
     assert a.quelle.eingeloest == {CODE_HASH: {"spieler": SPIELER_A,
                                                "eingeloest_am": naiv(START)}}
-
-    # Und die Sitzung trägt.
     assert a.client.get("/profil").status_code == 200
+
+
+def test_ohne_anmeldung_wird_kein_code_geprueft():
+    a = baue()
+    a.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(SPIELER_A, START + timedelta(minutes=5))
+    antwort = sende(a.client, "/verknuepfen", {"code": CODE})
+    assert (antwort.status_code, antwort.headers["location"]) == (303, "/anmelden")
+    assert a.client.get("/verknuepfen").headers["location"] == "/anmelden?weiter=/verknuepfen"
+    assert a.quelle.aufrufe == []
+
+
+def test_ein_frischer_code_holt_das_minecraft_konto_von_einem_anderen_konto():
+    """Der Code aus dem Spiel ist der Beweis: Die Verknüpfung wechselt, und das bisherige
+    Konto erfährt es per Mail. Es gibt sie nie zweimal."""
+    a = baue()
+    verknuepfe(a, SPIELER_A)
+    anderer = a.neuer_client("10.0.0.2")
+    melde_an(a, "neu", anderer)
+    a.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(SPIELER_A, START + timedelta(minutes=5),
+                                                  h=V.code_hash("WXYZ-6789"))
+    assert sende(anderer, "/verknuepfen", {"code": "WXYZ-6789"}).status_code == 303
+    assert sorted(_spieler(a), key=str) == sorted([None, SPIELER_A], key=str)
+    assert anderer.get("/profil").status_code == 200
+    assert a.client.get("/profil").headers["location"] == "/verknuepfen?weiter=/profil"
+    [mail] = a.quelle.eigen.zeilen("mail_auftraege")
+    assert mail["art"] == VG.MAIL_VERKNUEPFUNG_WEG and mail["code"] == ""
+    assert mail["mail"] == "s" + SPIELER_A[:8] + chr(64) + "probe.example"
+    # Wer SEIN Konto noch einmal verknüpft, bekommt keine Mail.
+    a.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(SPIELER_A, START + timedelta(minutes=5),
+                                                  h=V.code_hash("QRST-6789"))
+    assert sende(anderer, "/verknuepfen", {"code": "QRST-6789"}).status_code == 303
+    assert len(a.quelle.eigen.zeilen("mail_auftraege")) == 1
 
 
 def _absage(vorbereiten) -> tuple[int, list[str], object]:
     # Gegen die Probenbank: SQL_CODE_PRUEFEN läuft wirklich, gegen die Zeilen der Probe.
     a = baue(quelle=Probenbank())
+    melde_an(a)
     vorbereiten(a)
     antwort = sende(a.client, "/verknuepfen", {"code": CODE})
     return antwort.status_code, hinweise(antwort.text), a
@@ -142,8 +178,7 @@ def test_abgelaufen_unbekannt_und_eingeloest_sagen_dasselbe():
     [satz] = next(iter(saetze))
     assert "abgelaufen oder falsch" in satz and "/verknuepfen" in satz
     for _, _, a in ergebnisse:
-        assert a.quelle.sitzungen == {}
-        assert a.client.cookies.get(COOKIE) is None
+        assert _spieler(a) == [None]
         # Es wurde wirklich gefragt - die Absage kam nicht von der Bremse oder dem Format.
         [aufruf] = a.quelle.gefragt(V.SQL_CODE_PRUEFEN)
         assert aufruf[2] == {"h": CODE_HASH, "jetzt": naiv(START)}
@@ -152,49 +187,49 @@ def test_abgelaufen_unbekannt_und_eingeloest_sagen_dasselbe():
 def test_gegenprobe_eine_millisekunde_vor_ablauf_gilt_der_code():
     # Derselbe Aufbau wie "abgelaufen" oben, nur gilt die Zeile eine Millisekunde länger.
     a = baue(quelle=Probenbank())
+    melde_an(a)
     lege_code(a.quelle, SPIELER_A, START + timedelta(milliseconds=1))
     assert sende(a.client, "/verknuepfen", {"code": CODE}).status_code == 303
-    [zeile] = a.quelle.sitzungen.values()
-    assert zeile["spieler"] == SPIELER_A
+    assert _spieler(a) == [SPIELER_A]
     assert set(a.quelle.eingeloest) == {CODE_HASH}
 
 
 def test_ein_code_ohne_zeile_meldet_nie_den_gueltigen_code_eines_anderen():
     # Der getippte Code hat KEINE Zeile; ein anderer Spieler hat einen gültigen Code unter
     # einem anderen Hash. Hingen die zwei Bedingungen mit ODER zusammen, käme seine Zeile
-    # zurück, und der Besucher wäre als dieser Spieler angemeldet.
+    # zurück, und das Konto hinge am falschen Spieler.
     a = baue(quelle=Probenbank())
+    melde_an(a)
     lege_code(a.quelle, SPIELER_B, START + timedelta(minutes=5), h=V.code_hash("WXYZ-6789"))
     antwort = sende(a.client, "/verknuepfen", {"code": CODE})
     assert antwort.status_code == 400
     assert hinweise(antwort.text) == [V.SATZ_UNGUELTIG]
-    assert a.client.cookies.get(COOKIE) is None
-    assert a.quelle.sitzungen == {} and a.quelle.eingeloest == {}
+    assert _spieler(a) == [None] and a.quelle.eingeloest == {}
     # Gegenrichtung mit derselben Bank: Die Zeile gilt - nur der Hash trennte die zwei.
     assert sende(a.client, "/verknuepfen", {"code": "WXYZ-6789"}).status_code == 303
-    [zeile] = a.quelle.sitzungen.values()
-    assert zeile["spieler"] == SPIELER_B
+    assert _spieler(a) == [SPIELER_B]
 
 
 def test_der_zweite_einloeser_scheitert_am_primaerschluessel():
     a = baue()
     verknuepfe(a, SPIELER_A)
     zweiter = a.neuer_client()
+    melde_an(a, "zweiter", zweiter)
     antwort = sende(zweiter, "/verknuepfen", {"code": CODE})
     assert antwort.status_code == 400
     assert hinweise(antwort.text) == [V.SATZ_UNGUELTIG]
-    # Der Riegel ist das INSERT: Es wurde zweimal versucht, die Sitzung entstand einmal.
+    # Der Riegel ist das INSERT: Es wurde zweimal versucht, verknüpft einmal.
     assert len(a.quelle.geschrieben(V.EIGEN_CODE_EINTRAGEN)) == 2
-    assert len(a.quelle.sitzungen) == 1
-    assert zweiter.cookies.get(COOKIE) is None
+    assert sorted(_spieler(a), key=str) == sorted([None, SPIELER_A], key=str)
 
 
 def test_falsches_format_fragt_die_datenbank_nicht():
     a = baue()
+    melde_an(a)
     antwort = sende(a.client, "/verknuepfen", {"code": "ABCD-2340"})
     assert antwort.status_code == 400
     assert hinweise(antwort.text) == [V.SATZ_FORMAT]
-    assert a.quelle.aufrufe == []
+    assert a.quelle.gefragt(V.SQL_CODE_PRUEFEN) == []
     # Gegenrichtung: ein Code in richtiger Form kommt bis zur Datenbank.
     sende(a.client, "/verknuepfen", {"code": "ABCD-2345"})
     assert len(a.quelle.gefragt(V.SQL_CODE_PRUEFEN)) == 1
@@ -202,27 +237,21 @@ def test_falsches_format_fragt_die_datenbank_nicht():
 
 def test_codezeile_ohne_gueltige_kennung_verknuepft_nicht():
     a = baue()
+    melde_an(a)
     a.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis("keine-kennung", START + timedelta(minutes=5))
     antwort = sende(a.client, "/verknuepfen", {"code": CODE})
     assert antwort.status_code == 400
     assert a.quelle.geschrieben(V.EIGEN_CODE_EINTRAGEN) == []
-    assert a.quelle.sitzungen == {}
+    assert _spieler(a) == [None]
 
 
 def test_datenbank_aus_zeigt_einen_satz_und_keinen_500er():
     a = baue()
+    melde_an(a)
     a.quelle.spiel[V.SQL_CODE_PRUEFEN] = DatenFehler(SATZ_NICHT_ERREICHBAR, "Probe")
     antwort = sende(a.client, "/verknuepfen", {"code": CODE})
     assert antwort.status_code == 200
     assert hinweise(antwort.text) == [SATZ_NICHT_ERREICHBAR]
-
-
-def test_neue_verknuepfung_beendet_die_alte_sitzung_im_browser():
-    a = baue()
-    erstes = verknuepfe(a, SPIELER_A)
-    zweites = verknuepfe(a, SPIELER_A, code="WXYZ-6789")
-    assert erstes != zweites
-    assert list(a.quelle.sitzungen) == [token_hash(zweites)]
 
 
 def test_alte_eingeloeste_codes_raeumt_raeume_codes_auf_genau_nach_der_frist():
@@ -243,39 +272,40 @@ def test_alte_eingeloeste_codes_raeumt_raeume_codes_auf_genau_nach_der_frist():
 
 # --- nach dem Einlösen darf nichts den Code verbrennen ------------------------------------
 
-def test_nach_dem_eintrag_kommt_nur_die_sitzung():
-    # Kein Aufräumen zwischen Einlösen und Cookie: Das macht nur der Takt.
+def test_nach_dem_eintrag_kommt_nur_die_verknuepfung():
+    # Kein Aufräumen zwischen Einlösen und Verknüpfen: Das macht nur der Takt.
     a = baue()
     verknuepfe(a, SPIELER_A)
     saetze = [z[1] for z in a.quelle.aufrufe]
     nach = saetze[saetze.index(V.EIGEN_CODE_EINTRAGEN) + 1:]
-    assert nach == [S.EIGEN_SITZUNG_ANLEGEN]
+    assert nach == [K.EIGEN_KONTO_DES_SPIELERS, K.EIGEN_SPIELER_SETZEN]
 
 
-def test_scheitert_die_sitzung_wird_die_einloesung_zurueckgenommen():
+def test_scheitert_das_verknuepfen_wird_die_einloesung_zurueckgenommen():
     a = baue(bremse_je_adresse=1)
+    melde_an(a)
     a.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(SPIELER_A, START + timedelta(minutes=5))
-    a.quelle.eigen_fehler_bei[S.EIGEN_SITZUNG_ANLEGEN] = DatenFehler(SATZ_NICHT_ERREICHBAR,
-                                                                     "Probe")
+    a.quelle.eigen_fehler_bei[K.EIGEN_SPIELER_SETZEN] = DatenFehler(SATZ_NICHT_ERREICHBAR,
+                                                                    "Probe")
     antwort = sende(a.client, "/verknuepfen", {"code": CODE})
     assert antwort.status_code == 200
     assert hinweise(antwort.text) == [SATZ_NICHT_ERREICHBAR]
-    assert a.client.cookies.get(COOKIE) is None
     [zurueck] = a.quelle.geschrieben(V.EIGEN_CODE_ZURUECKNEHMEN)
     assert zurueck[2] == {"h": CODE_HASH}
     assert a.quelle.eingeloest == {}
     assert a.laufzeit.bremse.adressen() == 0                 # kein Fehlversuch gezählt
 
     # Der Satz hält, was er sagt: Derselbe Code geht beim zweiten Mal.
-    del a.quelle.eigen_fehler_bei[S.EIGEN_SITZUNG_ANLEGEN]
+    del a.quelle.eigen_fehler_bei[K.EIGEN_SPIELER_SETZEN]
     assert sende(a.client, "/verknuepfen", {"code": CODE}).status_code == 303
 
 
 def test_scheitert_auch_das_zuruecknehmen_bleibt_es_bei_einem_satz(caplog):
     caplog.set_level(logging.WARNING, logger="spielerseite")
     a = baue()
+    melde_an(a)
     a.quelle.spiel[V.SQL_CODE_PRUEFEN] = gilt_bis(SPIELER_A, START + timedelta(minutes=5))
-    for sql in (S.EIGEN_SITZUNG_ANLEGEN, V.EIGEN_CODE_ZURUECKNEHMEN):
+    for sql in (K.EIGEN_SPIELER_SETZEN, V.EIGEN_CODE_ZURUECKNEHMEN):
         a.quelle.eigen_fehler_bei[sql] = DatenFehler(SATZ_NICHT_ERREICHBAR, "Probe " + sql[:6])
     antwort = sende(a.client, "/verknuepfen", {"code": CODE})
     assert antwort.status_code == 200
@@ -284,20 +314,6 @@ def test_scheitert_auch_das_zuruecknehmen_bleibt_es_bei_einem_satz(caplog):
     assert len(zeilen) == 2 and "zurueckgenommen" in zeilen[1]
     for zeile in zeilen:
         assert CODE_HASH not in zeile and "ABCD" not in zeile
-
-
-def test_scheitert_nur_das_ende_der_alten_sitzung_geht_es_weiter(caplog):
-    caplog.set_level(logging.WARNING, logger="spielerseite")
-    a = baue()
-    erstes = verknuepfe(a, SPIELER_A)
-    a.quelle.eigen_fehler_bei[S.EIGEN_SITZUNG_LOESCHEN] = DatenFehler(SATZ_NICHT_ERREICHBAR,
-                                                                      "Probe")
-    zweites = verknuepfe(a, SPIELER_A, code="WXYZ-6789")      # 303 mit neuem Cookie
-    assert token_hash(zweites) in a.quelle.sitzungen
-    assert token_hash(erstes) in a.quelle.sitzungen          # die alte bleibt bis zum Takt
-    [zeile] = [r.getMessage() for r in caplog.records if r.name == "spielerseite.konto"]
-    assert "Alte Sitzung nicht beendet" in zeile
-    assert erstes not in zeile and token_hash(erstes) not in zeile
 
 
 def test_nimm_zurueck_nur_fuer_eine_eigene_einloesung():

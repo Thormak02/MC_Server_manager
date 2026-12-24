@@ -24,7 +24,8 @@ from spielerseite.darstellung import zeige
 from spielerseite.datenbank import DatenFehler
 from spielerseite.laufzeit import Laufzeit, von
 from spielerseite.sicherheit import PRIVAT
-from spielerseite.sitzung import COOKIE, Sitzung
+from spielerseite.seiten.konto import zur_anmeldung
+from spielerseite.sitzung import COOKIE, Anmeldung, Sitzung
 
 log = logging.getLogger("spielerseite.fragen")
 
@@ -39,17 +40,21 @@ def _privat(antwort: Response) -> Response:
     return antwort
 
 
-def _sitzung(request: Request) -> Sitzung | None:
-    """Die geltende Sitzung oder None; ein Datenbankfehler geht als DatenFehler weiter."""
+def _anmeldung(request: Request) -> Anmeldung | None:
+    """Das angemeldete Konto oder None; ein Datenbankfehler geht als DatenFehler weiter."""
     token = request.cookies.get(COOKIE)
     return von(request).sitzungen.pruefe(token) if token else None
 
 
-def _zur_verknuepfung(request: Request) -> Response:
-    umleitung = RedirectResponse("/verknuepfen", status_code=303)
-    if request.cookies.get(COOKIE) is not None:
-        von(request).sitzungen.loesche_cookie(umleitung)
-    return _privat(umleitung)
+def _sitzung(anmeldung: Anmeldung | None) -> Sitzung | None:
+    """Der verknüpfte Spieler dazu - fragen kann nur, wer verknüpft ist."""
+    if anmeldung is None or anmeldung.spieler is None:
+        return None
+    return Sitzung(spieler=anmeldung.spieler, konto=anmeldung.konto, mail=anmeldung.mail)
+
+
+def _zur_verknuepfung(request: Request, anmeldung: Anmeldung | None) -> Response:
+    return _privat(zur_anmeldung(request, anmeldung))
 
 
 def _merke(laufzeit: Laufzeit, schalter: A.Schalter) -> A.Schalter:
@@ -94,7 +99,7 @@ def _ansicht(request: Request, sitzung: Sitzung, *, text: str = "", absage: str 
 def fragen(request: Request) -> Response:
     laufzeit = von(request)
     try:
-        sitzung = _sitzung(request)
+        sitzung = _sitzung(_anmeldung(request))
         if sitzung is None:
             # Ein Besucher: nur ob die Auskunft offen ist - über den Zwischenspeicher, wie jede
             # öffentliche Seite. Der Wert kann eine Frist alt sein und wird nicht gemerkt.
@@ -110,12 +115,13 @@ def fragen(request: Request) -> Response:
 def fragen_absenden(request: Request, text: str = Form("")) -> Response:
     laufzeit = von(request)
     try:
-        sitzung = _sitzung(request)
+        anmeldung = _anmeldung(request)
+        sitzung = _sitzung(anmeldung)
     except DatenFehler as fehler:
         log.warning("Sitzung nicht pruefbar: %s", fehler.genauer)
         return _privat(_seite(request, besucher=True, fehler=fehler.satz, status_code=503))
     if sitzung is None:
-        return _zur_verknuepfung(request)
+        return _zur_verknuepfung(request, anmeldung)
     geprueft, satz = A.pruefe(text)
     if geprueft is None:
         return _ansicht(request, sitzung, text=text, absage=satz, status_code=400)
@@ -136,9 +142,10 @@ def fragen_absenden(request: Request, text: str = Form("")) -> Response:
 def frage(request: Request, nummer: str) -> Response:
     laufzeit = von(request)
     try:
-        sitzung = _sitzung(request)
+        anmeldung = _anmeldung(request)
+        sitzung = _sitzung(anmeldung)
         if sitzung is None:
-            return _zur_verknuepfung(request)
+            return _zur_verknuepfung(request, anmeldung)
         geprueft = A.pruefe_nummer(nummer)
         gefunden = None
         if geprueft is not None:

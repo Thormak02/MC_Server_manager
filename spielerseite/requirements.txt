@@ -7,6 +7,8 @@ pydantic-settings==2.11.0
 python-multipart==0.0.20
 sqlalchemy==2.0.43
 pymysql==1.1.1
+# Kennwoerter der Konten (kennwort.py) - dieselbe Fassung wie im .venv des Managers.
+argon2-cffi==25.1.0
 # zoneinfo braucht unter Windows die Zeitzonendaten als Paket (Europe/Berlin). Im Manager
 # kommen sie ueber apscheduler/tzlocal mit; hier steht die Fassung aus dessen .venv.
 tzdata==2025.3
