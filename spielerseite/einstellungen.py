@@ -117,8 +117,9 @@ class Einstellungen(BaseSettings):
     # Anzeigenamen der Miethäuser (Schlüssel -> Name), wie hausmiete.haeuser.<schlüssel>.name
     # in der config.yml des Plugins; fehlt einer, gilt der Schlüssel mit großem Anfang.
     hausnamen: dict[str, str] = Field(default_factory=dict)
-    # Die Adresse, unter der man den Spielserver betritt - für die Startseite. Leer: Die
-    # Zeile entfällt.
+    # Die Adresse, unter der man den Spielserver betritt - für die Startseite. Leer: der
+    # Rechnername aus ``adresse``, denn Seite und Spielserver teilen sich ihn (Entscheid
+    # 28.11.2026). "-" blendet die Zeile aus.
     spieladresse: str = ""
 
     # --- Öffentliche Seiten -----------------------------------------------------------
@@ -276,6 +277,13 @@ class Einstellungen(BaseSettings):
         ergebnis = herkunft_von(self.adresse)
         assert ergebnis is not None  # der Prüfer oben lässt nichts anderes durch
         return ergebnis
+
+    @property
+    def spieladresse_gezeigt(self) -> str:
+        """Was die Startseite nennt - ``""`` heißt: keine Zeile."""
+        if self.spieladresse == "-":
+            return ""
+        return self.spieladresse or (urlsplit(self.adresse).hostname or "")
 
     @property
     def zone(self) -> ZoneInfo:

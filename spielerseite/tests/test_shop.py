@@ -179,13 +179,22 @@ def test_offener_shop_zeigt_sortiment_preise_und_knopf(tmp_path, monkeypatch):
     html = a.client.get("/shop").text
     assert "Abgelegt" not in html
     # Nach reihenfolge, mit Preis in Euro, Laufzeit und dem Satz zur Umsatzsteuer.
-    namen = re.findall(r"<h2>([^<]+)</h2>", html)
-    assert namen == ["Goldmark gold10", "Gutschein", "Förderer", "Kaffeekasse"]
+    namen = re.findall(r"<h3>([^<]+)</h3>", html)
+    # Je Art eine Gruppe; darin nach reihenfolge.
+    assert re.findall(r'<h2 id="art-[a-z]+">([^<]+)</h2>', html) == [
+        "Goldmark", "Mitgliedschaft", "Gutscheine", "Kaffeekasse"]
+    assert namen == ["Goldmark gold10", "Förderer", "Gutschein", "Kaffeekasse"]
     assert "10,00 €" in html and "10,50 €" in html and "1,00 € bis 100,00 €" in html
     assert "Endet von selbst nach 30 Tagen – kein Abo." in html
     assert "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet." in html
     assert html.count('href="/shop/bestellen?artikel=') == 4
     assert "Spende" not in html
+
+
+def test_unbekannte_art_faellt_nicht_still_aus_dem_shop(tmp_path, monkeypatch):
+    neu = artikel("neu", art="kuerzlich", name="Etwas Neues", reihenfolge=9)
+    html = offener_shop(tmp_path, monkeypatch, sortiment=SORTIMENT + [neu]).client.get("/shop").text
+    assert "<h3>Etwas Neues</h3>" in html
 
 
 def test_geschlossener_shop_ohne_knopf_mit_satz(tmp_path, monkeypatch):

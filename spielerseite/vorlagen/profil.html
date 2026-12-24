@@ -11,7 +11,6 @@
   {% if p.wappen_stand is not none %}
   <img class="wappenbild" src="/profil/wappen.png?v={{ p.wappen_stand }}" alt="Dein Wappen" width="96" height="96">
   {% endif %}
-  <p class="vorzeile">Dein Profil</p>
   <h1>{{ p.name }}{% if p.mitgliedschaft %} <span class="abzeichen">{{ p.mitgliedschaft.wort }}</span>{% endif %}</h1>
   {% if p.mitgliedschaft %}
   <p class="leise">{{ p.mitgliedschaft.wort }} bis {{ p.mitgliedschaft.bis|zeit }} – das Abzeichen steht öffentlich neben deinem Namen.</p>

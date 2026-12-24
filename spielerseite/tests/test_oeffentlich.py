@@ -84,20 +84,41 @@ def test_start_zeigt_kennzahlen_und_die_wege():
               {"id": 3, "art": "parzelle", "zustand": "aktiv", "eigentuemer": K[3]})
     a = baue(quelle=bank)
     seite = a.client.get("/").text
-    tafeln = dict(re.findall(r"<h2>(\w+)</h2>\s*<p class=\"wert\">([^<]*)</p>", seite))
-    assert tafeln == {"Spieler": "3", "Freistädte": "1"}
+    # Drei Spieler: Die Zahl steht erst ab zehn da - vorher sagt sie nur "neu".
+    assert "zaehlstand" not in seite
+    for i in range(7):
+        bank.lege("spielernamen", {"spieler": f"{i}bbbbbbb-0000-4000-8000-0000000000bb",
+                                   "name": f"Gast{i}"})
+    a = baue(quelle=bank)
+    stand = re.search(r'<p class="zaehlstand">(.*?)</p>', a.client.get("/").text, re.S)
+    assert stand and re.sub(r"<[^>]+>", "", stand.group(1)) == (
+        "Bisher waren 10 Spieler im Bund, 1 Freistadt ist gegründet.")
     for ziel in ("/termine", "/ranglisten", "/staedte", "/chronik", "/bannliste", "/team",
                  "/karte/", "/verknuepfen"):
         assert 'href="' + ziel + '"' in seite
     assert "Altfurt" in seite and "online" not in seite.lower()
 
 
-def test_spieladresse_nur_wenn_eingestellt():
-    for adresse, erwartet in (("", False), ("spiel.probe", True)):
+def test_spieladresse_eingestellt_sonst_der_rechner_der_seite():
+    """Leer war live der Normalfall - und die wichtigste Angabe fehlte still."""
+    for adresse, erwartet in (("", "seite.probe"), ("spiel.probe", "spiel.probe"), ("-", None)):
         a = baue(quelle=Probenbank(), spieladresse=adresse)
         seite = a.client.get("/").text
-        assert ("Adresse zum Mitspielen" in seite) is erwartet
-        assert ("<code>spiel.probe</code>" in seite) is erwartet
+        assert ("Adresse zum Mitspielen" in seite) is (erwartet is not None)
+        assert re.findall(r'<code id="spieladresse">([^<]*)</code>', seite) == (
+            [erwartet] if erwartet else [])
+
+
+def test_menue_gruppen_nennen_jede_seite_und_die_eigene_gruppe():
+    a = baue(quelle=Probenbank())
+    seite = a.client.get("/termine").text
+    kopf = seite.split('<nav class="navigation"')[1].split("</nav>")[0]
+    assert re.findall(r"<summary[^>]*>([^<]+)</summary>", kopf) == ["Welt", "Wirtschaft", "Bund"]
+    assert re.findall(r'<summary class="hier">([^<]+)</summary>', kopf) == ["Bund"]
+    assert set(re.findall(r'href="([^"]+)"', kopf)) == {
+        "/karte/", "/altfurt", "/staedte", "/markt", "/auftragsbrett", "/bundesprojekte",
+        "/termine", "/ranglisten", "/chronik", "/team", "/bannliste", "/wiki", "/shop",
+        "/verknuepfen"}
 
 
 def test_start_ohne_datenbank_erscheint_trotzdem():

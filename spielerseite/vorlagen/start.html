@@ -1,73 +1,61 @@
 {% extends "base.html" %}
-{# Nichts versprechen, was nicht gebaut ist: Die Einleitung nennt nur Welten und Dinge, die
-   es im Plugin gibt (Plan 2 und 3). Keine "gerade online"-Zahl - das weiß die Datenbank
-   nicht.
+{# Nichts versprechen, was nicht gebaut ist: Der Text nennt nur Welten und Dinge, die es im
+   Plugin gibt (Plan 2 und 3). Keine "gerade online"-Zahl - das weiß die Datenbank nicht.
+   Zuerst das Mitspielen: Adresse mit Kopierknopf, dann Karte und Anleitung.
    Die Bühne steht außerhalb der Inhaltsspalte: Das Abendbild läuft über die ganze Breite,
    der Schriftzug liegt darauf (Verlauf in seite.css hält ihn lesbar). #}
 {% block buehne %}
 {% set t = titelbild("titel_abend") %}
 <section class="buehne{% if t %} mit-bild{% endif %}" aria-labelledby="willkommen">
   {% if t %}
-  <img src="/statisch/bilder/{{ t.pfad }}" class="buehne-bild" srcset="/statisch/bilder/{{ t.vorschau }} {{ t.v_breite }}w, /statisch/bilder/{{ t.pfad }} {{ t.breite }}w" sizes="100vw" width="{{ t.breite }}" height="{{ t.hoehe }}" alt="{{ t.alt }}" loading="eager" fetchpriority="high" decoding="async">
+  <img src="/statisch/bilder/{{ t.pfad }}" class="buehne-bild" srcset="{{ t.srcset }}" sizes="100vw" width="{{ t.breite }}" height="{{ t.hoehe }}" alt="{{ t.alt }}" loading="eager" fetchpriority="high">
   {% endif %}
   <div class="buehne-innen">
-    <p class="vorzeile">Der Freimarkenbund</p>
     <h1 id="willkommen">Willkommen in den Freimarken</h1>
-    <p class="einleitung">Freimarken ist ein Citybuild-Server für Minecraft. Hauptstadt ist
-      Altfurt mit dem Bundesmarkt; von dort geht es in die Markstadt mit ihren Parzellen,
-      in die Freistädte, die Spieler selbst gründen, nach Hafenwerder und Wolkenwerder mit
-      Inseln im Meer und in den Wolken und hinaus in die Wildnis. Bezahlt wird mit der Mark.</p>
-    <p>Hier siehst du, was im Bund vor sich geht – und nach der Verknüpfung mit deinem
-      Minecraft-Konto auch deinen eigenen Stand.</p>
+    <p class="einleitung">Ein Citybuild-Server für Minecraft rund um die Hansestadt Altfurt.
+      Bebau deine Parzelle, gründe eine Freistadt, fahr zu den Inseln und handle auf dem
+      Bundesmarkt. Bezahlt wird mit der Mark.</p>
     {% if spieladresse %}
-    <p class="spieladresse">Adresse zum Mitspielen: <code>{{ spieladresse }}</code></p>
+    <div class="mitspielen">
+      <p class="mitspielen-wort">Adresse zum Mitspielen</p>
+      <p class="mitspielen-zeile"><code id="spieladresse">{{ spieladresse }}</code>
+        <button type="button" data-kopiere="spieladresse" data-meldung="kopiert" hidden>Kopieren</button></p>
+      <p class="mitspielen-hinweis" id="kopiert" role="status">Minecraft Java Edition, aktuelle Version</p>
+    </div>
     {% endif %}
     <p class="knoepfe">
-      {% if angemeldet %}
-      <a class="knopf" href="/profil">Zum Profil</a>
-      {% else %}
-      <a class="knopf" href="/verknuepfen">Konto verknüpfen</a>
-      {% endif %}
-      <a class="knopf leise" href="/karte/">Zur Karte</a>
+      <a class="knopf leise" href="/karte/">Karte ansehen</a>
+      <a class="knopf leise" href="/wiki/erste-schritte">Erste Schritte</a>
     </p>
   </div>
 </section>
 {% endblock %}
 
 {% block inhalt %}
-{% macro kachel(ziel, wort, bild, text) %}
-  <article class="tafel{% if ortsbild(bild) %} mit-bild{% endif %}">
-    {% set k = ortsbild(bild) %}
-    {% if k %}<img class="tafelbild" src="/statisch/bilder/{{ k.vorschau }}" width="{{ k.v_breite }}" height="{{ k.v_hoehe }}" alt="" loading="lazy" decoding="async">{% endif %}
-    <h2><a href="{{ ziel }}">{{ wort }}</a></h2>
+{% macro kachel(ziel, wort, b, text, gross=false) %}
+  <article class="tafel{% if b %} mit-bild{% endif %}{% if gross %} gross{% endif %}">
+    {% if b %}<img class="tafelbild" src="/statisch/bilder/{{ b.vorschau }}"{% if gross %} srcset="{{ b.srcset }}" sizes="(min-width: 56rem) 50vw, 100vw"{% endif %} width="{{ b.v_breite }}" height="{{ b.v_hoehe }}" alt="" loading="lazy" decoding="async">{% endif %}
+    <h3><a href="{{ ziel }}">{{ wort }}</a></h3>
     <p>{{ text }}</p>
   </article>
 {% endmacro %}
-{% if kennzahlen %}
-<section class="raster kennzahlen" aria-label="Kennzahlen">
-  <article class="tafel">
-    <h2>Spieler</h2>
-    <p class="wert">{{ kennzahlen.spieler|zahl }}</p>
-    <p class="leise">schon einmal im Bund gewesen</p>
-  </article>
-  <article class="tafel">
-    <h2>Freistädte</h2>
-    <p class="wert">{{ kennzahlen.freistaedte|zahl }}</p>
-    <p class="leise">von Spielern gegründet</p>
-  </article>
-</section>
-{% elif fehler %}
+{% if fehler %}
 <p class="hinweis" role="status">{{ fehler }}</p>
 {% endif %}
 
 {# Die Kachelbilder sind Schmuck (alt=""): Der Verweis darunter sagt schon, wohin es geht. #}
-<section class="raster kacheln" aria-label="Bereiche">
-{{ kachel("/altfurt", "Altfurt", "ankunft", "Die Spawnstadt zum Antippen: Gebäude, Portale und der Rundgang für Neulinge.") }}
-{{ kachel("/termine", "Termine", "regatta_start", "Was als Nächstes ansteht und wer zuletzt gewonnen hat.") }}
-{{ kachel("/ranglisten", "Ranglisten", "koppel_start", "Aktive Spielzeit, Vermögen in Mark, Wolkenwerder und die Freistädte mit den meisten Stadtbürgern.") }}
-{{ kachel("/staedte", "Städte", "nordtor", "Jede Freistadt mit Besitzer, Stadtbürgern, Regeln und freien Grundstücken.") }}
-{{ kachel("/chronik", "Chronik", "stadtkirche", "Was im Bund geschah, und ein Bericht zur Wirtschaft.") }}
-{{ kachel("/bannliste", "Bannliste", "westtor", "Wer gerade gebannt ist, aus welchem Grund und bis wann.") }}
-{{ kachel("/team", "Team", "buergeramt", "Wer im Team welche Aufgabe hat.") }}
+<section aria-labelledby="welt">
+  <h2 id="welt">Sieh dich um</h2>
+  <div class="raster kacheln">
+{{ kachel("/altfurt", "Altfurt", titelbild("titel_stadt"), "Die Hauptstadt zum Antippen: Gebäude, Portale und der Rundgang für Neulinge.", true) }}
+{{ kachel("/staedte", "Freistädte", ortsbild("nordtor"), "Von Spielern gegründet, mit eigenen Regeln und freien Grundstücken.") }}
+{{ kachel("/markt", "Markt", ortsbild("markt"), "Was in den Läden der Spieler zu haben ist und was es kostet.") }}
+{{ kachel("/termine", "Termine", ortsbild("regatta_start"), "Was als Nächstes ansteht und wer zuletzt gewonnen hat.") }}
+{{ kachel("/ranglisten", "Ranglisten", ortsbild("koppel_start"), "Spielzeit, Vermögen, Wolkeninseln und die größten Freistädte.") }}
+  </div>
+  {# Unter zehn Spielern sagt die Zahl nur, dass der Server neu ist. #}
+  {% if kennzahlen and kennzahlen.spieler >= 10 %}
+  <p class="zaehlstand">Bisher waren <strong>{{ kennzahlen.spieler|zahl }}</strong> Spieler im Bund, <strong>{{ kennzahlen.freistaedte|zahl }}</strong> {{ "Freistadt ist" if kennzahlen.freistaedte == 1 else "Freistädte sind" }} gegründet.</p>
+  {% endif %}
 </section>
 {% endblock %}

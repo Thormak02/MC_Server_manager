@@ -573,7 +573,7 @@ def test_vorlagen_maskieren_alles():
 # Ein Skript nur als eigene Datei unter /statisch/js/, ohne Inhalt im HTML - die CSP sperrte
 # Inline-Skript und Inline-Handler ohnehin. Welche Vorlage eines lädt, steht hier.
 SKRIPT = re.compile(r'<script src="/statisch/js/([a-z_]+\.js)" defer></script>')
-VORLAGEN_MIT_SKRIPT = {"altfurt.html"}
+VORLAGEN_MIT_SKRIPT = {"altfurt.html", "base.html"}
 
 
 def test_nichts_wird_von_fremden_servern_geladen():

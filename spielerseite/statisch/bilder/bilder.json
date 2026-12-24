@@ -532,7 +532,8 @@
    "hoehe": 992,
    "unterschrift": "Wenn die Laternen angehen: Altfurt am Abend.",
    "v_breite": 600,
-   "v_hoehe": 372
+   "v_hoehe": 372,
+   "weitere": [2560, 3840]
   },
   "titel_stadt": {
    "alt": "Luftbild der Hansestadt Altfurt von Südwesten: im Vordergrund Stadtmauer, Wiese und Hafen mit Stegen und Schiffen, dahinter dicht gedrängte Backsteinhäuser mit Treppengiebeln, das Bundesratshaus und der grüne Kirchturm.",
@@ -540,7 +541,8 @@
    "hoehe": 992,
    "unterschrift": "Altfurt, die Hansestadt der Freimarken, vom Hafen aus gesehen.",
    "v_breite": 600,
-   "v_hoehe": 372
+   "v_hoehe": 372,
+   "weitere": [2560]
   }
  }
 }

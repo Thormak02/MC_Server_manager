@@ -315,7 +315,7 @@ def test_profil_zeigt_nur_die_eigenen_zeilen_der_bank():
     }
     assert ist == {
         "Name": "Thormak",
-        "Kopf": "Dein Profil Thormak Dabei seit 05.01.2026",
+        "Kopf": "Thormak Dabei seit 05.01.2026",
         "Rang": "Bürger seit 01.02.2026, 10:00 Uhr",
         "Spielzeit": "2 Std. 1 Min. davon aktiv 1 Std.",
         "Heute": "30 Min. davon aktiv 10 Min.",

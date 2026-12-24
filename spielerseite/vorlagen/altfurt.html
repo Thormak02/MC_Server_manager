@@ -5,14 +5,13 @@
    ohne Skript springt ein Klick auf eine Marke zu ihrem Eintrag in der Liste. #}
 {% block inhalt %}
 <section class="altfurt">
-  <p class="vorzeile">Die Spawnstadt</p>
   <h1>Altfurt</h1>
   <p class="einleitung">Hier kommst du an. Tippe auf einen Ort der Karte, um zu sehen, was
     es dort gibt – und wohin die Portale führen.</p>
   {% set t = titelbild("titel_stadt") %}
   {% if t and gewaehlt == "stadt" %}
   <figure class="titelbild">
-    <img src="/statisch/bilder/{{ t.pfad }}" srcset="/statisch/bilder/{{ t.vorschau }} {{ t.v_breite }}w, /statisch/bilder/{{ t.pfad }} {{ t.breite }}w" sizes="(max-width: 62rem) 100vw, 62rem" width="{{ t.breite }}" height="{{ t.hoehe }}" alt="{{ t.alt }}" loading="eager" decoding="async">
+    <img src="/statisch/bilder/{{ t.pfad }}" srcset="{{ t.srcset }}" sizes="(max-width: 94rem) 100vw, 94rem" width="{{ t.breite }}" height="{{ t.hoehe }}" alt="{{ t.alt }}" loading="eager" decoding="async">
     {% if t.unterschrift %}<figcaption>{{ t.unterschrift }}</figcaption>{% endif %}
   </figure>
   {% endif %}

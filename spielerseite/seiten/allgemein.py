@@ -49,9 +49,9 @@ def start(request: Request) -> HTMLResponse:
     except DatenFehler as fehler:
         log.warning("Kennzahlen nicht lesbar: %s", fehler.genauer)
         return zeige(request, "start.html", titel="Willkommen", kennzahlen=None,
-                     spieladresse=laufzeit.einstellungen.spieladresse, fehler=fehler.satz)
+                     spieladresse=laufzeit.einstellungen.spieladresse_gezeigt, fehler=fehler.satz)
     return zeige(request, "start.html", titel="Willkommen", kennzahlen=kennzahlen,
-                 spieladresse=laufzeit.einstellungen.spieladresse)
+                 spieladresse=laufzeit.einstellungen.spieladresse_gezeigt)
 
 
 def auskunft_an(request: Request) -> bool:

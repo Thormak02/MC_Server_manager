@@ -41,6 +41,8 @@ class Bild:
     v_hoehe: int
     alt: str
     unterschrift: str
+    # Groessere Fassungen fuer breite und hochaufloesende Bildschirme: <schluessel>-<breite>.webp
+    weitere: tuple[int, ...] = ()
 
     @property
     def pfad(self) -> str:
@@ -50,6 +52,13 @@ class Bild:
     @property
     def vorschau(self) -> str:
         return f"{self.ordner}/{self.schluessel}-600.webp"
+
+    @property
+    def srcset(self) -> str:
+        """Alle Fassungen mit ihrer Breite - der Browser nimmt die passende."""
+        fassungen = [(self.vorschau, self.v_breite), (self.pfad, self.breite)]
+        fassungen += [(f"{self.ordner}/{self.schluessel}-{b}.webp", b) for b in self.weitere]
+        return ", ".join(f"/statisch/bilder/{pfad} {b}w" for pfad, b in fassungen)
 
 
 @dataclass(frozen=True)
@@ -87,8 +96,11 @@ def baue(daten: Any, ordner: Path = ORDNER) -> Bestand:
             alt = _text(e.get("alt"))
             if None in masse or not alt:
                 continue
+            roh_weitere = e.get("weitere")
+            weitere = tuple(b for b in (roh_weitere if isinstance(roh_weitere, list) else [])
+                            if _zahl(b) and (ordner / art / f"{schluessel}-{b}.webp").is_file())
             bild = Bild(art, schluessel, *masse, alt=alt,  # type: ignore[misc]
-                        unterschrift=_text(e.get("unterschrift")))
+                        unterschrift=_text(e.get("unterschrift")), weitere=weitere)
             if (ordner / bild.pfad).is_file() and (ordner / bild.vorschau).is_file():
                 bilder[(art, schluessel)] = bild
     gegenstaende: dict[str, str] = {}

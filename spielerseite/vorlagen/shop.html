@@ -2,8 +2,7 @@
 {# Das Sortiment kommt aus shop_sortiment (pflegt der Manager) - es gibt keine zweite
    Preisquelle. Texte aus Tabellen erscheinen maskiert; Zeilenumbrüche nur per CSS. #}
 {% block inhalt %}
-<section class="blatt">
-  <p class="vorzeile">Shop</p>
+<section class="blatt shopkopf">
   <h1>Den Server unterstützen</h1>
   {% if fehler %}
   <p class="hinweis warnung" role="alert">{{ fehler }}</p>
@@ -27,10 +26,9 @@
 </section>
 
 {% if not fehler and einstellungen and sortiment %}
-<section class="raster sortiment" aria-label="Sortiment">
-  {% for a in sortiment %}
+{% macro artikelkarte(a) %}
   <article class="tafel artikel">
-    <h2>{{ a.name }}</h2>
+    <h3>{{ a.name }}</h3>
     {% if a.art == "kaffeekasse" %}
     <p class="wert">{{ einstellungen.kaffee_min_cent|euro }} bis {{ einstellungen.kaffee_max_cent|euro }}</p>
     <p class="leise">Ein freier Betrag ohne Gegenleistung – danke!</p>
@@ -45,11 +43,36 @@
     {% endif %}
     {% if a.verschenkbar %}<p class="leise">Auch als Geschenk für einen anderen Spieler.</p>{% endif %}
     {% if oeffnung.offen %}
-    <p><a class="knopf" href="/shop/bestellen?artikel={{ a.artikel|urlencode }}">Bestellen</a></p>
+    <p class="artikel-knopf"><a class="knopf" href="/shop/bestellen?artikel={{ a.artikel|urlencode }}" aria-label="{{ a.name }} bestellen">Bestellen</a></p>
     {% endif %}
   </article>
+{% endmacro %}
+{# Nach Art gruppiert; eine unbekannte Art fiele sonst still weg, darum der Rest am Ende. #}
+{% set gruppen_worte = {"goldmark": "Goldmark", "mitgliedschaft": "Mitgliedschaft",
+                        "gutschein": "Gutscheine", "kaffeekasse": "Kaffeekasse"} %}
+{% for art, wort in gruppen_worte.items() %}
+{% set teil = sortiment|selectattr("art", "equalto", art)|list %}
+{% if teil %}
+<section class="sortiment" aria-labelledby="art-{{ art }}">
+  <h2 id="art-{{ art }}">{{ wort }}</h2>
+  <div class="raster art-{{ art }}">
+  {% for a in teil %}
+{{ artikelkarte(a) }}
   {% endfor %}
+  </div>
 </section>
+{% endif %}
+{% endfor %}
+{% set rest = sortiment|rejectattr("art", "in", gruppen_worte.keys()|list)|list %}
+{% if rest %}
+<section class="sortiment" aria-label="Weiteres">
+  <div class="raster">
+  {% for a in rest %}
+{{ artikelkarte(a) }}
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
 <section class="blatt">
   <p>Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>
   <p class="leise">Bestellen kann, wer sein Minecraft-Konto mit dieser Seite

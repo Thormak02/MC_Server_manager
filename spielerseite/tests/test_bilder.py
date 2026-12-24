@@ -13,7 +13,7 @@ from spielerseite.tests.hilfen import PAKET, baue
 
 ORDNER = PAKET / "statisch" / "bilder"
 MANIFEST = json.loads((ORDNER / "bilder.json").read_text(encoding="utf-8"))
-NAME = re.compile(r"(titel|orte)/[a-z0-9_]+(-600)?\.webp|gegenstand/[a-z0-9_]+(-64)?\.webp")
+NAME = re.compile(r"(titel|orte)/[a-z0-9_]+(-600|-2560|-3840)?\.webp|gegenstand/[a-z0-9_]+(-64)?\.webp")
 HOECHSTENS = 12 * 1024 * 1024
 
 
@@ -22,6 +22,8 @@ def _erwartet() -> set[str]:
     for art in ("titel", "orte"):
         for schluessel in MANIFEST[art]:
             namen |= {f"{art}/{schluessel}.webp", f"{art}/{schluessel}-600.webp"}
+            namen |= {f"{art}/{schluessel}-{b}.webp"
+                      for b in MANIFEST[art][schluessel].get("weitere", [])}
     for kennung in MANIFEST["gegenstand"]:
         namen |= {f"gegenstand/{kennung}.webp", f"gegenstand/{kennung}-64.webp"}
     return namen
@@ -40,7 +42,7 @@ def test_manifest_ist_gueltig_und_wird_ganz_geladen():
     bestand = B.lade()
     for art in ("titel", "orte"):
         for schluessel, e in MANIFEST[art].items():
-            assert set(e) == {"breite", "hoehe", "v_breite", "v_hoehe", "alt", "unterschrift"}
+            assert set(e) - {"weitere"} == {"breite", "hoehe", "v_breite", "v_hoehe", "alt", "unterschrift"}
             assert e["alt"].strip() and e["unterschrift"].strip(), schluessel
             assert e["v_breite"] == 600 and e["breite"] >= 800, schluessel
             assert (art, schluessel) in bestand.bilder, schluessel
@@ -67,9 +69,24 @@ def test_jede_datei_ist_webp_und_die_summe_bleibt_klein():
     assert summe <= HOECHSTENS
 
 
-def test_titelbild_der_startseite_ohne_ringe():
-    """Die freigegebene Abendfassung (143086 Bytes), nicht die alte mit den Ringen."""
-    assert (ORDNER / "titel" / "titel_abend.webp").stat().st_size == 143086
+def test_titelbild_der_startseite_reicht_fuer_breite_bildschirme():
+    """1600 Pixel wurden auf einem 2560er Bildschirm sichtbar hochgezogen (24.12.2026)."""
+    bild = B.titel("titel_abend")
+    assert bild is not None and bild.weitere == (2560, 3840)
+    assert bild.srcset == ("/statisch/bilder/titel/titel_abend-600.webp 600w, "
+                           "/statisch/bilder/titel/titel_abend.webp 1600w, "
+                           "/statisch/bilder/titel/titel_abend-2560.webp 2560w, "
+                           "/statisch/bilder/titel/titel_abend-3840.webp 3840w")
+    assert bild.srcset in baue().client.get("/").text
+
+
+def test_fehlende_weitere_fassung_wird_nicht_angeboten(tmp_path: Path):
+    (tmp_path / "titel").mkdir()
+    for name in ("a", "a-600", "a-2560"):
+        (tmp_path / "titel" / f"{name}.webp").write_bytes(b"RIFF0000WEBP")
+    e = {"breite": 1600, "hoehe": 992, "v_breite": 600, "v_hoehe": 372, "alt": "A",
+         "unterschrift": "U", "weitere": [2560, 3840, "x"]}
+    assert B.baue({"titel": {"a": e}}, tmp_path).bilder[("titel", "a")].weitere == (2560,)
 
 
 def test_kaputtes_manifest_gibt_keine_bilder(tmp_path: Path):
@@ -186,6 +203,8 @@ def test_jede_bildzeile_der_echten_seiten_gilt():
 def test_vorlagen_setzen_srcset_nur_auf_bilder():
     for p in (PAKET / "vorlagen").glob("*.html"):
         for wert in re.findall(r'srcset="([^"]*)"', p.read_text(encoding="utf-8")):
+            if re.fullmatch(r"\{\{ [a-z]+\.srcset \}\}", wert):
+                continue                                  # bilder.Bild.srcset, oben geprüft
             for teil in wert.split(","):
                 assert teil.strip().startswith("/statisch/bilder/"), (p.name, teil)
 

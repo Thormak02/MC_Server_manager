@@ -96,7 +96,7 @@ def test_navigation_und_startseite_verweisen_auf_altfurt():
     assert '<a href="/altfurt" aria-current="page">Altfurt</a>' in seite
     assert '<a href="/altfurt" aria-current="page">Stadt</a>' in seite
     start = a.client.get("/").text
-    assert '<h2><a href="/altfurt">Altfurt</a></h2>' in start
+    assert '<h3><a href="/altfurt">Altfurt</a></h3>' in start
     assert start.count('href="/altfurt"') == 2              # Navigation und Tafel
 
 
@@ -294,6 +294,7 @@ def test_skript_setzt_nur_text():
 
 def test_vorlage_laedt_genau_das_eigene_skript():
     seite = baue().client.get("/altfurt").text
+    menue = '<script src="/statisch/js/menue.js" defer>'          # auf jeder Seite (base.html)
     assert re.findall(r"<script[^>]*>", seite) == [
-        '<script src="/statisch/js/altfurt.js" defer>']
-    assert "<script" not in baue().client.get("/").text
+        menue, '<script src="/statisch/js/altfurt.js" defer>']
+    assert re.findall(r"<script[^>]*>", baue().client.get("/").text) == [menue]
