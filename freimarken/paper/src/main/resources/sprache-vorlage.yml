@@ -3366,11 +3366,11 @@ shop:
     gestoert: "<warnung>Die Shopmeldung liess sich nicht speichern</warnung><fliesstext> - es bleibt die alte. Der Grund steht im Serverprotokoll.</fliesstext>"
     menue:
       titel: "<kopf>Shopmeldung</kopf>"
-      sammel: "<betont>Gesammelt</betont>"
+      sammel: "<bestaetigung>Gesammelt</bestaetigung>"
       sammel-erklaerung: "<fliesstext>Beim Einloggen und regelmaessig eine Zeile</fliesstext>"
-      sofort: "<betont>Sofort</betont>"
+      sofort: "<bestaetigung>Sofort</bestaetigung>"
       sofort-erklaerung: "<fliesstext>Jeder Handel eine Zeile, solange du online bist</fliesstext>"
-      aus: "<betont>Aus</betont>"
+      aus: "<warnung>Aus</warnung>"
       aus-erklaerung: "<fliesstext>Keine Meldung ueber deine Shops</fliesstext>"
 
 # Die Freie Truhe (Plan 7.2, Schritt 8 Teil D): eine offene Kiste in der Markthalle, aus
@@ -3997,7 +3997,7 @@ menue:
       name: "<bestaetigung>Rundgang starten oder fortsetzen</bestaetigung>"
       erklaerung: "<fliesstext>Die Spur fuehrt dich zur naechsten Station</fliesstext>"
     aus:
-      name: "<kopf>Pause</kopf>"
+      name: "<warnung>Pause</warnung>"
       erklaerung: "<fliesstext>Die Spur ausblenden; der Stand bleibt</fliesstext>"
     neu:
       name: "<warnung>Von vorn beginnen</warnung>"
@@ -5573,7 +5573,7 @@ kosmetik:
       # {name}
       name: "<kopf>{name}</kopf>"
       # {art} - Klick: anlegen.
-      erklaerung: "<fliesstext>{art} - Klick: anlegen</fliesstext>"
+      erklaerung: "<warnung>{art} - nicht angelegt. Klick: anlegen</warnung>"
       # {art} - Klick: ablegen.
       angelegt: "<bestaetigung>{art} - angelegt. Klick: ablegen</bestaetigung>"
       # {art} - gekauft, aber gerade nicht anlegbar (frueheres Angebot, Stufe, Ort der Stadt).
@@ -6923,7 +6923,7 @@ vorrat:
         # {bestand}
         erklaerung: "<fliesstext>Faellt im Rennziel und am Ende der Schnitzeljagd - du hast {bestand}. Klick: ausschalten</fliesstext>"
       aus:
-        name: "<gedaempft>Konfetti: aus</gedaempft>"
+        name: "<warnung>Konfetti: aus</warnung>"
         # {bestand}
         erklaerung: "<fliesstext>Deine {bestand} Ladungen bleiben liegen. Klick: einschalten</fliesstext>"
     ja:
@@ -7824,9 +7824,9 @@ stadtmenue:
     hier-name: "<kopf>Ratsherr hierher</kopf>"
     # {x} {y} {z} - dein Standort (Fussblock).
     hier-erklaerung: "<fliesstext>Den Ratsherrn an deinen Standort {x} {y} {z} stellen.</fliesstext>"
-    aus-name: "<kopf>Ratsherr abschalten</kopf>"
+    aus-name: "<warnung>Ratsherr abschalten</warnung>"
     aus-erklaerung: "<fliesstext>Kein Ratsherr in deiner Stadt - das Stadtmenue oeffnet dann /freistadt.</fliesstext>"
-    zeigen-name: "<kopf>Ratsherr zeigen</kopf>"
+    zeigen-name: "<bestaetigung>Ratsherr zeigen</bestaetigung>"
     zeigen-erklaerung: "<fliesstext>Den Ratsherrn wieder aufstellen.</fliesstext>"
     fremd: "<hinweis>nur im eigenen Stadtfeld</hinweis>"
     landepunkt: "<hinweis>nicht auf dem Landepunkt des Warps</hinweis>"

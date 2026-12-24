@@ -129,7 +129,7 @@ final class Vorratmenue {
                 konfettiAn ? VorratSatz.MENUE_KONFETTI_AN_NAME : VorratSatz.MENUE_KONFETTI_AUS_NAME,
                 konfettiAn ? VorratSatz.MENUE_KONFETTI_AN_ERKLAERUNG
                         : VorratSatz.MENUE_KONFETTI_AUS_ERKLAERUNG,
-                konfettiAn ? "pink_dye" : "gray_dye",
+                konfettiAn ? "lime_dye" : "red_dye",
                 new Menuetafel.Ziel.Befehl(konfettiAn ? "vorrat konfetti aus"
                         : "vorrat konfetti an"),
                 Einsatz.von("bestand", k.buch().ladungen(wer, Vorratsart.KONFETTI))));

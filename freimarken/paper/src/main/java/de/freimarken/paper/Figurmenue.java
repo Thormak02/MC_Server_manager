@@ -335,10 +335,10 @@ final class Figurmenue {
         return tafel(figur, 3, List.of(
                 e(10, MenueSatz.RG_STAND_NAME, MenueSatz.RG_STAND_ERKLAERUNG, "map",
                         new Menuetafel.Ziel.Befehl("rundgang"), Einsatz.keine()),
-                e(12, MenueSatz.RG_AN_NAME, MenueSatz.RG_AN_ERKLAERUNG, "compass",
+                e(12, MenueSatz.RG_AN_NAME, MenueSatz.RG_AN_ERKLAERUNG, "lime_dye",
                         new Menuetafel.Ziel.Befehl("rundgang " + RundgangBefehle.AN),
                         Einsatz.keine()),
-                e(14, MenueSatz.RG_AUS_NAME, MenueSatz.RG_AUS_ERKLAERUNG, "gray_dye",
+                e(14, MenueSatz.RG_AUS_NAME, MenueSatz.RG_AUS_ERKLAERUNG, "red_dye",
                         new Menuetafel.Ziel.Befehl("rundgang " + RundgangBefehle.AUS),
                         Einsatz.keine()),
                 e(16, MenueSatz.RG_NEU_NAME, MenueSatz.RG_NEU_ERKLAERUNG, "clock",

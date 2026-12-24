@@ -209,7 +209,7 @@ final class Shopmeldung implements Shophandel.Handelsmelder, Listener {
                         ShopSatz.SHOP_MELDUNG_MENUE_SOFORT_ERKLAERUNG, "bell",
                         "shop meldung " + Shopmeldeart.SOFORT.wort()),
                 new Menuetafel.Eintrag(6, ShopSatz.SHOP_MELDUNG_MENUE_AUS,
-                        ShopSatz.SHOP_MELDUNG_MENUE_AUS_ERKLAERUNG, "barrier",
+                        ShopSatz.SHOP_MELDUNG_MENUE_AUS_ERKLAERUNG, "red_dye",
                         "shop meldung " + Shopmeldeart.AUS.wort())));
     }
 }

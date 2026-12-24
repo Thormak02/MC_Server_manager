@@ -805,10 +805,10 @@ final class Stadtmenue implements Ortsmenues.Ortsseite {
                         "compass", new Menuetafel.Ziel.Seite(HIER), wo));
         boolean aus = orte.von(s.id()).aus();
         e.add(aus ? e(15, StadtmenueSatz.RATSHERR_ZEIGEN_NAME,
-                        StadtmenueSatz.RATSHERR_ZEIGEN_ERKLAERUNG, "villager_spawn_egg",
+                        StadtmenueSatz.RATSHERR_ZEIGEN_ERKLAERUNG, "lime_dye",
                         new Menuetafel.Ziel.Seite(AUS), Einsatz.keine())
                 : e(15, StadtmenueSatz.RATSHERR_AUS_NAME, StadtmenueSatz.RATSHERR_AUS_ERKLAERUNG,
-                        "barrier", new Menuetafel.Ziel.Seite(AUS), Einsatz.keine()));
+                        "red_dye", new Menuetafel.Ziel.Seite(AUS), Einsatz.keine()));
         e.add(zurueck(22));
         return tafel(figur, 3, e);
     }

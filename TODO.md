@@ -456,3 +456,6 @@ Zwei Schwächen im Manager bei curseforge modpack import
 
 Alte Dateien: Bei Updates leert er nur mods und plugins. Skripte, die im neuen Pack fehlen, bleiben liegen und laufen weiter.
 Update-Anzeige: Sie könnte dauerhaft „Update verfügbar“ melden. Das habe ich nur aus dem Code geschlossen, nicht getestet.
+
+
+nach automatischen logout und danach wieder login nicht wieder auf startseite, sondern auf die vorherige zurück
