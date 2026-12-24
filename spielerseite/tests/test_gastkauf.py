@@ -147,6 +147,7 @@ def test_mit_den_alten_agb_kein_gastkauf(tmp_path, monkeypatch):
 
 def test_die_echten_alten_fassungen_sind_gesperrt():
     assert not S.gastkauf_offen("2026-11-30") and not S.gastkauf_offen("2026-12-04")
+    assert S.gastkauf_offen("2026-12-24")
     assert not S.gastkauf_offen("") and S.gastkauf_offen("2026-12-27")
 
 

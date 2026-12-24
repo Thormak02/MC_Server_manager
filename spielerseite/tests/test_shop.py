@@ -158,7 +158,7 @@ def test_eine_veraenderte_fassung_gilt_nicht(tmp_path, monkeypatch, verderben):
 def test_freigegeben_ist_genau_die_fassung_vom_30_11_2026():
     """Vertrag 7: Freigegeben sind genau diese Fassungen, und sie gelten mit den echten
     Dateien. Eine weitere Freigabe ändert diese Probe."""
-    assert set(RT.FREIGEGEBEN) == {"2026-11-30", "2026-12-04"}
+    assert set(RT.FREIGEGEBEN) == {"2026-11-30", "2026-12-04", "2026-12-24"}
     for fassung in RT.FREIGEGEBEN:
         assert RT.fassung_gilt(fassung, Path(RT.__file__).resolve().parent / "recht")
 

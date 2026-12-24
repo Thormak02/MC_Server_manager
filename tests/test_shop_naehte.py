@@ -249,7 +249,7 @@ def test_manager_und_seite_lesen_dieselbe_tafel_der_freigaben():
     assert shop.PFAD_FREIGABEN == WURZEL / "spielerseite" / "recht" / "freigaben.json"
     tafel = json.loads(shop.PFAD_FREIGABEN.read_text(encoding="utf-8"))["fassungen"]
     assert shop.freigaben() == tafel
-    assert sorted(shop.fassungen()) == ["2026-11-30", "2026-12-04"]
+    assert sorted(shop.fassungen()) == ["2026-11-30", "2026-12-04", "2026-12-24"]
 
 
 # ------------------------------------------------------- Kaestchen (c) und Mailzeile
