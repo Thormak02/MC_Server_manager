@@ -312,7 +312,7 @@ def test_48s_ohne_dieselbe_seite_keine_erste_abschrift_fuer_das_plugin(tmp_path,
 # ------------------------------------------------------------ nirgends ausgeliefert
 
 def test_48s_dateimanager_und_assistent_sperren_die_abschrift(tmp_path):
-    from app.services import file_service
+    from app.services import explorer_service, file_service
 
     server = _server(tmp_path)
     _abschrift(server).write_text(TESTGEHEIMNIS.hex() + LF, encoding="ascii")
@@ -325,15 +325,13 @@ def test_48s_dateimanager_und_assistent_sperren_die_abschrift(tmp_path):
         with pytest.raises(ValueError, match="gesperrt"):
             file_service.resolve_server_path(server, weg, must_exist=False)
     with pytest.raises(ValueError, match="gesperrt"):
-        file_service.delete_path(server, G.PLUGIN_DATEI)
+        explorer_service.loesche(server, [G.PLUGIN_DATEI], admin=True, wer="x")
     with pytest.raises(ValueError, match="gesperrt"):
         file_service.create_text_file(server, "plugins/Freimarken/code.geheimnis", "ab")
     with pytest.raises(ValueError, match="gesperrt"):
         file_service.write_text_file(server, G.PLUGIN_DATEI, "ab")
     with pytest.raises(ValueError, match="gesperrt"):
-        file_service.upload_file(server, target_dir="plugins/Freimarken",
-                                 original_filename="code.geheimnis", content_bytes=b"ab",
-                                 overwrite=True)
+        explorer_service.zielpfad(server, "plugins/Freimarken", "code.geheimnis")
     assert _abschrift(server).read_text(encoding="ascii") == TESTGEHEIMNIS.hex() + LF
     assert _abschrift(server).is_file()
     assert all(not G.ist_geheimnisdatei(p) for p in file_service.list_files(server, 0))
@@ -405,15 +403,13 @@ def test_r50_e50_aehnliche_namen_bleiben_frei():
 
 
 def test_r50_e50_upload_mit_punktname_wird_abgewiesen(tmp_path):
-    from app.services import file_service
+    from app.services import explorer_service, file_service
 
     server = _server(tmp_path)
     _abschrift(server).write_text(TESTGEHEIMNIS.hex() + LF, encoding="ascii")
     for name in ("code.geheimnis.", "code.geheimnis. "):
         with pytest.raises(ValueError, match="gesperrt"):
-            file_service.upload_file(server, target_dir="plugins/Freimarken",
-                                     original_filename=name, content_bytes=b"ab",
-                                     overwrite=True)
+            explorer_service.zielpfad(server, "plugins/Freimarken", name)
     assert _abschrift(server).read_text(encoding="ascii") == TESTGEHEIMNIS.hex() + LF
 
 
@@ -434,7 +430,7 @@ def _kurzname(pfad: Path) -> str | None:
 def test_r50_e50_upload_mit_8_3_kurzname_ersetzt_die_abschrift_nicht(tmp_path):
     # Der rohe Name "CODE~1.GEH" besteht die Namenspruefung; erst das aufgeloeste Ziel
     # ist die Geheimnisdatei. Ohne die Pruefung nach resolve() ist diese Probe rot.
-    from app.services import file_service
+    from app.services import explorer_service, file_service
 
     server = _server(tmp_path)
     _abschrift(server).write_text(TESTGEHEIMNIS.hex() + LF, encoding="ascii")
@@ -442,7 +438,5 @@ def test_r50_e50_upload_mit_8_3_kurzname_ersetzt_die_abschrift_nicht(tmp_path):
     if kurz is None:
         pytest.skip("Das Volume fuehrt keine 8.3-Kurznamen")
     with pytest.raises(ValueError, match="gesperrt"):
-        file_service.upload_file(server, target_dir="plugins/Freimarken",
-                                 original_filename=kurz, content_bytes=b"ab",
-                                 overwrite=True)
+        explorer_service.zielpfad(server, "plugins/Freimarken", kurz)
     assert _abschrift(server).read_text(encoding="ascii") == TESTGEHEIMNIS.hex() + LF

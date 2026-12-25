@@ -1,6 +1,5 @@
 import json
 import re
-import shutil
 import hashlib
 import uuid
 import urllib.error
@@ -156,10 +155,16 @@ def _nicht_im_managerordner(base: Path, resolved: Path) -> None:
     """
     from app.services.datenbanksicherung_service import ORDNER_IM_ARCHIV
 
-    teile = resolved.relative_to(base).parts
+    # Windows streicht Punkte und Leerzeichen am Ende: "_manager." ist _manager, auch solange es
+    # den Ordner noch nicht gibt und resolve() ihn darum nicht geradezieht.
+    teile = [t.split(":", 1)[0].rstrip(". ") for t in resolved.relative_to(base).parts]
     if teile and teile[0].lower() == ORDNER_IM_ARCHIV.lower():
         raise ValueError("Der Ordner " + ORDNER_IM_ARCHIV + " ist im Dateimanager gesperrt "
                          "(Datenbankabzüge mit Spielerdaten).")
+    from app.services.manager_ordner import ist_manager_ordner
+
+    if teile and ist_manager_ordner(teile[0]):
+        raise ValueError("Diesen Ordner führt der Manager selbst (Papierkorb, Vorgemerktes).")
     # Mitschrift und Bestandsliste der Modpack-Updates: Der Serverstart folgt ihnen und legt
     # zurueck, was dort steht - wer sie schreiben duerfte, kaeme so an ops.json vorbei.
     from app.services.modpack_update_service import LAUFEND, MANIFEST
@@ -283,9 +288,25 @@ def read_text_file(server: Server, relative_path: str) -> FileReadResponse:
     )
 
 
+def _darf_jetzt(server: Server, ziel: Path) -> None:
+    """Welten und die Ablage der Modpack-Updates sind auch fuer den Texteditor zu, solange
+    jemand anderes hineinschreibt (explorer_service.art)."""
+    from app.services import explorer_service
+
+    explorer_service.schreibbar(_server_base_path(server), ziel)
+    if explorer_service.vormerken_noetig(server, ziel):
+        raise ValueError("Diese Datei lässt sich nur bei stehendem Server ändern.")
+
+
 def write_text_file(server: Server, relative_path: str, content: str) -> None:
-    resolved = validate_server_relative_path(server, relative_path)
-    resolved.write_text(content, encoding="utf-8")
+    from app.services import explorer_service
+
+    # Unter dem Schloss des Explorers: Sonst aendert sich eine Datei, die er gerade nach
+    # Pruefung ihres Inhalts an einen anderen Platz haengt.
+    with explorer_service.schloss(server):
+        resolved = validate_server_relative_path(server, relative_path)
+        _darf_jetzt(server, resolved)
+        resolved.write_text(content, encoding="utf-8")
 
 
 def create_text_file(server: Server, relative_path: str, content: str = "") -> str:
@@ -301,6 +322,7 @@ def create_text_file(server: Server, relative_path: str, content: str = "") -> s
         raise ValueError("Dateizugriff ausserhalb des Serverordners ist nicht erlaubt.")
     if not _is_text_file(target):
         raise ValueError("Neue Datei muss eine Text-Endung haben.")
+    _darf_jetzt(server, target)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(content, encoding="utf-8")
     return target.relative_to(_server_base_path(server)).as_posix()
@@ -315,75 +337,11 @@ def create_directory(server: Server, relative_dir: str) -> str:
     )
     if target.exists() and not target.is_dir():
         raise ValueError("Unter diesem Pfad existiert bereits eine Datei.")
+    from app.services import explorer_service
+
+    explorer_service.schreibbar(_server_base_path(server), target)
     target.mkdir(parents=True, exist_ok=True)
     return target.relative_to(_server_base_path(server)).as_posix()
-
-
-def upload_file(
-    server: Server,
-    *,
-    target_dir: str,
-    original_filename: str,
-    content_bytes: bytes,
-    overwrite: bool = False,
-) -> str:
-    directory = resolve_server_path(
-        server,
-        target_dir,
-        must_exist=True,
-        expect_file=False,
-    )
-    safe_name = Path(original_filename or "").name.strip()
-    if not safe_name or safe_name in {".", ".."}:
-        raise ValueError("Ungültiger Dateiname.")
-    from app.services.code_geheimnis_service import DATEINAME, ist_geheimnisdatei
-
-    if ist_geheimnisdatei(safe_name):
-        # [S48] Ein Hochladen waere ein Ersetzen - das Geheimnis legt nur der Live-Start hin.
-        raise ValueError(DATEINAME + " ist im Dateimanager gesperrt (Geheimnis der Codes).")
-
-    target = (directory / safe_name).resolve()
-    if not _is_inside_base(_server_base_path(server), target):
-        raise ValueError("Dateizugriff ausserhalb des Serverordners ist nicht erlaubt.")
-    if ist_geheimnisdatei(target):
-        # [R50 E50] Am AUFGELOESTEN Ziel: ein 8.3-Kurzname (CODE~1.GEH) loest unter
-        # Windows auf die Geheimnisdatei auf, der rohe Name oben sieht davon nichts.
-        raise ValueError(DATEINAME + " ist im Dateimanager gesperrt (Geheimnis der Codes).")
-    if target.exists() and target.is_dir():
-        raise ValueError("Unter diesem Namen existiert bereits ein Ordner.")
-    if target.exists() and not overwrite:
-        raise ValueError("Datei existiert bereits. Bitte erst löschen oder überschreiben aktivieren.")
-
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(content_bytes)
-    return target.relative_to(_server_base_path(server)).as_posix()
-
-
-def delete_path(server: Server, relative_path: str, *, recursive: bool = False) -> str:
-    target = resolve_server_path(
-        server,
-        relative_path,
-        must_exist=True,
-        expect_file=None,
-    )
-    base = _server_base_path(server)
-    if target == base:
-        raise ValueError("Der Server-Hauptordner darf nicht gelöscht werden.")
-
-    if target.is_dir():
-        if recursive:
-            shutil.rmtree(target)
-        else:
-            try:
-                target.rmdir()
-            except OSError as exc:
-                raise ValueError(
-                    "Ordner ist nicht leer. Für nicht-leere Ordner rekursives Löschen verwenden."
-                ) from exc
-    else:
-        target.unlink()
-
-    return target.relative_to(base).as_posix()
 
 
 def get_download_file(server: Server, relative_path: str) -> Path:
@@ -1029,11 +987,11 @@ def assistent_hinweis(relative_path: str, content: str) -> str:
         if get_assistant_payload(relative_path, content) is not None:
             return ""
     except Exception:  # noqa: BLE001 - ein kaputter Assistent darf die Seite nicht killen
-        return ("Diese Datei konnte der Assistent nicht lesen. Änderungen gehen hier über "
-                "den Freitext.")
+        return ("Diese Datei konnte der Assistent nicht lesen. Du kannst sie hier als Text "
+                "ändern.")
     return ("Für diese Dateiart gibt es keinen Assistenten - der Manager kennt "
-            ".properties, .yml, .yaml, .json und eula.txt. Änderungen gehen hier über "
-            "den Freitext.")
+            ".properties, .yml, .yaml, .json und eula.txt. Du kannst sie hier als Text "
+            "ändern.")
 
 
 def build_content_from_assistant(relative_path: str, form_data: dict[str, str],

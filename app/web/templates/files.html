@@ -1,300 +1,382 @@
 {% extends "base.html" %}
 {% block content %}
-{# Sortierung, Richtung und Suche der Dateiliste. Jeder Weg zurueck auf diese Seite muss
-   sie mitnehmen - sonst steht man nach dem Umschalten oder Speichern wieder in der
-   Standardsortierung. Als URL-Anhang fuer Links, als versteckte Felder fuer Formulare. #}
-{% set listenstand %}&amp;sort={{ dateiliste.sortierung }}&amp;dir={{ dateiliste.richtung }}{% if dateiliste.suche %}&amp;q={{ dateiliste.suche|urlencode }}{% endif %}{% endset %}
-{% set listenfelder %}<input type="hidden" name="__liste_sort" value="{{ dateiliste.sortierung }}"><input type="hidden" name="__liste_dir" value="{{ dateiliste.richtung }}"><input type="hidden" name="__liste_q" value="{{ dateiliste.suche }}">{% endset %}
+{# DER DATEI-EXPLORER. Links der Ordner, daneben die geoeffnete Datei; ohne Datei hat der Ordner
+   die ganze Breite. Die Seite steht ohne Skript; files.js bringt Auswahl, Hochladen, Ziehen und
+   die Dialoge (Routen: api/routers/explorer.py).
+   Sortierung, Richtung und Suche muss jeder Weg zurueck auf diese Seite mitnehmen - sonst steht
+   man nach dem Speichern wieder in der Standardsortierung. Als URL-Anhang fuer Links, als
+   versteckte Felder fuer Formulare. #}
+{% set listenstand %}&amp;sort={{ dateiliste.sortierung }}&amp;dir={{ dateiliste.richtung }}{% if dateiliste.suche %}&amp;q={{ dateiliste.suche|urlencode }}{% endif %}{% if ansicht %}&amp;ansicht={{ ansicht }}{% endif %}{% endset %}
+{# Der Ordner extra: Links in ANDERE Ordner tragen ihren eigenen. #}
+{% set ort %}{% if dateiliste.pfad %}&amp;pfad={{ dateiliste.pfad|urlencode }}{% endif %}{% endset %}
+{% set listenfelder %}<input type="hidden" name="__liste_pfad" value="{{ dateiliste.pfad }}"><input type="hidden" name="__liste_ansicht" value="{{ ansicht }}"><input type="hidden" name="__liste_sort" value="{{ dateiliste.sortierung }}"><input type="hidden" name="__liste_dir" value="{{ dateiliste.richtung }}"><input type="hidden" name="__liste_q" value="{{ dateiliste.suche }}">{% endset %}
+{% set hier = "/servers/" ~ server.id ~ "/files" %}
+{% set wirkt = {"neustart": "nach dem Neustart", "vormerken": "beim nächsten Start", "gesperrt": "nur bei gestopptem Server"} %}
 {% include "server_nav.html" %}
 <h1>Dateien</h1>
 
-<style>
-    /* Am Handy steht eine gewaehlte Datei vor der langen Liste. */
-    @media (max-width: 760px) {
-        .datei-inhalt.gewaehlt { order: -1; }
-        .file-list { max-height: 55vh; }
-    }
-</style>
-<section class="grid grid-3">
-    <article class="card">
-        <h2>Dateien auf dem Server</h2>
-
-        <form method="get" action="/servers/{{ server.id }}/files" class="file-tools">
-            {% if selected_file %}<input type="hidden" name="file" value="{{ selected_file }}">{% endif %}
-            {% if selected_mode %}<input type="hidden" name="mode" value="{{ selected_mode }}">{% endif %}
-            <input type="hidden" name="dir" id="file-dir" value="{{ dateiliste.richtung }}">
-            <div class="file-search">
-                <input type="search" name="q" id="file-search" value="{{ dateiliste.suche }}"
-                       placeholder="Datei suchen &hellip;" autocomplete="off"
-                       aria-label="Datei suchen">
-                {% if dateiliste.suche %}
-                <a class="ghost" href="/servers/{{ server.id }}/files?sort={{ dateiliste.sortierung }}&amp;dir={{ dateiliste.richtung }}{% if selected_file %}&amp;file={{ selected_file|urlencode }}&amp;mode={{ selected_mode }}{% endif %}"
-                   title="Suche zurücksetzen">&times;</a>
-                {% endif %}
-            </div>
-            <div class="file-sort">
-                <label for="file-sort-select">Sortieren</label>
-                <select name="sort" id="file-sort-select">
-                    {% for schluessel, angabe in sortierungen.items() %}
-                    <option value="{{ schluessel }}" {% if schluessel == dateiliste.sortierung %}selected{% endif %}>{{ angabe[0] }}</option>
-                    {% endfor %}
-                </select>
-                <button type="button" id="file-dir-toggle" class="icon-btn"
-                        title="{{ 'Absteigend - zum Umschalten klicken' if dateiliste.richtung == 'ab' else 'Aufsteigend - zum Umschalten klicken' }}"
-                        aria-label="Sortierrichtung umschalten">{{ '↓' if dateiliste.richtung == 'ab' else '↑' }}</button>
-                <button type="submit" class="ghost">Suchen</button>
-            </div>
-        </form>
-
-        <p class="muted file-count">
-            {% if dateiliste.suche %}
-            {{ dateiliste.gesamt }} Treffer für &bdquo;{{ dateiliste.suche }}&ldquo;
-            {% else %}
-            {{ dateiliste.gesamt }} {{ "Datei" if dateiliste.gesamt == 1 else "Dateien" }}
-            {% endif %}
-            {% if dateiliste.gekuerzt %}&ndash; die ersten {{ dateiliste.dateien|length }} werden gezeigt, bitte suchen{% endif %}
-        </p>
-
-        <div class="file-list" id="file-list">
-            {% for eintrag in dateiliste.dateien %}
-            <div class="file-row" data-pfad="{{ eintrag.pfad|lower }}">
-                <a href="/servers/{{ server.id }}/files?file={{ eintrag.pfad|urlencode }}&amp;mode={{ selected_mode }}&amp;sort={{ dateiliste.sortierung }}&amp;dir={{ dateiliste.richtung }}{% if dateiliste.suche %}&amp;q={{ dateiliste.suche|urlencode }}{% endif %}"
-                   {% if eintrag.pfad == selected_file %}class="aktiv"{% endif %}>{{ eintrag.pfad }}</a>
-                <span class="file-meta">
-                    {% if eintrag.anzahl %}{{ eintrag.anzahl }}&times;{% endif %}
-                    {% if eintrag.groesse %}{{ eintrag.groesse|groesse }}{% endif %}
-                </span>
-            </div>
-            {% else %}
-            <p class="muted">
-                {% if dateiliste.suche %}Keine Datei enthält &bdquo;{{ dateiliste.suche }}&ldquo;.
-                {% else %}Noch keine Dateien zum Bearbeiten. Unten kannst du welche hochladen oder anlegen.{% endif %}
-            </p>
-            {% endfor %}
-        </div>
-        <p class="muted" id="file-filter-hinweis" hidden></p>
-    </article>
-
-    <article class="card field-span-2 datei-inhalt{% if file_content %} gewaehlt{% endif %}">
-        <h2>Inhalt</h2>
-        {% if file_content %}
-        <div class="inline-form">
-            <a class="button-like" href="/servers/{{ server.id }}/files/download?path={{ file_content.relative_path|urlencode }}{{ listenstand }}">Herunterladen</a>
-            <a class="button-like{% if selected_mode == 'assistant' %} aktiv{% endif %}"
-               href="/servers/{{ server.id }}/files?file={{ file_content.relative_path|urlencode }}&amp;mode=assistant{{ listenstand }}">Assistent</a>
-            <a class="button-like{% if selected_mode == 'raw' %} aktiv{% endif %}"
-               href="/servers/{{ server.id }}/files?file={{ file_content.relative_path|urlencode }}&amp;mode=raw{{ listenstand }}">Freitext</a>
-        </div>
-
-        {% if selected_mode == "assistant" and assistant_payload %}
-        <form method="post" action="/servers/{{ server.id }}/files/assistant-save" class="stack">
-            <input type="hidden" name="relative_path" value="{{ file_content.relative_path }}">
-            {{ listenfelder }}
-            {% if assistant_payload.assistant_yaml_meta %}
-            <input type="hidden" name="__assistant_yaml_meta" value="{{ assistant_payload.assistant_yaml_meta }}">
-            {% endif %}
-            {% if assistant_payload.field_keys_json %}
-            <input type="hidden" name="__assistant_field_keys" value="{{ assistant_payload.field_keys_json }}">
-            {% endif %}
-            {% if assistant_payload.existing_keys_json %}
-            <input type="hidden" name="__assistant_existing_keys" value="{{ assistant_payload.existing_keys_json }}">
-            {% endif %}
-            {% if assistant_payload.assistant_json_meta %}
-            <input type="hidden" name="__assistant_json_meta" value="{{ assistant_payload.assistant_json_meta }}">
-            {% endif %}
-            {% if assistant_payload.assistant_json_base %}
-            <input type="hidden" name="__assistant_json_base" value="{{ assistant_payload.assistant_json_base }}">
-            {% endif %}
-            {% if assistant_payload.abschnitt %}
-            <input type="hidden" name="__abschnitt" value="{{ assistant_payload.abschnitt }}">
-            {% endif %}
-            <p><strong>{{ assistant_payload.title }}</strong></p>
-            {% if assistant_payload.hinweis %}
-            <p class="muted">{{ assistant_payload.hinweis }}</p>
-            {% endif %}
-            {% if assistant_payload.abschnitte %}
-            <nav class="inline-form" aria-label="Abschnitt der Datei">
-                {% for seite in assistant_payload.abschnitte %}
-                <a class="button-like{% if seite.schluessel == assistant_payload.abschnitt %} aktiv{% endif %}"
-                   href="/servers/{{ server.id }}/files?file={{ file_content.relative_path|urlencode }}&amp;mode=assistant&amp;abschnitt={{ seite.schluessel|urlencode }}{{ listenstand }}">{{ seite.titel }}</a>
-                {% endfor %}
-            </nav>
-            {% endif %}
-            <div class="scroll-pane editor-scroll-pane">
-                {% if assistant_payload.mode == "json_text" %}
-                <label for="extras_text">Inhalt (JSON)</label>
-                <textarea id="extras_text" name="extras_text" rows="24" class="code-area" {% if not can_edit %}readonly{% endif %}>{{ assistant_payload.extras_text }}</textarea>
-                {% else %}
-                {% set ns = namespace(gruppe=false) %}
-                <div class="assistant-grid">
-                    {% for field in assistant_payload.fields %}
-                    {% if assistant_payload.mode == "yaml_fields" and field.gruppe != ns.gruppe %}
-                    {% set ns.gruppe = field.gruppe %}
-                    <h3 class="assistant-gruppe">{{ field.gruppe or "oberste Ebene" }}</h3>
-                    {% endif %}
-                    <div class="stack">
-                        <label for="field_{{ field.key }}" title="{{ field.titel or field.label }}">{{ field.label }}</label>
-                        {% if field.kind == "select" %}
-                        <select id="field_{{ field.key }}" name="{{ field.key }}" {% if not can_edit %}disabled{% endif %}>
-                            {% for option in field.options %}
-                            <option value="{{ option }}" {% if field.value == option %}selected{% endif %}>{{ {"true": "Ja", "false": "Nein"}.get(option, option) }}</option>
-                            {% endfor %}
-                        </select>
-                        {% elif field.kind == "number" %}
-                        <input id="field_{{ field.key }}" name="{{ field.key }}" type="number" value="{{ field.value }}" placeholder="{{ field.placeholder or '' }}" {% if not can_edit %}readonly{% endif %}>
-                        {% else %}
-                        <input id="field_{{ field.key }}" name="{{ field.key }}" type="text" value="{{ field.value }}" placeholder="{{ field.placeholder or '' }}" {% if not can_edit %}readonly{% endif %}>
-                        {% endif %}
-                    </div>
-                    {% endfor %}
-                </div>
-
-                {% if assistant_payload.mode == "server_properties" %}
-                <label for="extras_text">Weitere Zeilen (name=wert)</label>
-                <textarea id="extras_text" name="extras_text" rows="8" class="code-area" {% if not can_edit %}readonly{% endif %}>{{ assistant_payload.extras_text }}</textarea>
-                {% endif %}
-                {% endif %}
-            </div>
-
-            {% if can_edit %}
-            <div><button type="submit">Assistent speichern</button></div>
-            {% else %}
-            <p class="muted">Du darfst diese Datei nicht ändern.</p>
-            {% endif %}
-        </form>
-        {% else %}
-        {% if assistant_hinweis %}
-        <p class="muted">{{ assistant_hinweis }}</p>
-        {% endif %}
-        <form method="post" action="/servers/{{ server.id }}/files/save" class="stack">
-            <input name="relative_path" type="hidden" value="{{ file_content.relative_path }}">
-            {{ listenfelder }}
-            <label for="datei_text"><strong>{{ file_content.relative_path }}</strong></label>
-            <div class="scroll-pane editor-scroll-pane">
-                <textarea id="datei_text" name="content" rows="26" class="code-area" {% if not can_edit %}readonly{% endif %}>{{ file_content.content }}</textarea>
-            </div>
-            {% if can_edit %}
-            <div><button type="submit">Speichern</button></div>
-            {% else %}
-            <p class="muted">Du darfst diese Datei nicht ändern.</p>
-            {% endif %}
-        </form>
-        {% endif %}
-        {% else %}
-        <p class="muted">Wähle eine Datei aus der Liste.</p>
-        {% endif %}
-    </article>
-</section>
-
-<section class="card">
-    <details class="aufklapp">
-    <summary>Hochladen, anlegen, löschen</summary>
-    <div class="grid grid-4 file-actions-grid">
-        <form method="post" action="/servers/{{ server.id }}/files/upload" enctype="multipart/form-data" class="stack file-action-form">
-            {{ listenfelder }}
-            <label for="upload_target_dir">Hochladen in Ordner</label>
-            <input id="upload_target_dir" name="target_dir" type="text" placeholder="z.B. mods oder config" value=".">
-            <label for="upload_datei">Datei</label>
-            <input id="upload_datei" name="upload" type="file" required {% if not can_edit %}disabled{% endif %}>
-            <label><input name="overwrite" type="checkbox" value="true" {% if not can_edit %}disabled{% endif %}> Vorhandene Datei überschreiben</label>
-            <button type="submit" {% if not can_edit %}disabled{% endif %}>Datei hochladen</button>
-        </form>
-
-        <form method="post" action="/servers/{{ server.id }}/files/create-text" class="stack file-action-form">
-            {{ listenfelder }}
-            <label for="create_text_path">Neue Textdatei</label>
-            <input id="create_text_path" name="relative_path" type="text" placeholder="z.B. config/mein-config.txt" {% if not can_edit %}readonly{% endif %}>
-            <label for="create_text_inhalt">Erster Inhalt (optional)</label>
-            <input id="create_text_inhalt" name="initial_content" type="text" {% if not can_edit %}readonly{% endif %}>
-            <button type="submit" class="ghost" {% if not can_edit %}disabled{% endif %}>Textdatei erstellen</button>
-        </form>
-
-        <form method="post" action="/servers/{{ server.id }}/directories" class="stack file-action-form">
-            {{ listenfelder }}
-            <label for="create_dir_path">Neuer Ordner</label>
-            <input id="create_dir_path" name="relative_dir" type="text" placeholder="z.B. backups/manual" {% if not can_edit %}readonly{% endif %}>
-            <button type="submit" class="ghost" {% if not can_edit %}disabled{% endif %}>Ordner erstellen</button>
-        </form>
-
-        <form method="post" action="/servers/{{ server.id }}/files/delete" class="stack file-action-form"
-              data-frage="Datei oder Ordner löschen? Es lässt sich nicht zurückholen.">
-            {{ listenfelder }}
-            <label for="delete_path">Datei oder Ordner löschen</label>
-            <input id="delete_path" name="relative_path" type="text" value="{{ selected_file or '' }}" placeholder="z.B. config/alt.txt" {% if not can_edit %}readonly{% endif %}>
-            <label><input name="recursive" type="checkbox" value="true" {% if not can_edit %}disabled{% endif %}> Ordner mit allem darin</label>
-            <button type="submit" class="danger" {% if not can_edit %}disabled{% endif %}>Löschen</button>
-        </form>
-
-        <form method="get" action="/servers/{{ server.id }}/files/download" class="stack file-action-form">
-            <input type="hidden" name="sort" value="{{ dateiliste.sortierung }}">
-            <input type="hidden" name="dir" value="{{ dateiliste.richtung }}">
-            <input type="hidden" name="q" value="{{ dateiliste.suche }}">
-            <label for="download_path">Datei herunterladen</label>
-            <input id="download_path" name="path" type="text" value="{{ selected_file or '' }}" placeholder="z.B. server.properties">
-            <button type="submit" class="ghost">Herunterladen</button>
-        </form>
+<div class="explorer{% if file_content %} mit-datei{% endif %}" id="explorer" data-server="{{ server.id }}"
+     data-ordner="{{ dateiliste.pfad }}" data-laeuft="{{ '1' if laeuft else '' }}">
+<section class="card explorer-liste" id="explorer-liste">
+    {% if can_edit %}
+    <div class="explorer-ansichten">
+        <a class="button-like{% if not ansicht %} aktiv{% endif %}" href="{{ hier }}"{% if not ansicht %} aria-current="page"{% endif %}>Ordner</a>
+        <a class="button-like{% if ansicht == 'alle' %} aktiv{% endif %}" href="{{ hier }}?ansicht=alle"{% if ansicht == 'alle' %} aria-current="page"{% endif %}>Alle Textdateien</a>
+        <a class="button-like{% if ansicht == 'papierkorb' %} aktiv{% endif %}" href="{{ hier }}?ansicht=papierkorb"{% if ansicht == 'papierkorb' %} aria-current="page"{% endif %}>Papierkorb{% if papierkorb %} ({{ papierkorb|length }}){% endif %}</a>
     </div>
-    {% if not can_edit %}
-    <p class="muted">Du darfst Dateien nur ansehen.</p>
     {% endif %}
+
+    <div class="flash flash-info explorer-meldung" id="explorer-meldung" role="status" hidden></div>
+
+    {% if ansicht == "papierkorb" %}
+    <h2>Papierkorb</h2>
+    {% if papierkorb %}
+    <p class="muted">Gelöschtes und Ersetztes bleibt sieben Tage hier. Danach löscht der Manager es endgültig.</p>
+    <table class="papierkorb">
+        <thead><tr><th>Datei oder Ordner</th><th>Größe</th><th>Hineingelegt</th><th>Endgültig weg am</th><th><span class="nur-vorlesen">Aktionen</span></th></tr></thead>
+        <tbody>
+        {% for e in papierkorb %}
+        <tr>
+            <td class="zelle-titel"><strong>{{ e.pfade[0] }}</strong>{% if e.pfade|length > 1 %} <span class="muted">und {{ e.pfade|length - 1 }} weitere</span>{% endif %}
+                {% if e.ersetzt %}<span class="muted">(alte Fassung)</span>{% endif %}</td>
+            <td>{{ e.groesse|groesse }}</td>
+            <td>{{ e.wann|zeitpunkt }}{% if e.wer %}, {{ e.wer }}{% endif %}</td>
+            <td>{{ e.bis|zeitpunkt }}</td>
+            <td class="zelle-aktionen"><div class="aktionen">
+                <button type="button" data-zurueck="{{ e.kennung }}">Zurückholen</button>
+                <form method="post" action="/servers/{{ server.id }}/papierkorb/leeren" data-frage="Endgültig löschen? {{ e.pfade[0] }} lässt sich danach nicht mehr zurückholen.">
+                    <input type="hidden" name="kennung" value="{{ e.kennung }}"><button type="submit" class="ghost gefahr">Endgültig löschen</button></form>
+            </div></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <form method="post" action="/servers/{{ server.id }}/papierkorb/leeren" data-frage="Papierkorb leeren? Nichts davon lässt sich danach zurückholen.">
+        <button type="submit" class="ghost gefahr">Papierkorb leeren ({{ papierkorb|sum(attribute="groesse")|groesse }})</button>
+    </form>
+    {% else %}
+    <p>Der Papierkorb ist leer. Was du im Ordner löschst oder ersetzt, bleibt hier sieben Tage liegen.</p>
+    {% endif %}
+    {% else %}
+
+    <form method="get" action="{{ hier }}" class="file-tools">
+        {% if selected_file %}<input type="hidden" name="file" value="{{ selected_file }}">{% endif %}
+        <input type="hidden" name="mode" value="{{ selected_mode }}">
+        {% if ansicht %}<input type="hidden" name="ansicht" value="{{ ansicht }}">{% endif %}
+        {% if dateiliste.pfad %}<input type="hidden" name="pfad" value="{{ dateiliste.pfad }}">{% endif %}
+        <input type="hidden" name="dir" id="file-dir" value="{{ dateiliste.richtung }}">
+        <div class="file-search">
+            <input type="search" name="q" id="file-search" value="{{ dateiliste.suche }}"
+                   placeholder="{{ 'In ' ~ dateiliste.weg[-1].name ~ ' suchen' if dateiliste.weg else 'Datei suchen' }} &hellip;" autocomplete="off"
+                   aria-label="Datei suchen">
+            <button type="submit" class="ghost">Suchen</button>
+            {% if dateiliste.suche %}
+            <a class="button-like" href="/servers/{{ server.id }}/files?sort={{ dateiliste.sortierung }}&amp;dir={{ dateiliste.richtung }}{% if ansicht %}&amp;ansicht={{ ansicht }}{% endif %}{% if dateiliste.pfad %}&amp;pfad={{ dateiliste.pfad|urlencode }}{% endif %}{% if selected_file %}&amp;file={{ selected_file|urlencode }}&amp;mode={{ selected_mode }}{% endif %}" title="Suche zurücksetzen" aria-label="Suche zurücksetzen">&times;</a>
+            {% endif %}
+        </div>
+        <div class="file-sort">
+            <label for="file-sort-select">Sortieren</label>
+            <select name="sort" id="file-sort-select">
+                {% for schluessel, angabe in sortierungen.items() %}
+                <option value="{{ schluessel }}" {% if schluessel == dateiliste.sortierung %}selected{% endif %}>{{ angabe[0] }}</option>
+                {% endfor %}
+            </select>
+            <button type="button" id="file-dir-toggle" class="icon-btn"
+                    title="{{ 'Absteigend, zum Umschalten klicken' if dateiliste.richtung == 'ab' else 'Aufsteigend, zum Umschalten klicken' }}"
+                    aria-label="Sortierrichtung umschalten">{{ '↓' if dateiliste.richtung == 'ab' else '↑' }}</button>
+        </div>
+    </form>
+
+    <div class="explorer-leiste">
+        <nav class="explorer-weg" aria-label="Ordnerpfad">
+            {% if dateiliste.weg %}<a href="{{ hier }}?pfad={{ listenstand }}">Serverordner</a>{% else %}<strong>{{ "Alle Textdateien" if ansicht == "alle" else "Serverordner" }}</strong>{% endif %}
+            {% for teil in dateiliste.weg %}<span aria-hidden="true">/</span>
+            {% if loop.last %}<strong aria-current="location">{{ teil.name }}</strong>{% else %}<a href="{{ hier }}?pfad={{ teil.pfad|urlencode }}{{ listenstand }}">{{ teil.name }}</a>{% endif %}{% endfor %}
+        </nav>
+        {% if can_edit and not ansicht %}
+        <div class="explorer-neu" data-nur-skript hidden>
+            <button type="button" id="hochladen-dateien">Hochladen</button>
+            <button type="button" class="ghost" id="hochladen-ordner">Ordner hochladen</button>
+            <button type="button" class="ghost" id="neuer-ordner">Neuer Ordner</button>
+            <button type="button" class="ghost" id="neue-datei">Neue Textdatei</button>
+            <input type="file" id="wahl-dateien" multiple hidden>
+            <input type="file" id="wahl-ordner" webkitdirectory hidden>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if can_edit and not ansicht %}
+    <section class="explorer-hoch" id="hoch" aria-label="Hochladen" hidden>
+        <div class="explorer-hoch-kopf"><strong id="hoch-titel" role="status"></strong><button type="button" class="ghost" id="hoch-abbrechen">Abbrechen</button></div>
+        <progress id="hoch-balken" max="100" value="0" aria-label="Fortschritt"></progress>
+        <p class="muted" id="hoch-stand"></p>
+        <ul class="fehlende-meldungen" id="hoch-fehler"></ul>
+    </section>
+    {% endif %}
+
+    {% if vorgemerkt %}
+    {% from "_neustart_hinweis.html" import vorgemerkt_liste %}
+    <details class="vorgemerkt">
+        <summary>{{ "Eine Änderung kommt" if vorgemerkt|length == 1 else vorgemerkt|length ~ " Änderungen kommen" }} beim nächsten Start dazu</summary>
+        <ul>{{ vorgemerkt_liste(vorgemerkt, server, can_edit) }}</ul>
     </details>
+    {% endif %}
+
+    <p class="muted file-count">
+        {% if dateiliste.suche %}{{ dateiliste.gesamt }} Treffer für &bdquo;{{ dateiliste.suche }}&ldquo;{% if dateiliste.weg %} in {{ dateiliste.weg[-1].name }}{% endif %}{% else %}{{ dateiliste.gesamt }} {{ "Eintrag" if dateiliste.gesamt == 1 else "Einträge" }}{% endif %}{% if dateiliste.gekuerzt %}, gezeigt werden die ersten {{ dateiliste.eintraege|length }}. Such nach dem Namen, um den Rest zu finden{% endif %}{% if dateiliste.abgebrochen %}. Die Suche dauerte zu lange und ist unvollständig, such in einem Unterordner{% endif %}
+    </p>
+
+    {% if dateiliste.eintraege %}
+    <table class="explorer-tabelle kein-umbau" id="file-list">
+        <thead><tr>
+            {% if can_edit %}<th class="sp-wahl" data-nur-skript hidden><input type="checkbox" id="alle-waehlen" aria-label="Alle auswählen"></th>{% endif %}
+            <th class="sp-name">Name</th>
+            {% if laeuft %}<th class="sp-wirkt">Änderung wirkt</th>{% endif %}
+            {% if ansicht == "alle" %}<th class="sp-zahl">Geöffnet</th>{% endif %}
+            <th class="sp-zahl">Größe</th><th class="sp-zeit">Geändert</th>
+            <th class="sp-mehr"><span class="nur-vorlesen">Aktionen</span></th>
+        </tr></thead>
+        <tbody>
+        {% for e in dateiliste.eintraege %}
+        {% set ganz = ansicht == "alle" or dateiliste.suche %}
+        <tr data-pfad="{{ e.pfad }}" data-ordner="{{ '1' if e.ordner else '' }}"{% if e.zip %} data-zip="1"{% endif %}{% if e.text %} data-text="1"{% endif %}{% if e.welt %} data-welt="1"{% endif %}{% if e.pfad == selected_file %} class="offen"{% endif %}>
+            {% if can_edit %}<td class="sp-wahl" data-nur-skript hidden><input type="checkbox" class="zeile-waehlen" aria-label="{{ e.name }} auswählen"></td>{% endif %}
+            <td class="sp-name"><div class="sp-innen">
+                <svg class="zeichen" viewBox="0 0 20 20" aria-hidden="true">{% if e.ordner %}<path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h4l2 2h7A1.5 1.5 0 0 1 18 7.5v7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 2 14.5z" fill="currentColor"/>{% else %}<path d="M5 2.75h6.5l3.75 3.75v10.75H5zM11.5 2.75V6.5h3.75" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>{% endif %}</svg>
+                <div>
+                {% set anzeige = (e.pfad if ansicht == "alle" or not dateiliste.pfad else e.pfad[dateiliste.pfad|length + 1:]) if ganz else e.name %}
+                {% if e.ordner %}<a href="{{ hier }}?pfad={{ e.pfad|urlencode }}&amp;sort={{ dateiliste.sortierung }}&amp;dir={{ dateiliste.richtung }}">{{ anzeige }}</a>{% if e.welt %} <span class="marke">Welt</span>{% endif %}
+                {% elif e.text %}<a href="{{ hier }}?file={{ e.pfad|urlencode }}&amp;mode={{ selected_mode }}{{ listenstand }}{{ ort }}"{% if e.pfad == selected_file %} aria-current="true"{% endif %}>{{ anzeige }}</a>
+                {% else %}<a href="{{ hier }}/download?path={{ e.pfad|urlencode }}" title="Herunterladen">{{ anzeige }}</a>{% endif %}
+                {% if e.wartet %}<span class="marke">{{ "geht beim nächsten Start" if e.wartet == "loeschen" else "neue Fassung kommt beim nächsten Start" }}</span>{% endif %}
+                <span class="unter">{% if not e.ordner %}{{ e.groesse|groesse }}{% endif %}{% if e.wirkung and e.wirkung != "neustart" %}{% if not e.ordner %}, {% endif %}{{ wirkt[e.wirkung] }}{% endif %}</span>
+                </div>
+            </div></td>
+            {% if laeuft %}<td class="sp-wirkt{% if e.wirkung == 'gesperrt' %} zu{% endif %}">{{ wirkt.get(e.wirkung, "") }}</td>{% endif %}
+            {% if ansicht == "alle" %}<td class="sp-zahl">{% if e.anzahl %}{{ e.anzahl }}&times;{% endif %}</td>{% endif %}
+            <td class="sp-zahl">{% if not e.ordner %}{{ e.groesse|groesse }}{% endif %}</td>
+            <td class="sp-zeit">{{ e.geaendert|zeitpunkt }}</td>
+            <td class="sp-mehr">{% if can_edit %}<button type="button" class="ghost" data-nur-skript hidden data-menue aria-label="Aktionen für {{ e.name }}">&#8943;</button>{% elif not e.ordner %}<a class="button-like" href="{{ hier }}/download?path={{ e.pfad|urlencode }}" aria-label="{{ e.name }} herunterladen">&#8595;</a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% elif dateiliste.fehlt %}
+    <p>Den Ordner dieses Servers gibt es nicht mehr. Prüfe den Pfad auf der Seite Details.</p>
+    {% elif dateiliste.suche %}
+    <p>Keine Datei heißt wie &bdquo;{{ dateiliste.suche }}&ldquo;.{% if dateiliste.weg %} <a href="{{ hier }}?q={{ dateiliste.suche|urlencode }}">Im ganzen Serverordner suchen</a>{% endif %}</p>
+    {% else %}
+    <p>{% if ansicht == "alle" %}Hier gibt es noch keine Textdateien.{% else %}Dieser Ordner ist leer.{% if can_edit %} Zieh Dateien hierher oder nimm &bdquo;Hochladen&ldquo;.{% endif %}{% endif %}</p>
+    {% endif %}
+    <p class="muted" id="file-filter-hinweis" hidden></p>
+    {% if not can_edit %}<p class="muted">Du darfst Dateien nur ansehen.</p>{% endif %}
+
+    {% if can_edit %}
+    <div class="explorer-auswahl" id="auswahl" role="region" aria-label="Auswahl" hidden>
+        <strong id="auswahl-zahl" role="status"></strong>
+        <button type="button" class="ghost" data-tat="laden">Herunterladen</button>
+        <button type="button" class="ghost" data-tat="verschieben">Verschieben</button>
+        <button type="button" class="ghost gefahr" data-tat="loeschen">Löschen</button>
+        <button type="button" class="ghost" data-tat="keine">Aufheben</button>
+    </div>
+    <noscript>
+        <h2>Hochladen und löschen</h2>
+        <form method="post" action="/servers/{{ server.id }}/files/upload" enctype="multipart/form-data" class="stack">{{ listenfelder }}
+            <input type="hidden" name="target_dir" value="{{ dateiliste.pfad or '.' }}">
+            <label for="ns-datei">Datei in diesen Ordner</label><input id="ns-datei" name="upload" type="file" required>
+            <label><input name="overwrite" type="checkbox" value="true"> Vorhandene Datei überschreiben</label>
+            <button type="submit">Datei hochladen</button></form>
+        <form method="post" action="/servers/{{ server.id }}/directories" class="stack">{{ listenfelder }}
+            <label for="ns-ordner">Neuer Ordner</label><input id="ns-ordner" name="relative_dir" type="text"><button type="submit" class="ghost">Ordner erstellen</button></form>
+        <form method="post" action="/servers/{{ server.id }}/files/delete" class="stack">{{ listenfelder }}
+            <label for="ns-weg">Datei oder Ordner löschen</label><input id="ns-weg" name="relative_path" type="text" value="{{ selected_file or '' }}">
+            <label><input name="recursive" type="checkbox" value="true"> Ordner mit allem darin</label><button type="submit" class="danger">In den Papierkorb</button></form>
+    </noscript>
+    {% endif %}
+    {% endif %}
 </section>
 
-<script>
-(function () {
-    const suche = document.getElementById("file-search");
-    const liste = document.getElementById("file-list");
-    const hinweis = document.getElementById("file-filter-hinweis");
-    const richtung = document.getElementById("file-dir");
-    const umschalter = document.getElementById("file-dir-toggle");
-    const auswahl = document.getElementById("file-sort-select");
-    if (!liste) { return; }
+{% if file_content %}
+<section class="card datei-inhalt gewaehlt" aria-label="Geöffnete Datei">
+    <div class="datei-kopf">
+        <div>
+            <h2>{{ file_content.relative_path.rsplit("/", 1)[-1] }}</h2>
+            {% set im_ordner = "/" in file_content.relative_path %}
+            {% if im_ordner %}<p class="muted">{{ file_content.relative_path }}</p>{% endif %}
+            {% if laeuft and can_edit %}<p class="muted">Änderungen wirken nach dem Neustart.</p>{% endif %}
+        </div>
+        <div class="datei-knoepfe">
+            <a class="button-like" href="{{ hier }}/download?path={{ file_content.relative_path|urlencode }}{{ listenstand }}">Herunterladen</a>
+            <a class="button-like" href="{{ hier }}?pfad={{ dateiliste.pfad|urlencode }}{{ listenstand }}">Schließen</a>
+        </div>
+    </div>
+    {# Ohne Assistent gibt es nur Text - dann steht hier nichts zur Wahl. #}
+    {% if assistant_payload %}
+    <div class="explorer-ansichten" role="group" aria-label="Darstellung">
+        <a class="button-like{% if selected_mode == 'assistant' %} aktiv{% endif %}"
+           href="{{ hier }}?file={{ file_content.relative_path|urlencode }}&amp;mode=assistant{{ listenstand }}{{ ort }}">Einfach</a>
+        <a class="button-like{% if selected_mode == 'raw' %} aktiv{% endif %}"
+           href="{{ hier }}?file={{ file_content.relative_path|urlencode }}&amp;mode=raw{{ listenstand }}{{ ort }}">Text</a>
+        {% if can_edit and current_user.role != "view_only" and selected_mode == "assistant" and assistant_payload and assistant_payload.mode == "server_properties" %}
+        <a class="button-like" href="#ki-vorschlag" id="ki-oeffnen">KI-Vorschlag</a>
+        {% endif %}
+    </div>
+    {% endif %}
 
-    // Soforttippen filtert die bereits geladene Liste - ohne Neuladen. Fuer eine Suche
-    // ueber ALLE Dateien (auch die nicht geladenen) schickt Enter das Formular ab.
-    if (suche) {
-        suche.addEventListener("input", function () {
-            const begriff = suche.value.trim().toLowerCase();
-            let sichtbar = 0;
-            liste.querySelectorAll(".file-row").forEach(function (zeile) {
-                const passt = !begriff || (zeile.dataset.pfad || "").indexOf(begriff) !== -1;
-                zeile.hidden = !passt;
-                if (passt) { sichtbar += 1; }
-            });
-            if (hinweis) {
-                if (begriff && sichtbar === 0) {
-                    hinweis.textContent = "In der geladenen Liste nichts gefunden "
-                        + "\u2013 Enter sucht über alle Dateien.";
-                    hinweis.hidden = false;
-                } else {
-                    hinweis.hidden = true;
-                }
-            }
-        });
-    }
+    {% if selected_mode == "assistant" and assistant_payload %}
+    <form method="post" action="/servers/{{ server.id }}/files/assistant-save" class="stack" data-editor>
+        <input type="hidden" name="relative_path" value="{{ file_content.relative_path }}">
+        {{ listenfelder }}
+        {% if assistant_payload.assistant_yaml_meta %}
+        <input type="hidden" name="__assistant_yaml_meta" value="{{ assistant_payload.assistant_yaml_meta }}">
+        {% endif %}
+        {% if assistant_payload.field_keys_json %}
+        <input type="hidden" name="__assistant_field_keys" value="{{ assistant_payload.field_keys_json }}">
+        {% endif %}
+        {% if assistant_payload.existing_keys_json %}
+        <input type="hidden" name="__assistant_existing_keys" value="{{ assistant_payload.existing_keys_json }}">
+        {% endif %}
+        {% if assistant_payload.assistant_json_meta %}
+        <input type="hidden" name="__assistant_json_meta" value="{{ assistant_payload.assistant_json_meta }}">
+        {% endif %}
+        {% if assistant_payload.assistant_json_base %}
+        <input type="hidden" name="__assistant_json_base" value="{{ assistant_payload.assistant_json_base }}">
+        {% endif %}
+        {% if assistant_payload.abschnitt %}
+        <input type="hidden" name="__abschnitt" value="{{ assistant_payload.abschnitt }}">
+        {% endif %}
+        <p><strong>{{ assistant_payload.title }}</strong></p>
+        {% if assistant_payload.hinweis %}
+        <p class="muted">{{ assistant_payload.hinweis }}</p>
+        {% endif %}
+        {% if assistant_payload.abschnitte %}
+        <nav class="inline-form" aria-label="Abschnitt der Datei">
+            {% for seite in assistant_payload.abschnitte %}
+            <a class="button-like{% if seite.schluessel == assistant_payload.abschnitt %} aktiv{% endif %}"
+               href="/servers/{{ server.id }}/files?file={{ file_content.relative_path|urlencode }}&amp;mode=assistant&amp;abschnitt={{ seite.schluessel|urlencode }}{{ listenstand }}{{ ort }}">{{ seite.titel }}</a>
+            {% endfor %}
+        </nav>
+        {% endif %}
+        <div class="scroll-pane editor-scroll-pane">
+            {% if assistant_payload.mode == "json_text" %}
+            <label for="extras_text">Inhalt (JSON)</label>
+            <textarea id="extras_text" name="extras_text" rows="24" class="code-area" {% if not can_edit %}readonly{% endif %}>{{ assistant_payload.extras_text }}</textarea>
+            {% else %}
+            {% set ns = namespace(gruppe=false) %}
+            <div class="assistant-grid">
+                {% for field in assistant_payload.fields %}
+                {% if assistant_payload.mode == "yaml_fields" and field.gruppe != ns.gruppe %}
+                {% set ns.gruppe = field.gruppe %}
+                <h3 class="assistant-gruppe">{{ field.gruppe or "oberste Ebene" }}</h3>
+                {% endif %}
+                <div class="stack">
+                    <label for="field_{{ field.key }}" title="{{ field.titel or field.label }}">{{ field.label }}</label>
+                    {% if field.kind == "select" %}
+                    <select id="field_{{ field.key }}" name="{{ field.key }}" {% if not can_edit %}disabled{% endif %}>
+                        {% for option in field.options %}
+                        <option value="{{ option }}" {% if field.value == option %}selected{% endif %}>{{ {"true": "Ja", "false": "Nein"}.get(option, option) }}</option>
+                        {% endfor %}
+                    </select>
+                    {% elif field.kind == "number" %}
+                    <input id="field_{{ field.key }}" name="{{ field.key }}" type="number" value="{{ field.value }}" placeholder="{{ field.placeholder or '' }}" {% if not can_edit %}readonly{% endif %}>
+                    {% else %}
+                    <input id="field_{{ field.key }}" name="{{ field.key }}" type="text" value="{{ field.value }}" placeholder="{{ field.placeholder or '' }}" {% if not can_edit %}readonly{% endif %}>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
 
-    // Richtung umschalten und gleich anwenden.
-    if (umschalter && richtung) {
-        umschalter.addEventListener("click", function () {
-            richtung.value = richtung.value === "ab" ? "auf" : "ab";
-            umschalter.closest("form").submit();
-        });
-    }
+            {% if assistant_payload.mode == "server_properties" %}
+            <label for="extras_text">Weitere Zeilen (name=wert)</label>
+            <textarea id="extras_text" name="extras_text" rows="8" class="code-area" {% if not can_edit %}readonly{% endif %}>{{ assistant_payload.extras_text }}</textarea>
+            {% endif %}
+            {% endif %}
+        </div>
 
-    // Beim Wechsel der Sortierung die passende Standardrichtung nehmen: Namen
-    // aufsteigend, Zeiten und Zahlen absteigend (das Neueste zuerst).
-    if (auswahl && richtung) {
-        const standard = {
-            empfohlen: "auf", name: "auf",
-            haeufigkeit: "ab", zuletzt: "ab", geaendert: "ab", groesse: "ab",
-        };
-        auswahl.addEventListener("change", function () {
-            richtung.value = standard[auswahl.value] || "auf";
-            auswahl.closest("form").submit();
-        });
-    }
-})();
-</script>
+        {% if can_edit %}
+        <div class="datei-speichern"><button type="submit">Speichern</button></div>
+        {% else %}
+        <p class="muted">Du darfst diese Datei nicht ändern.</p>
+        {% endif %}
+    </form>
+    {% else %}
+    {% if assistant_hinweis %}
+    <p class="muted">{{ assistant_hinweis }}</p>
+    {% endif %}
+    <form method="post" action="/servers/{{ server.id }}/files/save" class="stack" data-editor>
+        <input name="relative_path" type="hidden" value="{{ file_content.relative_path }}">
+        {{ listenfelder }}
+        <label for="datei_text" class="nur-vorlesen">Inhalt von {{ file_content.relative_path }}</label>
+        <div class="scroll-pane editor-scroll-pane">
+            <textarea id="datei_text" name="content" rows="26" class="code-area" {% if not can_edit %}readonly{% endif %}>{{ file_content.content }}</textarea>
+        </div>
+        {% if can_edit %}
+        <div class="datei-speichern"><button type="submit">Speichern</button></div>
+        {% else %}
+        <p class="muted">Du darfst diese Datei nicht ändern.</p>
+        {% endif %}
+    </form>
+    {% endif %}
+</section>
+{% endif %}
+</div>
+
+{% if can_edit %}
+{# Die Aktionen einer Zeile. Ein Menue fuer alle Zeilen: 500 eigene machten die Seite schwer. #}
+<dialog id="zeilen-menue" class="explorer-menue" aria-labelledby="zeilen-name">
+    <p id="zeilen-name"></p>
+    <a data-tat="oeffnen" href="#">Öffnen</a>
+    <button type="button" data-tat="laden">Herunterladen</button>
+    <button type="button" data-tat="entpacken">Entpacken</button>
+    <button type="button" data-tat="umbenennen">Umbenennen</button>
+    <button type="button" data-tat="verschieben">Verschieben</button>
+    <button type="button" data-tat="loeschen" class="gefahr">Löschen</button>
+    <button type="button" data-tat="zu">Schließen</button>
+</dialog>
+
+<dialog id="name-dialog" class="modal" aria-labelledby="name-titel">
+    <form method="dialog" class="modal-body stack" id="name-form">
+        <h2 id="name-titel"></h2>
+        <label for="name-feld">Name</label>
+        <input id="name-feld" type="text" autocomplete="off" maxlength="200" required aria-describedby="name-fehler">
+        <p id="name-fehler" class="feldfehler" role="alert"></p>
+        <div class="modal-actions"><button type="button" class="ghost" data-zu>Abbrechen</button><button type="submit" id="name-ok"></button></div>
+    </form>
+</dialog>
+
+<dialog id="text-dialog" class="modal" aria-labelledby="text-titel">
+    <form method="post" action="/servers/{{ server.id }}/files/create-text" class="modal-body stack" id="text-form">
+        <h2 id="text-titel">Neue Textdatei</h2>
+        {{ listenfelder }}
+        <input type="hidden" name="relative_path" id="text-pfad">
+        <label for="text-name">Name mit Endung</label>
+        <input id="text-name" type="text" autocomplete="off" maxlength="200" required placeholder="mein-config.yml">
+        <label for="text-inhalt">Inhalt (kann leer bleiben)</label>
+        <textarea id="text-inhalt" name="initial_content" rows="6" class="code-area"></textarea>
+        <div class="modal-actions"><button type="button" class="ghost" data-zu>Abbrechen</button><button type="submit">Erstellen und öffnen</button></div>
+    </form>
+</dialog>
+
+<dialog id="ziel-dialog" class="modal" aria-labelledby="ziel-titel">
+    <div class="modal-body stack">
+        <h2 id="ziel-titel"></h2>
+        <nav class="explorer-weg" id="ziel-weg" aria-label="Gewählter Ordner"></nav>
+        <ul class="ziel-ordner" id="ziel-ordner"></ul>
+        <p id="ziel-fehler" class="feldfehler" role="alert"></p>
+        <div class="modal-actions"><button type="button" class="ghost" data-zu>Abbrechen</button><button type="button" id="ziel-ok"></button></div>
+    </div>
+</dialog>
+
+<dialog id="konflikt-dialog" class="modal" role="alertdialog" aria-labelledby="konflikt-titel" aria-describedby="konflikt-text">
+    <div class="modal-body stack">
+        <h2 id="konflikt-titel"></h2>
+        <p id="konflikt-text"></p>
+        <ul id="konflikt-liste"></ul>
+        <div class="modal-actions"><button type="button" class="ghost" data-antwort="">Abbrechen</button><button type="button" class="ghost" data-antwort="lassen">Vorhandene behalten</button><button type="button" data-antwort="ersetzen">Ersetzen</button></div>
+    </div>
+</dialog>
+{% endif %}
+<script src="{{ request.url_for('static', path='js/files.js') }}?v=3" defer></script>
 
 {# KI-Konfigurationsassistent. Er SCHREIBT NICHTS: angehakte Vorschlaege werden in die
    Felder des Assistenten-Formulars oben geschrieben, gespeichert wird mit dessen
@@ -302,13 +384,14 @@
 {% if can_edit and current_user.role != "view_only" and selected_file
       and selected_mode == "assistant" and assistant_payload
       and assistant_payload.mode == "server_properties" %}
-<section class="card">
-    <h2>KI-Vorschlag für diese Einstellungen</h2>
+<section class="card" id="ki-vorschlag">
+    <details class="aufklapp" id="ki-klappe">
+    <summary>KI-Vorschlag für diese Einstellungen</summary>
     <p class="muted">
         Die KI bekommt diese Datei und die Eckdaten des Servers (Art, Version, Speicher,
         Spieler- und Modzahl) und schlägt Werte vor. Das kostet Guthaben.
         <strong>Geschrieben wird nichts:</strong> Angehakte Vorschläge landen in den Feldern
-        oben, gespeichert wird mit &bdquo;Assistent speichern&ldquo;.
+        oben, gespeichert wird mit &bdquo;Speichern&ldquo;.
     </p>
 
     <label for="kic-ziel">Was ist das Ziel? (optional)</label>
@@ -322,6 +405,7 @@
     </div>
 
     <div id="kic-ausgabe"></div>
+    </details>
 </section>
 
 <script>
@@ -514,7 +598,7 @@
                     gesetzt += 1;
                 });
                 meldung.textContent = gesetzt + " Wert(e) in das Formular übernommen - "
-                    + "jetzt oben mit \u201eAssistent speichern\u201c sichern."
+                    + "jetzt oben mit \u201eSpeichern\u201c sichern."
                     + (nicht.length ? " Kein Feld gefunden für: " + nicht.join(", ") + "."
                                     : "");
             });

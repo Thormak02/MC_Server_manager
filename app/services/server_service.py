@@ -521,6 +521,7 @@ def _perform_duplicate(db: Session, source_id: int, clone_id: int, user_id: int 
     import shutil
 
     from app.services import audit_service
+    from app.services.manager_ordner import ist_manager_ordner
     from app.services.process_service import is_running, report_progress
 
     try:
@@ -578,6 +579,7 @@ def _perform_duplicate(db: Session, source_id: int, clone_id: int, user_id: int 
                 source.base_path, clone.base_path,
                 on_file=_on_file,
                 is_cancelled=lambda: _is_duplication_cancelled(clone_id),
+                skip=lambda rel: ist_manager_ordner(rel.parts[0] if rel.parts else ""),
             )
 
             report_progress(clone_id, active=True, stage="duplicate", percent=99,

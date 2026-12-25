@@ -12,6 +12,7 @@ from app.api.routers.backups import router as backups_router
 from app.api.routers.console import router as console_router
 from app.api.routers.content import router as content_router
 from app.api.routers.dashboard import router as dashboard_router
+from app.api.routers.explorer import router as explorer_router
 from app.api.routers.fehlende import router as fehlende_router
 from app.api.routers.files import router as files_router
 from app.api.routers.freimarken import router as freimarken_router
@@ -102,6 +103,10 @@ async def lifespan(app: FastAPI):
     from app.services import monitoring_service
 
     monitoring_service.melde_beim_planer_an()
+    # Papierkorb des Datei-Explorers: nachts weg, was aelter als sieben Tage ist.
+    from app.services import explorer_service
+
+    explorer_service.melde_beim_planer_an()
     # Gateway passend zum Netzwerk-Modus aufsetzen (vor dem Autostart, damit
     # Gateway-Server ihren internen Port bekommen, bevor der MC-Prozess bindet).
     gateway_service.reconcile_gateway()
@@ -224,6 +229,7 @@ def create_app() -> FastAPI:
     app.include_router(content_router)
     app.include_router(dashboard_router)
     app.include_router(fehlende_router)
+    app.include_router(explorer_router)
     app.include_router(files_router)
     app.include_router(freimarken_router)
     app.include_router(java_profiles_router)

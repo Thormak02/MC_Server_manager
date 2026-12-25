@@ -1,0 +1,33 @@
+{#
+  ERST NACH DEM NEUSTART: geaenderte Dateien und vorgemerkte Mods des laufenden Servers.
+  server_nav.html zeigt es auf jeder Serverseite, base.html im Freimarken-Bereich.
+#}
+{% from "_server_aktionen.html" import knopf %}
+{% macro vorgemerkt_liste(eintraege, server, darf) %}
+{% for v in eintraege %}
+<li><span>{{ v.ziel }}</span> <span class="muted">{{ {"loeschen": "wird entfernt", "verschieben": "wird umbenannt oder verschoben"}.get(v.art, "wird eingesetzt") }}</span>
+    {% if darf %}
+    <form method="post" action="/servers/{{ server.id }}/vorgemerkt/{{ v.kennung }}/streichen"><button type="submit" class="ghost">Zurücknehmen</button></form>
+    {% endif %}
+</li>
+{% endfor %}
+{% endmacro %}
+
+{% macro neustart_hinweis_kasten(request, current_user, wartet) %}
+{% set server = wartet.server %}
+{% set zahl = wartet.geaendert|length + wartet.vorgemerkt|length %}
+<section class="card neustart-hinweis" aria-label="Wartet auf den Neustart">
+    <details>
+        <summary>{{ "Eine Änderung wirkt" if zahl == 1 else zahl ~ " Änderungen wirken" }} erst nach dem Neustart</summary>
+        <ul>
+            {% for pfad in wartet.geaendert %}<li><span>{{ pfad }}</span> <span class="muted">geändert</span></li>{% endfor %}
+            {{ vorgemerkt_liste(wartet.vorgemerkt, server, darf_dateien(request, current_user, server)) }}
+        </ul>
+    </details>
+    {% if darf_server_steuern(request, current_user, server) %}
+    <div class="aktionen" data-server-aktionen="{{ server.id }}" data-server-name="{{ server.name }}" data-spieler="">
+        {{ knopf(server, server_status_view(server), "restart", "Jetzt neu starten", "ghost") }}
+    </div>
+    {% endif %}
+</section>
+{% endmacro %}

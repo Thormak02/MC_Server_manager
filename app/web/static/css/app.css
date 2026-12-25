@@ -1484,37 +1484,6 @@ th {
     color: #dce6f7;
 }
 
-.file-list {
-    max-height: 620px;
-    overflow: auto;
-    display: grid;
-    gap: 0.18rem;
-}
-
-.file-actions-grid {
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    align-items: start;
-}
-
-.file-action-form {
-    min-width: 0;
-}
-
-.file-action-form button {
-    width: 100%;
-}
-
-.file-list a {
-    text-decoration: none;
-    display: block;
-    border-radius: 0.45rem;
-    padding: 0.35rem 0.45rem;
-}
-
-.file-list a:hover {
-    background: var(--panel-soft);
-}
-
 .assistant-grid {
     display: grid;
     gap: 0.75rem;
@@ -1893,30 +1862,6 @@ th {
 .file-count {
     margin: 0 0 0.5rem;
     font-size: 0.82rem;
-}
-
-/* Pfad und Kennzahlen in einer Zeile - der Pfad darf kuerzen, die Zahlen nicht. */
-.file-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem;
-}
-
-.file-row > a {
-    overflow-wrap: anywhere;
-}
-
-.file-row > a.aktiv {
-    font-weight: 600;
-    color: var(--accent-strong);
-}
-
-.file-meta {
-    flex: 0 0 auto;
-    color: var(--muted);
-    font-size: 0.78rem;
-    font-variant-numeric: tabular-nums;
 }
 
 /* --- KI-Einstellungen --------------------------------------------------- */
@@ -3081,6 +3026,396 @@ html[data-theme="dark"] .side-nav a.active {
     color: color-mix(in srgb, var(--danger) 85%, var(--text));
 }
 
+/* --- Datei-Explorer: Ordner, daneben die offene Datei -------------------------- */
+.explorer {
+    display: grid;
+    gap: 1rem;
+}
+
+.explorer > *,
+.explorer-weg {
+    min-width: 0;
+}
+
+/* Untereinander steht die offene Datei vor dem Ordner. */
+@media (max-width: 1199px) {
+    .datei-inhalt.gewaehlt {
+        order: -1;
+    }
+}
+
+@media (min-width: 1200px) {
+    .explorer.mit-datei {
+        grid-template-columns: minmax(20rem, 2fr) minmax(0, 3fr);
+        align-items: start;
+    }
+}
+
+.explorer-liste {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 0.8rem;
+    container: explorer / inline-size;
+}
+
+.explorer-liste > p,
+.explorer-liste > h2,
+.explorer .file-tools {
+    margin: 0;
+}
+
+.explorer-ansichten,
+.explorer-neu,
+.explorer-weg,
+.explorer-auswahl,
+.datei-knoepfe {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.explorer .file-tools {
+    flex-flow: row wrap;
+}
+
+.explorer .file-search {
+    flex: 3 1 16rem;
+}
+
+.explorer .file-sort {
+    flex: 1 1 14rem;
+    flex-wrap: nowrap;
+}
+
+.explorer-leiste {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem 1rem;
+}
+
+.explorer-weg {
+    overflow-wrap: anywhere;
+}
+
+.explorer-weg a {
+    padding: 0.25rem 0;
+}
+
+.explorer-tabelle th,
+.explorer-tabelle td {
+    padding: 0.42rem 0.5rem;
+    vertical-align: middle;
+}
+
+.explorer-tabelle tbody tr:hover {
+    background: var(--panel-soft);
+}
+
+.explorer-tabelle tr.offen {
+    background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+}
+
+.explorer-tabelle .sp-wahl {
+    width: 2.2rem;
+}
+
+.sp-wahl input {
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0;
+    vertical-align: middle;
+}
+
+.sp-innen {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    overflow-wrap: anywhere;
+}
+
+.sp-name a {
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.sp-name a:hover {
+    text-decoration: underline;
+}
+
+.sp-name .unter {
+    display: none;
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+
+.zeichen {
+    flex: 0 0 1.2rem;
+    width: 1.2rem;
+    height: 1.2rem;
+    color: var(--muted);
+}
+
+tr[data-ordner="1"] .zeichen {
+    color: var(--accent);
+}
+
+.sp-zahl,
+.sp-zeit {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.explorer-tabelle .sp-zahl {
+    text-align: right;
+}
+
+.sp-wirkt,
+.sp-zeit {
+    color: var(--muted);
+}
+
+.sp-wirkt {
+    white-space: nowrap;
+}
+
+.sp-wirkt.zu {
+    color: var(--text);
+}
+
+.explorer-tabelle .sp-mehr {
+    width: 3rem;
+    text-align: right;
+}
+
+.sp-mehr button,
+.sp-mehr .button-like {
+    min-width: 2.5rem;
+    padding: 0.25rem 0.5rem;
+}
+
+.marke {
+    display: inline-block;
+    padding: 0.05rem 0.45rem;
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+/* Schmal, ob Handy oder neben einer offenen Datei: Groesse und Wirkung unter den Namen. */
+@container explorer (max-width: 44rem) {
+    .explorer-tabelle .sp-name {
+        width: 100%;
+    }
+
+    .explorer-tabelle .sp-wirkt,
+    .explorer-tabelle .sp-zahl,
+    .explorer-tabelle .sp-zeit {
+        display: none;
+    }
+
+    .sp-name .unter {
+        display: block;
+    }
+}
+
+/* Klebt unten, damit sie auch am Ende einer langen Liste in Reichweite ist. */
+.explorer-auswahl {
+    position: sticky;
+    bottom: 0.6rem;
+    z-index: 3;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--accent);
+    border-radius: 0.8rem;
+    background: var(--panel);
+    box-shadow: 0 8px 24px rgba(10, 24, 44, 0.18);
+}
+
+.explorer-hoch {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 0.8rem;
+}
+
+.explorer-hoch p {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.explorer-hoch-kopf {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+    overflow-wrap: anywhere;
+}
+
+.explorer-hoch progress {
+    width: 100%;
+    height: 0.7rem;
+    accent-color: var(--accent);
+}
+
+.explorer-meldung {
+    margin: 0;
+}
+
+.explorer-meldung button {
+    margin-left: 0.5rem;
+}
+
+.explorer-menue {
+    width: min(17rem, 92vw);
+    padding: 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 0.8rem;
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: 0 12px 30px rgba(10, 24, 44, 0.25);
+}
+
+.explorer-menue::backdrop {
+    background: rgba(0, 0, 0, 0.12);
+}
+
+.explorer-menue p {
+    margin: 0;
+    padding: 0.4rem 0.7rem;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.explorer-menue a,
+.explorer-menue button {
+    display: block;
+    width: 100%;
+    padding: 0.6rem 0.7rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: none;
+    color: var(--text);
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+}
+
+.explorer-menue a:hover,
+.explorer-menue button:hover {
+    background: var(--panel-soft);
+}
+
+.explorer-menue .gefahr {
+    color: var(--danger);
+}
+
+.ziel-ordner {
+    max-height: 40vh;
+    margin: 0;
+    padding: 0.3rem;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid var(--border);
+    border-radius: 0.8rem;
+}
+
+.ziel-ordner button {
+    width: 100%;
+    border: none;
+    background: none;
+    text-align: left;
+}
+
+.ziel-ordner button:hover {
+    background: var(--panel-soft);
+}
+
+#ziel-weg button {
+    padding: 0.2rem 0.5rem;
+}
+
+.feldfehler {
+    margin: 0;
+    color: color-mix(in srgb, var(--danger) 85%, var(--text));
+}
+
+.feldfehler:empty {
+    display: none;
+}
+
+.modal-actions {
+    flex-wrap: wrap;
+}
+
+.datei-inhalt {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 0.8rem;
+}
+
+.datei-kopf {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    justify-content: space-between;
+    gap: 0.6rem 1rem;
+}
+
+.datei-kopf > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.datei-kopf h2,
+.datei-kopf p {
+    margin: 0;
+}
+
+.neustart-hinweis {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem 1rem;
+    padding: 0.8rem 1.1rem;
+    border-color: var(--accent);
+}
+
+.neustart-hinweis > details {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
+.vorgemerkt summary,
+.neustart-hinweis summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.vorgemerkt ul,
+.neustart-hinweis ul {
+    display: grid;
+    gap: 0.3rem;
+    margin: 0.6rem 0 0;
+    padding: 0;
+    list-style: none;
+    overflow-wrap: anywhere;
+}
+
+.vorgemerkt li,
+.neustart-hinweis li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 0.6rem;
+}
+
 /* Seltene Aufgaben: zugeklappt, eine Zeile je Aufgabe. */
 details.aufklapp > summary {
     cursor: pointer;
@@ -3347,6 +3682,29 @@ details.aufklapp[open] > summary {
 
     .detail-knoepfe .aktionen > form > button {
         width: 100%;
+    }
+
+    .explorer-neu > button,
+    .explorer-auswahl > button {
+        flex: 1 1 45%;
+    }
+
+    .explorer-auswahl > strong {
+        flex-basis: 100%;
+    }
+
+    .sp-wahl input {
+        width: 1.35rem;
+        height: 1.35rem;
+    }
+
+    .explorer-menue {
+        margin: auto auto 0.6rem;
+    }
+
+    .explorer-menue a,
+    .explorer-menue button {
+        min-height: 2.75rem;
     }
 }
 

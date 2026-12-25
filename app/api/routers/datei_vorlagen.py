@@ -138,6 +138,9 @@ def vorlage_anwenden(
         push_flash(request, f"Vorlage nicht angewendet: {exc}", "error")
         return RedirectResponse(url=zurueck, status_code=303)
 
+    from app.services import explorer_service
+
+    explorer_service.merke_aenderung(db, server, geschrieben)
     audit_service.log_action(
         db,
         action="server.template_files_apply",

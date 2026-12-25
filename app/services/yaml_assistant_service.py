@@ -171,7 +171,7 @@ def baue(text: str, abschnitt: str | None = None) -> tuple[dict | None, str]:
     """
     if len(text) > MAX_ZEICHEN:
         return None, (f"Die Datei ist größer als {MAX_ZEICHEN // 1024} KB - dafür gibt "
-                      f"es keinen Assistenten. Änderungen gehen über den Freitext.")
+                      f"es keinen Assistenten. Du kannst sie in der Ansicht „Text“ ändern.")
     try:
         gefunden, doppelt = _felder(text)
     except (yaml.YAMLError, RecursionError) as exc:
@@ -179,7 +179,7 @@ def baue(text: str, abschnitt: str | None = None) -> tuple[dict | None, str]:
         # Seite vorher mit HTTP 500 abbrechen statt mit einer Meldung.
         kurz = str(exc).splitlines()[0] if str(exc) else "zu tief verschachtelt"
         return None, (f"Die Datei ist kein gültiges oder zu tief verschachteltes YAML "
-                      f"({kurz}). Bitte im Freitext berichtigen - danach greift der "
+                      f"({kurz}). Bitte in der Ansicht „Text“ berichtigen - danach greift der "
                       f"Assistent wieder.")
     try:
         # Nur zur Probe: laesst sich die Datei ueberhaupt laden? Wenn nicht, koennen wir
@@ -187,7 +187,7 @@ def baue(text: str, abschnitt: str | None = None) -> tuple[dict | None, str]:
         yaml.safe_load(text)
     except (yaml.YAMLError, RecursionError):
         return None, ("Die Datei enthält YAML, das der Manager nicht sicher laden kann "
-                      "(eigene Tags, zu tief verschachtelt?). Bitte den Freitext "
+                      "(eigene Tags, zu tief verschachtelt?). Bitte die Ansicht „Text“ "
                       "benutzen.")
 
     if not gefunden:
@@ -254,7 +254,7 @@ def baue(text: str, abschnitt: str | None = None) -> tuple[dict | None, str]:
                         f"Abschnitte {titel}; die anderen Seiten stehen darüber.")
     if gekuerzt:
         hinweise.append(f"Nur die ersten {MAX_FELDER} Werte werden angezeigt; der Rest ist "
-                        f"über den Freitext erreichbar.")
+                        f"in der Ansicht „Text“ erreichbar.")
     if doppelt:
         hinweise.append("Doppelt vergebene Schlüssel sind ausgelassen: "
                         + ", ".join(sorted(doppelt)[:5]) + ".")
@@ -386,7 +386,7 @@ def _einfach_moeglich(wert: str) -> bool:
 def _skalar_text(wert: str, art: str, stil: str, label: str) -> tuple[str, Any]:
     """Baut den Text, der in die Datei geht, und den Wert, der danach herauskommen muss."""
     if "\n" in wert or "\r" in wert:
-        raise YamlAssistentFehler(f"'{label}': mehrzeilige Werte gehen nur über den Freitext.")
+        raise YamlAssistentFehler(f"'{label}': mehrzeilige Werte gehen nur in der Ansicht „Text“.")
 
     if art == "bool":
         klein = wert.strip().lower()

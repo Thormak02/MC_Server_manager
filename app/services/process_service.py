@@ -1335,6 +1335,22 @@ def get_process_resource_usage(server_id: int) -> dict[str, float | int | None]:
     }
 
 
+def _dateien_in_arbeit(server_id: int) -> str:
+    """Leer = Start und Neustart duerfen. Sonst arbeitet jemand an den Dateien des Servers."""
+    from app.services import explorer_transfer_service, server_service
+
+    if server_service.is_active_duplication_source(server_id):
+        return "An den Dateien des Servers wird gerade gearbeitet - bitte warten."
+    if explorer_transfer_service.laedt_gerade(server_id):
+        return "Gerade werden Dateien für den Server hochgeladen - bitte warten."
+    return ""
+
+
+def startet_gerade(server_id: int) -> bool:
+    with _START_LOCK:
+        return server_id in _START_SLOTS
+
+
 def start_server(
     db: Session,
     server: Server,
@@ -1393,17 +1409,22 @@ def start_server(
 
         # Waehrend dieser Server gerade als Duplizier-Quelle kopiert wird, darf er nicht starten
         # (sonst sperrt/veraendert er Welt-Dateien und die Kopie wird inkonsistent).
-        from app.services import server_service as _svc
-
-        if _svc.is_active_duplication_source(server.id):
+        # Dasselbe beim Entpacken und Hochladen (is_active_duplication_source(server.id)).
+        grund = _dateien_in_arbeit(server.id)
+        if grund:
+            if server.status == "restarting":
+                # Er ist schon gestoppt; "restarting" sperrte sonst auch den Start von Hand.
+                server.status = "stopped"
+                db.add(server)
+                db.commit()
             _set_start_progress(
                 server.id,
                 active=False,
                 stage="stopped",
-                message="Server wird gerade dupliziert - bitte warten.",
+                message=grund,
                 percent=0,
             )
-            return False, "Server wird gerade dupliziert - bitte warten."
+            return False, grund
 
         base_path = Path(server.base_path).expanduser().resolve()
         if not base_path.exists() or not base_path.is_dir():
@@ -1568,6 +1589,16 @@ def start_server(
                     message=message,
                 )
                 return False, message
+
+        # Was im Explorer bei laufendem Server vorgemerkt wurde (Mods, Plugins): jetzt hinein.
+        # Vor der Frage nach fehlenden Mods - vielleicht ist die fehlende gerade dabei.
+        from app.services import explorer_service
+
+        try:
+            for zeile in explorer_service.setze_vorgemerktes_ein(server):
+                console_service.append_output(server.id, zeile)
+        except Exception as exc:  # noqa: BLE001 - darf den Start nie verhindern
+            console_service.append_output(server.id, f"Vorgemerkte Dateien übersprungen: {exc}")
 
         # Fehlt eine Mod, die das Pack verlangt, startet NIEMAND - auch nicht Autostart,
         # Aufwecken oder Zeitplan. Hier und nicht am Anfang: Oft hat gerade erst die
@@ -1845,6 +1876,10 @@ def start_server(
                 started_at=datetime.now(timezone.utc),
                 max_players=_read_max_players_from_server_properties(server.base_path),
             )
+        try:
+            explorer_service.neustart_getan(db, server.id)
+        except Exception:  # noqa: BLE001 - nur der Hinweis bliebe stehen
+            db.rollback()
 
         stream_thread = Thread(
             target=_stream_output,
@@ -1978,6 +2013,9 @@ def queue_restart(
     source: str = "manual",
 ) -> tuple[bool, str]:
     safe_delay = max(0, int(delay_seconds))
+    grund = _dateien_in_arbeit(server.id) if not safe_delay else ""
+    if grund:
+        return False, grund
     template = (warning_message or "").strip()
     if safe_delay > 0 and not template:
         template = "Server restartet in {seconds} Sekunden."
@@ -2731,6 +2769,10 @@ def restart_server(db: Session, server: Server, initiated_by_user_id: int | None
                    von_hand: bool | None = None) -> tuple[bool, str]:
     # von_hand nur weiterreichen, wenn gesetzt: Probe-Attrappen von start_server kennen es nicht.
     wie = {} if von_hand is None else {"von_hand": von_hand}
+    # VOR dem Stoppen fragen: Danach liesse der Start ihn nicht mehr hoch.
+    grund = _dateien_in_arbeit(server.id)
+    if grund:
+        return False, grund
     server.status = "restarting"
     db.add(server)
     db.commit()

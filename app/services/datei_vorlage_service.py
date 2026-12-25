@@ -114,7 +114,10 @@ def normalisiere_pfad(roh: str | None) -> str:
     if text.lower() in VERWALTETE_DATEIEN:
         raise DateiVorlageFehler(f"'{text}' schreibt der Manager selbst.")
     from app.services.code_geheimnis_service import ist_geheimnisdatei
+    from app.services.manager_ordner import ist_manager_ordner
 
+    if ist_manager_ordner(text.split("/", 1)[0]):
+        raise DateiVorlageFehler(f"'{text}': Diesen Ordner führt der Manager selbst.")
     if ist_geheimnisdatei(text):
         raise DateiVorlageFehler(f"'{text}' legt der Manager selbst hin (Geheimnis).")
     return text

@@ -15,6 +15,7 @@ from app.models.server import Server
 from app.models.server_modpack_state import ServerModpackState
 from app.models.server_permission import ServerPermission
 from app.models.server_template import ServerTemplate
+from app.models.offene_aenderung import OffeneAenderung
 from app.models.server_template_file import ServerTemplateFile
 from app.models.shop_bestellung import ShopBestellung
 from app.models.shop_erklaerung import ShopErklaerung
@@ -36,6 +37,7 @@ __all__ = [
     "FehlenderInhalt",
     "FreimarkenMitgliedschaft",
     "KiSpielerVorgang",
+    "OffeneAenderung",
     "Backup",
     "RestoreHistory",
     "JobHistory",

@@ -47,4 +47,9 @@
         </nav>
     </div>
 </section>
+{% set wartet = neustart_hinweis(current_user, server) %}
+{% if wartet %}
+{% from "_neustart_hinweis.html" import neustart_hinweis_kasten %}
+{{ neustart_hinweis_kasten(request, current_user, wartet) }}
+{% endif %}
 {% endif %}

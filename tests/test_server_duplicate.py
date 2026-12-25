@@ -227,7 +227,7 @@ def test_start_server_refused_while_duplication_source(client, monkeypatch, tmp_
         finally:
             server_service._unmark_duplication_source(src.id)
         assert ok is False
-        assert "dupliziert" in msg.lower()
+        assert "gearbeitet" in msg.lower()
 
 
 def test_duplicate_reports_progress_to_100(client, monkeypatch, tmp_path, _det_ports):

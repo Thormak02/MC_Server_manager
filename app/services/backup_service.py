@@ -112,8 +112,11 @@ def _ohne_manager_ordner(server_base: Path, paths: list[Path]) -> list[Path]:
     jeden Umfang, auch fuer den naechsten, den jemand dazubaut.
     """
     from app.services.code_geheimnis_service import ist_geheimnisdatei
+    from app.services.manager_ordner import ALLE
     from app.services.modpack_update_service import ABLAGE
 
+    # Papierkorb, Vorgemerktes und halbe Uploads: Muell und Dinge, die noch gar nicht gelten.
+    eigene = [server_base / name for name in ALLE]
     # Die Ablage alter Packdateien (modpack_update_service) ist selbst schon eine Kopie: Mit
     # ihr laege jeder Mod-Satz bis zu dreimal in jeder Sicherung.
     ablage = server_base / ABLAGE
@@ -123,7 +126,8 @@ def _ohne_manager_ordner(server_base: Path, paths: list[Path]) -> list[Path]:
         # [S48] Das Codegeheimnis nie in eine Sicherung: Daneben liegt der Abzug der
         # Datenbank, und beides zusammen machte die Codes wieder durchprobierbar. Nach einer
         # Wiederherstellung legt der Live-Start es aus data/freimarken/ wieder hin.
-        if ist_geheimnisdatei(file) or file.is_relative_to(ablage):
+        if ist_geheimnisdatei(file) or file.is_relative_to(ablage) \
+                or any(file.is_relative_to(o) for o in eigene):
             continue
         try:
             if file.resolve().is_relative_to(ordner):
@@ -331,6 +335,10 @@ def create_backup(
 
     if modpack_update_service.laeuft(server.id):
         raise ValueError("Das Modpack wird gerade aktualisiert - bitte danach sichern.")
+    from app.services import explorer_transfer_service
+
+    if explorer_transfer_service.entpackt_gerade(server.id):
+        raise ValueError("Gerade wird ein ZIP entpackt - bitte danach sichern.")
     # Sonst laege nach einem Abriss ein halb getauschtes Pack in der Sicherung.
     if not is_running(server.id):
         modpack_update_service.raeume_vor_dem_start(db, server)
@@ -592,7 +600,13 @@ def delete_backup(db: Session, *, backup: Backup, initiated_by_user_id: int | No
 
 
 def _clear_directory_contents(target: Path) -> None:
+    """Der Papierkorb bleibt: Was jemand geloescht hat, holt er auch nach einer
+    Wiederherstellung noch zurueck. Vorgemerktes galt dem alten Stand und geht."""
+    from app.services.manager_ordner import PAPIERKORB
+
     for child in target.iterdir():
+        if child.name == PAPIERKORB:
+            continue
         if child.is_dir():
             shutil.rmtree(child)
         else:
@@ -615,6 +629,7 @@ def restore_backup(
     # Ein Restore leert den Serverordner - waehrend eine Sicherung ihn liest,
     # wuerde sie still unvollstaendig und trotzdem "success".
     _kein_hintergrundlauf(server.id)
+    from app.services.manager_ordner import ist_manager_ordner
     from app.services.server_service import is_active_duplication_source
 
     if is_active_duplication_source(server.id):
@@ -658,6 +673,8 @@ def restore_backup(
             _clear_directory_contents(base)
 
             for item in temp_dir.iterdir():
+                if ist_manager_ordner(item.name):
+                    continue
                 destination = base / item.name
                 shutil.move(str(item), str(destination))
         finally:

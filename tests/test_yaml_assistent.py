@@ -307,7 +307,7 @@ def test_yaml_endung_zaehlt_auch():
 def test_ohne_assistent_gibt_es_eine_erklaerung():
     hinweis = assistent_hinweis("mein.cfg", "irgendwas\n")
 
-    assert "Freitext" in hinweis
+    assert "als Text" in hinweis
 
 
 def test_kaputtes_yaml_erklaert_sich_auch_auf_der_seite():
@@ -493,7 +493,7 @@ def test_sehr_grosse_dateien_werden_abgelehnt():
     payload, grund = ya.baue("x: " + "y" * (ya.MAX_ZEICHEN + 10) + "\n")
 
     assert payload is None
-    assert "Freitext" in grund
+    assert "Ansicht „Text“" in grund
 
 
 def test_feindliche_datei_macht_die_seite_nicht_kaputt(client, tmp_path):

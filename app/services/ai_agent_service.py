@@ -612,6 +612,9 @@ def _tue_einstellung(db: Session, user: User, server: Server, p: dict) -> dict:
                                                         neuer_inhalt))
 
     write_text_file(server, "server.properties", neuer_inhalt)
+    from app.services import explorer_service
+
+    explorer_service.merke_aenderung(db, server, ["server.properties"])
     alt = geprueft["aenderungen"][0]["alt"]
     return {"meldung": f"server.properties: {schluessel} von '{alt}' auf '{wert}' "
                        f"gesetzt. Wirksam wird das beim nächsten Start.",

@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlencode
@@ -5,6 +6,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
 from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse, RedirectResponse,
                                StreamingResponse)
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
@@ -16,18 +18,17 @@ from app.services import (
 )
 from app.services.auth_service import get_current_user_from_session
 from app.services.file_service import (
+    _is_text_file,
     add_access_entry,
     build_content_from_assistant,
     create_directory,
     create_text_file,
-    delete_path,
     get_access_schema_key_label,
     get_assistant_payload,
     assistent_hinweis,
     get_download_file,
     get_whitelist_enabled,
     ist_serverprotokoll,
-    list_files,
     liste_mit_metadaten,
     SORTIERUNGEN,
     zaehle_oeffnung,
@@ -35,10 +36,12 @@ from app.services.file_service import (
     read_text_file,
     remove_access_entry,
     set_whitelist_enabled,
+    resolve_server_path,
     update_op_level,
-    upload_file as upload_server_file,
     write_text_file,
 )
+from app.services import explorer_service as ex
+from app.services import explorer_transfer_service as xt
 from app.services.log_maske import (
     ARCHIV_NUR_MIT_DATEIRECHT,
     anhang_kopf,
@@ -51,6 +54,9 @@ from app.web.routes.pages import build_context, push_flash, templates
 
 
 router = APIRouter(include_in_schema=False)
+
+# Darueber haengt der Browser am Textfeld; ein gewachsenes Log hat schnell 200 MB.
+EDITOR_HOECHSTENS = 4 * 1024 ** 2
 
 
 def _require_user(request: Request, db: Session):
@@ -99,25 +105,59 @@ def _zugang_erlaubt(request: Request, db: Session, current_user, server,
     return False
 
 
-def _ziel_pfad(ordner: str | None, dateiname: str) -> str:
-    """Wohin der Upload gehen wird - ohne die Datei anzufassen."""
-    teil = (ordner or ".").replace("\\", "/").strip().strip("/")
-    while teil.startswith("./"):
-        teil = teil[2:]
-    name = Path((dateiname or "").replace("\\", "/")).name
-    return f"{teil}/{name}" if teil and teil != "." else name
+def _wer_darf(current_user) -> dict[str, object]:
+    from app.core.constants import UserRole
+
+    return {"wer": current_user.username,
+            "admin": (current_user.role or "") in {UserRole.SUPER_ADMIN.value,
+                                                   UserRole.ADMIN.value}}
 
 
-def _als_text(rohdaten: bytes) -> str:
-    """Der hochgeladene Inhalt als Text - notfalls mit Ersatzzeichen.
-
-    Eine server.properties in einer anderen Kodierung soll die Whitelist-Pruefung nicht
-    umgehen koennen; die gesuchte Zeile ist in jeder ASCII-nahen Kodierung lesbar.
-    """
+def _nimm_upload(db: Session, current_user, server, upload: UploadFile, target_dir: str,
+                 name: str, overwrite: bool) -> tuple[str, bool]:
+    """Das Formular ohne Skript und die alte Schnittstelle: eine Datei am Stueck. Gleiche
+    Schranken wie im Explorer. Rueckgabe: (Pfad, kommt erst beim naechsten Start)."""
+    ziel = ex.zielpfad(server, target_dir, Path(name.replace("\\", "/")).name)
+    if not ziel.parent.is_dir():
+        raise ValueError("Diesen Ordner gibt es nicht.")
+    teil = xt.zwischenablage(server)
     try:
-        return rohdaten.decode("utf-8", errors="replace")
-    except AttributeError:
-        return ""
+        with teil.open("wb") as nach:
+            shutil.copyfileobj(upload.file, nach, 1 << 20)
+        gross = teil.stat().st_size
+        spaeter = ex.lege_ab(server, teil, ziel, ersetzen=overwrite, **_wer_darf(current_user))
+    finally:
+        teil.unlink(missing_ok=True)
+    pfad = ex.rel(server, ziel)
+    if not spaeter:
+        ex.merke_aenderung(db, server, [pfad])
+    audit_service.log_action(db, action="server.file_upload", user_id=current_user.id,
+                             server_id=server.id, details=f"path={pfad} size={gross}")
+    return pfad, spaeter
+
+
+def _loesche(db: Session, current_user, server, pfad: str, recursive: bool) -> str:
+    ziel = resolve_server_path(server, pfad)
+    if ziel.is_dir() and not recursive and any(ziel.iterdir()):
+        raise ValueError("In dem Ordner liegt noch etwas. Kreuze „Ordner mit allem darin“ an.")
+    erg = ex.loesche(server, [pfad], **_wer_darf(current_user))
+    ex.merke_aenderung(db, server, erg.geaendert)
+    namen = ", ".join(erg.geaendert + erg.vorgemerkt)
+    audit_service.log_action(db, action="server.file_delete", user_id=current_user.id,
+                             server_id=server.id, details=f"path={namen} recursive={recursive}")
+    if erg.vorgemerkt:
+        return f"{namen} wird beim nächsten Start entfernt."
+    return f"{namen} liegt jetzt im Papierkorb, sieben Tage lang."
+
+
+def _fehlersatz(db: Session, current_user, server, exc: Exception) -> str:
+    if isinstance(exc, ex.KeinRecht):
+        audit_service.log_action(db, action="server.access_change_denied",
+                                 user_id=current_user.id, server_id=server.id,
+                                 details=f"datei={exc.pfad}")
+    if isinstance(exc, ValueError):
+        return str(exc)
+    return "Das Laufwerk hat einen Fehler gemeldet. Ist die Datei gerade geöffnet?"
 
 
 def _aufgeloester_pfad(server, pfad: str) -> str:
@@ -203,7 +243,8 @@ def _build_access_runtime_command(*, list_key: str, identity: str, action: str) 
 
 def _dateien_url(server_id: int, *, datei: str | None = None, modus: str | None = None,
                  sort: str | None = None, richtung: str | None = None,
-                 suche: str | None = None, abschnitt: str | None = None) -> str:
+                 suche: str | None = None, abschnitt: str | None = None,
+                 ordner: str | None = None, ansicht: str | None = None) -> str:
     """Der Weg zurueck zur Dateiseite - MIT dem Zustand der Liste.
 
     Jede Ruecksprungstelle hatte ihre eigene URL zusammengebaut und dabei Sortierung,
@@ -214,7 +255,8 @@ def _dateien_url(server_id: int, *, datei: str | None = None, modus: str | None 
     """
     paare = [(name, wert) for name, wert in (("file", datei), ("mode", modus),
                                              ("sort", sort), ("dir", richtung),
-                                             ("q", suche), ("abschnitt", abschnitt))
+                                             ("q", suche), ("abschnitt", abschnitt),
+                                             ("pfad", ordner), ("ansicht", ansicht))
              if wert]
     basis = f"/servers/{server_id}/files"
     return f"{basis}?{urlencode(paare)}" if paare else basis
@@ -253,8 +295,12 @@ def files_page(
     dir: str | None = None,
     q: str | None = None,
     abschnitt: str | None = None,
+    pfad: str | None = None,
+    ansicht: str | None = None,
     db: Session = Depends(get_db),
 ):
+    """Ein Ordner, dazu die geoeffnete Datei. ``ansicht``: "alle" (jede Textdatei in einer
+    Liste) oder "papierkorb"; sonst der Ordner ``pfad`` bzw. der, in dem die Datei liegt."""
     current_user = _require_user(request, db)
     if current_user is None:
         return RedirectResponse(url="/login", status_code=303)
@@ -264,10 +310,8 @@ def files_page(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Server not found")
     if not can_view_server(db, current_user, server):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+    can_edit = can_edit_server_files(db, current_user, server)
 
-    dateiliste = liste_mit_metadaten(server, db, sortierung=sort, richtung=dir,
-                                     suche=q or "")
-    available_files = [eintrag["pfad"] for eintrag in dateiliste["dateien"]]
     selected_file = (file or "").strip() or None
     file_content = None
     assistant_payload = None
@@ -278,6 +322,10 @@ def files_page(
 
     if selected_file:
         try:
+            gross = resolve_server_path(server, selected_file, expect_file=True).stat().st_size
+            if gross > EDITOR_HOECHSTENS:
+                raise ValueError(f"{Path(selected_file).name} ist zu groß für die Ansicht im "
+                                 "Browser. Lade die Datei herunter.")
             file_content = read_text_file(server, selected_file)
             # Erst nach dem erfolgreichen Lesen zaehlen - ein Fehlversuch ist keine Nutzung.
             zaehle_oeffnung(db, server, selected_file)
@@ -293,6 +341,28 @@ def files_page(
             push_flash(request, str(exc), "error")
             selected_file = None
 
+    laeuft = ex.laeuft(server)
+    ansicht = ansicht if ansicht in ("alle", "papierkorb") else ""
+    if not can_edit:
+        # Der Explorer gehoert zum Dateirecht. Wer nur ansehen darf, behaelt, was er immer
+        # hatte: die Liste der Textdateien, keine Welten und keine Plugin-Daten.
+        ansicht = "alle"
+    if pfad is None and selected_file and not q:
+        pfad = selected_file.replace("\\", "/").rpartition("/")[0]
+    if ansicht == "alle":
+        dateiliste = liste_mit_metadaten(server, db, sortierung=sort, richtung=dir, suche=q or "")
+        dateiliste |= {"eintraege": [ex.als_eintrag(server, e, laeuft)
+                                     for e in dateiliste["dateien"]],
+                       "pfad": "", "weg": [], "abgebrochen": False, "fehlt": False}
+    else:
+        try:
+            dateiliste = ex.ansicht(server, db, ordner=pfad or "", suche=q or "", sortierung=sort,
+                                    richtung=dir)
+        except ValueError as exc:
+            push_flash(request, str(exc), "error")
+            dateiliste = ex.ansicht(server, db, sortierung=sort, richtung=dir)
+    korb = ex.papierkorb(server) if can_edit and not dateiliste["fehlt"] else []
+
     return templates.TemplateResponse(
         request,
         "files.html",
@@ -301,15 +371,18 @@ def files_page(
             current_user=current_user,
             page_title=f"Dateien: {server.name}",
             server=server,
-            available_files=available_files,
             dateiliste=dateiliste,
+            ansicht=ansicht,
+            papierkorb=korb,
+            vorgemerkt=ex.vorgemerktes(server) if not laeuft else [],
+            laeuft=laeuft,
             sortierungen=SORTIERUNGEN,
             selected_file=selected_file,
             file_content=file_content,
             assistant_payload=assistant_payload,
             assistant_hinweis=assistant_hinweis,
             selected_mode=selected_mode,
-            can_edit=can_edit_server_files(db, current_user, server),
+            can_edit=can_edit,
         ),
     )
 
@@ -553,6 +626,8 @@ def save_file_action(
     liste_sort: Annotated[str | None, Form(alias="__liste_sort")] = None,
     liste_dir: Annotated[str | None, Form(alias="__liste_dir")] = None,
     liste_q: Annotated[str | None, Form(alias="__liste_q")] = None,
+    liste_pfad: Annotated[str | None, Form(alias="__liste_pfad")] = None,
+    liste_ansicht: Annotated[str | None, Form(alias="__liste_ansicht")] = None,
     db: Session = Depends(get_db),
 ):
     current_user = _require_user(request, db)
@@ -569,7 +644,8 @@ def save_file_action(
                            neuer_inhalt=content):
         return RedirectResponse(url=_dateien_url(server_id, datei=relative_path, modus="raw",
                                                  sort=liste_sort, richtung=liste_dir,
-                                                 suche=liste_q), status_code=303)
+                                                 suche=liste_q, ordner=liste_pfad,
+                                             ansicht=liste_ansicht), status_code=303)
 
     try:
         write_text_file(server, relative_path, content)
@@ -577,7 +653,8 @@ def save_file_action(
         push_flash(request, str(exc), "error")
         return RedirectResponse(url=_dateien_url(server_id, datei=relative_path, modus="raw",
                                                  sort=liste_sort, richtung=liste_dir,
-                                                 suche=liste_q), status_code=303)
+                                                 suche=liste_q, ordner=liste_pfad,
+                                             ansicht=liste_ansicht), status_code=303)
 
     audit_service.log_action(
         db,
@@ -586,10 +663,12 @@ def save_file_action(
         server_id=server.id,
         details=f"path={relative_path} mode=raw",
     )
+    ex.merke_aenderung(db, server, [relative_path.replace("\\", "/")])
     push_flash(request, f"Datei '{relative_path}' gespeichert.", "success")
     return RedirectResponse(url=_dateien_url(server_id, datei=relative_path, modus="raw",
                                              sort=liste_sort, richtung=liste_dir,
-                                             suche=liste_q), status_code=303)
+                                             suche=liste_q, ordner=liste_pfad,
+                                             ansicht=liste_ansicht), status_code=303)
 
 
 @router.post("/servers/{server_id}/files/assistant-save")
@@ -615,11 +694,13 @@ async def save_file_assistant_action(
     liste_sort = str(form.get("__liste_sort") or "") or None
     liste_dir = str(form.get("__liste_dir") or "") or None
     liste_q = str(form.get("__liste_q") or "") or None
+    liste_pfad = str(form.get("__liste_pfad") or "") or None
+    liste_ansicht = str(form.get("__liste_ansicht") or "") or None
     # Der gezeigte Abschnitt einer grossen YAML-Datei - nur fuer den Ruecksprung.
     abschnitt = str(form.get("__abschnitt") or "")[:200] or None
     data = {key: str(value) for key, value in form.items()
             if key not in {"relative_path", "__liste_sort", "__liste_dir", "__liste_q",
-                           "__abschnitt"}}
+                           "__liste_pfad", "__liste_ansicht", "__abschnitt"}}
 
     # YAML wird nicht neu erzeugt, sondern im vorhandenen Text ersetzt - dafuer braucht
     # der Assistent den Stand, der gerade auf der Platte liegt.
@@ -639,7 +720,8 @@ async def save_file_assistant_action(
         push_flash(request, f"Speichern hat nicht geklappt: {exc}", "error")
         return RedirectResponse(
             url=_dateien_url(server_id, datei=relative_path, modus="assistant",
-                             sort=liste_sort, richtung=liste_dir, suche=liste_q,
+                             sort=liste_sort, richtung=liste_dir, suche=liste_q, ordner=liste_pfad,
+                                             ansicht=liste_ansicht,
                              abschnitt=abschnitt),
             status_code=303,
         )
@@ -651,10 +733,12 @@ async def save_file_assistant_action(
         server_id=server.id,
         details=f"path={relative_path} mode=assistant",
     )
+    ex.merke_aenderung(db, server, [relative_path.replace("\\", "/")])
     push_flash(request, f"Datei '{relative_path}' gespeichert.", "success")
     return RedirectResponse(
         url=_dateien_url(server_id, datei=relative_path, modus="assistant",
-                         sort=liste_sort, richtung=liste_dir, suche=liste_q,
+                         sort=liste_sort, richtung=liste_dir, suche=liste_q, ordner=liste_pfad,
+                                             ansicht=liste_ansicht,
                          abschnitt=abschnitt),
         status_code=303,
     )
@@ -727,6 +811,8 @@ async def upload_file_action(
     liste_sort: Annotated[str | None, Form(alias="__liste_sort")] = None,
     liste_dir: Annotated[str | None, Form(alias="__liste_dir")] = None,
     liste_q: Annotated[str | None, Form(alias="__liste_q")] = None,
+    liste_pfad: Annotated[str | None, Form(alias="__liste_pfad")] = None,
+    liste_ansicht: Annotated[str | None, Form(alias="__liste_ansicht")] = None,
     db: Session = Depends(get_db),
 ):
     current_user = _require_user(request, db)
@@ -739,49 +825,27 @@ async def upload_file_action(
     if not can_edit_server_files(db, current_user, server):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
-    zurueck = _dateien_url(server_id, sort=liste_sort, richtung=liste_dir, suche=liste_q)
+    zurueck = _dateien_url(server_id, sort=liste_sort, richtung=liste_dir, suche=liste_q, ordner=liste_pfad,
+                                             ansicht=liste_ansicht)
     filename = (upload.filename or "").strip()
     if not filename:
         push_flash(request, "Bitte eine Datei auswählen.", "error")
         return RedirectResponse(url=zurueck, status_code=303)
 
     try:
-        payload = await upload.read()
-    except Exception as exc:  # noqa: BLE001
-        push_flash(request, f"Hochladen hat nicht geklappt: {exc}", "error")
+        relative_path, spaeter = await run_in_threadpool(
+            _nimm_upload, db, current_user, server, upload, target_dir, filename, overwrite)
+    except (ValueError, OSError) as exc:
+        push_flash(request, _fehlersatz(db, current_user, server, exc), "error")
         return RedirectResponse(url=zurueck, status_code=303)
 
-    # Eine hochgeladene ops.json ueberschreibt die vorhandene - derselbe Weg wie der
-    # Editor, also dieselbe Schranke. Geprueft wird vor dem Schreiben, deshalb wird der
-    # Zielpfad hier vorab gebildet.
-    ziel = _ziel_pfad(target_dir, filename)
-    if _datei_sperre_flash(request, db, current_user, server, ziel,
-                           neuer_inhalt=_als_text(payload)):
-        return RedirectResponse(url=zurueck, status_code=303)
-
-    try:
-        relative_path = upload_server_file(
-            server,
-            target_dir=(target_dir or ".").strip() or ".",
-            original_filename=filename,
-            content_bytes=payload,
-            overwrite=overwrite,
-        )
-    except ValueError as exc:
-        push_flash(request, str(exc), "error")
-        return RedirectResponse(url=zurueck, status_code=303)
-
-    audit_service.log_action(
-        db,
-        action="server.file_upload",
-        user_id=current_user.id,
-        server_id=server.id,
-        details=f"path={relative_path} size={len(payload)}",
-    )
-    push_flash(request, f"Datei hochgeladen: {relative_path}", "success")
-    return RedirectResponse(url=_dateien_url(server_id, datei=relative_path, modus="raw",
+    push_flash(request, f"Datei hochgeladen: {relative_path}"
+               + (". Sie kommt beim nächsten Start dazu." if spaeter else ""), "success")
+    offen = None if spaeter or not _is_text_file(Path(relative_path)) else relative_path
+    return RedirectResponse(url=_dateien_url(server_id, datei=offen, modus="raw" if offen else None,
                                              sort=liste_sort, richtung=liste_dir,
-                                             suche=liste_q), status_code=303)
+                                             suche=liste_q, ordner=liste_pfad,
+                                             ansicht=liste_ansicht), status_code=303)
 
 
 @router.post("/servers/{server_id}/directories")
@@ -792,6 +856,8 @@ def create_directory_action(
     liste_sort: Annotated[str | None, Form(alias="__liste_sort")] = None,
     liste_dir: Annotated[str | None, Form(alias="__liste_dir")] = None,
     liste_q: Annotated[str | None, Form(alias="__liste_q")] = None,
+    liste_pfad: Annotated[str | None, Form(alias="__liste_pfad")] = None,
+    liste_ansicht: Annotated[str | None, Form(alias="__liste_ansicht")] = None,
     db: Session = Depends(get_db),
 ):
     current_user = _require_user(request, db)
@@ -804,7 +870,8 @@ def create_directory_action(
     if not can_edit_server_files(db, current_user, server):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
-    zurueck = _dateien_url(server_id, sort=liste_sort, richtung=liste_dir, suche=liste_q)
+    zurueck = _dateien_url(server_id, sort=liste_sort, richtung=liste_dir, suche=liste_q, ordner=liste_pfad,
+                                             ansicht=liste_ansicht)
     try:
         created = create_directory(server, relative_dir)
     except ValueError as exc:
@@ -831,6 +898,8 @@ def create_text_file_action(
     liste_sort: Annotated[str | None, Form(alias="__liste_sort")] = None,
     liste_dir: Annotated[str | None, Form(alias="__liste_dir")] = None,
     liste_q: Annotated[str | None, Form(alias="__liste_q")] = None,
+    liste_pfad: Annotated[str | None, Form(alias="__liste_pfad")] = None,
+    liste_ansicht: Annotated[str | None, Form(alias="__liste_ansicht")] = None,
     db: Session = Depends(get_db),
 ):
     current_user = _require_user(request, db)
@@ -846,7 +915,8 @@ def create_text_file_action(
     if _datei_sperre_flash(request, db, current_user, server, relative_path,
                            neuer_inhalt=initial_content or ""):
         return RedirectResponse(url=_dateien_url(server_id, sort=liste_sort,
-                                                 richtung=liste_dir, suche=liste_q),
+                                                 richtung=liste_dir, suche=liste_q, ordner=liste_pfad,
+                                             ansicht=liste_ansicht),
                                 status_code=303)
 
     try:
@@ -854,7 +924,8 @@ def create_text_file_action(
     except ValueError as exc:
         push_flash(request, str(exc), "error")
         return RedirectResponse(url=_dateien_url(server_id, sort=liste_sort,
-                                                 richtung=liste_dir, suche=liste_q),
+                                                 richtung=liste_dir, suche=liste_q, ordner=liste_pfad,
+                                             ansicht=liste_ansicht),
                                 status_code=303)
 
     audit_service.log_action(
@@ -864,10 +935,12 @@ def create_text_file_action(
         server_id=server.id,
         details=f"path={created}",
     )
+    ex.merke_aenderung(db, server, [created])
     push_flash(request, f"Textdatei erstellt: {created}", "success")
     return RedirectResponse(url=_dateien_url(server_id, datei=created, modus="raw",
                                              sort=liste_sort, richtung=liste_dir,
-                                             suche=liste_q), status_code=303)
+                                             suche=liste_q, ordner=liste_pfad,
+                                             ansicht=liste_ansicht), status_code=303)
 
 
 @router.post("/servers/{server_id}/files/delete")
@@ -879,6 +952,8 @@ def delete_file_action(
     liste_sort: Annotated[str | None, Form(alias="__liste_sort")] = None,
     liste_dir: Annotated[str | None, Form(alias="__liste_dir")] = None,
     liste_q: Annotated[str | None, Form(alias="__liste_q")] = None,
+    liste_pfad: Annotated[str | None, Form(alias="__liste_pfad")] = None,
+    liste_ansicht: Annotated[str | None, Form(alias="__liste_ansicht")] = None,
     db: Session = Depends(get_db),
 ):
     current_user = _require_user(request, db)
@@ -891,25 +966,14 @@ def delete_file_action(
     if not can_edit_server_files(db, current_user, server):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
-    zurueck = _dateien_url(server_id, sort=liste_sort, richtung=liste_dir, suche=liste_q)
-    if _datei_sperre_flash(request, db, current_user, server, relative_path,
-                           neuer_inhalt=""):
-        return RedirectResponse(url=zurueck, status_code=303)
-
+    zurueck = _dateien_url(server_id, sort=liste_sort, richtung=liste_dir, suche=liste_q, ordner=liste_pfad,
+                                             ansicht=liste_ansicht)
     try:
-        deleted = delete_path(server, relative_path, recursive=recursive)
-    except ValueError as exc:
-        push_flash(request, str(exc), "error")
+        satz = _loesche(db, current_user, server, relative_path, recursive)
+    except (ValueError, OSError) as exc:
+        push_flash(request, _fehlersatz(db, current_user, server, exc), "error")
         return RedirectResponse(url=zurueck, status_code=303)
-
-    audit_service.log_action(
-        db,
-        action="server.file_delete",
-        user_id=current_user.id,
-        server_id=server.id,
-        details=f"path={deleted} recursive={recursive}",
-    )
-    push_flash(request, f"Gelöscht: {deleted}", "success")
+    push_flash(request, satz, "success")
     return RedirectResponse(url=zurueck, status_code=303)
 
 
@@ -933,36 +997,14 @@ async def api_upload_file_action(
         return JSONResponse(status_code=403, content={"detail": "Forbidden"})
 
     try:
-        payload = await upload.read()
-    except Exception as exc:  # noqa: BLE001
-        return JSONResponse(status_code=400, content={"detail": str(exc)})
-
-    gesperrt = _dauerhafte_sperre(db, current_user, server,
-                                  _ziel_pfad(target_dir, upload.filename or ""),
-                                  neuer_inhalt=_als_text(payload))
-    if gesperrt:
-        return JSONResponse(status_code=403,
-                            content={"detail": f"Dafür braucht es Admin-Rechte: {gesperrt}"})
-
-    try:
-        relative_path = upload_server_file(
-            server,
-            target_dir=(target_dir or ".").strip() or ".",
-            original_filename=upload.filename or "",
-            content_bytes=payload,
-            overwrite=overwrite,
-        )
-    except ValueError as exc:
-        return JSONResponse(status_code=400, content={"detail": str(exc)})
-
-    audit_service.log_action(
-        db,
-        action="server.file_upload",
-        user_id=current_user.id,
-        server_id=server.id,
-        details=f"path={relative_path} size={len(payload)}",
-    )
-    return JSONResponse({"status": "ok", "path": relative_path, "size": len(payload)})
+        relative_path, spaeter = await run_in_threadpool(
+            _nimm_upload, db, current_user, server, upload, target_dir, upload.filename or "",
+            overwrite)
+    except (ValueError, OSError) as exc:
+        return JSONResponse(status_code=403 if isinstance(exc, ex.KeinRecht) else 400,
+                            content={"detail": _fehlersatz(db, current_user, server, exc)})
+    return JSONResponse({"status": "ok", "path": relative_path, "size": upload.size or 0,
+                         "vorgemerkt": spaeter})
 
 
 @router.delete("/api/servers/{server_id}/files", response_class=JSONResponse)
@@ -983,24 +1025,12 @@ def api_delete_file_action(
     if not can_edit_server_files(db, current_user, server):
         return JSONResponse(status_code=403, content={"detail": "Forbidden"})
 
-    gesperrt = _dauerhafte_sperre(db, current_user, server, path, neuer_inhalt="")
-    if gesperrt:
-        return JSONResponse(status_code=403,
-                            content={"detail": f"Dafür braucht es Admin-Rechte: {gesperrt}"})
-
     try:
-        deleted = delete_path(server, path, recursive=recursive)
-    except ValueError as exc:
-        return JSONResponse(status_code=400, content={"detail": str(exc)})
-
-    audit_service.log_action(
-        db,
-        action="server.file_delete",
-        user_id=current_user.id,
-        server_id=server.id,
-        details=f"path={deleted} recursive={recursive}",
-    )
-    return JSONResponse({"status": "ok", "path": deleted})
+        satz = _loesche(db, current_user, server, path, recursive)
+    except (ValueError, OSError) as exc:
+        return JSONResponse(status_code=403 if isinstance(exc, ex.KeinRecht) else 400,
+                            content={"detail": _fehlersatz(db, current_user, server, exc)})
+    return JSONResponse({"status": "ok", "path": path, "detail": satz})
 
 
 @router.post("/api/servers/{server_id}/directories", response_class=JSONResponse)

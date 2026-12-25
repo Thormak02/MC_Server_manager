@@ -3,8 +3,9 @@
 Die Verwaltungsoberflaeche ist absichtlich aus dem Internet erreichbar. Alles hinter dem
 Login gilt damit als intern; die Schranke selbst ist die einzige Verteidigungslinie.
 
-Besonderheit dieses Projekts: die Anmeldung wird NICHT als FastAPI-Abhaengigkeit geprueft,
-sondern im Funktionsrumpf (`_require_logged_in`, `_require_user`, `_require_super_admin`,
+Besonderheit dieses Projekts: die Anmeldung wird fast ueberall NICHT als FastAPI-Abhaengigkeit
+geprueft (Ausnahme seit 25.12.2026: der Datei-Explorer, siehe ``_waechter``), sondern im
+Funktionsrumpf (`_require_logged_in`, `_require_user`, `_require_super_admin`,
 ...). Ein `Depends` zu vergessen faellt sofort auf - eine vergessene Zeile im Rumpf nicht.
 Genau diese Luecke schliesst der Test unten: er geht JEDE registrierte Route durch und
 besteht darauf, dass im erreichbaren Quelltext eine Anmeldepruefung vorkommt.
@@ -98,6 +99,18 @@ def _erreichbarer_quelltext(fn, tiefe: int = _HELFERTIEFE) -> str:
     return "\n".join(teile)
 
 
+def _waechter(route) -> str:
+    """Quelltext der FastAPI-Abhaengigkeiten: Der Explorer prueft in ``Zugriff`` und nicht in
+    jeder Route (dass es wirkt, prueft test_explorer an jeder seiner Routen)."""
+    return "\n".join(inspect.getsource(d.call) for d in route.dependant.dependencies
+                     if inspect.isclass(d.call) or inspect.isfunction(d.call))
+
+
+def _ohne_waechter() -> set:
+    return {route.endpoint for route in create_app().routes if hasattr(route, "dependant")
+            and not any(m in _waechter(route) for m in _AUTH_MARKER)}
+
+
 def _routen():
     app = create_app()
     for route in app.routes:
@@ -112,10 +125,12 @@ def _routen():
 
 def test_every_route_checks_the_login():
     """Keine Route ohne Anmeldepruefung - ausser den ausdruecklich oeffentlichen."""
+    ohne_waechter = {(fn.__module__, fn.__name__) for fn in _ohne_waechter()}
     ungeschuetzt = [
         f"{methode} {pfad}  ({fn.__module__.split('.')[-1]}.{fn.__name__})"
         for methode, pfad, fn in _routen()
         if not _ist_oeffentlich(pfad)
+        and (fn.__module__, fn.__name__) in ohne_waechter
         and not any(m in _erreichbarer_quelltext(fn) for m in _AUTH_MARKER)
     ]
     assert ungeschuetzt == [], (

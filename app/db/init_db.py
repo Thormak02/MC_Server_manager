@@ -18,6 +18,7 @@ from app.models.app_setting import AppSetting  # noqa: F401
 from app.models.backup import Backup  # noqa: F401
 from app.models.fehlender_inhalt import FehlenderInhalt
 from app.models.file_usage import FileUsage  # noqa: F401
+from app.models.offene_aenderung import OffeneAenderung
 from app.models.freimarken_mitgliedschaft import (  # noqa: F401
     FreimarkenMitgliedschaft,
 )
@@ -404,6 +405,7 @@ def _cleanup_orphaned_server_relations() -> None:
         server_ids = select(Server.id)
         db.execute(delete(UserFavorit).where(~UserFavorit.server_id.in_(server_ids)))
         db.execute(delete(FehlenderInhalt).where(~FehlenderInhalt.server_id.in_(server_ids)))
+        db.execute(delete(OffeneAenderung).where(~OffeneAenderung.server_id.in_(server_ids)))
         db.execute(delete(UserFavorit).where(~UserFavorit.user_id.in_(select(User.id))))
         job_ids = select(ScheduledJob.id)
         backup_ids = select(Backup.id)

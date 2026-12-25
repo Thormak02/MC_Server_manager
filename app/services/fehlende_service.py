@@ -192,11 +192,11 @@ def pruefe_ordner(db: Session, server: Server) -> int:
 
 def bereit(server: Server) -> str:
     """Darf gerade jemand Dateien in mods legen? Leer = ja, sonst der Grund."""
+    from app.services import explorer_service as ex
     from app.services import modpack_update_service as mus
     from app.services import process_service
 
-    if process_service.is_running(server.id) or server.status in {
-            "running", "starting", "stopping", "restarting", "backup_running", "provisioning"}:
+    if process_service.is_running(server.id) or server.status in ex.LAEUFT | ex.ARBEITET:
         return "Der Server arbeitet gerade. Stoppe ihn, dann lade die Mod hoch."
     if mus.laeuft(server.id):
         return "Gerade wird das Modpack eingespielt. Bitte warte einen Moment."

@@ -37,6 +37,15 @@ def _darf_server_steuern(request: Request, user: object | None, server: object) 
     return merker[server.id]
 
 
+def _darf_dateien(request: Request, user: object | None, server: object) -> bool:
+    from sqlalchemy.orm import object_session
+
+    from app.services.server_service import can_edit_server_files
+
+    db = object_session(server)
+    return user is not None and db is not None and can_edit_server_files(db, user, server)
+
+
 def _sleep_delay_parts(seconds: object) -> dict[str, object]:
     from app.services.server_service import split_sleep_delay_seconds
 
@@ -55,6 +64,26 @@ def _freimarken_leiste(request: Request, current_user: object | None) -> dict | 
     if not hasattr(request.state, "freimarken_leiste"):
         request.state.freimarken_leiste = leiste_oder_nichts(current_user, request.url.path)
     return request.state.freimarken_leiste
+
+
+def _neustart_hinweis(current_user: object | None, server: object | None) -> dict | None:
+    """Aenderungen, die erst nach dem Neustart gelten (explorer_service). ``server`` darf auch
+    seine Nummer sein. Fuer die Serverseiten und den Freimarken-Bereich; wirft nie."""
+    from sqlalchemy.orm import object_session
+
+    from app.models.server import Server
+    from app.services import explorer_service
+
+    if current_user is None or not server or current_user.role == UserRole.VIEW_ONLY.value:
+        return None
+    try:
+        db = object_session(current_user)
+        if isinstance(server, int):
+            server = db.get(Server, server)
+        hinweis = explorer_service.neustart_hinweis(db, server)
+        return None if hinweis is None else {**hinweis, "server": server}
+    except Exception:  # noqa: BLE001 - ein Hinweis ist keinen Absturz wert
+        return None
 
 
 def _freimarken_seitenname(seite: dict) -> str:
@@ -81,9 +110,11 @@ def _offene_bestellungen() -> int | None:
 # In Templates verfuegbar: {{ server_status_view(server).color }} etc.
 templates.env.globals["server_status_view"] = _server_status_view
 templates.env.globals["darf_server_steuern"] = _darf_server_steuern
+templates.env.globals["darf_dateien"] = _darf_dateien
 templates.env.globals["sleep_delay_parts"] = _sleep_delay_parts
 templates.env.globals["freimarken_leiste"] = _freimarken_leiste
 templates.env.globals["freimarken_seitenname"] = _freimarken_seitenname
+templates.env.globals["neustart_hinweis"] = _neustart_hinweis
 templates.env.globals["offene_bestellungen"] = _offene_bestellungen
 
 
