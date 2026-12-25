@@ -1,9 +1,12 @@
-from fastapi import APIRouter, Depends, Request
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.core.constants import UserRole
 from app.db.session import get_db
+from app.services import favorit_service
 from app.services.auth_service import get_current_user_from_session
 from app.services.process_service import (
     get_online_player_names,
@@ -13,7 +16,9 @@ from app.services.process_service import (
 )
 from app.services.resource_service import get_host_resources, get_server_resource_entries
 from app.services.server_service import (
+    can_view_server,
     get_dashboard_summary,
+    get_server_by_id,
     list_servers_for_user,
     server_status_view,
 )
@@ -36,8 +41,13 @@ def dashboard_page(
     refresh_runtime_states(db, visible_servers)
     summary = get_dashboard_summary(db, current_user)
 
+    # Angepinnte zuerst, dann laufende, dann nach Namen.
+    favoriten = favorit_service.ids(db, current_user.id)
+    servers = sorted(summary["servers"], key=lambda s: (
+        s.id not in favoriten, s.status != "running", (s.name or "").casefold()))
+
     server_runtime: dict[int, dict[str, object]] = {}
-    for server in summary["servers"]:
+    for server in servers:
         players_current, players_max = get_player_counts(server)
         usage = get_process_resource_usage(server.id)
         server_runtime[server.id] = {
@@ -69,7 +79,8 @@ def dashboard_page(
             current_user=current_user,
             page_title="Dashboard",
             summary=summary,
-            servers=summary["servers"],
+            servers=servers,
+            favoriten=favoriten,
             server_runtime=server_runtime,
             host_resources=get_host_resources(),
             network_mode=get_network_mode(db),
@@ -128,6 +139,8 @@ def resources_live(
                     "status": server.status,
                     "display_status": server_status_view(server)["status"],
                     "status_color": server_status_view(server)["color"],
+                    "status_text": server_status_view(server)["text"],
+                    "kann": server_status_view(server)["kann"],
                 },
                 "players_current": row.get("players_current"),
                 "players_max": row.get("players_max"),
@@ -149,3 +162,35 @@ def resources_live(
             "entries": payload_entries,
         }
     )
+
+
+@router.get("/api/servers/{server_id}/zustand", response_class=JSONResponse)
+def server_zustand(request: Request, server_id: int, db: Session = Depends(get_db)):
+    """Zustand, Spieler und moegliche Aktionen EINES Servers - fuer den Kopf seiner Seiten."""
+    current_user = get_current_user_from_session(request, db)
+    if current_user is None:
+        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+    server = get_server_by_id(db, server_id)
+    if server is None or not can_view_server(db, current_user, server):
+        raise HTTPException(status_code=404, detail="Server not found")
+    refresh_runtime_states(db, [server])
+    sicht = server_status_view(server)
+    aktuell, hoechstens = get_player_counts(server)
+    return JSONResponse(
+        {"id": server.id, "status": sicht["status"], "farbe": sicht["color"],
+         "text": sicht["text"], "kann": sicht["kann"], "spieler": aktuell,
+         "hoechstens": hoechstens, "namen": get_online_player_names(server.id)},
+        headers={"Cache-Control": "no-store"})
+
+
+@router.post("/servers/{server_id}/favorit")
+def server_anpinnen(request: Request, server_id: int, an: Annotated[bool, Form()] = False,
+                    db: Session = Depends(get_db)):
+    current_user = get_current_user_from_session(request, db)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    server = get_server_by_id(db, server_id)
+    if server is None or not can_view_server(db, current_user, server):
+        raise HTTPException(status_code=404, detail="Server not found")
+    favorit_service.setze(db, current_user.id, server.id, an)
+    return RedirectResponse(url="/dashboard", status_code=303)

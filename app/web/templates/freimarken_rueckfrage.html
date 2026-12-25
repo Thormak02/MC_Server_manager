@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Grosse Aenderung bestaetigen</h1>
+<h1>Große Änderung bestätigen</h1>
 <p class="muted">{{ server.name }} &middot; Freimarken &ndash; {{ freimarken_seitenname(inhalt.seite) }}</p>
 
 <section class="card">
-    <h2>{{ spruenge|length }} Wert{% if spruenge|length != 1 %}e{% endif %} aendern sich um mehr als das Doppelte</h2>
+    <h2>{{ spruenge|length }} Wert{% if spruenge|length != 1 %}e{% endif %} ändern sich um mehr als das Doppelte</h2>
     <p>
         Ein zu billiger Preis macht Mark, und die liegen binnen Minuten auf vielen Konten
-        &ndash; zurueckzuholen nur mit einer Ruecksicherung des ganzen Servers. Darum
+        &ndash; zurückzuholen nur mit einer Rücksicherung des ganzen Servers. Darum
         diese Frage.
     </p>
     <table>
@@ -35,9 +35,9 @@
             {% if not sprung.schluessel %}
             <tr>
                 <td colspan="3">
-                    <strong>Achtung:</strong> Fuer diesen Wert ist kein
-                    Bestaetigungsschluessel bekannt. Das Plugin wird die Aenderung beim
-                    naechsten Start verwerfen und die alte Zahl weiterverwenden.
+                    <strong>Achtung:</strong> Für diesen Wert ist kein
+                    Bestätigungsschlüssel bekannt. Das Plugin wird die Änderung beim
+                    nächsten Start verwerfen und die alte Zahl weiterverwenden.
                 </td>
             </tr>
             {% endif %}
@@ -48,7 +48,7 @@
 
 {% if andere %}
 <section class="card">
-    <h2>Ausserdem wird geaendert</h2>
+    <h2>Außerdem wird geändert</h2>
     <table>
         <thead>
             <tr><th>Einstellung</th><th>Bisher</th><th>Neu</th></tr>
@@ -77,7 +77,7 @@
         <input type="hidden" name="sprung_bestaetigt" value="1">
         <p>
             Mit dem Speichern wird zugleich die Zeile unter
-            <code>wirtschaft.sprung-bestaetigt</code> gesetzt &ndash; ohne sie wuerde das
+            <code>wirtschaft.sprung-bestaetigt</code> gesetzt &ndash; ohne sie würde das
             Plugin die neue Zahl verwerfen.
         </p>
         <button type="submit">Ja, so speichern</button>

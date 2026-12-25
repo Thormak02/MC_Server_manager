@@ -377,7 +377,7 @@ def install_java_from_adoptium(major_version: int) -> tuple[bool, str, Path | No
             with urllib.request.urlopen(req, timeout=30) as resp:
                 payload = json.loads(resp.read().decode("utf-8"))
         except Exception as exc:  # noqa: BLE001
-            return False, f"Adoptium-API fuer Java {major} nicht erreichbar: {exc}", None
+            return False, f"Adoptium-API für Java {major} nicht erreichbar: {exc}", None
 
         if not isinstance(payload, list) or not payload:
             return False, f"Keine Temurin-JDK-{major}-Version (Windows x64) gefunden.", None
@@ -387,7 +387,7 @@ def install_java_from_adoptium(major_version: int) -> tuple[bool, str, Path | No
         file_name = str(package.get("name") or f"temurin-{major}.zip")
         checksum = str(package.get("checksum") or "").strip().lower()
         if not link:
-            return False, f"Adoptium-Download-Link fuer Java {major} fehlt.", None
+            return False, f"Adoptium-Download-Link für Java {major} fehlt.", None
 
         # Temp-Ordner ausserhalb von data_dir/java (wird nicht gescannt), damit ein
         # halb entpacktes JDK nie faelschlich erkannt wird.
@@ -399,7 +399,7 @@ def install_java_from_adoptium(major_version: int) -> tuple[bool, str, Path | No
         try:
             _download_to_file(link, archive, timeout=1200)
             if checksum and _sha256_of_file(archive).lower() != checksum:
-                return False, f"Java {major}: Pruefsumme des Downloads stimmt nicht.", None
+                return False, f"Java {major}: Prüfsumme des Downloads stimmt nicht.", None
 
             with zipfile.ZipFile(archive) as zf:
                 zf.extractall(extract)
@@ -601,7 +601,7 @@ def ensure_server_java_profile(
         if best is None:
             return (
                 False,
-                f"Kein kompatibles Java gefunden (benoetigt Java {required}+ fuer MC {server.mc_version}) "
+                f"Kein kompatibles Java gefunden (benötigt Java {required}+ für MC {server.mc_version}) "
                 "und die automatische Installation ist fehlgeschlagen. "
                 "Bitte Java in den Einstellungen installieren.",
             )
@@ -690,17 +690,17 @@ def install_java_with_winget(
 ) -> tuple[bool, str]:
     distro = (distribution or "temurin").strip().lower()
     if distro != "temurin":
-        return False, "Aktuell wird nur Temurin-Installation via winget unterstuetzt."
+        return False, "Aktuell wird nur Temurin-Installation via winget unterstützt."
 
     package_id = _WINGET_TEMURIN_IDS.get(int(major_version))
     if not package_id:
-        return False, "Ungueltige Java-Version. Erlaubt: 8, 11, 17, 21, 23, 25."
+        return False, "Ungültige Java-Version. Erlaubt: 8, 11, 17, 21, 23, 25."
 
     winget = _resolve_winget_executable()
     if not winget:
         return False, (
             "winget wurde nicht gefunden. Der Manager kann Java stattdessen direkt "
-            "von Adoptium installieren (Button unten) – dafuer ist kein winget noetig."
+            "von Adoptium installieren (Button unten) – dafür ist kein winget nötig."
         )
 
     try:
@@ -714,11 +714,11 @@ def install_java_with_winget(
             timeout=8,
         )
     except Exception as exc:
-        return False, f"winget nicht verfuegbar: {exc}"
+        return False, f"winget nicht verfügbar: {exc}"
 
     if version_check.returncode != 0:
         details = (version_check.stdout or "").strip()
-        return False, f"winget nicht verfuegbar. {details}"
+        return False, f"winget nicht verfügbar. {details}"
 
     command = [
         winget,

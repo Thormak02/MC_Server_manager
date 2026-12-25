@@ -11,6 +11,13 @@
    stehen auch keine style-Attribute und kein Skript im HTML; ein Skript kommt nur als
    eigene Datei unter /statisch/js/ (das Menü und die Altfurt-Karte). #}
 <link rel="icon" href="/statisch/wappen.svg" type="image/svg+xml">
+{# Als App auf den Startbildschirm. #}
+<link rel="manifest" href="/statisch/manifest.json">
+<link rel="apple-touch-icon" href="/statisch/app/app-180.png">
+<meta name="theme-color" content="#333B40" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#13171A" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Freimarken">
 <link rel="stylesheet" href="/statisch/css/schriften.css">
 <link rel="stylesheet" href="/statisch/css/seite.css?v={{ css_stand }}">
 <script src="/statisch/js/menue.js" defer></script>

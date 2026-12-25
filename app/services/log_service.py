@@ -144,7 +144,7 @@ def _resolve_log_file(server: Server, key: str, *,
     Aufrufer, der die Frage vergisst, bekommt die Absage und nicht die Datei.
     """
     if not key or ":" not in key:
-        raise ValueError("Ungueltiger Logdatei-Schluessel.")
+        raise ValueError("Ungültiger Logdatei-Schlüssel.")
     source, value = key.split(":", 1)
     if source not in {"runtime", "server", "crash"}:
         raise ValueError("Unbekannte Logquelle.")
@@ -157,7 +157,7 @@ def _resolve_log_file(server: Server, key: str, *,
     # unten kommt dafuer zu spaet, sie laeuft erst nach resolve(). Ein Laufwerksbuchstabe
     # ("C:datei") wuerde ausserdem den Basispfad verwerfen.
     if not _wert_ist_harmlos(value):
-        raise ValueError("Ungueltiger Logdatei-Pfad.")
+        raise ValueError("Ungültiger Logdatei-Pfad.")
 
     if source == "runtime":
         base = _runtime_logs_dir(server)
@@ -173,7 +173,7 @@ def _resolve_log_file(server: Server, key: str, *,
         label = f"Server: logs/{value}"
 
     if not _is_inside(base, path):
-        raise ValueError("Ungueltiger Logdatei-Pfad.")
+        raise ValueError("Ungültiger Logdatei-Pfad.")
     if not path.exists() or not path.is_file():
         raise ValueError("Logdatei nicht gefunden.")
     # ARCHIVE NUR MIT DATEIRECHT [01.12.2026, Punkt 36, Gutachten g1 Fund 1]. Die Regel

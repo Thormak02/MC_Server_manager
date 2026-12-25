@@ -206,7 +206,7 @@ def _request_json(url: str, headers: dict[str, str] | None = None) -> dict | lis
         reason = getattr(exc, "reason", exc)
         raise ValueError(f"Netzwerkfehler: {reason}") from exc
     except json.JSONDecodeError as exc:
-        raise ValueError("Ungueltige API-Antwort (kein JSON).") from exc
+        raise ValueError("Ungültige API-Antwort (kein JSON).") from exc
 
 
 def _request_json_post(
@@ -235,7 +235,7 @@ def _request_json_post(
         reason = getattr(exc, "reason", exc)
         raise ValueError(f"Netzwerkfehler: {reason}") from exc
     except json.JSONDecodeError as exc:
-        raise ValueError("Ungueltige API-Antwort (kein JSON).") from exc
+        raise ValueError("Ungültige API-Antwort (kein JSON).") from exc
 
 
 def _download_file(url: str, target: Path, headers: dict[str, str] | None = None) -> None:
@@ -422,21 +422,21 @@ def _raise_if_incompatible_with_server(
 
     if normalized_content_type in {"mod", "modpack"} and not expected_loader:
         raise ValueError(
-            "Dieser Servertyp unterstuetzt keine Mod-Installation ueber den Manager."
+            "Dieser Servertyp unterstützt keine Mod-Installation über den Manager."
         )
 
     if expected_loader and not _is_loader_compatible(expected_loader, available_loaders):
         supported = ", ".join(sorted(available_loaders)) if available_loaders else "unbekannt"
         raise ValueError(
-            f"Inkompatibel fuer diesen Server-Loader ({expected_loader}). "
-            f"Unterstuetzte Loader laut {provider_name}: {supported}."
+            f"Inkompatibel für diesen Server-Loader ({expected_loader}). "
+            f"Unterstützte Loader laut {provider_name}: {supported}."
         )
 
     if expected_mc_version and not _is_mc_version_compatible(expected_mc_version, available_mc_versions):
         supported_versions = ", ".join(sorted(available_mc_versions)) if available_mc_versions else "unbekannt"
         raise ValueError(
-            f"Inkompatibel fuer Minecraft {expected_mc_version}. "
-            f"Unterstuetzte Versionen laut {provider_name}: {supported_versions}."
+            f"Inkompatibel für Minecraft {expected_mc_version}. "
+            f"Unterstützte Versionen laut {provider_name}: {supported_versions}."
         )
 
 
@@ -755,7 +755,7 @@ def _sync_local_content_entries(db: Session, server: Server) -> bool:
 def _safe_file_name(file_name: str) -> str:
     sanitized = Path(file_name).name.strip()
     if not sanitized:
-        raise ValueError("Ungueltiger Dateiname.")
+        raise ValueError("Ungültiger Dateiname.")
     return sanitized
 
 
@@ -775,7 +775,7 @@ def _delete_content_file(server: Server, content_type: str, file_name: str) -> N
     except OSError as exc:
         reason = str(exc)
         raise ValueError(
-            f"Datei konnte nicht geloescht werden: {target} ({reason}). "
+            f"Datei konnte nicht gelöscht werden: {target} ({reason}). "
             "Bitte Server stoppen und erneut versuchen."
         ) from exc
 
@@ -1076,7 +1076,7 @@ def install_modrinth(
     if not normalized_project_id or not normalized_version_id:
         raise ValueError("project_id und version_id erforderlich.")
     if _dependency_depth > _MAX_DEPENDENCY_DEPTH:
-        raise ValueError("Abhaengigkeitskette zu tief. Bitte manuell pruefen.")
+        raise ValueError("Abhängigkeitskette zu tief. Bitte manuell prüfen.")
 
     processing = _processing if _processing is not None else set()
     stack_key = ("modrinth", normalized_project_id)
@@ -1090,7 +1090,7 @@ def install_modrinth(
         )
         if existing_entry is not None:
             return existing_entry
-        raise ValueError(f"Abhaengigkeitszyklus erkannt (Modrinth: {normalized_project_id}).")
+        raise ValueError(f"Abhängigkeitszyklus erkannt (Modrinth: {normalized_project_id}).")
 
     processing.add(stack_key)
     try:
@@ -1139,12 +1139,12 @@ def install_modrinth(
                     )
                     if not dep_versions:
                         raise ValueError(
-                            f"Abhaengigkeit konnte nicht aufgeloest werden (Modrinth: {dep_project_id})."
+                            f"Abhängigkeit konnte nicht aufgelöst werden (Modrinth: {dep_project_id})."
                         )
                     dep_version_id = str(dep_versions[0].get("id") or "").strip()
                     if not dep_version_id:
                         raise ValueError(
-                            f"Abhaengigkeit ohne installierbare Version (Modrinth: {dep_project_id})."
+                            f"Abhängigkeit ohne installierbare Version (Modrinth: {dep_project_id})."
                         )
 
                 install_modrinth(
@@ -1181,7 +1181,7 @@ def install_modrinth(
         )
         files = payload.get("files", [])
         if not files:
-            raise ValueError("Keine Dateien fuer diese Version gefunden.")
+            raise ValueError("Keine Dateien für diese Version gefunden.")
         primary = next((item for item in files if item.get("primary")), files[0])
         file_url = primary.get("url")
         file_name = _safe_file_name(str(primary.get("filename") or ""))
@@ -1922,11 +1922,11 @@ def install_curseforge(
         normalized_mod_id = int(mod_id)
         normalized_file_id = int(file_id)
     except (TypeError, ValueError):
-        raise ValueError("mod_id und file_id muessen numerisch sein.")
+        raise ValueError("mod_id und file_id müssen numerisch sein.")
     if normalized_mod_id <= 0 or normalized_file_id <= 0:
-        raise ValueError("mod_id und file_id muessen > 0 sein.")
+        raise ValueError("mod_id und file_id müssen > 0 sein.")
     if _dependency_depth > _MAX_DEPENDENCY_DEPTH:
-        raise ValueError("Abhaengigkeitskette zu tief. Bitte manuell pruefen.")
+        raise ValueError("Abhängigkeitskette zu tief. Bitte manuell prüfen.")
 
     processing = _processing if _processing is not None else set()
     stack_key = ("curseforge", str(normalized_mod_id))
@@ -1940,7 +1940,7 @@ def install_curseforge(
         )
         if existing_entry is not None:
             return existing_entry
-        raise ValueError(f"Abhaengigkeitszyklus erkannt (CurseForge: {normalized_mod_id}).")
+        raise ValueError(f"Abhängigkeitszyklus erkannt (CurseForge: {normalized_mod_id}).")
 
     processing.add(stack_key)
     try:
@@ -1968,7 +1968,7 @@ def install_curseforge(
         )
         data = file_payload.get("data", {})
         if not isinstance(data, dict):
-            raise ValueError("Ungueltige CurseForge Dateidaten.")
+            raise ValueError("Ungültige CurseForge Dateidaten.")
 
         if content_type == "mod" and resolve_dependencies:
             dependencies = _curseforge_required_dependencies(data)
@@ -2016,7 +2016,7 @@ def install_curseforge(
                         )
                         if not dep_versions:
                             raise ValueError(
-                                f"Abhaengigkeit konnte nicht aufgeloest werden (CurseForge: {dep_mod_id})."
+                                f"Abhängigkeit konnte nicht aufgelöst werden (CurseForge: {dep_mod_id})."
                             )
                         try:
                             dep_file_id = int(dep_versions[0].get("id") or 0)
@@ -2024,7 +2024,7 @@ def install_curseforge(
                             dep_file_id = 0
                         if dep_file_id <= 0:
                             raise ValueError(
-                                f"Abhaengigkeit ohne installierbare Version (CurseForge: {dep_mod_id})."
+                                f"Abhängigkeit ohne installierbare Version (CurseForge: {dep_mod_id})."
                             )
 
                     install_curseforge(
@@ -2099,11 +2099,11 @@ def install_curseforge(
                 if "HTTP 403" in str(exc):
                     if isinstance(mod_data, dict) and mod_data.get("allowModDistribution") is False:
                         raise ValueError(
-                            "Download per CurseForge API fuer dieses Projekt nicht erlaubt "
+                            "Download per CurseForge API für dieses Projekt nicht erlaubt "
                             "(allowModDistribution=false)."
                         ) from exc
                     raise ValueError(
-                        "Download-URL von CurseForge ist nicht per API verfuegbar (HTTP 403)."
+                        "Download-URL von CurseForge ist nicht per API verfügbar (HTTP 403)."
                     ) from exc
                 raise
         if not download_url or not file_name:
@@ -2165,26 +2165,26 @@ def install_bukkit(
 ) -> InstalledContent:
     normalized_content_type = (content_type or "mod").strip().lower()
     if normalized_content_type != "plugin":
-        raise ValueError("Bukkit-Provider unterstuetzt nur Plugins.")
+        raise ValueError("Bukkit-Provider unterstützt nur Plugins.")
 
     try:
         normalized_resource_id = int(resource_id)
         normalized_version_id = int(version_id)
     except (TypeError, ValueError):
-        raise ValueError("resource_id und version_id muessen numerisch sein.")
+        raise ValueError("resource_id und version_id müssen numerisch sein.")
     if normalized_resource_id <= 0 or normalized_version_id <= 0:
-        raise ValueError("resource_id und version_id muessen > 0 sein.")
+        raise ValueError("resource_id und version_id müssen > 0 sein.")
 
     resource_payload = _request_json(
         f"{SPIGET_BASE}/resources/{normalized_resource_id}",
         headers=_spiget_headers(),
     )
     if not isinstance(resource_payload, dict):
-        raise ValueError("Ungueltige Bukkit Ressourcendaten.")
+        raise ValueError("Ungültige Bukkit Ressourcendaten.")
     if bool(resource_payload.get("premium")):
-        raise ValueError("Premium-Plugins werden ueber Bukkit nicht unterstuetzt.")
+        raise ValueError("Premium-Plugins werden über Bukkit nicht unterstützt.")
     if bool(resource_payload.get("external")):
-        raise ValueError("Extern gehostete Bukkit-Plugins werden nicht unterstuetzt.")
+        raise ValueError("Extern gehostete Bukkit-Plugins werden nicht unterstützt.")
 
     tested_versions = {
         str(version).strip()
@@ -2204,7 +2204,7 @@ def install_bukkit(
         headers=_spiget_headers(),
     )
     if not isinstance(version_payload, dict):
-        raise ValueError("Ungueltige Bukkit Versionsdaten.")
+        raise ValueError("Ungültige Bukkit Versionsdaten.")
 
     download_url = f"{SPIGET_BASE}/resources/{normalized_resource_id}/versions/{normalized_version_id}/download"
     resource_name = str(resource_payload.get("name") or normalized_resource_id).strip()
@@ -2579,7 +2579,7 @@ def auto_adopt_local_content(db: Session, server: Server, user_id: int | None, *
             modrinth_ran = True
         except ValueError as exc:
             modrinth_failed = True
-            warnings.append(f"Modrinth-Zuordnung nicht moeglich: {exc}")
+            warnings.append(f"Modrinth-Zuordnung nicht möglich: {exc}")
 
     # Anzeigename kommt aus den bereits gelesenen Datei-Metadaten (plugin.yml/mods.toml) -
     # der ist meist praeziser als der Modrinth-Projekttitel und spart einen Netzwerk-Request
@@ -2631,7 +2631,7 @@ def auto_adopt_local_content(db: Session, server: Server, user_id: int | None, *
                     cf_ran = True
             except ValueError as exc:
                 cf_failed = True
-                warnings.append(f"CurseForge-Zuordnung nicht moeglich: {exc}")
+                warnings.append(f"CurseForge-Zuordnung nicht möglich: {exc}")
         cf_name_cache: dict = {}
         still_remaining: list[tuple[InstalledContent, Path, str]] = []
         for entry, path, sha1 in remaining:
@@ -2688,7 +2688,7 @@ def auto_adopt_local_content(db: Session, server: Server, user_id: int | None, *
             except Exception as exc:  # noqa: BLE001
                 vt_lookup = {}
                 vt_failed = True
-                warnings.append(f"VanillaTweaks-Zuordnung nicht moeglich: {exc}")
+                warnings.append(f"VanillaTweaks-Zuordnung nicht möglich: {exc}")
             if vt_ran:
                 for entry, _path, _sha1 in rest:
                     info = vt_lookup.get(_normalized_lookup_key(_vt._pack_name_from_file(entry.file_name)))
@@ -2817,7 +2817,7 @@ def set_server_resource_pack(
             files[0] if files and isinstance(files[0], dict) else None,
         )
         if not isinstance(primary, dict):
-            raise ValueError("Keine Datei fuer diese Version gefunden.")
+            raise ValueError("Keine Datei für diese Version gefunden.")
         url = str(primary.get("url") or "")
         sha1 = str((primary.get("hashes") or {}).get("sha1") or "")
         version_label = str(
@@ -2848,8 +2848,8 @@ def set_server_resource_pack(
             except ValueError as exc:
                 if "HTTP 403" in str(exc):
                     raise ValueError(
-                        "CurseForge erlaubt fuer dieses Resource Pack keinen Download "
-                        "ueber die API (HTTP 403). Bitte ein Modrinth-Pack verwenden "
+                        "CurseForge erlaubt für dieses Resource Pack keinen Download "
+                        "über die API (HTTP 403). Bitte ein Modrinth-Pack verwenden "
                         "oder die Resource-Pack-URL manuell in server.properties setzen."
                     ) from exc
                 raise
@@ -2868,11 +2868,11 @@ def set_server_resource_pack(
             pass
     else:
         raise ValueError(
-            "Resource Packs werden nur ueber Modrinth/CurseForge unterstuetzt."
+            "Resource Packs werden nur über Modrinth/CurseForge unterstützt."
         )
 
     if not url:
-        raise ValueError("Download-URL fuer das Resource Pack nicht verfuegbar.")
+        raise ValueError("Download-URL für das Resource Pack nicht verfügbar.")
     if not sha1:
         headers = _curseforge_headers() if provider == "curseforge" else _modrinth_headers()
         sha1 = _download_sha1(url, headers=headers)
@@ -3031,7 +3031,7 @@ def bulk_update_installed_content(
         if not expected_mc_version or (loader_required and not expected_loader):
             missing = "MC-Version" if not expected_mc_version else "Loader"
             warnings.append(
-                f"Uebersprungen ({display_name}): {missing} unbekannt."
+                f"Übersprungen ({display_name}): {missing} unbekannt."
             )
             continue
 
@@ -3048,7 +3048,7 @@ def bulk_update_installed_content(
             if provider == "modrinth":
                 if not project_id:
                     warnings.append(
-                        f"Uebersprungen ({display_name}): Modrinth Projekt-ID fehlt."
+                        f"Übersprungen ({display_name}): Modrinth Projekt-ID fehlt."
                     )
                     continue
                 versions = list_modrinth_versions(
@@ -3063,7 +3063,7 @@ def bulk_update_installed_content(
             elif provider == "curseforge":
                 if not project_id.isdigit():
                     warnings.append(
-                        f"Uebersprungen ({display_name}): ungueltige CurseForge Projekt-ID."
+                        f"Übersprungen ({display_name}): ungültige CurseForge Projekt-ID."
                     )
                     continue
                 versions = list_curseforge_versions(
@@ -3078,12 +3078,12 @@ def bulk_update_installed_content(
             elif provider == "bukkit":
                 if content_type != "plugin":
                     warnings.append(
-                        f"Uebersprungen ({display_name}): Bukkit unterstuetzt nur Plugins."
+                        f"Übersprungen ({display_name}): Bukkit unterstützt nur Plugins."
                     )
                     continue
                 if not project_id.isdigit():
                     warnings.append(
-                        f"Uebersprungen ({display_name}): ungueltige Bukkit Resource-ID."
+                        f"Übersprungen ({display_name}): ungültige Bukkit Resource-ID."
                     )
                     continue
                 versions = list_bukkit_versions(
@@ -3097,8 +3097,8 @@ def bulk_update_installed_content(
                     )
             else:
                 warnings.append(
-                    f"Uebersprungen ({display_name}): Provider "
-                    f"'{item.provider_name}' nicht unterstuetzt "
+                    f"Übersprungen ({display_name}): Provider "
+                    f"'{item.provider_name}' nicht unterstützt "
                     "(evtl. manuell hochgeladen)."
                 )
                 continue
@@ -3121,7 +3121,7 @@ def bulk_update_installed_content(
             elif provider == "curseforge":
                 if not latest_version_id.isdigit():
                     warnings.append(
-                        f"Uebersprungen ({display_name}): ungueltige CurseForge Datei-ID."
+                        f"Übersprungen ({display_name}): ungültige CurseForge Datei-ID."
                     )
                     continue
                 updated = install_curseforge(
@@ -3133,7 +3133,7 @@ def bulk_update_installed_content(
             else:  # bukkit
                 if not latest_version_id.isdigit():
                     warnings.append(
-                        f"Uebersprungen ({display_name}): ungueltige Bukkit Versions-ID."
+                        f"Übersprungen ({display_name}): ungültige Bukkit Versions-ID."
                     )
                     continue
                 updated = install_bukkit(
@@ -3173,7 +3173,7 @@ def auto_update_datapacks_for_server_version(
             and (e.provider_name or "").strip().lower() == "vanillatweaks"
         ]
     except Exception as exc:  # noqa: BLE001 - ein Versionswechsel darf daran nicht scheitern
-        return [], [f"Datapacks nicht pruefbar: {exc}"]
+        return [], [f"Datapacks nicht prüfbar: {exc}"]
     if not eintraege:
         return [], []
 
@@ -3233,8 +3233,8 @@ def auto_update_content_for_server_version(
             if _mp.get_server_modpack_state(db, server.id) is not None:
                 gewuenscht.discard("mod")
                 hinweis_modpack = (
-                    "Mods nicht einzeln aktualisiert: Dieser Server haengt an einem "
-                    "Modpack - dafuer bitte das Modpack aktualisieren."
+                    "Mods nicht einzeln aktualisiert: Dieser Server hängt an einem "
+                    "Modpack - dafür bitte das Modpack aktualisieren."
                 )
         except Exception:  # noqa: BLE001 - im Zweifel NICHT einzeln anfassen
             gewuenscht.discard("mod")
@@ -3261,7 +3261,7 @@ def auto_update_content_for_server_version(
         try:
             if provider == "modrinth":
                 if not project_id:
-                    warnings.append(f"{art} uebersprungen ({display_name}): Modrinth Projekt-ID fehlt.")
+                    warnings.append(f"{art} übersprungen ({display_name}): Modrinth Projekt-ID fehlt.")
                     continue
                 versions = list_modrinth_versions(
                     project_id,
@@ -3289,7 +3289,7 @@ def auto_update_content_for_server_version(
                     # und der Nutzer las daraus, alles passe, obwohl das Plugin noch
                     # den Build der ALTEN Version hatte.
                     warnings.append(
-                        f"{item.name or item.file_name}: kein Build fuer Minecraft "
+                        f"{item.name or item.file_name}: kein Build für Minecraft "
                         f"{expected_mc_version} gefunden - bleibt auf der alten Version."
                     )
                     continue
@@ -3311,7 +3311,7 @@ def auto_update_content_for_server_version(
             if provider == "curseforge":
                 if not project_id.isdigit():
                     warnings.append(
-                        f"{art} uebersprungen ({display_name}): ungueltige CurseForge Projekt-ID."
+                        f"{art} übersprungen ({display_name}): ungültige CurseForge Projekt-ID."
                     )
                     continue
                 versions = list_curseforge_versions(
@@ -3340,7 +3340,7 @@ def auto_update_content_for_server_version(
                     continue
                 if not latest_version_id.isdigit():
                     warnings.append(
-                        f"{art} uebersprungen ({display_name}): ungueltige CurseForge Datei-ID."
+                        f"{art} übersprungen ({display_name}): ungültige CurseForge Datei-ID."
                     )
                     continue
                 updated_entry = install_curseforge(
@@ -3361,7 +3361,7 @@ def auto_update_content_for_server_version(
             if provider == "bukkit":
                 if not project_id.isdigit():
                     warnings.append(
-                        f"{art} uebersprungen ({display_name}): ungueltige Bukkit Resource-ID."
+                        f"{art} übersprungen ({display_name}): ungültige Bukkit Resource-ID."
                     )
                     continue
                 versions = list_bukkit_versions(
@@ -3388,7 +3388,7 @@ def auto_update_content_for_server_version(
                     continue
                 if not latest_version_id.isdigit():
                     warnings.append(
-                        f"{art} uebersprungen ({display_name}): ungueltige Bukkit Versions-ID."
+                        f"{art} übersprungen ({display_name}): ungültige Bukkit Versions-ID."
                     )
                     continue
                 updated_entry = install_bukkit(
@@ -3405,7 +3405,7 @@ def auto_update_content_for_server_version(
                 continue
 
             warnings.append(
-                f"{art} uebersprungen ({display_name}): Provider '{item.provider_name}' wird nicht unterstuetzt."
+                f"{art} übersprungen ({display_name}): Provider '{item.provider_name}' wird nicht unterstützt."
             )
         except Exception as exc:
             warnings.append(f"Plugin-Update fehlgeschlagen ({display_name}): {exc}")

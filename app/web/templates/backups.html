@@ -1,21 +1,27 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Backups: {{ server.name }}</h1>
-
 {% include "server_nav.html" %}
+<h1>Backups</h1>
+
+{% set art_text = {"manual": "Von Hand", "scheduled": "Zeitplan", "auto": "Automatisch"} %}
+{% set stand_wort = {"success": "Fertig", "error": "Fehlgeschlagen", "running": "Läuft"} %}
 
 {# Laufende (oder eben beendete) Sicherung im Hintergrund [11.12.2026]. Die Seite
    fragt jede Sekunde den Stand ab; ist er fertig, laedt sie neu. #}
 <style>
     #backup-fortschritt[hidden], #backup-abbrechen-form[hidden],
     #aufbewahrung-anwenden-form[hidden], #aufbewahrung-anwenden-gesperrt[hidden] { display: none; }
+    .backup-knoepfe { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: start; }
+    .backup-knoepfe form { margin: 0; }
+    .backup-zurueck > summary { cursor: pointer; font-weight: 600; padding: 0.55rem 0; }
+    .backup-zurueck form { margin: 0.3rem 0 0; max-width: 20rem; }
 </style>
 <section class="card" id="backup-fortschritt" {% if not auftrag %}hidden{% endif %}>
     <div class="start-progress-panel" style="margin-top: 0;">
         <div class="start-progress-head">
-            <strong id="backup-fortschritt-titel">{{ auftrag.stand_text if auftrag else "Sicherung" }}</strong>
+            <strong id="backup-fortschritt-titel">{{ auftrag.stand_text if auftrag else "Backup" }}</strong>
             <span id="backup-fortschritt-prozent" class="muted">
-                {% if auftrag and auftrag.prozent is not none %}{{ auftrag.prozent }} %{% else %}-{% endif %}
+                {% if auftrag and auftrag.prozent is not none %}{{ auftrag.prozent|round|int }} %{% else %}-{% endif %}
             </span>
         </div>
         <div class="start-progress-track">
@@ -30,7 +36,7 @@
         <form method="post" action="/servers/{{ server.id }}/backups/abbrechen" class="inline-form"
               id="backup-abbrechen-form" {% if not (auftrag and auftrag.aktiv) %}hidden{% endif %}>
             <input type="hidden" name="kennung" value="{{ auftrag.kennung if auftrag else '' }}">
-            <button type="submit" class="danger">Sicherung abbrechen</button>
+            <button type="submit" class="ghost gefahr">Backup abbrechen</button>
         </form>
         {% endif %}
     </div>
@@ -41,81 +47,67 @@
     <h2>Backup erstellen</h2>
     <form method="post" action="/servers/{{ server.id }}/backups/create" class="grid grid-4">
         <div>
-            <label for="backup_scope">Scope</label>
+            <label for="backup_scope">Was sichern</label>
             <select id="backup_scope" name="backup_scope">
-                <option value="full">full</option>
-                <option value="world">world</option>
-                <option value="config">config</option>
+                <option value="full">Alles</option>
+                <option value="world">Nur die Welt</option>
+                <option value="config">Nur Einstellungen</option>
             </select>
         </div>
         <div>
-            <label for="pre_action">Voraktion</label>
+            <label for="pre_action">Vorher</label>
             <select id="pre_action" name="pre_action">
-                <option value="none">none</option>
-                <option value="save_all">save_all</option>
-                <option value="stop_start">stop_start</option>
+                <option value="none">Nichts tun</option>
+                <option value="save_all">Welt zwischenspeichern</option>
+                <option value="stop_start">Server stoppen, danach wieder starten</option>
             </select>
         </div>
         <div>
-            <label for="backup_name">Backup Name (optional)</label>
-            <input id="backup_name" name="backup_name" type="text" placeholder="z.B. pre-update">
+            <label for="backup_name">Name (optional)</label>
+            <input id="backup_name" name="backup_name" type="text" placeholder="z.B. vor-dem-update">
         </div>
         <div class="align-end">
-            <button type="submit" {% if auftrag and auftrag.aktiv %}disabled title="Es laeuft bereits eine Sicherung."{% endif %}>Backup starten</button>
+            <button type="submit" {% if auftrag and auftrag.aktiv %}disabled title="Es läuft bereits ein Backup."{% endif %}>Backup erstellen</button>
         </div>
     </form>
 </section>
 {% endif %}
 
 <section class="card">
-    <h2>Verfuegbare Backups</h2>
+    <h2>Deine Backups</h2>
     <p class="hint">
-        <strong>Plugin-Datenbank:</strong> Sie laeuft als MariaDB-Dienst und liegt
-        nicht im Serverordner &ndash; bis zum 26.11.2026 lag sie darum in keiner
-        Sicherung. Jetzt nimmt jede <em>vollstaendige</em> und jede
-        <em>Konfigurations</em>-Sicherung einen Abzug mit; eine <em>Welt</em>-Sicherung
-        nicht, denn die meint das Gelaende.
-        <br>Beim Wiederherstellen wird der Abzug <strong>nicht eingespielt</strong>:
-        Das Schema gehoert allen Servern gemeinsam, und ein stilles Ueberschreiben
-        naehme dem zweiten Server seinen Stand. Er landet als Datei im
-        Serverordner, und die Zeile zum Einspielen steht im Hinweis der
-        Wiederherstellung.
+        Die Plugin-Datenbank ist bei „Alles“ und „Nur Einstellungen“ dabei, bei „Nur die Welt“ nicht.
+        Beim Zurückspielen wird sie <strong>nicht eingespielt</strong>: Sie landet als Datei im
+        Serverordner, und die Meldung danach sagt, wie du sie einspielst.
     </p>
     <table>
         <thead>
             <tr>
-                <th>ID</th>
                 <th>Name</th>
-                <th>Typ</th>
-                <th>Status</th>
-                <th>Groesse</th>
+                <th>Art</th>
+                <th>Zustand</th>
+                <th>Größe</th>
                 <th>Plugin-Datenbank</th>
-                <th>Zeitpunkt</th>
+                <th>Erstellt</th>
                 <th>Aktionen</th>
             </tr>
         </thead>
         <tbody>
             {% for item in backups %}
             <tr>
-                <td>{{ item.id }}</td>
-                <td>{{ item.backup_name }}</td>
-                <td>{{ item.backup_type }}</td>
+                <td class="zelle-titel"><strong>{{ item.backup_name }}</strong></td>
+                <td>{{ art_text.get(item.backup_type, item.backup_type) }}</td>
                 <td>
                     {% if item.id in unterbrochen_ids %}
-                    <span title="Kein laufender Auftrag gehoert dazu - der Manager wurde waehrend der Sicherung beendet. Die Datei ist vermutlich unvollstaendig.">unterbrochen</span>
+                    <span title="Der Manager wurde während des Backups beendet.">unterbrochen</span>
+                    <br><span class="hint">Die Datei ist wohl unvollständig.</span>
                     {% elif item.id in laufende_ids %}
-                    <span title="Diese Sicherung wird gerade geschrieben (auch Zeitplan, Uebernahme oder KI).">wird gerade geschrieben</span>
+                    <span title="Zum Beispiel durch einen Zeitplan, eine Übernahme oder die KI.">wird gerade geschrieben</span>
                     {% else %}
-                    {{ item.status }}
+                    {{ stand_wort.get(item.status, item.status) }}
                     {% endif %}
                 </td>
-                <td>
-                    {% if item.size_bytes %}
-                    {{ (item.size_bytes / 1048576)|round(2) }} MB
-                    {% else %}
-                    -
-                    {% endif %}
-                </td>
+                <td>{% if item.size_bytes %}{{ item.size_bytes|groesse }}{% else %}-{% endif %}</td>
                 <td>
                     {# Der SATZ und kein Ja/Nein: Wer "nein" liest, fragt
                        "warum". Leer heisst "die Frage stellte sich nicht" -
@@ -134,30 +126,45 @@
                     <span class="hint">nicht gefragt</span>
                     {% endif %}
                 </td>
-                <td>{{ item.created_at or "-" }}</td>
-                <td>
-                    {% if darf_herunterladen %}
-                    <a class="button-like" href="/servers/{{ server.id }}/backups/{{ item.id }}/download">Download</a>
-                    {% endif %}
-                    {% if can_manage and ((auftrag and auftrag.aktiv) or item.id in laufende_ids) %}
-                    <span class="hint">Restore/Loeschen erst nach der laufenden Sicherung.</span>
-                    {% elif can_manage %}
-                    <form method="post" action="/servers/{{ server.id }}/backups/{{ item.id }}/restore" class="stack" style="margin-top: 0.5rem;">
-                        <input type="hidden" name="stop_if_running" value="true">
-                        <label><input name="confirm_restore" type="checkbox" value="true" required> Restore bestaetigen</label>
-                        <label><input name="start_after_restore" type="checkbox" value="true"> Danach starten</label>
-                        <input name="notes" type="text" placeholder="Optionaler Hinweis">
-                        <button type="submit" class="ghost">Restore</button>
-                    </form>
-                    <form method="post" action="/servers/{{ server.id }}/backups/{{ item.id }}/delete" class="inline-form" style="margin-top: 0.45rem;">
-                        <button type="submit" class="danger">Loeschen</button>
-                    </form>
+                <td>{{ item.created_at|zeitpunkt }}</td>
+                <td class="zelle-aktionen">
+                    <div class="backup-knoepfe">
+                        {% if darf_herunterladen %}
+                        <a class="button-like" href="/servers/{{ server.id }}/backups/{{ item.id }}/download">Herunterladen</a>
+                        {% endif %}
+                        {% if can_manage and ((auftrag and auftrag.aktiv) or item.id in laufende_ids) %}
+                        <span class="hint">Zurückspielen und Löschen erst nach dem laufenden Backup.</span>
+                        {% elif can_manage %}
+                        <details class="mehr">
+                            <summary>Mehr</summary>
+                            <div class="mehr-liste">
+                                <form method="post" action="/servers/{{ server.id }}/backups/{{ item.id }}/delete"
+                                      data-frage="Backup „{{ item.backup_name }}“ löschen? Es lässt sich nicht zurückholen.">
+                                    <button type="submit" class="danger">Löschen</button>
+                                </form>
+                            </div>
+                        </details>
+                        {% endif %}
+                    </div>
+                    {% if can_manage and not ((auftrag and auftrag.aktiv) or item.id in laufende_ids) %}
+                    <details class="backup-zurueck">
+                        <summary>Zurückspielen …</summary>
+                        <form method="post" action="/servers/{{ server.id }}/backups/{{ item.id }}/restore" class="stack"
+                              data-frage="Backup „{{ item.backup_name }}“ zurückspielen? Der Serverordner wird auf den Stand dieses Backups zurückgesetzt, ein laufender Server wird gestoppt. Was seitdem dazugekommen ist, geht verloren.">
+                            <input type="hidden" name="stop_if_running" value="true">
+                            <input type="hidden" name="confirm_restore" value="true">
+                            <label><input name="start_after_restore" type="checkbox" value="true"> Server danach starten</label>
+                            <label for="notiz_{{ item.id }}">Notiz (optional)</label>
+                            <input id="notiz_{{ item.id }}" name="notes" type="text">
+                            <button type="submit" class="ghost gefahr">Zurückspielen</button>
+                        </form>
+                    </details>
                     {% endif %}
                 </td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="8">Noch keine Backups vorhanden.</td>
+                <td colspan="7">Noch keine Backups.{% if can_manage %} Oben bei „Backup erstellen“ legst du das erste an.{% endif %}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -166,19 +173,17 @@
 
 <section class="card" id="aufbewahrung">
     <h2>Aufbewahrung</h2>
+    <p>Alte Backups automatisch löschen: {% if regel.aktiv %}<strong>eingeschaltet</strong> ({{ regel.text() }}){% else %}<strong>ausgeschaltet</strong>. Es wird nichts gelöscht.{% endif %}</p>
+    <details class="aufklapp" id="aufbewahrung-details" {% if regel.aktiv %}open{% endif %}>
+    <summary>Einstellen</summary>
     <p class="hint">
-        Loescht alte Sicherungen dieses Servers nach jeder gelungenen Sicherung
-        automatisch. <strong>Vorgabe: aus</strong> &ndash; bis du sie einschaltest,
-        wird nichts geloescht. Behalten werden die <em>N neuesten</em>, dazu je Tag die
-        neueste fuer die letzten <em>D Tage</em> und je Kalenderwoche die neueste fuer die
-        letzten <em>W Wochen</em>. Nie geloescht werden die neueste gelungene Sicherung,
-        laufende oder fehlgeschlagene Sicherungen, Arten, die unten nicht angehakt sind,
-        und Sicherungen, aus denen schon wiederhergestellt wurde (sonst verschwaende ihr
-        Eintrag in der Restore-Historie &ndash; von Hand loeschen geht weiter).
-        Ist das Sicherungsziel (z.&nbsp;B. die NAS) nicht erreichbar, wird nichts geloescht.
-        Jede Loeschung steht im Audit-Log.
+        Nach jedem gelungenen Backup bleiben die neuesten, dazu eins je Tag und eins je Woche,
+        so viele wie du unten einstellst. Der Rest wird gelöscht.
+        Nie gelöscht werden: das neueste gelungene, laufende und fehlgeschlagene Backups,
+        nicht angehakte Arten und Backups, die schon einmal zurückgespielt wurden.
+        Ist das Sicherungsziel (z.&nbsp;B. die NAS) nicht erreichbar, wird nichts gelöscht.
+        Jede Löschung steht im Änderungsprotokoll.
     </p>
-    <p>Status: {% if regel.aktiv %}<strong>eingeschaltet</strong> ({{ regel.text() }}){% else %}<strong>ausgeschaltet</strong>{% endif %}</p>
     {% if can_manage %}
     <form method="post" action="/servers/{{ server.id }}/backups/aufbewahrung" class="grid grid-4" id="aufbewahrung-form">
         <div>
@@ -186,21 +191,21 @@
             <input id="aufbewahrung_neueste" name="neueste" type="number" min="0" max="1000" value="{{ regel.neueste }}">
         </div>
         <div>
-            <label for="aufbewahrung_taeglich">Taeglich behalten (Tage)</label>
+            <label for="aufbewahrung_taeglich">Eins je Tag, für so viele Tage</label>
             <input id="aufbewahrung_taeglich" name="taeglich" type="number" min="0" max="1000" value="{{ regel.taeglich }}">
         </div>
         <div>
-            <label for="aufbewahrung_woechentlich">Woechentlich behalten (Wochen)</label>
+            <label for="aufbewahrung_woechentlich">Eins je Woche, für so viele Wochen</label>
             <input id="aufbewahrung_woechentlich" name="woechentlich" type="number" min="0" max="1000" value="{{ regel.woechentlich }}">
         </div>
         <div class="stack">
-            <span>Gilt fuer</span>
+            <span>Gilt für diese Backups</span>
             {% for typ, text in typen_text.items() %}
             <label><input type="checkbox" name="typen" value="{{ typ }}" {% if typ in regel.typen %}checked{% endif %}> {{ text }}</label>
             {% endfor %}
         </div>
         <div class="stack">
-            <label><input type="checkbox" name="aktiv" value="true" {% if regel.aktiv %}checked{% endif %}> Automatisch loeschen einschalten</label>
+            <label><input type="checkbox" name="aktiv" value="true" {% if regel.aktiv %}checked{% endif %}> Automatisch löschen einschalten</label>
         </div>
         <div class="align-end">
             <button type="submit">Speichern</button>
@@ -208,23 +213,22 @@
     </form>
     {% endif %}
 
-    <h3>Diese Backups wuerden geloescht{% if not regel.aktiv %} (wenn eingeschaltet){% endif %}</h3>
-    <p class="hint" id="aufbewahrung-vorschau-hinweis">Nach den gespeicherten Werten. Aendern sich die Felder oben, rechnet die Vorschau mit den neuen Werten (noch ungespeichert).</p>
+    <h3>Das würde gelöscht{% if not regel.aktiv %} (wenn eingeschaltet){% endif %}</h3>
+    <p class="hint" id="aufbewahrung-vorschau-hinweis">Nach den gespeicherten Werten. Änderst du oben etwas, zeigt die Liste die neuen Werte, noch ungespeichert.</p>
     <table>
         <thead>
-            <tr><th>ID</th><th>Name</th><th>Typ</th><th>Groesse</th><th>Zeitpunkt</th></tr>
+            <tr><th>Name</th><th>Art</th><th>Größe</th><th>Erstellt</th></tr>
         </thead>
         <tbody id="aufbewahrung-vorschau">
             {% for item in vorschau %}
             <tr>
-                <td>{{ item.id }}</td>
                 <td>{{ item.backup_name }}</td>
-                <td>{{ item.backup_type }}</td>
-                <td>{% if item.size_bytes %}{{ (item.size_bytes / 1048576)|round(2) }} MB{% else %}-{% endif %}</td>
-                <td>{{ item.created_at or "-" }}</td>
+                <td>{{ art_text.get(item.backup_type, item.backup_type) }}</td>
+                <td>{% if item.size_bytes %}{{ item.size_bytes|groesse }}{% else %}-{% endif %}</td>
+                <td>{{ item.created_at|zeitpunkt }}</td>
             </tr>
             {% else %}
-            <tr><td colspan="5">Keine &ndash; nach dieser Regel bleibt alles.</td></tr>
+            <tr><td colspan="4">Nichts. Nach dieser Regel bleibt alles.</td></tr>
             {% endfor %}
         </tbody>
     </table>
@@ -232,45 +236,48 @@
     {# Die IDs sind die der GESPEICHERTEN Regel, beim Laden der Seite berechnet; das
        Skript fasst sie nie an. Der Server loescht nur die Schnittmenge mit dieser
        Liste. Weichen die Felder oben ab, ist Anwenden ausgeblendet. #}
-    <form method="post" action="/servers/{{ server.id }}/backups/aufbewahrung/anwenden" class="inline-form" style="margin-top: 0.6rem;" id="aufbewahrung-anwenden-form">
+    <form method="post" action="/servers/{{ server.id }}/backups/aufbewahrung/anwenden" class="inline-form" style="margin-top: 0.6rem;" id="aufbewahrung-anwenden-form"
+          data-frage="Diese Backups jetzt löschen? Alle oben genannten werden gelöscht und lassen sich nicht zurückholen.">
         {% for item in vorschau %}<input type="hidden" name="ids" value="{{ item.id }}">{% endfor %}
-        <label><input type="checkbox" required> Die oben genannten Backups jetzt loeschen</label>
-        <button type="submit" class="danger">Jetzt anwenden</button>
+        <button type="submit" class="danger" {% if not vorschau %}disabled{% endif %}>Jetzt löschen</button>
     </form>
-    <p class="hint" id="aufbewahrung-anwenden-gesperrt" hidden>Die Felder oben weichen von der gespeicherten Regel ab &ndash; erst speichern, dann anwenden. &bdquo;Jetzt anwenden&ldquo; gilt immer der gespeicherten Regel.</p>
+    <p class="hint" id="aufbewahrung-anwenden-gesperrt" hidden>Du hast oben etwas geändert. Speichere zuerst, dann kannst du „Jetzt löschen“ benutzen.</p>
     {% endif %}
+    </details>
 </section>
 
 <section class="card">
-    <h2>Restore Historie</h2>
+    <details class="aufklapp">
+    <summary>Früher zurückgespielt ({{ restore_history|length }})</summary>
+    {% set namen = {} %}
+    {% for item in backups %}{% set _ = namen.update({item.id: item.backup_name}) %}{% endfor %}
     <table>
         <thead>
             <tr>
-                <th>ID</th>
-                <th>Backup ID</th>
-                <th>Status</th>
                 <th>Zeitpunkt</th>
-                <th>Benutzer</th>
+                <th>Backup</th>
+                <th>Ergebnis</th>
+                <th>Benutzer-Nr.</th>
                 <th>Notiz</th>
             </tr>
         </thead>
         <tbody>
             {% for row in restore_history %}
             <tr>
-                <td>{{ row.id }}</td>
-                <td>{{ row.backup_id }}</td>
-                <td>{{ row.status }}</td>
-                <td>{{ row.restored_at or "-" }}</td>
+                <td>{{ row.restored_at|zeitpunkt }}</td>
+                <td>{{ namen.get(row.backup_id, "gelöschtes Backup") }}</td>
+                <td>{{ stand_wort.get(row.status, row.status) }}</td>
                 <td>{{ row.restored_by_user_id or "-" }}</td>
                 <td>{{ row.notes or "-" }}</td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="6">Noch keine Restore-Vorgaenge.</td>
+                <td colspan="5">Noch kein Backup zurückgespielt.</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
+    </details>
 </section>
 
 <script>
@@ -285,25 +292,31 @@
     const endpunkt = "/api/servers/{{ server.id }}/backups/fortschritt";
     let warAktiv = {{ "true" if auftrag and auftrag.aktiv else "false" }};
 
-    function mb(bytes) { return (Number(bytes || 0) / 1048576).toFixed(1) + " MB"; }
+    function groesse(bytes) {
+        const einheiten = ["Bytes", "KB", "MB", "GB"];
+        let wert = Number(bytes || 0);
+        let i = 0;
+        while (wert >= 1024 && i < 3) { wert /= 1024; i += 1; }
+        return wert.toFixed(i < 2 ? 0 : 1).replace(".", ",") + " " + einheiten[i];
+    }
 
     function zeige(a) {
         if (!a) { return; }
         karte.hidden = false;
-        titel.textContent = a.stand_text || "Sicherung";
+        titel.textContent = a.stand_text || "Backup";
         if (a.prozent === null || a.prozent === undefined) {
             prozent.textContent = "-";
             balken.style.width = a.aktiv ? "35%" : "0%";
             balken.classList.toggle("indeterminate", Boolean(a.aktiv));
         } else {
-            prozent.textContent = a.prozent + " %";
+            prozent.textContent = Math.round(a.prozent) + " %";
             balken.style.width = a.prozent + "%";
             balken.classList.remove("indeterminate");
         }
         let zeile = a.backup_name || "";
         if (a.stand === "packen" && a.dateien_gesamt) {
             zeile += " - " + a.dateien_fertig + " / " + a.dateien_gesamt + " Dateien, "
-                + mb(a.bytes_fertig) + " / " + mb(a.bytes_gesamt);
+                + groesse(a.bytes_fertig) + " / " + groesse(a.bytes_gesamt);
         }
         if (a.meldung) { zeile += " - " + a.meldung; }
         text.textContent = zeile;
@@ -330,14 +343,21 @@
 
     if (warAktiv) { setTimeout(frage, 500); }
 
+    // Speichern und Anwenden kommen mit #aufbewahrung zurueck: dann offen zeigen.
+    const klappe = document.getElementById("aufbewahrung-details");
+    if (klappe && window.location.hash === "#aufbewahrung") { klappe.open = true; }
+
     // Vorschau der Aufbewahrung fuer die (noch ungespeicherten) Werte im Formular.
     const form = document.getElementById("aufbewahrung-form");
     const tabelle = document.getElementById("aufbewahrung-vorschau");
     const hinweis = document.getElementById("aufbewahrung-vorschau-hinweis");
     if (!form || !tabelle) { return; }
     let zeitgeber = null;
+    const artText = {{ art_text|tojson }};
+    // Zeiten in der Zeitzone des Managers, wie der Filter sie schreibt.
+    const erstellt = { {% for item in backups %}"{{ item.id }}": {{ (item.created_at|zeitpunkt)|tojson }}{% if not loop.last %}, {% endif %}{% endfor %} };
 
-    // "Jetzt anwenden" gehoert zur GESPEICHERTEN Regel: Weichen die Felder ab,
+    // "Jetzt loeschen" gehoert zur GESPEICHERTEN Regel: Weichen die Felder ab,
     // zeigt die Tabelle eine ungespeicherte Vorschau - dann Anwenden ausblenden.
     const anwenden = document.getElementById("aufbewahrung-anwenden-form");
     const gesperrt = document.getElementById("aufbewahrung-anwenden-gesperrt");
@@ -352,13 +372,20 @@
         const gleich = stand() === gespeichert;
         anwenden.hidden = !gleich;
         if (gesperrt) { gesperrt.hidden = gleich; }
-        if (!gleich) { anwenden.querySelector("input[type=checkbox]").checked = false; }
     }
 
-    function zelle(zeile, wert) {
+    function zelle(zeile, wert, spalte) {
         const td = document.createElement("td");
         td.textContent = wert;
+        if (spalte) { td.dataset.spalte = spalte; }
         zeile.appendChild(td);
+    }
+
+    function einzelzeile(satz) {
+        const zeile = document.createElement("tr");
+        zelle(zeile, satz);
+        zeile.firstChild.colSpan = 4;
+        tabelle.appendChild(zeile);
     }
 
     async function vorschau() {
@@ -374,27 +401,20 @@
             const daten = await antwort.json();
             tabelle.textContent = "";
             if (!antwort.ok) {
-                const zeile = document.createElement("tr");
-                zelle(zeile, daten.detail || "Vorschau nicht moeglich.");
-                zeile.firstChild.colSpan = 5;
-                tabelle.appendChild(zeile);
+                einzelzeile(daten.detail || "Vorschau nicht möglich.");
                 return;
             }
             if (hinweis) { hinweis.textContent = "Vorschau mit den Werten im Formular (noch nicht gespeichert)."; }
             if (!daten.items.length) {
-                const zeile = document.createElement("tr");
-                zelle(zeile, "Keine - nach dieser Regel bleibt alles.");
-                zeile.firstChild.colSpan = 5;
-                tabelle.appendChild(zeile);
+                einzelzeile("Nichts. Nach dieser Regel bleibt alles.");
                 return;
             }
             daten.items.forEach(function (b) {
                 const zeile = document.createElement("tr");
-                zelle(zeile, String(b.id));
-                zelle(zeile, b.backup_name || "");
-                zelle(zeile, b.backup_type || "");
-                zelle(zeile, b.size_bytes ? mb(b.size_bytes) : "-");
-                zelle(zeile, b.created_at || "-");
+                zelle(zeile, b.backup_name || "", "Name");
+                zelle(zeile, artText[b.backup_type] || b.backup_type || "", "Art");
+                zelle(zeile, b.size_bytes ? groesse(b.size_bytes) : "-", "Größe");
+                zelle(zeile, erstellt[b.id] || "-", "Erstellt");
                 tabelle.appendChild(zeile);
             });
         } catch (fehler) { /* Vorschau ist Komfort - die Seite bleibt nutzbar */ }
@@ -413,4 +433,3 @@
 })();
 </script>
 {% endblock %}
-

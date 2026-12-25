@@ -37,7 +37,7 @@ def test_dashboard_hub_tile_shown_running(client, monkeypatch):
         A.set_hub_lobby_enabled(db, True)
 
     resp = client.get("/dashboard")
-    assert "Universal-Hub (Lobby)" in resp.text
+    assert 'aria-label="Lobby"' in resp.text
     assert 'action="/hub/stop"' in resp.text  # laeuft -> Stop-Button
 
 
@@ -53,7 +53,7 @@ def test_dashboard_hub_tile_shown_stopped(client, monkeypatch):
         A.set_hub_lobby_enabled(db, True)
 
     resp = client.get("/dashboard")
-    assert "Universal-Hub (Lobby)" in resp.text
+    assert 'aria-label="Lobby"' in resp.text
     assert 'action="/hub/start"' in resp.text  # gestoppt -> Start-Button
 
 

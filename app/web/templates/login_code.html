@@ -4,7 +4,7 @@
     <p>Der Code ging an <strong>{{ mail }}</strong> und gilt {{ minuten }} Minuten.
         {% if neue_adresse %}Gibst du ihn hier ein, ist die Adresse hinterlegt.{% endif %}
         Auf diesem Gerät brauchst du dann {{ tage }} Tage lang keinen mehr.</p>
-    <p><strong>Überprüfe auch deinen Spam-Ordner.</strong> Die Mail kommt von „Die Freimarken“.</p>
+    <p><strong>Überprüfe auch deinen Spam-Ordner.</strong> Die Mail kommt von „{{ absender }}“.</p>
     <form method="post" action="/login/code" class="stack">
         <label for="code">Code aus der Mail</label>
         <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
@@ -26,5 +26,4 @@
     </details>
     <p><a href="/login">Zurück zur Anmeldung</a></p>
 </section>
-<script src="{{ request.url_for('static', path='js/anmelden.js') }}?v=1" defer></script>
 {% endblock %}

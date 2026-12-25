@@ -32,9 +32,9 @@ _FERTIG_SICHTBAR = 600.0                 # so lange zeigt die Seite das Ergebnis
 AKTIVE_STAENDE = frozenset({"wartet", "vorbereiten", "sammeln", "datenbank", "packen"})
 STAND_TEXT = {
     "wartet": "Wartet auf den Start",
-    "vorbereiten": "Voraktion laeuft (save-all / Stoppen)",
+    "vorbereiten": "Server wird vorbereitet",
     "sammeln": "Dateien werden gesammelt",
-    "datenbank": "Abzug der Plugin-Datenbank",
+    "datenbank": "Plugin-Datenbank wird gesichert",
     "packen": "Dateien werden gepackt",
     "fertig": "Fertig",
     "fehler": "Fehlgeschlagen",
@@ -132,22 +132,22 @@ def starte(server, *, user_id: int | None, backup_scope: str = "full",
     nicht erst im Balken) und startet dann den Faden."""
     scope = (backup_scope or "full").strip().lower()
     if scope not in backup_service._BACKUP_SCOPES:
-        raise ValueError("Ungueltiger Backup-Scope. Erlaubt: full/world/config.")
+        raise ValueError("Ungültiger Backup-Scope. Erlaubt: full/world/config.")
     action = (pre_action or "none").strip().lower()
     if action not in backup_service._PRE_ACTIONS:
-        raise ValueError("Ungueltige Backup-Pre-Action. Erlaubt: none/save_all/stop_start.")
+        raise ValueError("Ungültige Backup-Pre-Action. Erlaubt: none/save_all/stop_start.")
     backup_service._server_base(server)   # wirft ValueError, wenn der Ordner fehlt
     # Die Gegenrichtung: Eine synchrone Sicherung (Zeitplan, Uebernahme) oder ein
     # Restore setzt server.status - beim Start des Managers wird ein liegen
     # gebliebener Wert zurueckgesetzt (init_db._normalize_runtime_states).
     if server.status == "backup_running":
-        raise ValueError("Fuer diesen Server laeuft gerade eine Sicherung oder ein "
+        raise ValueError("Für diesen Server läuft gerade eine Sicherung oder ein "
                          "Restore - bitte warten.")
 
     with _SCHLOSS:
         vorher = _AUFTRAEGE.get(server.id)
         if vorher is not None and vorher.aktiv:
-            raise ValueError("Fuer diesen Server laeuft bereits eine Sicherung.")
+            raise ValueError("Für diesen Server läuft bereits eine Sicherung.")
         auftrag = Auftrag(kennung=uuid.uuid4().hex, server_id=server.id, user_id=user_id)
         _AUFTRAEGE[server.id] = auftrag
 
@@ -232,7 +232,7 @@ def laufende_backup_ids() -> set[int]:
 
 
 def abbrechen_und_warten(server_id: int, timeout: float = 30.0) -> bool:
-    """Fuer "Server loeschen": laufende Hintergrund-Sicherung abbrechen und auf
+    """Für "Server loeschen": laufende Hintergrund-Sicherung abbrechen und auf
     den Faden warten, damit er die halbe ZIP und seine Zeile selbst wegraeumt,
     BEVOR Ordner und Zeilen verschwinden. True, wenn ein Lauf abgebrochen wurde.
 

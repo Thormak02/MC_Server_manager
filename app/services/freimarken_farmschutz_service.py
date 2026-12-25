@@ -49,31 +49,31 @@ REGELN: list[tuple[str, str, bool, str]] = [
     ("entstehen", "Wesen", True,
      "Kein Eisengolem aus Dorfwehr, kein Portal-Gold, kein Shulker, kein Spender-Ei."),
     ("boden", "Wesen", True,
-     "Auf gebautem Boden entstehen keine natuerlichen Monster."),
+     "Auf gebautem Boden entstehen keine natürlichen Monster."),
     ("spawner", "Wesen", True,
-     "Natuerliche Spawner geben nur ihren Vorrat und sind dann erschoepft (Farmgebiete ausgenommen)."),
+     "Natürliche Spawner geben nur ihren Vorrat und sind dann erschöpft (Farmgebiete ausgenommen)."),
     ("spawner-ertrag", "Wesen", False,
      "Wesen aus Spawnern geben nie Ertrag - gebaut, ab Werk aus."),
     ("kreischer", "Wesen", True,
-     "Nach dem Tod eines Waerters ruht das Entstehen neuer Waerter."),
+     "Nach dem Tod eines Wärters ruht das Entstehen neuer Wärter."),
     ("schur", "Wesen", True, "Kein Scheren per Spender."),
     ("piglin-hand", "Wesen", True, "Piglins tauschen nur Gold aus Spielerhand."),
     ("zucht", "Dorf", False, "Dorfbewohner vermehren sich nicht - ab Werk aus."),
     ("rabatt", "Dorf", True,
      "Keine Rabatte beim Dorfbewohner-Handel (Ruf, Heilung, Held des Dorfes)."),
-    ("nachschub", "Dorf", False, "Verbrauchte Angebote fuellen sich nicht nach - ab Werk aus."),
-    ("neuwurf", "Dorf", False, "Beruf und Angebote werden nicht neu gewuerfelt - ab Werk aus."),
+    ("nachschub", "Dorf", False, "Verbrauchte Angebote füllen sich nicht nach - ab Werk aus."),
+    ("neuwurf", "Dorf", False, "Beruf und Angebote werden nicht neu gewürfelt - ab Werk aus."),
     ("handel", "Dorf", False, "Dorfbewohner handeln gar nicht - ab Werk aus."),
     ("heilen", "Dorf", False, "Kein Heilen von Zombie-Dorfbewohnern - ab Werk aus."),
     ("handels-xp", "Dorf", False, "Keine Erfahrung aus dem Handel - ab Werk aus."),
-    ("wanderhaendler", "Dorf", False, "Der Wanderhaendler - ab Werk aus."),
+    ("wanderhaendler", "Dorf", False, "Der Wanderhändler - ab Werk aus."),
     ("kolbenernte", "Pflanzen", True, "Kolben ernten keine Pflanzen (der Kolben bleibt stehen)."),
     ("wasserernte", "Pflanzen", True, "Wasser macht vor Pflanzen halt."),
     ("kaktusfarm", "Pflanzen", True, "Kein Kaktuswachstum neben festem Block."),
     ("spenderduenger", "Pflanzen", True, "Knochenmehl bleibt im Spender."),
     ("spenderstock", "Pflanzen", True, "Schere und Flasche aus dem Spender am Bienenstock."),
     ("bauern", "Pflanzen", True, "Dorfbewohner-Bauern ernten und pflanzen nicht."),
-    ("fuchs", "Pflanzen", True, "Fuechse pfluecken keine Beeren."),
+    ("fuchs", "Pflanzen", True, "Füchse pflücken keine Beeren."),
     ("spenderpfeil", "Pflanzen", True, "Spender-Pfeile knicken keinen Chorus."),
     ("sprengernte", "Pflanzen", True, "Sprengung ohne Spieler erntet nichts."),
     ("zerfall", "Pflanzen", True, "Nachbruch ohne Spielerhand gibt keine Beute."),
@@ -137,7 +137,7 @@ def _ersetze(text: str, pfad: tuple[str, ...], neu: str) -> str:
     if knoten is None:
         raise FarmschutzFehler("farmschutz." + ".".join(pfad[1:]) + " steht nicht in der "
                                "config.yml dieses Servers - starte den Server einmal, "
-                               "damit das Plugin den Abschnitt nachtraegt.")
+                               "damit das Plugin den Abschnitt nachträgt.")
     von, bis = knoten.start_mark.index, knoten.end_mark.index
     ergebnis = text[:von] + neu + text[bis:]
     # Gegenprobe: gueltiges YAML, und AUSSER diesem einen Wert ist alles gleich.
@@ -145,7 +145,7 @@ def _ersetze(text: str, pfad: tuple[str, ...], neu: str) -> str:
         vorher = yaml.safe_load(text)
         nachher = yaml.safe_load(ergebnis)
     except yaml.YAMLError as fehler:
-        raise FarmschutzFehler("Die Aenderung haette die config.yml unlesbar gemacht - es "
+        raise FarmschutzFehler("Die Änderung hätte die config.yml unlesbar gemacht - es "
                                "wurde nichts geschrieben.") from fehler
     ziel_nachher, ziel_vorher = nachher, vorher
     for name in pfad[:-1]:
@@ -153,7 +153,7 @@ def _ersetze(text: str, pfad: tuple[str, ...], neu: str) -> str:
     ziel_nachher.pop(pfad[-1])
     ziel_vorher.pop(pfad[-1])
     if vorher != nachher:
-        raise FarmschutzFehler("Die Aenderung haette mehr als den einen Wert veraendert - "
+        raise FarmschutzFehler("Die Änderung hätte mehr als den einen Wert verändert - "
                                "es wurde nichts geschrieben.")
     return ergebnis
 
@@ -223,8 +223,8 @@ def setze_regeln(server: Server, an: list[str], *, stand: str = "") -> dict[str,
         raise FarmschutzFehler("farmschutz.regeln steht nicht in der config.yml dieses "
                                "Servers.")
     if stand and stand != _stand(_roh(text, knoten)):
-        raise FarmschutzFehler("Die Regelliste hat sich seit dem Oeffnen der Seite "
-                               "geaendert (ein anderer Zugriff?). Bitte die Seite neu "
+        raise FarmschutzFehler("Die Regelliste hat sich seit dem Öffnen der Seite "
+                               "geändert (ein anderer Zugriff?). Bitte die Seite neu "
                                "laden - es wurde nichts geschrieben.")
     alt_namen = [str(n).strip() for n in (_wert(text, PFAD_REGELN) or [])]
     neu_namen = [n for n in NAMEN if n in set(gewollt)]
@@ -373,8 +373,8 @@ def setze_gebiete(server: Server, gebiete: list[dict[str, Any]], *,
         raise FarmschutzFehler("farmschutz.farmgebiete steht nicht in der config.yml dieses "
                                "Servers.")
     if stand and stand != _stand(_roh(text, knoten)):
-        raise FarmschutzFehler("Die Liste der Farmgebiete hat sich seit dem Oeffnen der "
-                               "Seite geaendert (ein anderer Zugriff?). Bitte die Seite "
+        raise FarmschutzFehler("Die Liste der Farmgebiete hat sich seit dem Öffnen der "
+                               "Seite geändert (ein anderer Zugriff?). Bitte die Seite "
                                "neu laden - es wurde nichts geschrieben.")
     sauber = pruefe_gebiete(gebiete, welten_der_datei(text))
     alt = lies_gebiete(server)

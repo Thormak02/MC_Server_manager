@@ -1,9 +1,71 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block content %}
-<h1>Templates</h1>
+{% set typnamen = {"vanilla": "Vanilla", "paper": "Paper", "spigot": "Spigot", "bukkit": "Bukkit", "fabric": "Fabric", "forge": "Forge", "neoforge": "NeoForge", "velocity": "Velocity", "purpur": "Purpur"} %}
+<h1>Vorlagen</h1>
 
 <section class="card">
-    <h2>Neues Template</h2>
+    {% if templates %}
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Servertyp</th>
+                <th>Version</th>
+                <th>Java</th>
+                <th>RAM</th>
+                <th>Port</th>
+                <th>Standard</th>
+                <th>Dateien</th>
+                <th><span class="nur-vorlesen">Aktionen</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for tpl in templates %}
+            <tr>
+                <td class="zelle-titel"><strong>{{ tpl.name }}</strong></td>
+                <td>{{ typnamen.get(tpl.server_type, tpl.server_type) }}</td>
+                <td>{{ tpl.mc_version }}</td>
+                <td>{% if tpl.java_profile %}{{ tpl.java_profile.name }}{% else %}-{% endif %}</td>
+                <td>
+                    {% if tpl.memory_min_mb or tpl.memory_max_mb %}
+                    {{ tpl.memory_min_mb or "?" }} bis {{ tpl.memory_max_mb or "?" }} MB
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td>
+                    {% if tpl.port_min or tpl.port_max %}
+                    {{ tpl.port_min or "?" }}-{{ tpl.port_max or "?" }}
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td>{{ "Ja" if tpl.is_default else "Nein" }}</td>
+                <td>
+                    {% set namen = (datei_namen or {}).get(tpl.id, []) %}
+                    {% if namen %}{{ namen | join(", ") }}{% endif %}
+                    {% if tpl.default_properties_json and "server.properties" not in namen %}{% if namen %}, {% endif %}server.properties{% endif %}
+                    {% if not namen and not tpl.default_properties_json %}-{% endif %}
+                </td>
+                <td class="zelle-aktionen">
+                    <div class="aktionen">
+                        <a class="button-like" href="/templates/{{ tpl.id }}">Bearbeiten</a>
+                        <form method="post" action="/templates/{{ tpl.id }}/delete" data-frage="Vorlage {{ tpl.name }} löschen? Bestehende Server bleiben, wie sie sind. Die Vorlage lässt sich nicht zurückholen.">
+                            <button type="submit" class="danger">Löschen</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="muted">Noch keine Vorlagen. Lege unten die erste an.</p>
+    {% endif %}
+</section>
+
+<details class="card aufklapp">
+    <summary>Neue Vorlage anlegen</summary>
     <form method="post" action="/templates" class="grid grid-4 settings-grid" id="template-form">
         <div>
             <label for="name">Name</label>
@@ -13,12 +75,12 @@
             <label for="server_type">Servertyp</label>
             <select id="server_type" name="server_type" required>
                 {% for type_name in server_types %}
-                <option value="{{ type_name }}" {% if selected_type == type_name %}selected{% endif %}>{{ type_name }}</option>
+                <option value="{{ type_name }}" {% if selected_type == type_name %}selected{% endif %}>{{ typnamen.get(type_name, type_name) }}</option>
                 {% endfor %}
             </select>
         </div>
         <div>
-            <label for="mc_version">Minecraft Version</label>
+            <label for="mc_version">Minecraft-Version</label>
             <select id="mc_version" name="mc_version" required>
                 {% for version in versions %}
                 <option value="{{ version.id }}">{{ version.label }}</option>
@@ -26,23 +88,23 @@
             </select>
         </div>
         <div>
-            <label for="loader_version">Loader/Build (optional)</label>
+            <label for="loader_version">Loader-Version (optional)</label>
             <input id="loader_version" name="loader_version" type="text">
         </div>
         <div>
-            <label for="java_profile_id">Java Profil</label>
+            <label for="java_profile_id">Java</label>
             <select id="java_profile_id" name="java_profile_id">
-                <option value="">-</option>
+                <option value="">Keine Vorgabe</option>
                 {% for profile in java_profiles %}
                 <option value="{{ profile.id }}">{{ profile.name }}{% if profile.version_label %} ({{ profile.version_label }}){% endif %}</option>
                 {% endfor %}
             </select>
         </div>
         <div>
-            <label for="memory_min_mb">RAM min (MB)</label>
+            <label for="memory_min_mb">RAM mindestens</label>
             <div class="ram-slider-field">
                 <div class="ram-slider-head">
-                    <strong>Min</strong>
+                    <strong>Min.</strong>
                     <span id="memory_min_label" class="muted"></span>
                 </div>
                 <input
@@ -58,10 +120,10 @@
             </div>
         </div>
         <div>
-            <label for="memory_max_mb">RAM max (MB)</label>
+            <label for="memory_max_mb">RAM höchstens</label>
             <div class="ram-slider-field">
                 <div class="ram-slider-head">
-                    <strong>Max</strong>
+                    <strong>Max.</strong>
                     <span id="memory_max_label" class="muted"></span>
                 </div>
                 <input
@@ -77,92 +139,29 @@
             </div>
         </div>
         <div>
-            <label for="port_min">Port min (optional)</label>
+            <label for="port_min">Port von (optional)</label>
             <input id="port_min" name="port_min" type="number" min="1" max="65535">
         </div>
         <div>
-            <label for="port_max">Port max (optional)</label>
+            <label for="port_max">Port bis (optional)</label>
             <input id="port_max" name="port_max" type="number" min="1" max="65535">
         </div>
         <div>
             <label for="start_parameters">Startparameter (optional)</label>
             <input id="start_parameters" name="start_parameters" type="text" placeholder="-Dfile.encoding=UTF-8">
         </div>
-        <div class="align-end">
-            <label class="stack">
-                <span>Standard fuer diesen Servertyp</span>
-                <input id="is_default" name="is_default" type="checkbox" value="1">
-            </label>
-            <p class="muted">Greift beim Erstellen &uuml;ber &bdquo;Server erstellen&ldquo;, wenn dort kein anderes Template gew&auml;hlt ist; Loader, Java-Profil und Startparameter nur bei gleicher Minecraft-Version. Ausgenommen: Modpack- und Lobby-Server &ndash; sie bringen ihre eigenen Einstellungen mit.</p>
+        <div style="grid-column: 1 / -1;">
+            <label><input id="is_default" name="is_default" type="checkbox" value="1"> Standard für diesen Servertyp</label>
+            <p class="muted">Gilt beim Erstellen eines Servers, wenn dort keine andere Vorlage gewählt ist. Loader, Java und Startparameter nur bei gleicher Minecraft-Version. Ausgenommen: Modpack- und Lobby-Server.</p>
         </div>
         {% set datei_properties = "" %}
         {% set weitere_dateien = [] %}
         {% include "_datei_vorlagen_felder.html" %}
         <div class="align-end">
-            <button type="submit">Template speichern</button>
+            <button type="submit">Vorlage speichern</button>
         </div>
     </form>
-</section>
-
-<section class="card">
-    <h2>Vorhandene Templates</h2>
-    {% if templates %}
-    <table>
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Typ</th>
-                <th>Version</th>
-                <th>Java</th>
-                <th>RAM</th>
-                <th>Port</th>
-                <th>Standard</th>
-                <th>Dateien</th>
-                <th>Aktionen</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for tpl in templates %}
-            <tr>
-                <td>{{ tpl.name }}</td>
-                <td>{{ tpl.server_type }}</td>
-                <td>{{ tpl.mc_version }}</td>
-                <td>{% if tpl.java_profile %}{{ tpl.java_profile.name }}{% else %}-{% endif %}</td>
-                <td>
-                    {% if tpl.memory_min_mb or tpl.memory_max_mb %}
-                    {{ tpl.memory_min_mb or "?" }}/{{ tpl.memory_max_mb or "?" }} MB
-                    {% else %}
-                    -
-                    {% endif %}
-                </td>
-                <td>
-                    {% if tpl.port_min or tpl.port_max %}
-                    {{ tpl.port_min or "?" }}-{{ tpl.port_max or "?" }}
-                    {% else %}
-                    -
-                    {% endif %}
-                </td>
-                <td>{{ "ja" if tpl.is_default else "nein" }}</td>
-                <td>
-                    {% set namen = (datei_namen or {}).get(tpl.id, []) %}
-                    {% if namen %}{{ namen | join(", ") }}{% endif %}
-                    {% if tpl.default_properties_json and "server.properties" not in namen %}{% if namen %}, {% endif %}server.properties{% endif %}
-                    {% if not namen and not tpl.default_properties_json %}-{% endif %}
-                </td>
-                <td>
-                    <a class="button-like" href="/templates/{{ tpl.id }}">Bearbeiten</a>
-                    <form method="post" action="/templates/{{ tpl.id }}/delete" class="inline-form" onsubmit="return confirm('Template wirklich loeschen?')">
-                        <button type="submit" class="ghost">Loeschen</button>
-                    </form>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    {% else %}
-    <p class="muted">Noch keine Templates vorhanden.</p>
-    {% endif %}
-</section>
+</details>
 
 <script>
 (function () {

@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% from "_player.html" import kopf %}
 {% block content %}
-<h1 class="page-title" id="server-title">Server: {{ server.name }}<button type="button" id="rename-start"
+{% include "server_nav.html" %}
+
+<h1 id="server-title">Details<button type="button" id="rename-start"
         class="icon-btn rename-pencil" title="Server umbenennen" aria-label="Server umbenennen">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -66,100 +68,45 @@
 })();
 </script>
 
-{% include "server_nav.html" %}
 
+
+{% from "_server_aktionen.html" import aktionen %}
+{% set sicht = server_status_view(server) %}
 <section class="card">
-    <div class="grid grid-3">
-        <div>
-            <strong>Status</strong>
-            <p id="server-status-value">{{ server_status_view(server).status }}</p>
-        </div>
-        <div>
-            <strong>Servertyp</strong>
-            <p>{{ server.server_type }}</p>
-        </div>
-        <div>
-            <strong>Minecraft Version</strong>
-            <p>{{ server.mc_version }}</p>
-        </div>
+    {% if can_control and freimarken_leiste(request, current_user) %}
+    {# Der Freimarken-Server hat keinen Serverkopf - seine Knoepfe stehen hier. #}
+    <div class="server-kopf-zeile detail-knoepfe" data-server-live="{{ server.id }}">
+        <p><span class="status-dot status-dot-{{ sicht.color }}" aria-hidden="true"></span><strong data-server-wort>{{ sicht.text }}</strong>
+            <span class="muted" data-server-spieler></span></p>
+        {{ aktionen(server, sicht, players_current, mit_seiten=False) }}
+    </div>
+    {% endif %}
+    <dl class="angaben">
+        <div><dt>Typ und Version</dt><dd>{{ server.server_type }} {{ server.mc_version }}</dd></div>
+        {% if server.loader_version %}<div><dt>Loader oder Build</dt><dd>{{ server.loader_version }}</dd></div>{% endif %}
         {% if modpack_anzeige %}
-        <div>
-            <strong>Modpack-Version</strong>
-            <p {% if modpack_anzeige.name %}title="{{ modpack_anzeige.name }}"{% endif %}>{{ modpack_anzeige.version }}</p>
-        </div>
+        <div><dt>Modpack</dt><dd>{% if modpack_anzeige.name %}{{ modpack_anzeige.name }} {% endif %}{{ modpack_anzeige.version }}</dd></div>
         {% endif %}
+        <div><dt>Port</dt><dd>{{ server.port or "-" }}</dd></div>
+        <div><dt>Arbeitsspeicher</dt><dd>bis {{ ("%.1f"|format((server.memory_max_mb or 4096) / 1024))|replace(".0", "")|replace(".", ",") }} GB</dd></div>
         <div>
-            <strong>Loader/Build</strong>
-            <p>{{ server.loader_version or "-" }}</p>
+            <dt>Spieler</dt>
+            <dd id="server-players-count">{{ players_current if players_current is not none else 0 }} von {{ players_max if players_max is not none else "?" }}</dd>
         </div>
-        <div>
-            <strong>Pfad</strong>
-            <p>{{ server.base_path }}</p>
+        <div class="breit">
+            <dt>Gerade online</dt>
+            <dd>
+                <span id="server-players-empty" class="muted" {% if online_players %}style="display:none;"{% endif %}>Niemand</span>
+                <span id="server-players-list" class="server-player-list">
+                    {% for player_name in online_players %}
+                    <span class="server-player-chip">{{ kopf(player_name) }}{{ player_name }}</span>
+                    {% endfor %}
+                </span>
+            </dd>
         </div>
-        <div>
-            <strong>Startmodus</strong>
-            <p>{{ server.start_mode }}</p>
-        </div>
-        <div>
-            <strong>Port</strong>
-            <p>{{ server.port or "-" }}</p>
-        </div>
-        <div>
-            <strong>Spieler aktiv</strong>
-            <p id="server-players-count">
-                {{ players_current if players_current is not none else 0 }}/{{ players_max if players_max is not none else "?" }}
-            </p>
-        </div>
-        <div style="grid-column: span 2;">
-            <strong>Online Spieler</strong>
-            <p id="server-players-empty" class="muted" {% if online_players %}style="display:none;"{% endif %}>
-                Keine Spieler online.
-            </p>
-            <div id="server-players-list" class="server-player-list">
-                {% for player_name in online_players %}
-                <span class="server-player-chip">{{ kopf(player_name) }}{{ player_name }}</span>
-                {% endfor %}
-            </div>
-        </div>
-    </div>
-</section>
-
-{% if not can_control %}
-{% include "_server_monitoring.html" %}
-{% endif %}
-
-{% if can_control %}
-<section class="card">
-    <h2>Aktionen</h2>
-    <div class="inline-form action-buttons">
-        <form method="post" action="/servers/{{ server.id }}/start" class="inline-form">
-            <button type="submit">Start</button>
-        </form>
-        <form method="post" action="/servers/{{ server.id }}/stop" class="inline-form">
-            <button type="submit" class="danger">Stop</button>
-        </form>
-        <form method="post" action="/servers/{{ server.id }}/restart" class="inline-form">
-            <button type="submit">Neustart</button>
-        </form>
-        {% if server.sleep_enabled %}
-        <form method="post" action="/servers/{{ server.id }}/sleep" class="inline-form">
-            <button type="submit" class="sleep-btn">Schlafen</button>
-        </form>
-        {% endif %}
-    </div>
-    <form method="post" action="/servers/{{ server.id }}/restart" class="grid settings-grid scheduled-restart">
-        <div>
-            <label for="restart-delay">Verz&ouml;gerung (Sek.)</label>
-            <input id="restart-delay" name="delay_seconds" type="number" min="0" placeholder="z.B. 30">
-        </div>
-        <div>
-            <label for="restart-warning">Warnmeldung</label>
-            <input id="restart-warning" name="warning_message" type="text" placeholder="Restart in {seconds}s">
-        </div>
-        <div class="align-end">
-            <button type="submit" class="ghost">Neustart planen</button>
-        </div>
-    </form>
+        <div class="breit"><dt>Ordner</dt><dd>{{ server.base_path }}</dd></div>
+    </dl>
+    {% if can_control %}
     <div id="start-progress-panel" class="start-progress-panel" hidden>
         <div class="start-progress-head">
             <strong id="start-progress-title">Startvorgang</strong>
@@ -170,8 +117,30 @@
         </div>
         <p id="start-progress-message" class="muted">Warte auf Startinformationen ...</p>
     </div>
+    <details class="aufklapp neustart-planen">
+        <summary>Neustart mit Ansage</summary>
+        <form method="post" action="/servers/{{ server.id }}/restart" class="grid settings-grid">
+            <div>
+                <label for="restart-delay">In wie vielen Sekunden?</label>
+                <input id="restart-delay" name="delay_seconds" type="number" min="0" value="60" required>
+            </div>
+            <div>
+                <label for="restart-warning">Ansage im Chat</label>
+                <input id="restart-warning" name="warning_message" type="text" placeholder="Neustart in {seconds} Sekunden">
+            </div>
+            <div class="align-end">
+                <button type="submit" class="ghost">Neustart ansagen</button>
+            </div>
+        </form>
+    </details>
+    {% endif %}
 </section>
 
+{% if not can_control %}
+{% include "_server_monitoring.html" %}
+{% endif %}
+
+{% if can_control %}
 {# Verlauf, Lag und Absturzanalyse: wer steuern darf, sieht sie unter den Aktionen,
    alle anderen direkt unter dem Status (siehe unten vor "if can_control"). #}
 {% include "_server_monitoring.html" %}
@@ -184,13 +153,13 @@
             <h3>Version</h3>
             <div class="grid settings-grid">
                 <div>
-                    <label for="mc_version">Minecraft Version</label>
+                    <label for="mc_version">Minecraft-Version</label>
                     <select id="mc_version" name="mc_version" {% if not can_change_mc_version %}disabled{% endif %}>
                         <option value="{{ server.mc_version }}">{{ server.mc_version }}</option>
                     </select>
                 </div>
                 <div>
-                    <label for="version_channel">Versionen Filter</label>
+                    <label for="version_channel">Welche Versionen anzeigen?</label>
                     <select id="version_channel" {% if not can_change_mc_version %}disabled{% endif %}>
                         <option value="release">Release</option>
                         <option value="beta">Beta/Snapshot</option>
@@ -199,13 +168,13 @@
                     </select>
                 </div>
                 <div id="loader_version_wrap">
-                    <label for="loader_version">Loader/Build Version</label>
+                    <label for="loader_version">Loader oder Build</label>
                     <select id="loader_version" name="loader_version" {% if not can_change_mc_version %}disabled{% endif %}>
                         <option value="{{ server.loader_version or '' }}">{{ server.loader_version or "-" }}</option>
                     </select>
                 </div>
                 <div id="loader_channel_wrap">
-                    <label for="loader_channel">Loader Filter</label>
+                    <label for="loader_channel">Welche Loader anzeigen?</label>
                     <select id="loader_channel" {% if not can_change_mc_version %}disabled{% endif %}>
                         <option value="all">Alle</option>
                         <option value="release">Release</option>
@@ -225,7 +194,7 @@
             <h3>Java &amp; Arbeitsspeicher</h3>
             <div class="grid settings-grid">
                 <div class="field-span-2">
-                    <label for="java_profile_id">Java Profil</label>
+                    <label for="java_profile_id">Java</label>
                     <select id="java_profile_id" name="java_profile_id">
                         <option value="">Automatisch (kompatibel)</option>
                         {% for profile in java_profiles %}
@@ -273,12 +242,12 @@
                 <div>
                     <label for="start_mode">Startmodus</label>
                     <select id="start_mode" name="start_mode">
-                        <option value="bat" {% if server.start_mode == "bat" %}selected{% endif %}>bat</option>
-                        <option value="command" {% if server.start_mode == "command" %}selected{% endif %}>command</option>
+                        <option value="bat" {% if server.start_mode == "bat" %}selected{% endif %}>Startdatei (.bat)</option>
+                        <option value="command" {% if server.start_mode == "command" %}selected{% endif %}>Startbefehl</option>
                     </select>
                 </div>
                 <div class="field-span-2">
-                    <label for="start_bat_path">Start .bat Pfad</label>
+                    <label for="start_bat_path">Pfad der Startdatei</label>
                     <input id="start_bat_path" name="start_bat_path" type="text" value="{{ server.start_bat_path or '' }}">
                 </div>
                 <div class="field-full">
@@ -293,9 +262,9 @@
             <h3>MOTD &ndash; der Text in der Serverliste</h3>
             <p class="muted">
                 Zwei Zeilen, genau wie im Spiel. Farben und Formatierung setzt du mit den
-                Knoepfen &ndash; sie werden an der Stelle eingefuegt, an der die Schreibmarke
-                steht, und gelten ab dort bis zum naechsten Code oder bis &bdquo;Zuruecksetzen&ldquo;.
-                Gespeichert wird in server.properties; sichtbar nach dem naechsten Neustart.
+                Knöpfen &ndash; sie werden an der Stelle eingefügt, an der die Schreibmarke
+                steht, und gelten ab dort bis zum nächsten Code oder bis &bdquo;Zurücksetzen&ldquo;.
+                Gespeichert wird in server.properties; sichtbar nach dem nächsten Neustart.
             </p>
             {% if network_mode in ["gateway", "velocity"] and server.gateway_enabled %}
             <p class="muted">
@@ -348,26 +317,26 @@
         </div>
 
         <div class="settings-section">
-            <h3>Automatik &amp; Sleep</h3>
+            <h3>Automatik &amp; Schlafen</h3>
             <div class="grid settings-grid">
                 <div>
                     <div class="toggle-field">
-                        <label><input type="checkbox" name="auto_restart" value="true" {% if server.auto_restart %}checked{% endif %}> Auto-Restart</label>
+                        <label><input type="checkbox" name="auto_restart" value="true" {% if server.auto_restart %}checked{% endif %}> Nach Absturz neu starten</label>
                     </div>
                 </div>
                 <div>
                     <div class="toggle-field">
-                        <label><input type="checkbox" name="auto_start_with_manager" value="true" {% if server.auto_start_with_manager %}checked{% endif %}> Auto-Start mit Manager</label>
+                        <label><input type="checkbox" name="auto_start_with_manager" value="true" {% if server.auto_start_with_manager %}checked{% endif %}> Mit dem Manager starten</label>
                     </div>
                 </div>
                 <div>
                     <div class="toggle-field">
-                        <label><input type="checkbox" name="sleep_enabled" value="true" {% if server.sleep_enabled %}checked{% endif %}> Sleep-Modus (On-Demand)</label>
+                        <label><input type="checkbox" name="sleep_enabled" value="true" {% if server.sleep_enabled %}checked{% endif %}> Schlafen, wenn niemand da ist</label>
                     </div>
                     <p class="muted">Server schl&auml;ft bei 0 Spielern und wird beim Beitritt automatisch geweckt. Ben&ouml;tigt einen festen Port.</p>
                 </div>
                 <div>
-                    <label for="sleep_delay_value">Sleep-Verz&ouml;gerung</label>
+                    <label for="sleep_delay_value">Einschlafen nach</label>
                     {% set sd = sleep_delay_parts(server.sleep_delay_seconds) %}
                     <div class="inline-form">
                         <input id="sleep_delay_value" name="sleep_delay_value" type="number" min="0" value="{{ sd.value }}">
@@ -378,7 +347,7 @@
                             <option value="days" {% if sd.unit == 'days' %}selected{% endif %}>Tage</option>
                         </select>
                     </div>
-                    <p class="muted">Wartezeit nach dem letzten Disconnect bis zum Herunterfahren.</p>
+                    <p class="muted">So lange wartet der Server, nachdem der letzte Spieler gegangen ist.</p>
                 </div>
             </div>
         </div>
@@ -403,9 +372,9 @@
                 </div>
                 <div>
                     <div class="toggle-field">
-                        <label><input type="checkbox" name="gateway_is_default" value="true" {% if server.gateway_is_default %}checked{% endif %}> Als Lobby/Default (Apex-Route)</label>
+                        <label><input type="checkbox" name="gateway_is_default" value="true" {% if server.gateway_is_default %}checked{% endif %}> Als Lobby verwenden</label>
                     </div>
-                    <p class="muted">Genau ein Server. Verbindungen mit der blanken Domain (oder unbekanntem Alias) landen hier.</p>
+                    <p class="muted">Genau ein Server. Wer nur die Domain eingibt (oder einen unbekannten Alias), landet hier.</p>
                 </div>
             </div>
             {% if server.gateway_enabled and server.status in ["running", "starting", "restarting"] %}
@@ -485,15 +454,15 @@
 
 {% if server.server_type|lower in ["neoforge", "forge"] %}
 <section class="card">
-    <h2>Universal-Hub: Kompatibilitaet aufnehmen</h2>
+    <details class="aufklapp"><summary>Modpack für die Lobby aufnehmen</summary>
     <p class="muted">
         Nimmt die Config-Phase dieses Modpacks auf, damit der Universal-Hub es spoofen kann
-        (dieses Pack landet dann in der gemeinsamen Lobby). Der Server wird dafuer kurz auf
+        (dieses Pack landet dann in der gemeinsamen Lobby). Der Server wird dafür kurz auf
         <code>online-mode=false</code> + <code>compression=-1</code> gesetzt und
-        <strong>neu gestartet</strong>, danach automatisch zurueckgesetzt.
+        <strong>neu gestartet</strong>, danach automatisch zurückgesetzt.
     </p>
     {% if hub_has_replay %}
-    <p class="muted">Replay: <strong style="color:#2e7d32">vorhanden</strong> &ndash; Pack ist spoofbar. Neu aufnehmen ueberschreibt es.</p>
+    <p class="muted">Replay: <strong style="color:#2e7d32">vorhanden</strong> &ndash; Pack ist spoofbar. Neu aufnehmen überschreibt es.</p>
     {% else %}
     <p class="muted">Replay: <strong style="color:#c62828">fehlt</strong> &ndash; Pack noch nicht spoofbar.</p>
     {% endif %}
@@ -505,33 +474,34 @@
     {% if can_control %}
     <div class="inline-form">
         <form method="post" action="/servers/{{ server.id }}/hub/capture" class="inline-form"
-              onsubmit="return confirm('Der Server wird kurz NEU GESTARTET (online-mode/compression werden temporaer umgestellt und danach zurueckgesetzt). Fortfahren?');">
-            <button type="submit">Kompatibilitaet aufnehmen</button>
+              data-frage="Jetzt aufnehmen? Der Server startet dafür kurz neu; wer spielt, wird getrennt. Danach stehen alle Einstellungen wieder wie vorher.">
+            <button type="submit">Kompatibilität aufnehmen</button>
         </form>
     </div>
     <p class="muted">
         Nach dem Start: Modpack-Client einmal mit <code>&lt;server-ip&gt;:25610</code> verbinden
-        (Port ggf. in der Firewall oeffnen). Seite neu laden zeigt den Fortschritt.
+        (Port ggf. in der Firewall öffnen). Seite neu laden zeigt den Fortschritt.
     </p>
     {% endif %}
+    </details>
 </section>
 {% endif %}
 
 {% if current_user.role == "super_admin" %}
 {% if transfer_sources %}
 <section class="card">
-    <h2>Daten von einem anderen Server uebernehmen</h2>
+    <details class="aufklapp"><summary>Daten von einem anderen Server übernehmen</summary>
     <p class="muted">Holt Welt, Configs oder Plugins/Mods von einem anderen Server hierher. Welten
         werden dabei auf die Struktur dieses Servers gebracht: Spigot und CraftBukkit legen Nether
         und End in eigene Weltordner, Vanilla, Forge, Fabric und Paper ab 26.1 in die Hauptwelt.
-        Vor dem Ueberschreiben legt der Manager automatisch eine Sicherung des Zielservers an.
-        Beide Server muessen gestoppt sein.</p>
+        Vor dem Überschreiben legt der Manager automatisch eine Sicherung des Zielservers an.
+        Beide Server müssen gestoppt sein.</p>
     <form method="post" action="/servers/{{ server.id }}/transfer" id="transfer-form">
         <div class="grid settings-grid">
             <div class="field-span-2">
                 <label for="transfer-source">Quellserver</label>
                 <select id="transfer-source" name="source_id" required>
-                    <option value="">&ndash; auswaehlen &ndash;</option>
+                    <option value="">&ndash; auswählen &ndash;</option>
                     {% for other in transfer_sources %}
                     <option value="{{ other.id }}">{{ other.name }} &mdash; {{ other.server_type }} {{ other.mc_version }}</option>
                     {% endfor %}
@@ -540,7 +510,7 @@
         </div>
         <div id="transfer-report" class="transfer-report" hidden></div>
         <fieldset id="transfer-options" class="transfer-options" disabled>
-            <legend>Was soll uebernommen werden?</legend>
+            <legend>Was soll übernommen werden?</legend>
             <div class="toggle-field">
                 <label><input type="checkbox" name="welt" value="true" id="transfer-welt" checked>
                     <strong>Welt</strong> <span id="transfer-welt-info" class="muted"></span></label>
@@ -576,8 +546,9 @@
                     <span class="muted" id="transfer-aktualisieren-info"></span></label>
             </div>
         </fieldset>
-        <button type="submit" id="transfer-submit" disabled>Uebernehmen</button>
+        <button type="submit" id="transfer-submit" disabled>Übernehmen</button>
     </form>
+    </details>
 </section>
 
 <script>
@@ -642,7 +613,7 @@
             // Nur rote Schrift zwischen den Hinweisen laesst den gesperrten Knopf
             // unerklaert.
             html += "<div class=\"transfer-blocker-kasten\">"
-                + "<p>So ist die Uebernahme nicht moeglich</p>"
+                + "<p>So ist die Übernahme nicht möglich</p>"
                 + zeilen("transfer-blocker-grund", blocker)
                 + "<p class=\"muted\">Der Knopf bleibt gesperrt, bis das behoben ist.</p>"
                 + "</div>";
@@ -711,7 +682,7 @@
             return;
         }
         bericht.hidden = false;
-        bericht.innerHTML = "<p class=\"muted\">Wird geprueft &hellip;</p>";
+        bericht.innerHTML = "<p class=\"muted\">Wird geprüft &hellip;</p>";
         senden.disabled = true;
         fetch("/api/servers/{{ server.id }}/transfer-preview?source_id=" + encodeURIComponent(id),
               { credentials: "same-origin" })
@@ -737,10 +708,11 @@
         if (hakenZusatz.checked && !zusatzZeile.hidden) { was.push("weitere Welten"); }
         if (hakenListen.checked) { was.push("die Zugangslisten"); }
         if (hakenExt.checked) { was.push(extLabel.textContent.toLowerCase()); }
-        const frage = "Jetzt " + was.join(", ") + " von " + name + " uebernehmen?\n\n"
+        const frage = "Jetzt " + was.join(", ") + " von " + name + " übernehmen? "
             + "Die bisherigen Daten dieses Servers werden dabei ersetzt. Eine Sicherung legt "
             + "der Manager vorher automatisch an.";
-        if (!confirm(frage)) { ereignis.preventDefault(); }
+        // app.js (initRueckfrage) fragt mit diesem Satz nach.
+        ereignis.currentTarget.dataset.frage = frage;
     });
 })();
 </script>
@@ -749,37 +721,39 @@
 {# Den Freimarken-Server gibt es genau einmal - duplicate_server weist ihn ab. #}
 {% if not server.freimarken_enabled %}
 <section class="card">
-    <h2>Server duplizieren</h2>
-    <p class="muted">Erstellt eine vollstaendige 1:1-Kopie (Welt, Mods/Plugins, Einstellungen, installierte Inhalte, Rechte, geplante Tasks). Der Klon bekommt einen neuen Namen und einen freien Port; Netzwerk/Alias ist deaktiviert und geplante Tasks sind pausiert. Der Server muss dafuer gestoppt sein.</p>
+    <details class="aufklapp"><summary>Server duplizieren</summary>
+    <p class="muted">Erstellt eine vollständige 1:1-Kopie (Welt, Mods/Plugins, Einstellungen, installierte Inhalte, Rechte, geplante Tasks). Der Klon bekommt einen neuen Namen und einen freien Port; Netzwerk/Alias ist deaktiviert und geplante Tasks sind pausiert. Der Server muss dafür gestoppt sein.</p>
     <form method="post" action="/servers/{{ server.id }}/duplicate" class="inline-form"
-          onsubmit="return confirm('Diesen Server jetzt duplizieren? Das kopiert den kompletten Serverordner und kann bei grossen Welten etwas dauern.');">
+          data-frage="Diesen Server jetzt duplizieren? Das kopiert den ganzen Serverordner und dauert bei großen Welten einige Minuten.">
         <button type="submit">Server duplizieren</button>
     </form>
+    </details>
 </section>
 {% endif %}
 
 <section class="card">
-    <h2>Server loeschen</h2>
-    <p class="muted">Loescht den Servereintrag und standardmaessig auch den Serverordner. Diese Aktion kann nicht rueckgaengig gemacht werden.</p>
-    <button type="button" class="danger" id="open-delete-modal" data-server-name="{{ server.name }}">Server loeschen &hellip;</button>
+    <details class="aufklapp"><summary>Server löschen</summary>
+    <p class="muted">Löscht den Servereintrag und standardmäßig auch den Serverordner. Diese Aktion kann nicht rückgängig gemacht werden.</p>
+    <button type="button" class="danger" id="open-delete-modal" data-server-name="{{ server.name }}">Server löschen &hellip;</button>
+    </details>
 </section>
 
 <dialog id="delete-server-modal" class="modal">
     <form method="post" action="/servers/{{ server.id }}/delete" class="modal-body">
-        <h2 class="modal-title">Server wirklich loeschen?</h2>
-        <p class="muted">Der Server <strong>{{ server.name }}</strong> wird geloescht. Zum Bestaetigen bitte den Servernamen eintippen.</p>
+        <h2 class="modal-title">Server wirklich löschen?</h2>
+        <p class="muted">Der Server <strong>{{ server.name }}</strong> wird gelöscht. Zum Bestätigen bitte den Servernamen eintippen.</p>
         <input type="hidden" name="confirm_delete" value="true">
         <div>
-            <label for="confirm_name">Servername bestaetigen</label>
+            <label for="confirm_name">Servername bestätigen</label>
             <input id="confirm_name" name="confirm_name" type="text" autocomplete="off" placeholder="{{ server.name }}" required>
         </div>
         <label class="modal-check">
             <input id="keep_folder" name="keep_folder" type="checkbox" value="true">
-            <span>Serverordner behalten (nur den Datenbank-Eintrag loeschen)</span>
+            <span>Serverordner behalten (nur den Datenbank-Eintrag löschen)</span>
         </label>
         <div class="modal-actions">
             <button type="button" class="button-like" id="cancel-delete-modal">Abbrechen</button>
-            <button type="submit" class="danger" id="confirm-delete-btn" disabled>Endgueltig loeschen</button>
+            <button type="submit" class="danger" id="confirm-delete-btn" disabled>Endgültig löschen</button>
         </div>
     </form>
 </dialog>
@@ -819,18 +793,17 @@
     if (!panel || !titleEl || !percentEl || !barEl || !messageEl) return;
 
     const endpoint = "/api/servers/{{ server.id }}/start-progress";
-    const statusEl = document.getElementById("server-status-value");
     const intervalMs = 2500;
 
     function stageLabel(stage) {
         const value = String(stage || "").toLowerCase();
         if (value === "modpack_install") return "Modpack-Installation";
-        if (value === "java_check") return "Java-Pruefung";
+        if (value === "java_check") return "Java-Prüfung";
         if (value === "loader_install") return "Loader-Installation";
         if (value === "launch") return "Serverstart";
-        if (value === "running") return "Server laeuft";
+        if (value === "running") return "Server läuft";
         if (value === "duplicate") return "Server wird kopiert";
-        if (value === "transfer") return "Daten werden uebernommen";
+        if (value === "transfer") return "Daten werden übernommen";
         if (value === "error") return "Fehler";
         if (value === "stopped") return "Gestoppt";
         return "Startvorgang";
@@ -849,10 +822,10 @@
         if (!shouldShow) return;
 
         titleEl.textContent = stageLabel(stage);
-        messageEl.textContent = message || "Startvorgang laeuft ...";
+        messageEl.textContent = message || "Startvorgang läuft ...";
 
         if (rawPercent === null || Number.isNaN(rawPercent)) {
-            percentEl.textContent = "laeuft ...";
+            percentEl.textContent = "läuft ...";
             barEl.classList.add("indeterminate");
             barEl.style.width = "35%";
         } else {
@@ -873,9 +846,6 @@
             if (!response.ok) return;
             const payload = await response.json();
             render(payload);
-            if (statusEl && payload.server_status) {
-                statusEl.textContent = payload.server_status;
-            }
         } catch (_) {}
     }
 
@@ -1393,7 +1363,6 @@
     const playerCountEl = document.getElementById("server-players-count");
     const playerListEl = document.getElementById("server-players-list");
     const playerEmptyEl = document.getElementById("server-players-empty");
-    const statusEl = document.getElementById("server-status-value");
     if (!playerCountEl || !playerListEl || !playerEmptyEl) return;
 
     const endpoint = "/api/servers/{{ server.id }}/players";
@@ -1437,11 +1406,8 @@
     function updateFromPayload(payload) {
         const current = payload.players_current ?? 0;
         const max = payload.players_max ?? "?";
-        playerCountEl.textContent = `${current}/${max}`;
+        playerCountEl.textContent = `${current} von ${max}`;
         renderPlayers(payload.online_players || []);
-        if (statusEl && payload.status) {
-            statusEl.textContent = payload.status;
-        }
     }
 
     async function refresh() {

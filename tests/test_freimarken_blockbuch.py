@@ -685,10 +685,10 @@ def test_der_block_rendert_und_maskiert(client, tmp_path, monkeypatch):
     assert "Suchen" in antwort.text, "das Formular ist der Sinn der Seite"
     assert "kolben" in antwort.text and "piston" in antwort.text
     assert "abgewiesen" in antwort.text
-    assert "zurueckgenommen" in antwort.text, \
+    assert "zurückgenommen" in antwort.text, \
         "eine schon gerollte Zeile muss als solche dastehen"
     assert "eine Klage, die dastehen muss" in antwort.text
     assert "Mehr als 200 Zeilen" in antwort.text
     # UND MASKIERT. Der Name kommt aus der Plugin-Datenbank.
-    assert boeser not in antwort.text, "ungemaskiert waere das fremdes HTML"
+    assert boeser not in antwort.text, "ungemaskiert wäre das fremdes HTML"
     assert "&lt;script&gt;" in antwort.text

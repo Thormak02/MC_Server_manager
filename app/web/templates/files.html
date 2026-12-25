@@ -5,62 +5,19 @@
    Standardsortierung. Als URL-Anhang fuer Links, als versteckte Felder fuer Formulare. #}
 {% set listenstand %}&amp;sort={{ dateiliste.sortierung }}&amp;dir={{ dateiliste.richtung }}{% if dateiliste.suche %}&amp;q={{ dateiliste.suche|urlencode }}{% endif %}{% endset %}
 {% set listenfelder %}<input type="hidden" name="__liste_sort" value="{{ dateiliste.sortierung }}"><input type="hidden" name="__liste_dir" value="{{ dateiliste.richtung }}"><input type="hidden" name="__liste_q" value="{{ dateiliste.suche }}">{% endset %}
-<h1>Dateien: {{ server.name }}</h1>
-
 {% include "server_nav.html" %}
+<h1>Dateien</h1>
 
-<section class="card">
-    <h2>Dateiaktionen</h2>
-    <div class="grid grid-4 file-actions-grid">
-        <form method="post" action="/servers/{{ server.id }}/files/upload" enctype="multipart/form-data" class="stack file-action-form">
-            {{ listenfelder }}
-            <label for="upload_target_dir">Upload Zielordner</label>
-            <input id="upload_target_dir" name="target_dir" type="text" placeholder="z.B. mods oder config" value=".">
-            <input name="upload" type="file" required {% if not can_edit %}disabled{% endif %}>
-            <label><input name="overwrite" type="checkbox" value="true" {% if not can_edit %}disabled{% endif %}> Existierende Datei ueberschreiben</label>
-            <button type="submit" {% if not can_edit %}disabled{% endif %}>Datei hochladen</button>
-        </form>
-
-        <form method="post" action="/servers/{{ server.id }}/files/create-text" class="stack file-action-form">
-            {{ listenfelder }}
-            <label for="create_text_path">Neue Textdatei</label>
-            <input id="create_text_path" name="relative_path" type="text" placeholder="z.B. config/mein-config.txt" {% if not can_edit %}readonly{% endif %}>
-            <input name="initial_content" type="text" placeholder="Optionaler Startinhalt" {% if not can_edit %}readonly{% endif %}>
-            <button type="submit" {% if not can_edit %}disabled{% endif %}>Textdatei erstellen</button>
-        </form>
-
-        <form method="post" action="/servers/{{ server.id }}/directories" class="stack file-action-form">
-            {{ listenfelder }}
-            <label for="create_dir_path">Neuer Ordner</label>
-            <input id="create_dir_path" name="relative_dir" type="text" placeholder="z.B. backups/manual" {% if not can_edit %}readonly{% endif %}>
-            <button type="submit" {% if not can_edit %}disabled{% endif %}>Ordner erstellen</button>
-        </form>
-
-        <form method="post" action="/servers/{{ server.id }}/files/delete" class="stack file-action-form">
-            {{ listenfelder }}
-            <label for="delete_path">Datei/Ordner loeschen</label>
-            <input id="delete_path" name="relative_path" type="text" value="{{ selected_file or '' }}" placeholder="Relativer Pfad" {% if not can_edit %}readonly{% endif %}>
-            <label><input name="recursive" type="checkbox" value="true" {% if not can_edit %}disabled{% endif %}> Rekursiv (nur fuer Ordner)</label>
-            <button type="submit" class="danger" {% if not can_edit %}disabled{% endif %}>Loeschen</button>
-        </form>
-
-        <form method="get" action="/servers/{{ server.id }}/files/download" class="stack file-action-form">
-            <input type="hidden" name="sort" value="{{ dateiliste.sortierung }}">
-            <input type="hidden" name="dir" value="{{ dateiliste.richtung }}">
-            <input type="hidden" name="q" value="{{ dateiliste.suche }}">
-            <label for="download_path">Datei herunterladen</label>
-            <input id="download_path" name="path" type="text" value="{{ selected_file or '' }}" placeholder="Relativer Dateipfad">
-            <button type="submit">Download</button>
-        </form>
-    </div>
-    {% if not can_edit %}
-    <p class="muted">Nur Lesen: Dateioperationen sind fuer diesen Nutzer gesperrt.</p>
-    {% endif %}
-</section>
-
+<style>
+    /* Am Handy steht eine gewaehlte Datei vor der langen Liste. */
+    @media (max-width: 760px) {
+        .datei-inhalt.gewaehlt { order: -1; }
+        .file-list { max-height: 55vh; }
+    }
+</style>
 <section class="grid grid-3">
     <article class="card">
-        <h2>Verfuegbare Dateien</h2>
+        <h2>Dateien auf dem Server</h2>
 
         <form method="get" action="/servers/{{ server.id }}/files" class="file-tools">
             {% if selected_file %}<input type="hidden" name="file" value="{{ selected_file }}">{% endif %}
@@ -72,7 +29,7 @@
                        aria-label="Datei suchen">
                 {% if dateiliste.suche %}
                 <a class="ghost" href="/servers/{{ server.id }}/files?sort={{ dateiliste.sortierung }}&amp;dir={{ dateiliste.richtung }}{% if selected_file %}&amp;file={{ selected_file|urlencode }}&amp;mode={{ selected_mode }}{% endif %}"
-                   title="Suche zuruecksetzen">&times;</a>
+                   title="Suche zurücksetzen">&times;</a>
                 {% endif %}
             </div>
             <div class="file-sort">
@@ -85,15 +42,15 @@
                 <button type="button" id="file-dir-toggle" class="icon-btn"
                         title="{{ 'Absteigend - zum Umschalten klicken' if dateiliste.richtung == 'ab' else 'Aufsteigend - zum Umschalten klicken' }}"
                         aria-label="Sortierrichtung umschalten">{{ '↓' if dateiliste.richtung == 'ab' else '↑' }}</button>
-                <button type="submit" class="ghost">Anwenden</button>
+                <button type="submit" class="ghost">Suchen</button>
             </div>
         </form>
 
         <p class="muted file-count">
             {% if dateiliste.suche %}
-            {{ dateiliste.gesamt }} Treffer fuer &bdquo;{{ dateiliste.suche }}&ldquo;
+            {{ dateiliste.gesamt }} Treffer für &bdquo;{{ dateiliste.suche }}&ldquo;
             {% else %}
-            {{ dateiliste.gesamt }} Datei(en)
+            {{ dateiliste.gesamt }} {{ "Datei" if dateiliste.gesamt == 1 else "Dateien" }}
             {% endif %}
             {% if dateiliste.gekuerzt %}&ndash; die ersten {{ dateiliste.dateien|length }} werden gezeigt, bitte suchen{% endif %}
         </p>
@@ -105,24 +62,24 @@
                    {% if eintrag.pfad == selected_file %}class="aktiv"{% endif %}>{{ eintrag.pfad }}</a>
                 <span class="file-meta">
                     {% if eintrag.anzahl %}{{ eintrag.anzahl }}&times;{% endif %}
-                    {% if eintrag.groesse %}{{ (eintrag.groesse / 1024)|round(1) }} KB{% endif %}
+                    {% if eintrag.groesse %}{{ eintrag.groesse|groesse }}{% endif %}
                 </span>
             </div>
             {% else %}
             <p class="muted">
-                {% if dateiliste.suche %}Keine Datei enthaelt &bdquo;{{ dateiliste.suche }}&ldquo;.
-                {% else %}Keine editierbaren Dateien gefunden.{% endif %}
+                {% if dateiliste.suche %}Keine Datei enthält &bdquo;{{ dateiliste.suche }}&ldquo;.
+                {% else %}Noch keine Dateien zum Bearbeiten. Unten kannst du welche hochladen oder anlegen.{% endif %}
             </p>
             {% endfor %}
         </div>
         <p class="muted" id="file-filter-hinweis" hidden></p>
     </article>
 
-    <article class="card field-span-2">
-        <h2>Dateiinhalt</h2>
+    <article class="card field-span-2 datei-inhalt{% if file_content %} gewaehlt{% endif %}">
+        <h2>Inhalt</h2>
         {% if file_content %}
         <div class="inline-form">
-            <a class="button-like" href="/servers/{{ server.id }}/files/download?path={{ file_content.relative_path|urlencode }}{{ listenstand }}">Download</a>
+            <a class="button-like" href="/servers/{{ server.id }}/files/download?path={{ file_content.relative_path|urlencode }}{{ listenstand }}">Herunterladen</a>
             <a class="button-like{% if selected_mode == 'assistant' %} aktiv{% endif %}"
                href="/servers/{{ server.id }}/files?file={{ file_content.relative_path|urlencode }}&amp;mode=assistant{{ listenstand }}">Assistent</a>
             <a class="button-like{% if selected_mode == 'raw' %} aktiv{% endif %}"
@@ -165,7 +122,7 @@
             {% endif %}
             <div class="scroll-pane editor-scroll-pane">
                 {% if assistant_payload.mode == "json_text" %}
-                <label for="extras_text">JSON Inhalt</label>
+                <label for="extras_text">Inhalt (JSON)</label>
                 <textarea id="extras_text" name="extras_text" rows="24" class="code-area" {% if not can_edit %}readonly{% endif %}>{{ assistant_payload.extras_text }}</textarea>
                 {% else %}
                 {% set ns = namespace(gruppe=false) %}
@@ -180,7 +137,7 @@
                         {% if field.kind == "select" %}
                         <select id="field_{{ field.key }}" name="{{ field.key }}" {% if not can_edit %}disabled{% endif %}>
                             {% for option in field.options %}
-                            <option value="{{ option }}" {% if field.value == option %}selected{% endif %}>{{ option }}</option>
+                            <option value="{{ option }}" {% if field.value == option %}selected{% endif %}>{{ {"true": "Ja", "false": "Nein"}.get(option, option) }}</option>
                             {% endfor %}
                         </select>
                         {% elif field.kind == "number" %}
@@ -193,7 +150,7 @@
                 </div>
 
                 {% if assistant_payload.mode == "server_properties" %}
-                <label for="extras_text">Weitere Key=Value Zeilen (Freitext)</label>
+                <label for="extras_text">Weitere Zeilen (name=wert)</label>
                 <textarea id="extras_text" name="extras_text" rows="8" class="code-area" {% if not can_edit %}readonly{% endif %}>{{ assistant_payload.extras_text }}</textarea>
                 {% endif %}
                 {% endif %}
@@ -202,7 +159,7 @@
             {% if can_edit %}
             <div><button type="submit">Assistent speichern</button></div>
             {% else %}
-            <p class="muted">Keine Schreibrechte fuer diese Serverdateien.</p>
+            <p class="muted">Du darfst diese Datei nicht ändern.</p>
             {% endif %}
         </form>
         {% else %}
@@ -212,21 +169,75 @@
         <form method="post" action="/servers/{{ server.id }}/files/save" class="stack">
             <input name="relative_path" type="hidden" value="{{ file_content.relative_path }}">
             {{ listenfelder }}
-            <label><strong>{{ file_content.relative_path }}</strong></label>
+            <label for="datei_text"><strong>{{ file_content.relative_path }}</strong></label>
             <div class="scroll-pane editor-scroll-pane">
-                <textarea name="content" rows="26" class="code-area" {% if not can_edit %}readonly{% endif %}>{{ file_content.content }}</textarea>
+                <textarea id="datei_text" name="content" rows="26" class="code-area" {% if not can_edit %}readonly{% endif %}>{{ file_content.content }}</textarea>
             </div>
             {% if can_edit %}
-            <div><button type="submit">Freitext speichern</button></div>
+            <div><button type="submit">Speichern</button></div>
             {% else %}
-            <p class="muted">Keine Schreibrechte fuer diese Serverdateien.</p>
+            <p class="muted">Du darfst diese Datei nicht ändern.</p>
             {% endif %}
         </form>
         {% endif %}
         {% else %}
-        <p class="muted">Waehle links eine Datei aus.</p>
+        <p class="muted">Wähle eine Datei aus der Liste.</p>
         {% endif %}
     </article>
+</section>
+
+<section class="card">
+    <details class="aufklapp">
+    <summary>Hochladen, anlegen, löschen</summary>
+    <div class="grid grid-4 file-actions-grid">
+        <form method="post" action="/servers/{{ server.id }}/files/upload" enctype="multipart/form-data" class="stack file-action-form">
+            {{ listenfelder }}
+            <label for="upload_target_dir">Hochladen in Ordner</label>
+            <input id="upload_target_dir" name="target_dir" type="text" placeholder="z.B. mods oder config" value=".">
+            <label for="upload_datei">Datei</label>
+            <input id="upload_datei" name="upload" type="file" required {% if not can_edit %}disabled{% endif %}>
+            <label><input name="overwrite" type="checkbox" value="true" {% if not can_edit %}disabled{% endif %}> Vorhandene Datei überschreiben</label>
+            <button type="submit" {% if not can_edit %}disabled{% endif %}>Datei hochladen</button>
+        </form>
+
+        <form method="post" action="/servers/{{ server.id }}/files/create-text" class="stack file-action-form">
+            {{ listenfelder }}
+            <label for="create_text_path">Neue Textdatei</label>
+            <input id="create_text_path" name="relative_path" type="text" placeholder="z.B. config/mein-config.txt" {% if not can_edit %}readonly{% endif %}>
+            <label for="create_text_inhalt">Erster Inhalt (optional)</label>
+            <input id="create_text_inhalt" name="initial_content" type="text" {% if not can_edit %}readonly{% endif %}>
+            <button type="submit" class="ghost" {% if not can_edit %}disabled{% endif %}>Textdatei erstellen</button>
+        </form>
+
+        <form method="post" action="/servers/{{ server.id }}/directories" class="stack file-action-form">
+            {{ listenfelder }}
+            <label for="create_dir_path">Neuer Ordner</label>
+            <input id="create_dir_path" name="relative_dir" type="text" placeholder="z.B. backups/manual" {% if not can_edit %}readonly{% endif %}>
+            <button type="submit" class="ghost" {% if not can_edit %}disabled{% endif %}>Ordner erstellen</button>
+        </form>
+
+        <form method="post" action="/servers/{{ server.id }}/files/delete" class="stack file-action-form"
+              data-frage="Datei oder Ordner löschen? Es lässt sich nicht zurückholen.">
+            {{ listenfelder }}
+            <label for="delete_path">Datei oder Ordner löschen</label>
+            <input id="delete_path" name="relative_path" type="text" value="{{ selected_file or '' }}" placeholder="z.B. config/alt.txt" {% if not can_edit %}readonly{% endif %}>
+            <label><input name="recursive" type="checkbox" value="true" {% if not can_edit %}disabled{% endif %}> Ordner mit allem darin</label>
+            <button type="submit" class="danger" {% if not can_edit %}disabled{% endif %}>Löschen</button>
+        </form>
+
+        <form method="get" action="/servers/{{ server.id }}/files/download" class="stack file-action-form">
+            <input type="hidden" name="sort" value="{{ dateiliste.sortierung }}">
+            <input type="hidden" name="dir" value="{{ dateiliste.richtung }}">
+            <input type="hidden" name="q" value="{{ dateiliste.suche }}">
+            <label for="download_path">Datei herunterladen</label>
+            <input id="download_path" name="path" type="text" value="{{ selected_file or '' }}" placeholder="z.B. server.properties">
+            <button type="submit" class="ghost">Herunterladen</button>
+        </form>
+    </div>
+    {% if not can_edit %}
+    <p class="muted">Du darfst Dateien nur ansehen.</p>
+    {% endif %}
+    </details>
 </section>
 
 <script>
@@ -253,7 +264,7 @@
             if (hinweis) {
                 if (begriff && sichtbar === 0) {
                     hinweis.textContent = "In der geladenen Liste nichts gefunden "
-                        + "\u2013 Enter sucht ueber alle Dateien.";
+                        + "\u2013 Enter sucht über alle Dateien.";
                     hinweis.hidden = false;
                 } else {
                     hinweis.hidden = true;
@@ -292,21 +303,21 @@
       and selected_mode == "assistant" and assistant_payload
       and assistant_payload.mode == "server_properties" %}
 <section class="card">
-    <h2>KI-Vorschlag fuer diese Einstellungen</h2>
+    <h2>KI-Vorschlag für diese Einstellungen</h2>
     <p class="muted">
-        Die KI bekommt diese Datei und die Eckdaten des Servers (Typ, Version, zugewiesener
-        Speicher, RAM des Rechners, Spielerzahl, Zahl der Mods) und schlaegt einzelne Werte
-        vor. <strong>Geschrieben wird nichts:</strong> angehakte Vorschlaege landen in den
-        Feldern oben, gespeichert wird mit &bdquo;Assistent speichern&ldquo;.
+        Die KI bekommt diese Datei und die Eckdaten des Servers (Art, Version, Speicher,
+        Spieler- und Modzahl) und schlägt Werte vor. Das kostet Guthaben.
+        <strong>Geschrieben wird nichts:</strong> Angehakte Vorschläge landen in den Feldern
+        oben, gespeichert wird mit &bdquo;Assistent speichern&ldquo;.
     </p>
 
     <label for="kic-ziel">Was ist das Ziel? (optional)</label>
     <input id="kic-ziel" type="text"
-           placeholder="z.B. 40 Spieler, weniger Lag - leer lassen fuer eine allgemeine Pruefung">
+           placeholder="z.B. 40 Spieler, weniger Lag - leer lassen für eine allgemeine Prüfung">
 
     <div class="ki-analyse-aktionen">
-        <button type="button" id="kic-vorschau-knopf" class="secondary">Was wird gesendet?</button>
-        <button type="button" id="kic-senden-knopf">Vorschlaege holen</button>
+        <button type="button" id="kic-vorschau-knopf" class="ghost">Was wird gesendet?</button>
+        <button type="button" id="kic-senden-knopf">Vorschläge holen</button>
         <span class="muted" id="kic-status"></span>
     </div>
 
@@ -380,18 +391,18 @@
             auszug.textContent = d.auszug || "";
             k.appendChild(auszug);
         } catch (fehler) {
-            kasten("Vorschau nicht moeglich", true).appendChild(absatz(fehler.message));
+            kasten("Vorschau nicht möglich", true).appendChild(absatz(fehler.message));
         } finally {
             sperren(false, "");
         }
     });
 
     function zeigeVorschlaege(d) {
-        const k = kasten("Vorschlaege", false);
+        const k = kasten("Vorschläge", false);
         const aenderungen = d.aenderungen || [];
 
         if (!aenderungen.length) {
-            k.appendChild(absatz("Kein uebernehmbarer Vorschlag."));
+            k.appendChild(absatz("Kein übernehmbarer Vorschlag."));
         }
 
         aenderungen.forEach(function (a, index) {
@@ -463,7 +474,7 @@
         });
 
         if ((d.abgelehnt || []).length) {
-            k.appendChild(absatz("Nicht uebernommen:", "muted"));
+            k.appendChild(absatz("Nicht übernommen:", "muted"));
             const ul = document.createElement("ul");
             ul.className = "ki-abgelehnt";
             d.abgelehnt.forEach(function (a) {
@@ -486,7 +497,7 @@
             aktionen.className = "ki-analyse-aktionen";
             const knopf = document.createElement("button");
             knopf.type = "button";
-            knopf.textContent = "Angehakte in das Formular uebernehmen";
+            knopf.textContent = "Angehakte in das Formular übernehmen";
             const meldung = document.createElement("span");
             meldung.className = "muted";
             knopf.addEventListener("click", function () {
@@ -502,9 +513,9 @@
                     feld.classList.add("ki-geaendert");
                     gesetzt += 1;
                 });
-                meldung.textContent = gesetzt + " Wert(e) in das Formular uebernommen - "
+                meldung.textContent = gesetzt + " Wert(e) in das Formular übernommen - "
                     + "jetzt oben mit \u201eAssistent speichern\u201c sichern."
-                    + (nicht.length ? " Kein Feld gefunden fuer: " + nicht.join(", ") + "."
+                    + (nicht.length ? " Kein Feld gefunden für: " + nicht.join(", ") + "."
                                     : "");
             });
             aktionen.appendChild(knopf);
@@ -539,7 +550,7 @@
                 "/api/servers/" + serverId + "/files/ki-vorschlag",
                 { method: "POST", body: daten }));
         } catch (fehler) {
-            kasten("Keine Vorschlaege", true).appendChild(absatz(fehler.message));
+            kasten("Keine Vorschläge", true).appendChild(absatz(fehler.message));
         } finally {
             sperren(false, "");
         }

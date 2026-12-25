@@ -111,7 +111,7 @@ def update_provider_settings(
     changed = False
     for key, value in updates.items():
         if key not in supported_keys:
-            raise ValueError(f"Unbekannter Setting-Key fuer {provider}: {key}")
+            raise ValueError(f"Unbekannter Setting-Key für {provider}: {key}")
 
         normalized = str(value or "").strip()
         if key == "enabled":

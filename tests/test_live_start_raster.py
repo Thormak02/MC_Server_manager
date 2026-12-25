@@ -49,7 +49,7 @@ def test_43d_alte_leere_welt_ohne_stempel_kommt_beiseite(tmp_path):
 def test_43d_vergebene_oder_unlesbare_db_welt_bleibt(tmp_path):
     server, basis, ordner = _server(tmp_path)
     zeilen = L.raster_vor_dem_start(server, vergeben=lambda s, w: 5)
-    assert "5 Grundstuecke/Parzellen" in zeilen[0] and ordner.is_dir()
+    assert "5 Grundstücke/Parzellen" in zeilen[0] and ordner.is_dir()
     zeilen = L.raster_vor_dem_start(server, vergeben=lambda s, w: 1 / 0)
     assert "antwortet nicht" in zeilen[0] and ordner.is_dir()
     assert not list(basis.glob("raster-alt-*"))

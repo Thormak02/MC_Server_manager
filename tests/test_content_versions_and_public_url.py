@@ -180,7 +180,7 @@ def test_public_url_settings_page_and_post(client):
     # Einstellungsseite rendert (inkl. neuer URL-Karte).
     page = client.get("/settings")
     assert page.status_code == 200
-    assert "Oeffentliche URL" in page.text
+    assert "Öffentliche Adresse" in page.text
 
     # Speichern per Formular.
     resp = client.post(

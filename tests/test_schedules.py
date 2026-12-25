@@ -1,3 +1,4 @@
+import pytest
 import re
 
 
@@ -48,8 +49,8 @@ def test_create_schedule_job(client, tmp_path):
         follow_redirects=True,
     )
     assert create_response.status_code == 200
-    assert "interval:60" in create_response.text
-    assert "restart" in create_response.text
+    assert "Jede Minute" in create_response.text
+    assert "Neustart" in create_response.text
 
 
 def test_calendar_shows_recurring_job_on_every_day(client, tmp_path):
@@ -150,7 +151,7 @@ def test_scheduled_restart_skips_a_stopped_server(client, tmp_path, monkeypatch)
 
     assert gerufen == []                       # queue_restart wurde NICHT gerufen
     assert ok is True                          # ein Uebersprung ist kein Fehler
-    assert "uebersprungen" in message.lower()
+    assert "übersprungen" in message.lower()
 
 
 def test_scheduled_restart_still_restarts_a_running_server(client, tmp_path, monkeypatch):
@@ -183,3 +184,31 @@ def test_scheduled_restart_still_restarts_a_running_server(client, tmp_path, mon
 
     assert gerufen == ["restart"]
     assert ok is True and "neu gestartet" in message
+
+
+@pytest.mark.parametrize("feld, tage", [
+    ("0", [6]), ("7", [6]), ("1", [0]), ("6", [5]), ("1-5", [0, 1, 2, 3, 4]), ("1,3", [0, 2]),
+    ("5-7", [4, 5, 6]), ("*/2", [1, 3, 5, 6]), ("mon", [0]), ("mon-fri", [0, 1, 2, 3, 4]),
+    ("*", [0, 1, 2, 3, 4, 5, 6]),
+])
+def test_wochentage_zaehlen_ab_sonntag_wie_im_formular(feld, tage):
+    """Bis zum 25.12.2026 lief "Montag" dienstags: APScheduler zaehlt ab Montag, Cron ab Sonntag."""
+    from datetime import datetime, timedelta
+
+    from app.services.schedule_service import _parse_trigger
+
+    ausloeser = _parse_trigger(f"0 4 * * {feld}")
+    zeit = datetime(2026, 12, 21, 0, 0, tzinfo=ausloeser.timezone)      # ein Montag
+    ende, gefunden = zeit + timedelta(days=7), []
+    while (zeit := ausloeser.get_next_fire_time(None, zeit)) and zeit < ende:
+        gefunden.append(zeit.weekday())
+        zeit += timedelta(minutes=1)
+    assert gefunden == tage
+
+
+@pytest.mark.parametrize("feld", ["8", "1-9", "5-2", "1/0", "x"])
+def test_ein_falscher_wochentag_wird_abgewiesen(feld):
+    from app.services.schedule_service import _parse_trigger
+
+    with pytest.raises(ValueError):
+        _parse_trigger(f"0 4 * * {feld}")

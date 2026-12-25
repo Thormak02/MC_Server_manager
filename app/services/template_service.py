@@ -28,7 +28,7 @@ def _validate_properties(raw: str | None) -> str | None:
     try:
         json.loads(stripped)
     except Exception as exc:  # pragma: no cover
-        raise ValueError("default_properties_json ist kein gueltiges JSON.") from exc
+        raise ValueError("default_properties_json ist kein gültiges JSON.") from exc
     return stripped
 
 

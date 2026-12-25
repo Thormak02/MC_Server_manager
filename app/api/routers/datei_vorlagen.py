@@ -117,14 +117,14 @@ def vorlage_anwenden(
 
     template = template_service.get_template(db, tid) if tid else None
     if template is None:
-        push_flash(request, "Template nicht gefunden.", "error")
+        push_flash(request, "Vorlage nicht gefunden.", "error")
         return RedirectResponse(url=f"/servers/{server.id}/vorlage", status_code=303)
     if not bestaetigt:
-        push_flash(request, "Bitte die Vorschau pruefen und das Anwenden bestaetigen.", "error")
+        push_flash(request, "Bitte die Vorschau prüfen und das Anwenden bestätigen.", "error")
         return RedirectResponse(url=zurueck, status_code=303)
     auswahl = {d for d in dateien if d}
     if not auswahl:
-        push_flash(request, "Keine Datei ausgewaehlt - nichts geaendert.", "error")
+        push_flash(request, "Keine Datei ausgewählt - nichts geändert.", "error")
         return RedirectResponse(url=zurueck, status_code=303)
 
     try:
@@ -149,10 +149,10 @@ def vorlage_anwenden(
     if geschrieben:
         teile.append("Vorlage '" + template.name + "' angewendet: " + ", ".join(geschrieben) + ".")
     else:
-        teile.append("Nichts zu aendern.")
+        teile.append("Nichts zu ändern.")
     if warnungen:
         teile.append(" | ".join(warnungen))
     if (server.status or "") in _LAEUFT:
-        teile.append("Der Server laeuft - die Aenderungen wirken nach einem Neustart.")
+        teile.append("Der Server läuft - die Änderungen wirken nach einem Neustart.")
     push_flash(request, " ".join(teile), "error" if warnungen else "success")
     return RedirectResponse(url=zurueck, status_code=303)

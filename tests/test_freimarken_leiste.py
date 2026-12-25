@@ -205,7 +205,7 @@ def test_ein_gewoehnlicher_server_behaelt_seine_leiste(client, tmp_path):
     _anmelden(client, "super_admin")
     seite = client.get(f"/servers/{anderer}/console").text
     assert "fm-leiste" not in seite and "/freimarken/" not in seite
-    leiste = re.search(r'<div class="inline-form server-nav">.*?</div>', seite, re.S).group(0)
+    leiste = re.search(r'<nav class="server-nav".*?</nav>', seite, re.S).group(0)
     assert re.findall(r'href="([^"]*)"', leiste) == [
         f"/servers/{anderer}" + teil for teil in (
             "", "/console", "/logs", "/schedules", "/backups", "/content", "/access",
@@ -312,7 +312,7 @@ def test_bei_zweien_gilt_der_aelteste(client, tmp_path, ohne_spieldatenbank):
     seite = client.get("/freimarken").text
     assert f"/servers/{erster}/console" in _ziele(seite)
     assert f"/servers/{zweiter}" not in _ziele(seite)
-    assert "aelteste (zz-alt)" in seite.replace("\n        ", " ")
+    assert "älteste (zz-alt)" in seite.replace("\n        ", " ")
     assert f'<a href="/servers/{zweiter}">aa-neu</a>' in seite
     # Der andere bleibt erreichbar und loeschbar - mit der gewoehnlichen Serverleiste.
     detail = client.get(f"/servers/{zweiter}").text

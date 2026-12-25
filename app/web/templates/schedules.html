@@ -1,19 +1,59 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Scheduling: {{ server.name }}</h1>
-
 {% include "server_nav.html" %}
+<h1>Zeitpläne</h1>
+
+{% set typ_text = {"start": "Start", "stop": "Stopp", "restart": "Neustart", "command": "Befehl", "backup": "Backup"} %}
+{% set stand_wort = {"success": "Erfolgreich", "error": "Fehlgeschlagen", "running": "Läuft"} %}
+{% set monate = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"] %}
+{% set tage = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"] %}
+
+{# Zeitplan in Worten. Beim woechentlichen Cron steht bewusst kein Wochentag: Den echten
+   Tag nennt "Naechster Lauf". #}
+{% macro in_worten(ausdruck) %}
+    {%- set a = ausdruck.strip() -%}
+    {%- set teile = a.split() -%}
+    {%- if a.startswith("once:") and a|length >= 21 -%}
+        Einmal am {{ a[13:15] }}.{{ a[10:12] }}.{{ a[5:9] }}, {{ a[16:21] }}
+    {%- elif a.startswith("interval:") and a[9:].isdigit() -%}
+        {%- set s = a[9:]|int -%}
+        {%- if s % 3600 == 0 -%}{{ "Jede Stunde" if s == 3600 else "Alle %d Stunden"|format(s // 3600) }}
+        {%- elif s % 60 == 0 -%}{{ "Jede Minute" if s == 60 else "Alle %d Minuten"|format(s // 60) }}
+        {%- else -%}Alle {{ s }} Sekunden{%- endif -%}
+    {%- elif teile|length == 5 and teile[0].isdigit() and teile[1].isdigit() and teile[3] == "*" -%}
+        {%- set uhr = "%02d:%02d"|format(teile[1]|int, teile[0]|int) -%}
+        {%- if teile[2] == "*" and teile[4] == "*" -%}Täglich um {{ uhr }}
+        {%- elif teile[2] == "*" and teile[4].isdigit() and teile[4]|int < 8 -%}Jeden {{ ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"][teile[4]|int % 7] }} um {{ uhr }}
+        {%- elif teile[2].isdigit() and teile[4] == "*" -%}Monatlich am {{ teile[2] }}. um {{ uhr }}
+        {%- else -%}<code>{{ a }}</code>{%- endif -%}
+    {%- else -%}<code>{{ a }}</code>{%- endif -%}
+{% endmacro %}
+
+<style>
+    .termin-liste { display: none; }
+    .plan-knoepfe { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: start; }
+    .plan-knoepfe form { margin: 0; }
+    @media (max-width: 760px) {
+        .calendar-grid { gap: 0.2rem; }
+        .calendar-weekday { padding: 0.2rem 0; text-align: center; letter-spacing: 0; }
+        main .calendar-day { min-height: 3rem; min-width: 0; padding: 0.2rem; justify-items: center; }
+        .calendar-events { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.15rem; }
+        .calendar-event { width: 0.45rem; height: 0.45rem; padding: 0; font-size: 0; }
+        .calendar-event.is-more { display: none; }
+        .termin-liste { display: block; margin-top: 0.8rem; padding-left: 1.1rem; }
+    }
+</style>
 
 <section class="card">
     <div class="calendar-header">
         <div>
             <h2>Kalender</h2>
-            <p class="muted calendar-hint">Zeigt die naechsten geplanten Ausfuehrungen. {% if can_manage %}Klick auf einen Tag uebernimmt das Datum ins Formular.{% endif %}</p>
+            <p class="muted calendar-hint">Die nächsten Ausführungen.{% if can_manage %} Ein Tag übernimmt sein Datum ins Formular.{% endif %}</p>
         </div>
         <div class="calendar-nav">
-            <a class="calendar-nav-btn" title="Vorheriger Monat" href="/servers/{{ server.id }}/schedules?year={{ schedule_calendar.prev_year }}&month={{ schedule_calendar.prev_month }}">&#8592;</a>
-            <strong class="calendar-month">{{ schedule_calendar.month_label }}</strong>
-            <a class="calendar-nav-btn" title="Naechster Monat" href="/servers/{{ server.id }}/schedules?year={{ schedule_calendar.next_year }}&month={{ schedule_calendar.next_month }}">&#8594;</a>
+            <a class="calendar-nav-btn" title="Vorheriger Monat" aria-label="Vorheriger Monat" href="/servers/{{ server.id }}/schedules?year={{ schedule_calendar.prev_year }}&month={{ schedule_calendar.prev_month }}">&#8592;</a>
+            <strong class="calendar-month">{{ monate[schedule_calendar.month - 1] }} {{ schedule_calendar.year }}</strong>
+            <a class="calendar-nav-btn" title="Nächster Monat" aria-label="Nächster Monat" href="/servers/{{ server.id }}/schedules?year={{ schedule_calendar.next_year }}&month={{ schedule_calendar.next_month }}">&#8594;</a>
             <a class="calendar-nav-today" href="/servers/{{ server.id }}/schedules">Heute</a>
         </div>
     </div>
@@ -30,12 +70,12 @@
                 type="button"
                 class="calendar-day{% if not day.in_month %} is-outside{% endif %}{% if day.is_today %} is-today{% endif %}{% if day.events %} has-events{% endif %}"
                 data-date="{{ day.iso_date }}"
-                title="Datum ins Formular uebernehmen">
+                title="Datum ins Formular übernehmen">
                 <span class="calendar-day-number">{{ day.day_number }}</span>
                 {% if day.events %}
                 <span class="calendar-events">
                     {% for event in day.events %}
-                    <span class="calendar-event" data-type="{{ event.job_type }}">{{ event.time }} {{ event.job_type }}</span>
+                    <span class="calendar-event" data-type="{{ event.job_type }}">{{ event.time }} {{ typ_text.get(event.job_type, event.job_type) }}</span>
                     {% endfor %}
                     {% if day.more_count > 0 %}
                     <span class="calendar-event is-more">+{{ day.more_count }} weitere</span>
@@ -49,7 +89,7 @@
                 {% if day.events %}
                 <span class="calendar-events">
                     {% for event in day.events %}
-                    <span class="calendar-event" data-type="{{ event.job_type }}">{{ event.time }} {{ event.job_type }}</span>
+                    <span class="calendar-event" data-type="{{ event.job_type }}">{{ event.time }} {{ typ_text.get(event.job_type, event.job_type) }}</span>
                     {% endfor %}
                     {% if day.more_count > 0 %}
                     <span class="calendar-event is-more">+{{ day.more_count }} weitere</span>
@@ -61,31 +101,42 @@
             {% endfor %}
         {% endfor %}
     </div>
+    {# Am Handy zeigen die Tage nur Punkte; die naechsten Termine stehen hier. #}
+    <ul class="termin-liste">
+        {% set zaehler = namespace(n=0) %}
+        {% for week in schedule_calendar.weeks %}{% for day in week if day.in_month and day.events and day.iso_date >= schedule_defaults.date %}
+        {% if zaehler.n < 7 %}{% set zaehler.n = zaehler.n + 1 %}
+        <li><strong>{{ day.iso_date[8:10] }}.{{ day.iso_date[5:7] }}.</strong>
+            {% for event in day.events %}{{ event.time }} {{ typ_text.get(event.job_type, event.job_type) }}{% if not loop.last %}, {% endif %}{% endfor %}{% if day.more_count > 0 %}, {{ day.more_count }} weitere{% endif %}
+        </li>
+        {% endif %}
+        {% endfor %}{% endfor %}
+    </ul>
 </section>
 
 <section class="card">
-    <h2>Neuen Job anlegen</h2>
+    <h2>Neue Aufgabe</h2>
     {% if can_manage %}
     <form method="post" action="/servers/{{ server.id }}/schedules" class="grid grid-4">
         <div>
-            <label for="job_type">Job Typ</label>
+            <label for="job_type">Was soll passieren</label>
             <select id="job_type" name="job_type" required>
-                <option value="start">start</option>
-                <option value="stop">stop</option>
-                <option value="restart">restart</option>
-                <option value="command">command</option>
-                <option value="backup">backup</option>
+                <option value="start">Server starten</option>
+                <option value="stop">Server stoppen</option>
+                <option value="restart">Server neu starten</option>
+                <option value="command">Befehl ausführen</option>
+                <option value="backup">Backup erstellen</option>
             </select>
         </div>
         <div>
-            <label for="schedule_mode">Planungsmodus</label>
+            <label for="schedule_mode">Wie oft</label>
             <select id="schedule_mode" name="schedule_mode">
                 <option value="once">Einmalig</option>
-                <option value="daily">Taeglich</option>
-                <option value="weekly">Woechentlich</option>
+                <option value="daily">Täglich</option>
+                <option value="weekly">Wöchentlich</option>
                 <option value="monthly">Monatlich</option>
-                <option value="interval">Intervall</option>
-                <option value="advanced">Advanced (Cron/Raw)</option>
+                <option value="interval">Alle paar Minuten</option>
+                <option value="advanced">Eigener Zeitplan (Cron)</option>
             </select>
         </div>
         <div id="field-planner-date">
@@ -99,7 +150,7 @@
         <div id="field-weekday">
             <label for="weekday">Wochentag (optional)</label>
             <select id="weekday" name="weekday">
-                <option value="">Aus Datum ableiten</option>
+                <option value="">Wie beim Datum</option>
                 {% for item in weekday_options %}
                 <option value="{{ item.value }}">{{ item.label }}</option>
                 {% endfor %}
@@ -110,91 +161,100 @@
             <input id="day_of_month" name="day_of_month" type="number" min="1" max="31" placeholder="z.B. 15">
         </div>
         <div id="field-interval-minutes">
-            <label for="interval_minutes">Intervall (Minuten)</label>
+            <label for="interval_minutes">Alle wie viele Minuten</label>
             <input id="interval_minutes" name="interval_minutes" type="number" min="1" placeholder="z.B. 60">
         </div>
         <div>
-            <label for="schedule_expression">Zeitplan</label>
-            <input id="schedule_expression" name="schedule_expression" type="text" placeholder="0 4 * * * oder interval:300 oder once:2026-04-14T20:00">
-            <p class="muted">Nur im Advanced-Modus erforderlich.</p>
+            <label for="schedule_expression">Eigener Zeitplan</label>
+            <input id="schedule_expression" name="schedule_expression" type="text" placeholder="0 4 * * *">
+            <p class="muted">Cron, z.&nbsp;B. <code>0 4 * * *</code> für täglich 4 Uhr. Auch <code>interval:300</code> (Sekunden) geht.</p>
         </div>
         <div id="field-command">
-            <label for="command">Command (nur bei job_type=command)</label>
-            <input id="command" name="command" type="text">
+            <label for="command">Befehl</label>
+            <input id="command" name="command" type="text" placeholder="say Hallo">
         </div>
         <div id="field-delay">
-            <label for="delay_seconds">Restart Delay (sek)</label>
+            <label for="delay_seconds">Wartezeit vor dem Neustart (Sekunden)</label>
             <input id="delay_seconds" name="delay_seconds" type="number" min="0">
         </div>
         <div id="field-warning">
-            <label for="warning_message">Restart Warning</label>
-            <input id="warning_message" name="warning_message" type="text" placeholder="Server restartet in {seconds} Sekunden">
+            <label for="warning_message">Warnung an die Spieler</label>
+            <input id="warning_message" name="warning_message" type="text" placeholder="Neustart in {seconds} Sekunden">
         </div>
         <div id="field-backup-scope">
-            <label for="backup_scope">Backup Scope</label>
+            <label for="backup_scope">Was sichern</label>
             <select id="backup_scope" name="backup_scope">
-                <option value="full">full</option>
-                <option value="world">world</option>
-                <option value="config">config</option>
+                <option value="full">Alles</option>
+                <option value="world">Nur die Welt</option>
+                <option value="config">Nur Einstellungen</option>
             </select>
         </div>
         <div id="field-pre-action">
-            <label for="pre_action">Voraktion</label>
+            <label for="pre_action">Vorher</label>
             <select id="pre_action" name="pre_action">
-                <option value="none">none</option>
-                <option value="save_all">save_all</option>
-                <option value="stop_start">stop_start</option>
+                <option value="none">Nichts tun</option>
+                <option value="save_all">Welt zwischenspeichern</option>
+                <option value="stop_start">Server stoppen, danach wieder starten</option>
             </select>
         </div>
         <div id="field-backup-name">
-            <label for="backup_name">Backup Name (optional)</label>
-            <input id="backup_name" name="backup_name" type="text" placeholder="z.B. nightly-main">
+            <label for="backup_name">Name des Backups (optional)</label>
+            <input id="backup_name" name="backup_name" type="text" placeholder="z.B. nachts">
         </div>
         <div class="align-end">
-            <button type="submit">Job anlegen</button>
+            <button type="submit">Aufgabe anlegen</button>
         </div>
     </form>
     {% else %}
-    <p class="muted">Keine Rechte zum Bearbeiten der Schedules.</p>
+    <p class="muted">Du darfst hier nichts ändern.</p>
     {% endif %}
 </section>
 
 <section class="card">
-    <h2>Jobs</h2>
+    <h2>Aufgaben</h2>
     <table>
         <thead>
             <tr>
-                <th>ID</th>
-                <th>Typ</th>
+                <th>Aufgabe</th>
                 <th>Zeitplan</th>
-                <th>Enabled</th>
-                <th>Last Run</th>
-                <th>Next Run</th>
-                <th>Payload</th>
+                <th>Aktiv</th>
+                <th>Letzter Lauf</th>
+                <th>Nächster Lauf</th>
                 <th>Aktionen</th>
             </tr>
         </thead>
         <tbody>
             {% for job in jobs %}
             <tr>
-                <td>{{ job.id }}</td>
-                <td>{{ job.job_type }}</td>
-                <td>{{ job.schedule_expression }}</td>
-                <td>{{ "Ja" if job.is_enabled else "Nein" }}</td>
-                <td>{{ job.last_run_at or "-" }}</td>
-                <td>{{ job.next_run_at or "-" }}</td>
-                <td>{{ job.command_payload or "-" }}</td>
-                <td>
+                <td class="zelle-titel">
+                    <strong>{{ typ_text.get(job.job_type, job.job_type) }}</strong>
+                    {% set angaben = (job_angaben|default({})).get(job.id, "") %}
+                    {% if angaben %}<br><span class="muted">{{ angaben }}</span>{% endif %}
+                </td>
+                <td>{{ in_worten(job.schedule_expression) }}</td>
+                <td>{{ "Ja" if job.is_enabled else "Nein, pausiert" }}</td>
+                <td>{{ job.last_run_at|zeitpunkt }}</td>
+                {# next_run_at steht schon in der Zeitzone des Planers, also nicht umrechnen. #}
+                <td>{% if job.next_run_at %}{{ tage[job.next_run_at.weekday()] }}, {{ job.next_run_at.strftime("%d.%m.%Y, %H:%M") }}{% else %}-{% endif %}</td>
+                <td class="zelle-aktionen">
                     {% if can_manage %}
-                    <form method="post" action="/servers/{{ server.id }}/schedules/{{ job.id }}/toggle" class="inline-form">
-                        <button type="submit">{{ "Deaktivieren" if job.is_enabled else "Aktivieren" }}</button>
-                    </form>
-                    <form method="post" action="/servers/{{ server.id }}/schedules/{{ job.id }}/run" class="inline-form">
-                        <button type="submit">Jetzt ausfuehren</button>
-                    </form>
-                    <form method="post" action="/servers/{{ server.id }}/schedules/{{ job.id }}/delete" class="inline-form">
-                        <button type="submit" class="danger">Loeschen</button>
-                    </form>
+                    <div class="plan-knoepfe">
+                        <form method="post" action="/servers/{{ server.id }}/schedules/{{ job.id }}/run">
+                            <button type="submit" class="ghost">Jetzt ausführen</button>
+                        </form>
+                        <details class="mehr">
+                            <summary>Mehr</summary>
+                            <div class="mehr-liste">
+                                <form method="post" action="/servers/{{ server.id }}/schedules/{{ job.id }}/toggle">
+                                    <button type="submit">{{ "Pausieren" if job.is_enabled else "Einschalten" }}</button>
+                                </form>
+                                <form method="post" action="/servers/{{ server.id }}/schedules/{{ job.id }}/delete"
+                                      data-frage="Aufgabe löschen? Sie läuft dann nicht mehr und lässt sich nicht zurückholen.">
+                                    <button type="submit" class="danger">Löschen</button>
+                                </form>
+                            </div>
+                        </details>
+                    </div>
                     {% else %}
                     -
                     {% endif %}
@@ -202,7 +262,7 @@
             </tr>
             {% else %}
             <tr>
-                <td colspan="8">Noch keine Jobs vorhanden.</td>
+                <td colspan="6">Noch keine Aufgaben.{% if can_manage %} Oben bei „Neue Aufgabe“ legst du die erste an.{% endif %}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -210,35 +270,35 @@
 </section>
 
 <section class="card">
-    <h2>Job Historie</h2>
+    <details class="aufklapp">
+    <summary>Frühere Ausführungen ({{ history|length }})</summary>
     <table>
         <thead>
             <tr>
-                <th>Job ID</th>
-                <th>Typ</th>
-                <th>Start</th>
-                <th>Ende</th>
-                <th>Status</th>
-                <th>Nachricht</th>
+                <th>Aufgabe</th>
+                <th>Gestartet</th>
+                <th>Beendet</th>
+                <th>Ergebnis</th>
+                <th>Meldung</th>
             </tr>
         </thead>
         <tbody>
             {% for row in history %}
             <tr>
-                <td>{{ row.scheduled_job_id }}</td>
-                <td>{{ job_types.get(row.scheduled_job_id, "-") }}</td>
-                <td>{{ row.started_at or "-" }}</td>
-                <td>{{ row.finished_at or "-" }}</td>
-                <td>{{ row.status }}</td>
+                <td>{{ typ_text.get(job_types.get(row.scheduled_job_id), "-") }}</td>
+                <td>{{ row.started_at|zeitpunkt }}</td>
+                <td>{{ row.finished_at|zeitpunkt }}</td>
+                <td>{{ stand_wort.get(row.status, row.status) }}</td>
                 <td>{{ row.message or "-" }}</td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="6">Noch keine Historieneintraege vorhanden.</td>
+                <td colspan="5">Noch nichts ausgeführt.</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
+    </details>
 </section>
 
 <script>

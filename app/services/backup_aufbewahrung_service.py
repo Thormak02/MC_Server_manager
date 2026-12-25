@@ -54,7 +54,7 @@ TYPEN = ("scheduled", "manual", "auto")
 TYPEN_TEXT = {
     "scheduled": "geplante (Zeitplan)",
     "manual": "manuelle",
-    "auto": "automatische (z. B. vor einer Welt-Uebernahme)",
+    "auto": "automatische (z. B. vor einer Welt-Übernahme)",
 }
 VORGABE_TYPEN = ("scheduled",)
 _HOECHSTWERT = 1000
@@ -73,9 +73,9 @@ class Regel:
         if self.neueste:
             teile.append(f"{self.neueste} neueste")
         if self.taeglich:
-            teile.append(f"{self.taeglich} taeglich")
+            teile.append(f"{self.taeglich} täglich")
         if self.woechentlich:
-            teile.append(f"{self.woechentlich} woechentlich")
+            teile.append(f"{self.woechentlich} wöchentlich")
         return " + ".join(teile) or "keine"
 
 
@@ -103,8 +103,8 @@ def regel_aus_eingabe(*, aktiv: bool, neueste, taeglich, woechentlich,
     regel = Regel(
         aktiv=bool(aktiv),
         neueste=_zahl(neueste, "Neueste behalten"),
-        taeglich=_zahl(taeglich, "Taeglich behalten"),
-        woechentlich=_zahl(woechentlich, "Woechentlich behalten"),
+        taeglich=_zahl(taeglich, "Täglich behalten"),
+        woechentlich=_zahl(woechentlich, "Wöchentlich behalten"),
         typen=[t for t in TYPEN if t in set(typen or [])],
     )
     pruefe(regel)
@@ -116,9 +116,9 @@ def pruefe(regel: Regel) -> None:
         return
     if regel.neueste + regel.taeglich + regel.woechentlich <= 0:
         raise ValueError("Eine eingeschaltete Regel braucht mindestens eine Zahl "
-                         "groesser 0 - sonst bliebe nur die neueste Sicherung.")
+                         "größer 0 - sonst bliebe nur die neueste Sicherung.")
     if not regel.typen:
-        raise ValueError("Mindestens eine Art von Sicherungen auswaehlen.")
+        raise ValueError("Mindestens eine Art von Sicherungen auswählen.")
 
 
 def lade_regel(db: Session, server_id: int) -> Regel:
@@ -139,7 +139,7 @@ def lade_regel(db: Session, server_id: int) -> Regel:
         return regel
     except Exception:  # noqa: BLE001
         # Eine kaputte Regel loescht NICHTS - sie gilt als ausgeschaltet.
-        _LOG.warning("Aufbewahrungsregel fuer Server %s unlesbar - gilt als aus.",
+        _LOG.warning("Aufbewahrungsregel für Server %s unlesbar - gilt als aus.",
                      server_id)
         return Regel()
 
@@ -282,7 +282,7 @@ def anwenden(db: Session, server: Server, *, user_id: int | None = None,
     ergebnis = Ergebnis()
     regel = lade_regel(db, server.id)
     if not regel.aktiv:
-        ergebnis.meldung = "Aufbewahrung ist ausgeschaltet - nichts geloescht."
+        ergebnis.meldung = "Aufbewahrung ist ausgeschaltet - nichts gelöscht."
         return ergebnis
 
     with _SCHLOSS:
@@ -293,13 +293,13 @@ def anwenden(db: Session, server: Server, *, user_id: int | None = None,
         if nur_ids is not None:
             weg = [b for b in weg if b.id in nur_ids]
         if not weg:
-            ergebnis.meldung = "Nichts zu loeschen."
+            ergebnis.meldung = "Nichts zu löschen."
             return ergebnis
         if not _ziel_erreichbar(db):
             ergebnis.uebersprungen = [(b.backup_name, "Sicherungsziel nicht erreichbar")
                                       for b in weg]
             ergebnis.meldung = ("Sicherungsziel nicht erreichbar (NAS?) - nichts "
-                                "geloescht, damit keine Dateien verwaisen.")
+                                "gelöscht, damit keine Dateien verwaisen.")
             _LOG.warning("Aufbewahrung Server %s: Ziel nicht erreichbar.", server.id)
             return ergebnis
 
@@ -320,9 +320,9 @@ def anwenden(db: Session, server: Server, *, user_id: int | None = None,
                 db.rollback()
                 ergebnis.uebersprungen.append((name, str(exc) or exc.__class__.__name__))
 
-    teile = [f"{len(ergebnis.geloescht)} alte Sicherung(en) geloescht"]
+    teile = [f"{len(ergebnis.geloescht)} alte Sicherung(en) gelöscht"]
     if ergebnis.uebersprungen:
-        teile.append(f"{len(ergebnis.uebersprungen)} uebersprungen")
+        teile.append(f"{len(ergebnis.uebersprungen)} übersprungen")
     ergebnis.meldung = ", ".join(teile) + "."
     return ergebnis
 

@@ -261,7 +261,7 @@ def test_meldung_verspricht_nur_was_noch_kommt(ablage, monkeypatch, nachzug):
     assert B.fuehre_aus(STAND_A, aus_dem_nachzug=nachzug) == 1
     assert len(texte) == 1
     assert ("alle 15 Minuten" in texte[0]) is (not nachzug)
-    assert "naechsten Start" in texte[0]
+    assert "nächsten Start" in texte[0]
 
 
 def test_das_skript_gibt_es_und_der_start_ruft_die_bereitstellung():

@@ -380,7 +380,7 @@ def get_public_base_url_source(db: Session) -> str:
 def set_public_base_url(db: Session, url_value: str) -> str:
     normalized = _normalize_public_base_url(url_value)
     if not normalized:
-        raise ValueError("Bitte eine gueltige URL angeben oder Zuruecksetzen nutzen.")
+        raise ValueError("Bitte eine gültige URL angeben oder Zurücksetzen nutzen.")
     row = _get_setting_row(db, PUBLIC_BASE_URL_KEY)
     if row is None:
         row = AppSetting(key=PUBLIC_BASE_URL_KEY, value=normalized)
@@ -534,7 +534,7 @@ def get_network_mode_source(db: Session) -> str:
 def set_network_mode(db: Session, mode: str) -> str:
     normalized = (mode or "").strip().lower()
     if normalized not in NETWORK_MODES:
-        raise ValueError(f"Ungueltiger Netzwerk-Modus. Erlaubt: {', '.join(NETWORK_MODES)}.")
+        raise ValueError(f"Ungültiger Netzwerk-Modus. Erlaubt: {', '.join(NETWORK_MODES)}.")
     _set_or_clear(db, NETWORK_MODE_KEY, normalized)
     return normalized
 

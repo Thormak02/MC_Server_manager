@@ -213,8 +213,8 @@ async def wiki_bearbeiten_speichern(slug: str, request: Request, db: Session = D
         return _editor(request, current_user, seite=seite, werte=werte, fehler=str(fehler),
                        status_code=400)
     if not geaendert:
-        return _zurueck(request, "Keine Aenderung.", "info", "/wiki/seite/" + slug)
-    _audit(db, ws.AKTION_GEAENDERT, current_user, f"geaendert: {slug} (Fassung {seite.version})")
+        return _zurueck(request, "Keine Änderung.", "info", "/wiki/seite/" + slug)
+    _audit(db, ws.AKTION_GEAENDERT, current_user, f"geändert: {slug} (Fassung {seite.version})")
     return _zurueck(request, "Gespeichert.", "success", "/wiki/seite/" + slug)
 
 
@@ -226,11 +226,11 @@ def wiki_loeschen(slug: str, request: Request, db: Session = Depends(get_db)):
     seite = _seite_oder_404(db, slug)
     try:
         if not ws.loeschen(db, seite, current_user.username):
-            return _zurueck(request, "Die Seite war schon geloescht.", "info", "/wiki")
+            return _zurueck(request, "Die Seite war schon gelöscht.", "info", "/wiki")
     except ws.WikiFehler as fehler:
         return _zurueck(request, str(fehler), "error", "/wiki/seite/" + slug)
-    _audit(db, ws.AKTION_GELOESCHT, current_user, "geloescht: " + slug)
-    return _zurueck(request, "Seite geloescht. Wiederherstellen geht unten auf der Wiki-Startseite.",
+    _audit(db, ws.AKTION_GELOESCHT, current_user, "gelöscht: " + slug)
+    return _zurueck(request, "Seite gelöscht. Wiederherstellen geht unten auf der Wiki-Startseite.",
                     "success", "/wiki")
 
 
@@ -242,7 +242,7 @@ def wiki_wiederherstellen(slug: str, request: Request, db: Session = Depends(get
     seite = _seite_oder_404(db, slug, auch_geloescht=True)
     try:
         if not ws.wiederherstellen(db, seite, current_user.username):
-            return _zurueck(request, "Die Seite war nicht geloescht.", "info",
+            return _zurueck(request, "Die Seite war nicht gelöscht.", "info",
                             "/wiki/seite/" + slug)
     except ws.WikiFehler as fehler:
         return _zurueck(request, str(fehler), "error", "/wiki/seite/" + slug)
@@ -280,12 +280,12 @@ def wiki_import(request: Request, db: Session = Depends(get_db)):
                                    ergebnis["fehler"])
     if angelegt:
         _audit(db, ws.AKTION_IMPORT, current_user, "importiert: " + ", ".join(angelegt))
-    satz = f"Import: {len(angelegt)} angelegt, {len(vorhanden)} schon vorhanden (unveraendert)."
+    satz = f"Import: {len(angelegt)} angelegt, {len(vorhanden)} schon vorhanden (unverändert)."
     # [E41] Unbearbeitete Seiten zieht der Import nach; bearbeitete melden eine neue Fassung.
     if ergebnis["nachgezogen"]:
         satz += " Nachgezogen: " + ", ".join(ergebnis["nachgezogen"]) + "."
     if ergebnis["neue_fassung"]:
-        satz += (" Neue Fassung verfuegbar (vom Team bearbeitet, nicht ueberschrieben): "
+        satz += (" Neue Fassung verfügbar (vom Team bearbeitet, nicht überschrieben): "
                  + ", ".join(ergebnis["neue_fassung"]) + ".")
     if fehler:
         satz += " Fehler: " + "; ".join(fehler[:5])

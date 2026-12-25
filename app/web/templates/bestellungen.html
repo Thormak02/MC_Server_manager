@@ -13,9 +13,9 @@
     <p class="muted">
         {% if not takt_an %}<strong>Der Takt ist aus</strong> - neue Bestellungen kommen erst an,
         wenn er auf der Seite Shop eingeschaltet ist. {% endif %}
-        Zahlung bestaetigen, sobald der Betrag mit der Bestellnummer in der Mitteilung bei
-        PayPal eingegangen ist. Danach sendet der Takt zuerst die Vertragsbestaetigung und
-        schaltet anschliessend frei.
+        Bestätige die Zahlung, sobald der Betrag mit der Bestellnummer in der Mitteilung bei
+        PayPal eingegangen ist. Danach sendet der Takt erst die Vertragsbestätigung und
+        schaltet dann frei.
     </p>
     <div class="inline-form">
         {% if alle %}
@@ -28,17 +28,17 @@
 
 {% if erklaerungen %}
 <section class="card">
-    <h2>Widerrufe und Kuendigungen</h2>
+    <h2>Widerrufe und Kündigungen</h2>
     <table>
         <thead>
-            <tr><th>Nummer</th><th>Eingang (UTC)</th><th>Was</th><th>Angaben</th><th>Eingang bestaetigt</th></tr>
+            <tr><th>Nummer</th><th>Eingang</th><th>Was</th><th>Angaben</th><th>Eingang bestätigt</th></tr>
         </thead>
         <tbody>
         {% for e in erklaerungen %}
             <tr>
                 <td><code>{{ e.nummer }}</code></td>
-                <td>{{ e.eingegangen_am.strftime('%d.%m.%Y %H:%M') }}</td>
-                <td>{{ "Widerruf" if e.art == "widerruf" else "Kuendigung" }}{% if e.weise %} <span class="muted">({{ e.weise }}{% if e.zum %}, zum {{ e.zum }}{% endif %})</span>{% endif %}</td>
+                <td>{{ e.eingegangen_am|zeitpunkt }}</td>
+                <td>{{ "Widerruf" if e.art == "widerruf" else "Kündigung" }}{% if e.weise %} <span class="muted">({{ {"ordentlich": "ordentliche Kündigung", "ausserordentlich": "außerordentliche Kündigung"}.get(e.weise, e.weise) }}{% if e.zum %}, zum {{ e.zum.split("-")|reverse|join(".") }}{% endif %})</span>{% endif %}</td>
                 <td>{% if darf_bestaetigen %}{{ e.name }}<br><span class="muted">{{ e.mail }}</span>{% if e.grund %}<br>{{ e.grund }}{% endif %}{% endif %}</td>
                 <td>{{ "ja" if e.bestaetigt_am else "nein" }}</td>
             </tr>
@@ -56,9 +56,9 @@
         <thead>
             <tr>
                 <th>Nummer</th>
-                <th>Eingang (UTC)</th>
+                <th>Eingang</th>
                 <th>Artikel</th>
-                <th>Empfaenger</th>
+                <th>Empfänger</th>
                 <th>Betrag</th>
                 <th>Stand</th>
                 <th>Schritte</th>
@@ -70,52 +70,56 @@
             {% set st = stand(b) %}
             <tr>
                 <td><code>{{ b.nummer }}</code></td>
-                <td>{{ b.angelegt_am.strftime('%d.%m.%Y %H:%M') if b.angelegt_am else '' }}</td>
+                <td>{{ b.angelegt_am|zeitpunkt if b.angelegt_am else '' }}</td>
                 <td>{{ art_name(b.art) }}: {{ b.name }}<br><span class="muted">{{ b.inhalt }}</span></td>
                 <td>{{ b.empfaenger_name or b.geschenk_fuer or ("" if b.empfaenger else "–") }}{% if b.ist_geschenk %} <span class="muted">(Geschenk)</span>{% endif %}{% if b.konto and not b.spieler %} <span class="muted">(Gast)</span>{% endif %}
                     {% if b.geschenk %}<br><span class="muted">von {{ b.geschenk_von or "anonym" }}{% if b.gruss %}: „{{ b.gruss }}“{% endif %}</span>
                     {% if darf_bestaetigen and (b.gruss or (b.geschenk_von_gast and b.geschenk_von)) and not b.freigeschaltet_am and not b.storniert_am %}
-                    <form method="post" action="/bestellungen/gruss" class="inline-form">
+                    <form method="post" action="/bestellungen/gruss" class="inline-form"
+                          data-frage="Text streichen? Er lässt sich nicht zurückholen.">
                         <input type="hidden" name="nummer" value="{{ b.nummer }}">
                         <button type="submit" class="ghost">{{ "Name und Gruß streichen" if b.geschenk_von_gast and b.geschenk_von else "Gruß streichen" }}</button>
                     </form>{% endif %}{% endif %}
                     {% if darf_bestaetigen %}<br><span class="muted">{{ b.mail }}</span>{% endif %}</td>
                 <td>{{ betrag(b.preis_cent) }}</td>
-                <td>{{ st }}</td>
+                <td>{{ {"eingegangen": "wartet auf Zahlungsbestätigung", "bezahlt": "bezahlt", "freigeschaltet": "freigeschaltet", "storniert": "storniert"}.get(st, st) }}</td>
                 <td class="muted">
                     gemeldet: {{ "ja" if b.gemeldet_am else "nein" }},
                     Eingangsmail: {{ "ja" if b.eingang_mail_am else "nein" }}
                     {% if b.bezahlt_am %}, Vertragsmail: {{ "ja" if b.vertragsmail_am else "nein" }}{% endif %}
                     {% if b.art == "mitgliedschaft" and b.bezahlt_am %}, Rechte: {{ "gesetzt" if b.rechte_gesetzt_am else "offen" }}{% endif %}
                     {% if b.freigeschaltet_am %}, Mail freigeschaltet: {{ "ja" if b.fertigmail_am else "nein" }}{% endif %}
-                    {% if b.zurueckgenommen_am %}, <strong>zurueckgenommen</strong> {{ b.zurueckgenommen_am.strftime("%d.%m.%Y %H:%M") }}{% endif %}
+                    {% if b.zurueckgenommen_am %}, <strong>zurückgenommen</strong> {{ b.zurueckgenommen_am|zeitpunkt }}{% endif %}
                     {% if b.erinnerung_mail_am %}, Erinnerung: ja{% endif %}{% if b.ablauf_mail_am %}, Ablaufmail: ja{% endif %}
                     {# Stempelt der Nachtrag (init_db._ensure_shop_schema) ein altes Storno, traegt die Mail
                        den Stornozeitpunkt selbst: "erledigt", aber nie gesendet. #}
-                    {% if b.storniert_am %}, Stornomail: {% if b.storno_mail_am and b.storno_mail_am == b.storniert_am %}keine (vor ihrer Einfuehrung storniert){% elif b.storno_mail_am %}ja{% elif b.storno_fehlversuche >= grenze_versuche %}nein, aufgegeben{% else %}nein{% endif %}{% endif %}
+                    {% if b.storniert_am %}, Stornomail: {% if b.storno_mail_am and b.storno_mail_am == b.storniert_am %}keine (vor ihrer Einführung storniert){% elif b.storno_mail_am %}ja{% elif b.storno_fehlversuche >= grenze_versuche %}nein, aufgegeben{% else %}nein{% endif %}{% endif %}
                     {% if b.art == "mitgliedschaft" and b.mitgliedsmail_fehlversuche >= grenze_versuche %}, <strong>Erinnerungs-/Ablaufmail: aufgegeben</strong>{% endif %}
                     {% if b.letzter_fehler %}<br><span class="transfer-warnung">{{ b.letzter_fehler }}</span>{% endif %}
                     {% if b.hinweis %}<br><span class="muted">{{ b.hinweis }}</span>{% endif %}
                 </td>
                 {% if darf_bestaetigen %}
-                <td>
+                <td class="zelle-aktionen">
                     {% if st == "eingegangen" and b.fehlversuche < grenze_versuche %}
-                    <form method="post" action="/bestellungen/bezahlt" class="inline-form">
+                    <form method="post" action="/bestellungen/bezahlt" class="inline-form"
+                          data-frage="Zahlung bestätigen? Danach wird die Leistung freigeschaltet.">
                         <input type="hidden" name="nummer" value="{{ b.nummer }}">
-                        <button type="submit">Zahlung bestaetigen</button>
+                        <button type="submit">Zahlung bestätigen</button>
                     </form>
                     {% endif %}
                     {% if st in ("eingegangen", "bezahlt") and not b.vertragsmail_am %}
-                    <form method="post" action="/bestellungen/storniert" class="inline-form">
+                    <form method="post" action="/bestellungen/storniert" class="inline-form"
+                          data-frage="Bestellung stornieren? Das lässt sich nicht zurücknehmen.">
                         <input type="hidden" name="nummer" value="{{ b.nummer }}">
-                        <button type="submit" class="danger">Stornieren</button>
+                        <button type="submit" class="ghost gefahr">Stornieren</button>
                     </form>
                     {% endif %}
                     {% if b.art == "mitgliedschaft" and b.freigeschaltet_am and st != "storniert" %}
                     <form method="post" action="/bestellungen/zuruecknehmen" class="inline-form"
-                          title="Widerruf, Kuendigung oder Rueckbuchung: beendet die Rechte dieses Belegs beim Plugin (andere laufende Mitgliedschaften bleiben)">
+                          data-frage="Leistung zurücknehmen? Die Rechte aus dieser Bestellung enden."
+                          title="Widerruf, Kündigung oder Rückbuchung: beendet die Rechte dieses Belegs beim Plugin (andere laufende Mitgliedschaften bleiben)">
                         <input type="hidden" name="nummer" value="{{ b.nummer }}">
-                        <button type="submit" class="danger">{{ "Ruecknahme erneut senden" if b.zurueckgenommen_am else "Leistung zuruecknehmen" }}</button>
+                        <button type="submit" class="ghost gefahr">{{ "Rücknahme erneut senden" if b.zurueckgenommen_am else "Leistung zurücknehmen" }}</button>
                     </form>
                     {% endif %}
                     {% if st != "storniert" and b.fehlversuche >= grenze_versuche %}

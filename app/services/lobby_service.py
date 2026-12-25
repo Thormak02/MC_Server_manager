@@ -118,16 +118,16 @@ def _write_setup_readme(base_path: Path, member_aliases: list[str]) -> None:
         "Diese Lobby ist als Gateway-Default markiert: Verbindungen mit der blanken\n"
         "Domain landen hier. Alle Server laufen parallel und bleiben direkt erreichbar.\n\n"
         "Server erreichen:\n"
-        "  - <alias>.<deine-domain>   (ueber das Gateway zum passenden Server)\n"
+        "  - <alias>.<deine-domain>   (über das Gateway zum passenden Server)\n"
         "  - <server-ip>:<port>       (Direktverbindung, parallel)\n\n"
         f"Aktuelle Gateway-Aliase: {servers}\n\n"
         "Begehbare Transfer-Lobby (Plugin MCSMLobby, ab Client 1.20.5):\n"
-        "  - Kompass (Rechtsklick) oeffnet das Server-Menue\n"
+        "  - Kompass (Rechtsklick) öffnet das Server-Menü\n"
         "  - /server <alias>, /hub, /servers\n"
         "  - Schild bauen: Zeile 1 [server], Zeile 2 = Alias -> Rechtsklick\n"
         "  - Begehbare Portale: plugins/MCSMLobby/config.yml unter 'regions' Quader\n"
         "    (world, min:[x,y,z], max:[x,y,z], target: <alias>) eintragen -> reinlaufen\n"
-        "Die Server-Liste im Menue erzeugt der Manager automatisch aus den Aliassen.\n"
+        "Die Server-Liste im Menü erzeugt der Manager automatisch aus den Aliassen.\n"
     )
     try:
         (base_path / "LOBBY-SETUP.txt").write_text(text, encoding="utf-8")
@@ -252,7 +252,7 @@ def _melde_veraltetes_plugin(db: Session, server) -> None:
         audit_service.log_action(
             db, action="lobby.plugin_veraltet", user_id=None,
             server_id=getattr(server, "id", None),
-            details=("Das Jar konnte nicht ersetzt werden (Server laeuft). Die alte "
+            details=("Das Jar konnte nicht ersetzt werden (Server läuft). Die alte "
                      "Plugin-Fassung bleibt aktiv, bis der Server neu startet - neue "
                      "Felder in der config.yml wirken bis dahin nicht."))
     except Exception:  # noqa: BLE001 - darf den Deploy nie stoeren
@@ -374,7 +374,7 @@ def _write_plugin_for_server(db: Session, server, *, is_lobby: bool, lobby_targe
             # wird hier GEPRUEFT, ob die Fassungen wirklich auseinanderliegen, und nur dann
             # deutlich gemeldet - samt Protokolleintrag, damit es auffindbar bleibt.
             if _jar_weicht_ab(_jar, ziel_jar):
-                notes.append("VERALTET: Jar gesperrt (Server laeuft) - die alte "
+                notes.append("VERALTET: Jar gesperrt (Server läuft) - die alte "
                              "Plugin-Fassung bleibt aktiv bis zum Neustart")
                 _melde_veraltetes_plugin(db, server)
     else:
@@ -386,11 +386,11 @@ def _write_plugin_for_server(db: Session, server, *, is_lobby: bool, lobby_targe
         try:
             raw = cfg_path.read_text(encoding="utf-8")
         except OSError as exc:
-            return False, f"{server.name}: config.yml nicht lesbar ({exc}) - nicht ueberschrieben."
+            return False, f"{server.name}: config.yml nicht lesbar ({exc}) - nicht überschrieben."
         try:
             parsed = yaml.safe_load(raw)
         except yaml.YAMLError as exc:
-            return False, f"{server.name}: config.yml YAML-Fehler ({exc}) - nicht ueberschrieben."
+            return False, f"{server.name}: config.yml YAML-Fehler ({exc}) - nicht überschrieben."
         existing = parsed if isinstance(parsed, dict) else {}
 
     servers, _skipped = _build_plugin_servers(db, server.id)
@@ -440,7 +440,7 @@ def _write_plugin_for_server(db: Session, server, *, is_lobby: bool, lobby_targe
         "cooldown_ms": existing.get("cooldown_ms", 3000),
         "messages": {"transfer": "&aVerbinde zu &e%server%&a..."},
         "compass": {"enabled": bool(is_lobby), "slot": 4, "name": "&bServer-Auswahl &7(Rechtsklick)"},
-        "gui": {"title": "Server auswaehlen", "rows": 3},
+        "gui": {"title": "Server auswählen", "rows": 3},
         "lobby": lobby_cfg,
         "status": status_cfg,
         "servers": servers,
@@ -462,7 +462,7 @@ def _write_plugin_for_server(db: Session, server, *, is_lobby: bool, lobby_targe
         return False, f"{server.name}: config nicht schreibbar: {exc}"
 
     suffix = f" ({'; '.join(notes)})" if notes else ""
-    return True, f"{server.name}: {len(servers)} Server im Menue{suffix}"
+    return True, f"{server.name}: {len(servers)} Server im Menü{suffix}"
 
 
 def sync_lobby_plugin(db: Session) -> tuple[bool, str]:
@@ -514,7 +514,7 @@ def sync_lobby_plugin(db: Session) -> tuple[bool, str]:
     if reloaded:
         msg += f" {reloaded} laufende(r) Server live neu geladen."
     if non_bukkit:
-        msg += f" Kein Plugin moeglich (Vanilla/Forge/Fabric): {', '.join(non_bukkit)}."
+        msg += f" Kein Plugin möglich (Vanilla/Forge/Fabric): {', '.join(non_bukkit)}."
     if failed:
         msg += " Fehler: " + " | ".join(failed)
     ok_overall = bool(done) or not failed
@@ -663,7 +663,7 @@ def create_auto_lobby(db: Session, *, initiated_by_user_id: int | None) -> tuple
     warn_suffix = f" Hinweise: {'; '.join(warnings)}." if warnings else ""
     message = (
         f"Lobby '{server.name}' erstellt (Paper {version}), als Gateway-Default markiert "
-        f"(Alias '{alias}'). Jetzt starten – erreichbar ueber die blanke Domain oder "
+        f"(Alias '{alias}'). Jetzt starten – erreichbar über die blanke Domain oder "
         f"'{alias}.<domain>'.{via_note}{warn_suffix}"
     )
     return True, message, server.id
@@ -814,7 +814,7 @@ def deploy_lobby_world(db: Session, *, overwrite: bool = True) -> tuple[bool, st
     level_name = _level_name(base)
     world_dir = base / level_name
     if world_dir.exists() and not overwrite:
-        return False, f"Welt-Ordner '{level_name}' existiert bereits (nicht ueberschrieben)."
+        return False, f"Welt-Ordner '{level_name}' existiert bereits (nicht überschrieben)."
     try:
         if world_dir.exists():
             shutil.rmtree(world_dir)
@@ -822,7 +822,7 @@ def deploy_lobby_world(db: Session, *, overwrite: bool = True) -> tuple[bool, st
         shutil.copytree(world_root, world_dir,
                         ignore=shutil.ignore_patterns("session.lock"))
     except (OSError, PermissionError) as exc:
-        return False, f"Welt kopieren fehlgeschlagen - laeuft die Lobby noch? Bitte stoppen. ({exc})"
+        return False, f"Welt kopieren fehlgeschlagen - läuft die Lobby noch? Bitte stoppen. ({exc})"
 
     warnungen = _apply_lobby_properties(base)
     if warnungen:
@@ -830,11 +830,11 @@ def deploy_lobby_world(db: Session, *, overwrite: bool = True) -> tuple[bool, st
         # den Fehler vor dem Loeschen. Und die vier Keys stehen NICHT: eine Lobby in Survival
         # mit PvP und Monstern faellt erst auf, wenn ein Spieler darin abbaut. Darum False:
         # eine gruene Meldung ueber eine halb uebernommene Lobby liest niemand zu Ende.
-        return False, (f"Lobby-Welt nach '{level_name}' uebernommen, aber die "
+        return False, (f"Lobby-Welt nach '{level_name}' übernommen, aber die "
                        f"Lobby-Einstellungen stehen NICHT: " + " ".join(warnungen)
-                       + " Die Lobby laeuft sonst in Survival mit PvP und Monstern - "
-                       "bitte server.properties von Hand pruefen.")
-    return True, (f"Lobby-Welt nach '{level_name}' uebernommen (Adventure + friedlich gesetzt). "
+                       + " Die Lobby läuft sonst in Survival mit PvP und Monstern - "
+                       "bitte server.properties von Hand prüfen.")
+    return True, (f"Lobby-Welt nach '{level_name}' übernommen (Adventure + friedlich gesetzt). "
                   f"Lobby (neu) starten, damit sie geladen wird.")
 
 
@@ -910,7 +910,7 @@ def create_velocity_lobby(
         # stillschweigend unbrauchbarer Lobby.
         return (
             False,
-            "Kein freier Port fuer die Velocity-Lobby verfuegbar (Port-Bereich ausgeschoepft). "
+            "Kein freier Port für die Velocity-Lobby verfügbar (Port-Bereich ausgeschöpft). "
             "Bitte den Server-Port-Bereich in den Einstellungen erweitern.",
             None,
         )
@@ -974,8 +974,8 @@ def create_velocity_lobby(
 
         if not hub_lobby_service.is_running():
             warnings.append(
-                "Der modded-Hub laeuft noch nicht (meist fehlt ein gueltiges Modpack-Replay) "
-                "- modded Clients erreichen die Lobby erst, sobald er laeuft."
+                "Der modded-Hub läuft noch nicht (meist fehlt ein gültiges Modpack-Replay) "
+                "- modded Clients erreichen die Lobby erst, sobald er läuft."
             )
     except Exception:  # noqa: BLE001
         pass
@@ -991,8 +991,8 @@ def create_velocity_lobby(
     warn_suffix = f" Hinweise: {'; '.join(warnings)}." if warnings else ""
     message = (
         f"Velocity-Netzwerk eingerichtet: Lobby '{server.name}' (Paper {version}) als Backend, "
-        f"Modus 'velocity'. Beim ersten Start laedt der Manager Java 25, Paper {version}, Velocity "
-        f"und die Via-Plugins automatisch. Danach verbindet sich JEDE Client-Version ueber "
+        f"Modus 'velocity'. Beim ersten Start lädt der Manager Java 25, Paper {version}, Velocity "
+        f"und die Via-Plugins automatisch. Danach verbindet sich JEDE Client-Version über "
         f"die Domain.{warn_suffix}"
     )
     return True, message, server.id

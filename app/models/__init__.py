@@ -18,9 +18,11 @@ from app.models.server_template_file import ServerTemplateFile
 from app.models.shop_bestellung import ShopBestellung
 from app.models.shop_erklaerung import ShopErklaerung
 from app.models.user import User
+from app.models.user_favorit import UserFavorit
 
 __all__ = [
     "User",
+    "UserFavorit",
     "Server",
     "ServerModpackState",
     "ServerPermission",

@@ -147,7 +147,7 @@ def lies_vorgabe(pfad: Path | None = None) -> Vorgabe:
             raise BlueMapFehler(f"{pfad.name}: {schluessel} fehlt")
         werte[schluessel] = wert.strip()
     if not re.fullmatch(r"[0-9a-fA-F]{128}", werte["sha512"]):
-        raise BlueMapFehler(f"{pfad.name}: sha512 ist keine SHA-512-Pruefsumme")
+        raise BlueMapFehler(f"{pfad.name}: sha512 ist keine SHA-512-Prüfsumme")
     welten = roh.get("welten")
     if not isinstance(welten, dict) or not welten:
         raise BlueMapFehler(f"{pfad.name}: welten fehlt")
@@ -166,7 +166,7 @@ def lies_vorgabe(pfad: Path | None = None) -> Vorgabe:
             raise BlueMapFehler(f"{pfad.name}: {dimension!r} ist keine Dimension "
                                 f"wie freimarken:altfurt")
         if not isinstance(name, str) or not name.strip() or "\n" in name:
-            raise BlueMapFehler(f"{pfad.name}: Name fuer {dimension} fehlt")
+            raise BlueMapFehler(f"{pfad.name}: Name für {dimension} fehlt")
         namen[dimension] = name.strip()
     return Vorgabe(fassung=werte["fassung"], projekt=werte["modrinth-projekt"],
                    fassung_id=werte["modrinth-fassung"], sha512=werte["sha512"].lower(),
@@ -374,14 +374,14 @@ def ordne_karten(ordner: Path, welten: dict[str, str],
             if vorlage is None:
                 was = {OBERWELT: "der Oberwelt", "minecraft:the_nether": "des Nethers",
                        "minecraft:the_end": "des Endes"}[umgebung]
-                fehler.append(f"Keine Karte fuer {dimension} und keine Karte {was} als "
+                fehler.append(f"Keine Karte für {dimension} und keine Karte {was} als "
                               f"Vorlage (maps/ oder maps-aus/).")
                 continue
             datei = karten / (karten_id(oberwelt.stem, dimension) + ".conf")
             alt = ""
             text = setze(_lies(vorlage), "dimension", json.dumps(dimension))
             text = setze(text, "dimension-type", json.dumps(umgebung))
-            zeilen.append(f"Karte {datei.name} fuer {dimension} aus {vorlage.name} angelegt")
+            zeilen.append(f"Karte {datei.name} für {dimension} aus {vorlage.name} angelegt")
         else:
             alt = text = _lies(datei)
         if datei.suffix.lower() == ".json":
@@ -498,20 +498,20 @@ def lade_herunter(plugins: Path, vorgabe: Vorgabe) -> str:
     daten = content_service._request_json(
         f"{content_service.MODRINTH_BASE}/version/{vorgabe.fassung_id}", kopf)
     if not isinstance(daten, dict) or str(daten.get("project_id")) != vorgabe.projekt:
-        raise BlueMapFehler(f"Modrinth-Fassung {vorgabe.fassung_id} gehoert nicht zum Projekt "
-                            f"{vorgabe.projekt} - karte.yml pruefen.")
+        raise BlueMapFehler(f"Modrinth-Fassung {vorgabe.fassung_id} gehört nicht zum Projekt "
+                            f"{vorgabe.projekt} - karte.yml prüfen.")
     dateien = [f for f in (daten.get("files") or []) if isinstance(f, dict)]
     datei = next((f for f in dateien if f.get("primary")), dateien[0] if dateien else None)
     name = Path(str((datei or {}).get("filename") or "")).name
     adresse = str((datei or {}).get("url") or "")
     if not name.lower().endswith(".jar") or name.startswith(".") or not adresse.startswith("https://"):
-        raise BlueMapFehler(f"Modrinth nennt fuer {vorgabe.fassung_id} keine Jar-Datei.")
+        raise BlueMapFehler(f"Modrinth nennt für {vorgabe.fassung_id} keine Jar-Datei.")
     plugins.mkdir(parents=True, exist_ok=True)
     zwischen = plugins / f".{name}.manager-download"
     try:
         content_service._download_file(adresse, zwischen, kopf)
         if _sha512(zwischen) != vorgabe.sha512:
-            raise BlueMapFehler(f"Die Pruefsumme von {name} stimmt nicht mit karte.yml ueberein "
+            raise BlueMapFehler(f"Die Prüfsumme von {name} stimmt nicht mit karte.yml überein "
                                 f"- nichts installiert.")
         ziel = plugins / name
         if ziel.exists():
@@ -522,7 +522,7 @@ def lade_herunter(plugins: Path, vorgabe: Vorgabe) -> str:
             zwischen.unlink()
         except FileNotFoundError:
             pass
-    return f"BlueMap {vorgabe.fassung} von Modrinth installiert ({name}, Pruefsumme stimmt)"
+    return f"BlueMap {vorgabe.fassung} von Modrinth installiert ({name}, Prüfsumme stimmt)"
 
 
 def _satz(fehler: Exception) -> str:
@@ -617,7 +617,7 @@ def markersatz(stand: dict) -> str:
         return ""
     hoehe = _zahl(stand.get("hoehe", 63))
     zeilen = [_BLOCK_ANFANG, "marker-sets: {", f"  {stand['ebene']}: {{",
-              f"    label: {_q(stand.get('name', 'Freistaedte'))}",
+              f"    label: {_q(stand.get('name', 'Freistädte'))}",
               "    toggleable: true", "    default-hidden: false", "    markers: {"]
     for stadt in stand.get("staedte") or []:
         try:
@@ -667,7 +667,7 @@ def mit_markersatz(text: str, block: str) -> str:
     if anfang >= 0:
         ende = text.find(_BLOCK_ENDE, anfang)
         if ende < 0:
-            raise MarkerFehler(f"Endmarke '{_BLOCK_ENDE}' fehlt - Datei bleibt unveraendert; "
+            raise MarkerFehler(f"Endmarke '{_BLOCK_ENDE}' fehlt - Datei bleibt unverändert; "
                                "bitte den Block von Hand zu Ende bringen oder entfernen")
         ende += len(_BLOCK_ENDE)
         while ende < len(text) and text[ende] in "\r\n":
@@ -701,7 +701,7 @@ def uebertrage_stadtkarte(server, ordner: Path, ergebnis: "Ergebnis") -> None:
         if neu != text:
             _schreibe(datei, neu)
             ergebnis.neu_laden = True
-            ergebnis.zeilen.append(f"plugins/BlueMap/maps/{datei.name}: Freistaedte "
+            ergebnis.zeilen.append(f"plugins/BlueMap/maps/{datei.name}: Freistädte "
                                    + ("eingetragen" if soll else "ausgetragen"))
     if not block:
         return
@@ -794,7 +794,7 @@ def _richte_ein(server, ergebnis: Ergebnis, *, laeuft: bool, karte: bool,
     if laeuft:
         if not any(summe == vorgabe.sha512 for _jar, summe in bluemap_jars(plugins)):
             ergebnis.zeilen.append(f"BlueMap {vorgabe.fassung} fehlt oder weicht ab - es wird "
-                                   f"vor dem naechsten Start eingesetzt.")
+                                   f"vor dem nächsten Start eingesetzt.")
     else:
         zeilen, da = ordne_jars(plugins, vorgabe)
         ergebnis.zeilen += zeilen
@@ -894,9 +894,9 @@ def karten_server_id(db) -> int | None:
     return alle[0].id if len(alle) == 1 else None
 
 
-_OHNE_KARTENSERVER = ("Mehrere Freimarken-Server und keiner als Shop-Server gewaehlt - die "
+_OHNE_KARTENSERVER = ("Mehrere Freimarken-Server und keiner als Shop-Server gewählt - die "
                       "Karte wird nirgends eingerichtet. Im Manager unter Freimarken -> Shop "
-                      "den Shop-Server waehlen.")
+                      "den Shop-Server wählen.")
 
 
 def _protokolliere(schluessel, name: str, ergebnis: Ergebnis, anlass: str) -> None:
@@ -934,11 +934,11 @@ def _protokolliere(schluessel, name: str, ergebnis: Ergebnis, anlass: str) -> No
         try:
             from app.services.meldung_service import melde
 
-            melde("Karte: Einrichtung unvollstaendig",
+            melde("Karte: Einrichtung unvollständig",
                   f"{name}: " + "; ".join(ergebnis.fehler[:3])
                   + ". Ganzer Stand in data/logs/bluemap-einrichtung.log; der Manager "
-                    "versucht es vor dem naechsten Start und, solange der Server laeuft, "
-                    "alle fuenf Minuten erneut.")
+                    "versucht es vor dem nächsten Start und, solange der Server läuft, "
+                    "alle fünf Minuten erneut.", ereignis="betrieb")
         except Exception:  # noqa: BLE001 - eine Meldung darf nichts stoeren
             LOG.warning("Meldung zur Karte gescheitert", exc_info=True)
 
@@ -974,7 +974,7 @@ def _lade_neu(db, server, ergebnis: Ergebnis) -> None:
     elif process_service.is_server_ready(server.id):
         ergebnis.fehler.append(f"{NEULADEN} nicht gesendet: {antwort}")
     else:
-        ergebnis.zeilen.append(f"{NEULADEN} nicht gesendet - der Server stoppte; der naechste "
+        ergebnis.zeilen.append(f"{NEULADEN} nicht gesendet - der Server stoppte; der nächste "
                                f"Start liest die Dateien ohnehin.")
 
 
@@ -1011,7 +1011,7 @@ def takt() -> None:
                         _lade_neu(db, server, ergebnis)
                     else:
                         ergebnis.zeilen.append(f"BlueMap antwortet nicht auf 127.0.0.1:{port} - "
-                                               f"naechster {NEULADEN} fruehestens "
+                                               f"nächster {NEULADEN} frühestens "
                                                f"{NEULADEN_FRUEHESTENS_SEKUNDEN // 60} Minuten "
                                                f"nach dem letzten.")
                 _protokolliere(server.id, server.name, ergebnis, "Takt")

@@ -103,7 +103,7 @@ def test_wiki_admin_legt_an_bearbeitet_und_loescht(client):
     assert "zwei" in seite and "Fassung 2" in seite
 
     versionen = client.get("/wiki/seite/erste-seite/versionen").text
-    assert "chef" in versionen and "angelegt" in versionen and "geaendert" in versionen
+    assert "chef" in versionen and "angelegt" in versionen and "geändert" in versionen
     assert "eins" in client.get("/wiki/seite/erste-seite/versionen/1").text
 
     assert client.post("/wiki/seite/erste-seite/loeschen",
@@ -312,7 +312,7 @@ def test_wiki_alte_fassung_tilgen(client):
                        follow_redirects=False).status_code == 303
     alt = client.get("/wiki/seite/probe/versionen/1").text
     assert "passwort-geheim-123" not in alt
-    assert "getilgt" in client.get("/wiki/seite/probe/versionen").text
+    assert "Text entfernt" in client.get("/wiki/seite/probe/versionen").text
     with SessionLocal() as db:
         vermerke = [a.details for a in db.scalars(select(AuditLog))
                     if a.action == "wiki.fassung_getilgt"]

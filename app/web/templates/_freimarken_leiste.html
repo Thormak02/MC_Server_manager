@@ -8,6 +8,14 @@
   ergaenzt Schliessen bei Esc und Klick daneben. Eine Gruppe mit nur einem Eintrag ist gleich
   der Link - ein Menue mit einer Zeile waere ein Klick zu viel.
 #}
+<style>
+/* Handy: die aufgeklappte Gruppe über die ganze Breite, Einträge untereinander. */
+@media (max-width: 760px) {
+    #freimarken-leiste { min-width: 0; }
+    #freimarken-leiste .fm-seiten { left: 0; right: 0; box-sizing: border-box; flex-direction: column; flex-wrap: nowrap; padding: 0.6rem; }
+    #freimarken-leiste .fm-seite { box-sizing: border-box; width: 100%; }
+}
+</style>
 <nav class="card fm-leiste" id="freimarken-leiste" aria-label="Freimarken">
     <div class="fm-kopf">
         {% if fm_leiste.start %}<a class="fm-name" href="{{ fm_leiste.start }}">Freimarken</a>{% else %}<span class="fm-name">Freimarken</span>{% endif %}

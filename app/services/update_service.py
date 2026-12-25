@@ -144,7 +144,7 @@ def get_manager_update_status(*, fetch_remote: bool) -> ManagerUpdateStatus:
     if remote_result.returncode != 0:
         return ManagerUpdateStatus(
             ok=False,
-            message=f"Remote-Branch '{remote_ref}' nicht verfuegbar.",
+            message=f"Remote-Branch '{remote_ref}' nicht verfügbar.",
             branch=branch,
             local_commit_short=local_commit_short,
         )
@@ -178,16 +178,16 @@ def get_manager_update_status(*, fetch_remote: bool) -> ManagerUpdateStatus:
     if behind_count > 0:
         if dirty_tracked:
             message = (
-                f"Update verfuegbar ({behind_count} Commit(s) hinter {remote_ref}), "
-                "aber es gibt lokale Aenderungen an versionierten Dateien."
+                f"Update verfügbar ({behind_count} Commit(s) hinter {remote_ref}), "
+                "aber es gibt lokale Änderungen an versionierten Dateien."
             )
         elif dirty:
             message = (
-                f"Update verfuegbar ({behind_count} Commit(s) hinter {remote_ref}). "
-                "Nicht versionierte Dateien vorhanden, Update dennoch moeglich."
+                f"Update verfügbar ({behind_count} Commit(s) hinter {remote_ref}). "
+                "Nicht versionierte Dateien vorhanden, Update dennoch möglich."
             )
         else:
-            message = f"Update verfuegbar ({behind_count} Commit(s) hinter {remote_ref})."
+            message = f"Update verfügbar ({behind_count} Commit(s) hinter {remote_ref})."
     elif ahead_count > 0:
         message = f"Kein Remote-Update. Lokaler Stand ist {ahead_count} Commit(s) vor {remote_ref}."
     else:
@@ -212,11 +212,11 @@ def trigger_manager_update(*, force: bool = False) -> tuple[bool, str]:
     if not status.ok:
         return False, status.message
     if not status.has_update:
-        return False, "Kein Update verfuegbar."
+        return False, "Kein Update verfügbar."
     if status.dirty_tracked and not force:
         return False, (
-            "Update blockiert: lokale Aenderungen an versionierten Dateien. "
-            "Nutze 'Lokale Aenderungen verwerfen & aktualisieren', um sie zu "
+            "Update blockiert: lokale Änderungen an versionierten Dateien. "
+            "Nutze 'Lokale Änderungen verwerfen & aktualisieren', um sie zu "
             "verwerfen und auf den Remote-Stand zu setzen."
         )
 
@@ -271,7 +271,7 @@ def trigger_manager_update(*, force: bool = False) -> tuple[bool, str]:
         return False, f"Update-Prozess konnte nicht gestartet werden: {exc}"
 
     prefix = (
-        "Update wurde gestartet (lokale Aenderungen an versionierten Dateien "
+        "Update wurde gestartet (lokale Änderungen an versionierten Dateien "
         "wurden verworfen)."
         if force
         else "Update wurde gestartet."
@@ -280,7 +280,7 @@ def trigger_manager_update(*, force: bool = False) -> tuple[bool, str]:
         True,
         (
             f"{prefix} Details unter '{update_log_path.as_posix()}'. "
-            "Der notwendige Neustart wird automatisch ausgefuehrt."
+            "Der notwendige Neustart wird automatisch ausgeführt."
         ),
     )
 

@@ -3,45 +3,54 @@
 <h1>Modpack importieren</h1>
 
 <section class="card">
-    <p class="muted">Der Import erstellt immer einen neuen Server aus dem gewaehlten Modpack.</p>
+    <style>
+.mp-search-card .grid.grid-3 > div { min-width: 0; }
+@media (max-width: 760px) {
+    #modpack-import .card { padding: 0.7rem; }
+    #modpack-import .search-result-main { grid-template-columns: 48px minmax(0, 1fr); }
+    #modpack-import .search-result-icon { width: 48px; height: 48px; }
+    #modpack-import .grid > * { min-width: 0; }
+}
+</style>
+    <p class="muted">Aus einem Modpack entsteht immer ein neuer Server. Erst prüfen, dann erstellen.</p>
     <div id="modpack-import" class="stack">
         <div class="grid grid-4 settings-grid">
             <div>
                 <label for="mp_source">Quelle</label>
                 <select id="mp_source">
-                    <option value="local_archive">Lokales Archiv (.zip/.mrpack)</option>
+                    <option value="local_archive">Eigene Datei (.zip/.mrpack)</option>
                     <option value="modrinth">Modrinth</option>
                     <option value="curseforge">CurseForge</option>
                 </select>
             </div>
             <div class="mp-source-group" data-mp-source="local_archive" style="grid-column: span 2;">
-                <label for="mp_archive">Archivdatei</label>
+                <label for="mp_archive">Modpack-Datei</label>
                 <input id="mp_archive" type="file" accept=".zip,.mrpack">
             </div>
             <div class="mp-source-group" data-mp-source="modrinth" style="display:none; grid-column: span 2;">
-                <label for="mp_modrinth_reference">Modrinth Referenz (optional, eins reicht)</label>
-                <input id="mp_modrinth_reference" type="text" placeholder="z.B. slug, Projekt-ID, Version-ID oder https://modrinth.com/...">
+                <label for="mp_modrinth_reference">Link oder Name bei Modrinth (oder unten suchen)</label>
+                <input id="mp_modrinth_reference" type="text" placeholder="https://modrinth.com/modpack/...">
             </div>
             <div class="mp-source-group" data-mp-source="modrinth" style="display:none;">
-                <label for="mp_modrinth_version_id">Version-ID (optional)</label>
+                <label for="mp_modrinth_version_id">Nummer der Version (optional)</label>
                 <input id="mp_modrinth_version_id" type="text" placeholder="z.B. AbCdEfGh">
             </div>
             <div class="mp-source-group" data-mp-source="curseforge" style="display:none;">
-                <label for="mp_curseforge_project_id">CurseForge Projekt-ID (optional)</label>
+                <label for="mp_curseforge_project_id">CurseForge-Projektnummer (optional)</label>
                 <input id="mp_curseforge_project_id" type="number" min="1" placeholder="z.B. 123456">
             </div>
             <div class="mp-source-group" data-mp-source="curseforge" style="display:none;">
-                <label for="mp_curseforge_file_id">CurseForge Datei-ID (optional)</label>
+                <label for="mp_curseforge_file_id">CurseForge-Dateinummer (optional)</label>
                 <input id="mp_curseforge_file_id" type="number" min="1" placeholder="z.B. 9876543">
             </div>
             <div class="mp-source-group" data-mp-source="curseforge" style="display:none; grid-column: span 2;">
-                <label for="mp_curseforge_reference">CurseForge URL / Share-Link / Import-Code (optional, eins reicht)</label>
+                <label for="mp_curseforge_reference">CurseForge-Link oder Import-Code (oder unten suchen)</label>
                 <input id="mp_curseforge_reference" type="text" placeholder="z.B. https://... oder u0aAKxeg">
             </div>
         </div>
 
         <div id="mp_search_wrap" class="card" style="display:none;">
-            <h2 style="margin-top:0;">Modpack Suche</h2>
+            <h2 style="margin-top:0;">Modpack suchen</h2>
             <div class="search-focus-panel stack">
                 <div class="search-primary-row">
                     <div>
@@ -54,7 +63,7 @@
                 </div>
                 <div class="grid grid-4 search-secondary-grid">
                     <div>
-                        <label>MC Version (optional)</label>
+                        <label>Minecraft-Version (optional)</label>
                         <div id="mp_search_mc_version_filter"></div>
                     </div>
                     <div>
@@ -104,29 +113,29 @@
                 </div>
                 <div style="grid-column: span 2;">
                     <label for="mp_new_server_path">Zielordner (optional)</label>
-                    <input id="mp_new_server_path" type="text" placeholder="leer = {{ default_server_storage_root }}\\server-name">
+                    <input id="mp_new_server_path" type="text" placeholder="Leer: Standardordner">
                 </div>
                 <div>
                     <label for="mp_server_type">Servertyp</label>
                     <select id="mp_server_type">
-                        <option value="vanilla">vanilla</option>
-                        <option value="paper">paper</option>
-                        <option value="spigot">spigot</option>
-                        <option value="fabric">fabric</option>
-                        <option value="forge">forge</option>
-                        <option value="neoforge">neoforge</option>
+                        <option value="vanilla">Vanilla</option>
+                        <option value="paper">Paper</option>
+                        <option value="spigot">Spigot</option>
+                        <option value="fabric">Fabric</option>
+                        <option value="forge">Forge</option>
+                        <option value="neoforge">NeoForge</option>
                     </select>
                 </div>
                 <div>
-                    <label for="mp_mc_version">Minecraft Version</label>
+                    <label for="mp_mc_version">Minecraft-Version</label>
                     <input id="mp_mc_version" type="text" placeholder="z.B. 1.21.1">
                 </div>
                 <div>
-                    <label for="mp_loader_version">Loader/Build Version</label>
+                    <label for="mp_loader_version">Loader-Version</label>
                     <input id="mp_loader_version" type="text" placeholder="z.B. 51.0.33">
                 </div>
                 <div>
-                    <label for="mp_java_profile_id">Java Profil</label>
+                    <label for="mp_java_profile_id">Java</label>
                     <select id="mp_java_profile_id">
                         <option value="">Automatisch (kompatibel)</option>
                         {% for profile in java_profiles %}
@@ -135,10 +144,10 @@
                     </select>
                 </div>
                 <div>
-                    <label for="mp_memory_min_mb">RAM min (MB)</label>
+                    <label for="mp_memory_min_mb">RAM mindestens</label>
                     <div class="ram-slider-field">
                         <div class="ram-slider-head">
-                            <strong>Min</strong>
+                            <strong>Min.</strong>
                             <span id="mp_memory_min_label" class="muted"></span>
                         </div>
                         <input
@@ -153,10 +162,10 @@
                     </div>
                 </div>
                 <div>
-                    <label for="mp_memory_max_mb">RAM max (MB)</label>
+                    <label for="mp_memory_max_mb">RAM höchstens</label>
                     <div class="ram-slider-field">
                         <div class="ram-slider-head">
-                            <strong>Max</strong>
+                            <strong>Max.</strong>
                             <span id="mp_memory_max_label" class="muted"></span>
                         </div>
                         <input
@@ -182,13 +191,13 @@
         </div>
 
         <div class="inline-form">
-            <button id="mp_preview_btn" type="button">Import pruefen</button>
-            <button id="mp_execute_btn" type="button" class="ghost" disabled>Server aus Modpack erstellen</button>
+            <button id="mp_preview_btn" type="button">Modpack prüfen</button>
+            <button id="mp_execute_btn" type="button" class="ghost" disabled>Server erstellen</button>
             <span id="mp_status" class="muted"></span>
         </div>
 
         <div id="mp_preview_wrap" class="card" style="display:none;">
-            <h3 style="margin-top:0;">Import Preview</h3>
+            <h3 style="margin-top:0;">Ergebnis der Prüfung</h3>
             <p id="mp_preview_meta" class="muted"></p>
             <div id="mp_preview_warnings" class="muted"></div>
         </div>
@@ -215,9 +224,9 @@
     const modpackSearchResults = document.getElementById("mp_search_results");
     const modpackSearchResultsScroll = document.getElementById("mp_search_results_scroll");
     const modpackSearchMoreStatus = document.getElementById("mp_search_more_status");
-    const modpackSearchMcVersionFilter = createMultiSelect("mp_search_mc_version_filter", "Versionen auswaehlen");
-    const modpackSearchLoaderFilter = createMultiSelect("mp_search_loader_filter", "Loader auswaehlen");
-    const modpackSearchCategoriesFilter = createMultiSelect("mp_search_categories_filter", "Kategorien auswaehlen");
+    const modpackSearchMcVersionFilter = createMultiSelect("mp_search_mc_version_filter", "Versionen auswählen");
+    const modpackSearchLoaderFilter = createMultiSelect("mp_search_loader_filter", "Loader auswählen");
+    const modpackSearchCategoriesFilter = createMultiSelect("mp_search_categories_filter", "Kategorien auswählen");
 
     const newServerNameInput = document.getElementById("mp_new_server_name");
     const newServerPathInput = document.getElementById("mp_new_server_path");
@@ -379,7 +388,7 @@
                 toggleLabel.textContent = labels.join(", ");
                 return;
             }
-            toggleLabel.textContent = `${labels.length} ausgewaehlt`;
+            toggleLabel.textContent = `${labels.length} ausgewählt`;
         }
 
         function renderChips() {
@@ -549,9 +558,9 @@
     function formatCompactNumber(value) {
         const num = Number(value || 0);
         if (!Number.isFinite(num) || num <= 0) return "0";
-        if (num >= 1_000_000_000) return `${(num / 1_000_000_000).toFixed(1)}B`;
-        if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
-        if (num >= 1_000) return `${(num / 1_000).toFixed(1)}K`;
+        if (num >= 1_000_000_000) return `${(num / 1_000_000_000).toFixed(1).replace(".", ",")} Mrd.`;
+        if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1).replace(".", ",")} Mio.`;
+        if (num >= 1_000) return `${(num / 1_000).toFixed(1).replace(".", ",")} Tsd.`;
         return String(Math.round(num));
     }
 
@@ -808,7 +817,7 @@
             <div class="muted search-result-meta">
                 <span>Downloads: ${escapeHtml(formatCompactNumber(item.downloads))}</span>
                 <span>Beliebtheit: ${escapeHtml(formatCompactNumber(item.followers))}</span>
-                <span>Update: ${escapeHtml(formatDateLabel(item.updated_at))}</span>
+                <span>Stand: ${escapeHtml(formatDateLabel(item.updated_at))}</span>
                 <span>Autor: ${escapeHtml(item.author || "-")}</span>
             </div>
             ${categoryMarkup}
@@ -816,12 +825,12 @@
     </div>
     <div class="grid grid-3">
         <div>
-            <label>Version</label>
-            <select class="mp-version-select"><option value="">- Versionen laden -</option></select>
+            <label for="mpv-${escapeHtml(provider)}-${escapeHtml(item.id)}">Version</label>
+            <select id="mpv-${escapeHtml(provider)}-${escapeHtml(item.id)}" class="mp-version-select"><option value="">- Versionen laden -</option></select>
             <button type="button" class="ghost mp-load-versions">Versionen laden</button>
         </div>
         <div class="align-end">
-            <button type="button" class="mp-apply-version">Auswahl uebernehmen</button>
+            <button type="button" class="mp-apply-version">Auswahl übernehmen</button>
         </div>
     </div>
 </div>`;
@@ -838,7 +847,7 @@
         const searchParams = buildSearchParams();
         const source = searchParams.source;
         if (source === "local_archive") {
-            setModpackSearchStatus("Suche nur fuer Modrinth/CurseForge verfuegbar.");
+            setModpackSearchStatus("Suchen geht nur bei Modrinth und CurseForge.");
             return;
         }
 
@@ -861,7 +870,7 @@
         const requestId = ++modpackSearchNonce;
         modpackSearchState.loading = true;
         if (reset) {
-            setModpackSearchStatus("Suche laeuft ...");
+            setModpackSearchStatus("Suche läuft ...");
         }
         try {
             const queryParams = new URLSearchParams({
@@ -943,7 +952,7 @@
                 select.innerHTML = "<option value=\"\">Keine Versionen</option>";
                 return;
             }
-            select.innerHTML = "<option value=\"\">- Version waehlen -</option>";
+            select.innerHTML = "<option value=\"\">- Version wählen -</option>";
             versions.forEach((item) => {
                 const option = document.createElement("option");
                 option.value = String(item.id || "");
@@ -962,12 +971,12 @@
         const title = (card.dataset.title || "").trim();
         const select = card.querySelector(".mp-version-select");
         if (!projectId || !(select instanceof HTMLSelectElement) || !select.value) {
-            setModpackSearchStatus("Bitte zuerst eine Version waehlen.");
+            setModpackSearchStatus("Bitte zuerst eine Version wählen.");
             return;
         }
         const versionId = select.value.trim();
         if (!versionId) {
-            setModpackSearchStatus("Bitte zuerst eine Version waehlen.");
+            setModpackSearchStatus("Bitte zuerst eine Version wählen.");
             return;
         }
 
@@ -986,12 +995,12 @@
         if (newServerNameInput instanceof HTMLInputElement && !newServerNameInput.value.trim() && title) {
             newServerNameInput.value = title;
         }
-        setModpackSearchStatus("Modpack-Auswahl uebernommen. Jetzt 'Import pruefen' klicken.");
+        setModpackSearchStatus("Übernommen. Weiter unten auf \u201eModpack prüfen\u201c klicken.");
     }
 
     async function previewModpack() {
         if (!modpackPreviewBtn) return;
-        setModpackStatus("Import-Preview laeuft ...");
+        setModpackStatus("Das Modpack wird geprüft ...");
         modpackPreviewBtn.disabled = true;
         if (modpackExecuteBtn) modpackExecuteBtn.disabled = true;
         modpackPreviewToken = "";
@@ -1003,7 +1012,7 @@
                 body: formData,
             });
             if (!response.ok) {
-                let message = "Preview fehlgeschlagen.";
+                let message = "Prüfen fehlgeschlagen.";
                 try {
                     const payload = await response.json();
                     if (payload && payload.detail) message = payload.detail;
@@ -1015,9 +1024,9 @@
             renderModpackPreview(data);
             applyPreviewDefaults(data);
             if (modpackExecuteBtn) modpackExecuteBtn.disabled = !modpackPreviewToken;
-            setModpackStatus("Preview erfolgreich geladen.");
+            setModpackStatus("Geprüft. Du kannst den Server jetzt erstellen.");
         } catch (err) {
-            const message = err instanceof Error ? err.message : "Preview fehlgeschlagen.";
+            const message = err instanceof Error ? err.message : "Prüfen fehlgeschlagen.";
             setModpackStatus(message);
         } finally {
             modpackPreviewBtn.disabled = false;
@@ -1026,7 +1035,7 @@
 
     async function executeModpackImport() {
         if (!modpackPreviewToken) {
-            setModpackStatus("Bitte zuerst ein Preview erstellen.");
+            setModpackStatus("Bitte zuerst das Modpack prüfen.");
             return;
         }
         if (!(newServerNameInput instanceof HTMLInputElement) || !newServerNameInput.value.trim()) {
@@ -1038,7 +1047,7 @@
             return;
         }
         if (modpackExecuteBtn) modpackExecuteBtn.disabled = true;
-        setModpackStatus("Import wird ausgefuehrt ...");
+        setModpackStatus("Der Server wird erstellt ...");
 
         const formData = new FormData();
         formData.append("preview_token", modpackPreviewToken);
@@ -1077,7 +1086,7 @@
                 body: formData,
             });
             if (!response.ok) {
-                let message = "Import fehlgeschlagen.";
+                let message = "Erstellen fehlgeschlagen.";
                 try {
                     const payload = await response.json();
                     if (payload && payload.detail) message = payload.detail;
@@ -1087,7 +1096,7 @@
             const payload = await response.json();
             window.location.href = `/servers/${payload.server_id}`;
         } catch (err) {
-            const message = err instanceof Error ? err.message : "Import fehlgeschlagen.";
+            const message = err instanceof Error ? err.message : "Erstellen fehlgeschlagen.";
             setModpackStatus(message);
             if (modpackExecuteBtn) modpackExecuteBtn.disabled = false;
         }

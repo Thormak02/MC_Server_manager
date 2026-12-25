@@ -1,8 +1,23 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Mods & Inhalte</h1>
-
 {% include "server_nav.html" %}
+{% set quellen = {"curseforge": "CurseForge", "modrinth": "Modrinth", "bukkit": "Bukkit", "local": "Von Hand", "vanillatweaks": "Vanilla Tweaks"} %}
+{% set arten = {"mod": "Mod", "plugin": "Plugin", "datapack": "Datapack", "resourcepack": "Texturepack"} %}
+<h1>Mods &amp; Inhalte</h1>
+
+<style>
+.search-results-scroll:has(#search-results:empty) { display: none; }
+.zeilen-meldung { margin: 0.4rem 0 0; }
+#update-all-status { white-space: pre-line; }
+.installed-version-select { min-width: 10rem; }
+@media (max-width: 760px) {
+    .search-result-card .grid.grid-3 { grid-template-columns: minmax(0, 1fr); }
+    .search-result-card .grid.grid-3 > .align-end { flex-wrap: wrap; justify-content: flex-start; }
+    .search-result-main { grid-template-columns: 48px minmax(0, 1fr); }
+    .search-result-icon { width: 48px; height: 48px; }
+    .installed-version-select { min-width: 0; }
+}
+</style>
 
 <div class="content-type-tabs" id="content-type-tabs">
     <button type="button" class="content-type-tab" data-type="mod">Mods</button>
@@ -12,16 +27,16 @@
 </div>
 
 <section class="card">
-    <h2>Suche & Installation</h2>
+    <h2>Suchen und installieren</h2>
     {% if current_user.role == "super_admin" %}
-    <p class="muted">Modpacks werden ueber <a href="/modpacks/import">Modpack importieren</a> als neuer Server importiert.</p>
+    <p class="muted">Ein Modpack wird als neuer Server angelegt: <a href="/modpacks/import">Modpack importieren</a>.</p>
     {% endif %}
     {% if can_manage %}
     <div id="content-search" class="search-focus-panel stack">
         <div class="search-primary-row">
             <div>
                 <label for="query">Suchbegriff</label>
-                <input id="query" type="text" placeholder="z.B. worldedit, sodium, worldedit">
+                <input id="query" type="text" placeholder="z.B. worldedit oder sodium">
             </div>
             <div class="align-end">
                 <button id="search-btn" type="button">Suchen</button>
@@ -29,7 +44,7 @@
         </div>
         <div class="grid grid-4 search-secondary-grid">
             <div>
-                <label for="provider">Provider</label>
+                <label for="provider">Quelle</label>
                 <select id="provider">
                     <option value="curseforge" selected>CurseForge</option>
                     <option value="modrinth">Modrinth</option>
@@ -62,11 +77,11 @@
                 </select>
             </div>
             <div>
-                <label>MC Version (optional)</label>
+                <label>Minecraft-Version (optional)</label>
                 <div id="mc-version-filter"></div>
             </div>
             <div>
-                <label>Loader/Typ (optional)</label>
+                <label>Loader (optional)</label>
                 <div id="loader-filter"></div>
             </div>
             <div class="field-span-2">
@@ -83,21 +98,21 @@
         <div id="search-more-status" class="muted"></div>
     </div>
     {% else %}
-    <p class="muted">Keine Berechtigung fuer Installationen.</p>
+    <p class="muted">Du darfst hier nichts installieren.</p>
     {% endif %}
 </section>
 
 {% if can_manage %}
 <section class="card" id="vanillatweaks-panel" hidden>
     <h2>Vanilla Tweaks</h2>
-    <p class="muted" id="vt-intro">Kategorien auswaehlen und generieren &ndash; landet als Datapack im Welt-Ordner (aktiv nach <code>/reload</code> bzw. Neustart).</p>
+    <p class="muted" id="vt-intro">Häkchen setzen und installieren. Aktiv nach <code>/reload</code> oder einem Neustart.</p>
     <div class="inline-form">
         <select id="vt-type">
             <option value="datapacks">Datapacks</option>
             <option value="craftingtweaks">Crafting Tweaks</option>
         </select>
         <button type="button" id="vt-load" class="ghost">Kategorien laden</button>
-        <button type="button" id="vt-install">Auswahl generieren &amp; installieren</button>
+        <button type="button" id="vt-install">Auswahl installieren</button>
         <span id="vt-status" class="muted"></span>
     </div>
     <p id="vt-conflicts" class="vt-conflicts" hidden></p>
@@ -110,25 +125,25 @@
         <h2>Installierte Inhalte</h2>
         {% if can_manage %}
         <div class="inline-form">
-            <button type="button" id="adopt-all-btn" title="Manuell hinzugefuegte Dateien per Hash einem Modrinth-/CurseForge-Projekt zuordnen">Projekte zuordnen</button>
-            <button type="button" id="update-all-btn" data-modpack="{{ 'true' if is_modpack_server else 'false' }}">Alle auf neueste Version aktualisieren</button>
+            <button type="button" id="adopt-all-btn" class="ghost" title="Sucht zu selbst hochgeladenen Dateien das passende Projekt bei Modrinth oder CurseForge">Eigene Dateien erkennen</button>
+            <button type="button" id="update-all-btn" class="ghost" data-modpack="{{ 'true' if is_modpack_server else 'false' }}">Alle aktualisieren</button>
         </div>
         {% endif %}
     </div>
     {% if can_manage and is_modpack_server %}
-    <p class="muted">&#9888; Dieser Server wurde aus einem Modpack erstellt. Ein Bulk-Update kann das Modpack zerbrechen (spezifische Versionen). Nutze dafuer besser die Modpack-Versionsaktualisierung.</p>
+    <p class="muted">&#9888; Dieser Server stammt aus einem Modpack. Alles auf einmal zu aktualisieren kann das Pack kaputt machen. Wechsle besser die Version des ganzen Modpacks.</p>
     {% endif %}
-    <p id="update-all-status" class="muted"></p>
+    <p id="update-all-status" class="muted" role="status"></p>
     <div class="scroll-pane">
         <table>
             <thead>
                 <tr>
                     <th>Name</th>
                     <th>Version</th>
-                    <th>Provider</th>
+                    <th>Quelle</th>
                     <th>Datei</th>
-                    <th>Typ</th>
-                    <th>Aktion</th>
+                    <th>Art</th>
+                    <th><span class="nur-vorlesen">Aktion</span></th>
                 </tr>
             </thead>
             <tbody id="installed-body">
@@ -142,7 +157,7 @@
                     data-declared-mc="{{ item.declared_mc_version or '' }}"
                     data-local-state="{{ item.local_adopt_state or '' }}"
                 >
-                    <td>
+                    <td class="zelle-titel">
                         <div class="installed-name">
                             {% if item.icon_url %}
                             <img class="content-icon" src="{{ item.icon_url }}" alt="" loading="lazy">
@@ -151,15 +166,15 @@
                             {% endif %}
                             <span>{{ item.name }}</span>
                             {% if item.declared_mc_version and item.declared_mc_version != server.mc_version %}
-                            <span class="muted" title="In der Datei angegebene Ziel-MC-Version">[MC {{ item.declared_mc_version }}]</span>
+                            <span class="muted" title="Laut Datei für diese Minecraft-Version gebaut">(für {{ item.declared_mc_version }})</span>
                             {% endif %}
                         </div>
                     </td>
-                    <td>
+                    <td class="zelle-version">
                         {% if can_manage %}
                             {% if item.provider_name == 'vanillatweaks' %}
                             <div class="stack">
-                                <span class="muted">VanillaTweaks</span>
+                                <span class="muted">Vanilla Tweaks</span>
                                 <div class="inline-form">
                                     <button class="ghost vt-update-btn" type="button" data-content-id="{{ item.id }}">Aktualisieren</button>
                                 </div>
@@ -167,7 +182,7 @@
                             </div>
                             {% elif item.provider_name == 'local' %}
                             <div class="stack">
-                                <span class="muted">Manuell &ndash; nicht zugeordnet</span>
+                                <span class="muted">Von Hand hinzugefügt</span>
                                 <div class="inline-form">
                                     <button class="ghost search-local" type="button" data-name="{{ item.name }}">Version suchen</button>
                                 </div>
@@ -175,13 +190,13 @@
                             </div>
                             {% else %}
                             <div class="stack">
-                                <select class="installed-version-select">
+                                <select class="installed-version-select" aria-label="Version von {{ item.name }}">
                                     <option value="">- Versionen laden -</option>
                                 </select>
                                 <div class="inline-form">
-                                    <button class="ghost apply-installed-version" type="button" data-content-id="{{ item.id }}">Version anwenden</button>
+                                    <button class="ghost apply-installed-version" type="button" data-content-id="{{ item.id }}">Version wechseln</button>
                                     {# Vor dem Wechsel fragen, was sich aendert - danach ist es zu spaet. #}
-                                    <button class="ghost ki-changelog-btn" type="button" data-content-id="{{ item.id }}" title="KI fasst die Changelogs zwischen installierter und gewaehlter Version zusammen">Was aendert sich?</button>
+                                    <button class="ghost ki-changelog-btn" type="button" data-content-id="{{ item.id }}" title="KI fasst die Changelogs zwischen installierter und gewählter Version zusammen">Was ändert sich?</button>
                                 </div>
                                 <span class="muted installed-version-label">{{ item.version_label or "-" }}</span>
                             </div>
@@ -190,22 +205,22 @@
                         {{ item.version_label or "-" }}
                         {% endif %}
                     </td>
-                    <td>{{ item.provider_name }}</td>
+                    <td>{{ quellen.get(item.provider_name, item.provider_name) }}</td>
                     <td>{{ item.file_name }}</td>
-                    <td>{{ item.content_type }}</td>
-                    <td>
+                    <td>{{ arten.get(item.content_type, item.content_type) }}</td>
+                    <td class="zelle-aktionen">
                         {% if can_manage %}
-                        <button class="ghost delete-content" type="button" data-content-id="{{ item.id }}">Loeschen</button>
+                        <button class="ghost gefahr delete-content" type="button" data-content-id="{{ item.id }}">Löschen</button>
                         {% else %}-{% endif %}
                     </td>
                 </tr>
                 {% else %}
-                <tr class="installed-empty-all"><td colspan="6">Keine Inhalte installiert.</td></tr>
+                <tr class="installed-empty-all"><td colspan="6">Noch nichts installiert.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
-    <p id="installed-empty-hint" class="muted" hidden>Keine Inhalte dieses Typs installiert.</p>
+    <p id="installed-empty-hint" class="muted" hidden>Hier ist noch nichts installiert. Such oben nach etwas.</p>
 </section>
 
 <script>
@@ -233,9 +248,9 @@
     const resultsEl = document.getElementById("search-results");
     const installedBody = document.getElementById("installed-body");
     const canManage = {{ "true" if can_manage else "false" }};
-    const mcVersionFilter = createMultiSelect("mc-version-filter", "Versionen auswaehlen");
-    const loaderFilter = createMultiSelect("loader-filter", "Loader auswaehlen");
-    const categoriesFilter = createMultiSelect("categories-filter", "Kategorien auswaehlen");
+    const mcVersionFilter = createMultiSelect("mc-version-filter", "Versionen auswählen");
+    const loaderFilter = createMultiSelect("loader-filter", "Loader auswählen");
+    const categoriesFilter = createMultiSelect("categories-filter", "Kategorien auswählen");
     let searchTimer = null;
     let searchNonce = 0;
     let defaultSelectionsApplied = false;
@@ -335,7 +350,7 @@
                 toggleLabel.textContent = labels.join(", ");
                 return;
             }
-            toggleLabel.textContent = `${labels.length} ausgewaehlt`;
+            toggleLabel.textContent = `${labels.length} ausgewählt`;
         }
 
         function renderChips() {
@@ -517,9 +532,9 @@
     function formatCompactNumber(value) {
         const num = Number(value || 0);
         if (!Number.isFinite(num) || num <= 0) return "0";
-        if (num >= 1_000_000_000) return `${(num / 1_000_000_000).toFixed(1)}B`;
-        if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
-        if (num >= 1_000) return `${(num / 1_000).toFixed(1)}K`;
+        if (num >= 1_000_000_000) return `${(num / 1_000_000_000).toFixed(1).replace(".", ",")} Mrd.`;
+        if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1).replace(".", ",")} Mio.`;
+        if (num >= 1_000) return `${(num / 1_000).toFixed(1).replace(".", ",")} Tsd.`;
         return String(Math.round(num));
     }
 
@@ -528,6 +543,30 @@
         const date = new Date(value);
         if (Number.isNaN(date.getTime())) return String(value);
         return date.toLocaleDateString("de-DE");
+    }
+
+    const QUELLEN = {{ quellen|tojson }};
+    const ARTEN = {{ arten|tojson }};
+
+    // Fehler und Rueckmeldungen dort zeigen, wo geklickt wurde. Leerer Text raeumt weg.
+    function melde(ziel, text, art) {
+        if (!ziel) return;
+        let p = ziel.querySelector(":scope > .zeilen-meldung");
+        if (!text) {
+            if (p) p.remove();
+            return;
+        }
+        if (!p) {
+            p = document.createElement("p");
+            ziel.appendChild(p);
+        }
+        p.className = "flash flash-" + (art || "error") + " zeilen-meldung";
+        p.setAttribute("role", art ? "status" : "alert");
+        p.textContent = text;
+    }
+
+    function statusMitHinweisen(statusEl, text, warnings) {
+        statusEl.textContent = [text].concat(warnings).join("\n");
     }
 
     function channelLabel(value) {
@@ -543,7 +582,7 @@
             // VanillaTweaks kennt keine Versionsliste -> aktuelle Version + 'Aktualisieren' (regeneriert).
             return `
 <div class="stack">
-    <span class="muted">VanillaTweaks</span>
+    <span class="muted">Vanilla Tweaks</span>
     <div class="inline-form">
         <button class="ghost vt-update-btn" type="button" data-content-id="${item.id}">Aktualisieren</button>
     </div>
@@ -555,7 +594,7 @@
             // Dropdown (es gibt kein Projekt zum Abfragen), stattdessen die manuelle Suche anbieten.
             return `
 <div class="stack">
-    <span class="muted">Manuell &ndash; nicht zugeordnet</span>
+    <span class="muted">Von Hand hinzugefügt</span>
     <div class="inline-form">
         <button class="ghost search-local" type="button" data-name="${escapeHtml(item.name || "")}">Version suchen</button>
     </div>
@@ -564,12 +603,12 @@
         }
         return `
 <div class="stack">
-    <select class="installed-version-select">
+    <select class="installed-version-select" aria-label="Version von ${escapeHtml(item.name || "")}">
         <option value="">- Versionen laden -</option>
     </select>
     <div class="inline-form">
-        <button class="ghost apply-installed-version" type="button" data-content-id="${item.id}">Version anwenden</button>
-        ${kiErlaubt ? `<button class="ghost ki-changelog-btn" type="button" data-content-id="${item.id}" title="KI fasst die Changelogs zwischen installierter und gewaehlter Version zusammen">Was aendert sich?</button>` : ""}
+        <button class="ghost apply-installed-version" type="button" data-content-id="${item.id}">Version wechseln</button>
+        ${kiErlaubt ? `<button class="ghost ki-changelog-btn" type="button" data-content-id="${item.id}" title="KI fasst die Changelogs zwischen installierter und gewählter Version zusammen">Was ändert sich?</button>` : ""}
     </div>
     <span class="muted installed-version-label">${escapeHtml(item.version_label || "-")}</span>
 </div>`;
@@ -782,7 +821,7 @@
             <div class="muted search-result-meta">
                 <span>Downloads: ${escapeHtml(formatCompactNumber(item.downloads))}</span>
                 <span>Beliebtheit: ${escapeHtml(formatCompactNumber(item.followers))}</span>
-                <span>Update: ${escapeHtml(formatDateLabel(item.updated_at))}</span>
+                <span>Stand: ${escapeHtml(formatDateLabel(item.updated_at))}</span>
                 <span>Autor: ${escapeHtml(item.author || "-")}</span>
             </div>
             ${categoryMarkup}
@@ -790,8 +829,8 @@
     </div>
     <div class="grid grid-3">
         <div>
-            <label>Version</label>
-            <select class="version-select"><option value="">- Versionen laden -</option></select>
+            <label for="v-${escapeHtml(params.provider)}-${escapeHtml(item.id)}">Version</label>
+            <select id="v-${escapeHtml(params.provider)}-${escapeHtml(item.id)}" class="version-select"><option value="">- Versionen laden -</option></select>
             <button type="button" class="ghost load-versions">Versionen laden</button>
         </div>
         <div class="align-end inline-form">
@@ -884,8 +923,9 @@
         try {
             const data = await fetchJson(versionsUrlForCard(card));
             const versions = Array.isArray(data.versions) ? data.versions : [];
+            melde(card, "");
             if (!versions.length) {
-                alert("Keine passende Version gefunden.");
+                melde(card, "Keine passende Version gefunden.");
                 return;
             }
             const latestId = versions[0].id;
@@ -907,9 +947,10 @@
                 } catch (_) {}
                 throw new Error(message);
             }
+            melde(card, "Installiert.", "success");
             await refreshInstalled();
         } catch (err) {
-            alert(err instanceof Error ? err.message : "Installation fehlgeschlagen.");
+            melde(card, err instanceof Error ? err.message : "Installation fehlgeschlagen.");
         }
     }
 
@@ -918,7 +959,12 @@
         const provider = card.dataset.provider;
         const contentType = contentTypeSelect ? contentTypeSelect.value : "mod";
         const select = card.querySelector(".version-select");
-        if (!select || !select.value) return;
+        if (!select) return;
+        if (!select.value) {
+            melde(card, "Wähle zuerst eine Version. Mit \u201eVersionen laden\u201c holst du die Liste.");
+            return;
+        }
+        melde(card, "");
 
         try {
             const response = await fetch(`/api/servers/${serverId}/content/install`, {
@@ -941,10 +987,11 @@
                 } catch (_) {}
                 throw new Error(message);
             }
+            melde(card, "Installiert.", "success");
             await refreshInstalled();
         } catch (err) {
             const message = err instanceof Error ? err.message : "Installation fehlgeschlagen.";
-            alert(message);
+            melde(card, message);
         }
     }
 
@@ -954,7 +1001,7 @@
             const payload = await fetchJson(`/api/servers/${serverId}/content`);
             const items = Array.isArray(payload.items) ? payload.items : [];
             if (!items.length) {
-                installedBody.innerHTML = "<tr class=\"installed-empty-all\"><td colspan=\"6\">Keine Inhalte installiert.</td></tr>";
+                installedBody.innerHTML = "<tr class=\"installed-empty-all\"><td colspan=\"6\">Noch nichts installiert.</td></tr>";
                 filterInstalledRows(activeContentType);
                 return;
             }
@@ -964,11 +1011,11 @@
                     const serverMc = defaults.mcVersion || "";
                     const declaredMc = item.declared_mc_version ? String(item.declared_mc_version) : "";
                     const mcBadge = (declaredMc && declaredMc !== serverMc)
-                        ? ` <span class="muted" title="In der Datei angegebene Ziel-MC-Version">[MC ${escapeHtml(declaredMc)}]</span>`
+                        ? ` <span class="muted" title="Laut Datei für diese Minecraft-Version gebaut">(für ${escapeHtml(declaredMc)})</span>`
                         : "";
                     return `
 <tr data-content-id="${item.id}" data-provider="${escapeHtml(item.provider_name || "")}" data-project-id="${escapeHtml(item.external_project_id || "")}" data-version-id="${escapeHtml(item.external_version_id || "")}" data-content-type="${escapeHtml(item.content_type || "mod")}" data-declared-mc="${escapeHtml(declaredMc)}" data-local-state="${escapeHtml(item.local_adopt_state || "")}">
-    <td>
+    <td class="zelle-titel">
         <div class="installed-name">
             ${item.icon_url
                 ? `<img class="content-icon" src="${escapeHtml(item.icon_url)}" alt="" loading="lazy">`
@@ -976,11 +1023,11 @@
             <span>${escapeHtml(item.name || "-")}${mcBadge}</span>
         </div>
     </td>
-    <td>${canManage ? buildInstalledVersionCell(item) : escapeHtml(item.version_label || "-")}</td>
-    <td>${escapeHtml(item.provider_name || "-")}</td>
+    <td class="zelle-version">${canManage ? buildInstalledVersionCell(item) : escapeHtml(item.version_label || "-")}</td>
+    <td>${escapeHtml(QUELLEN[item.provider_name] || item.provider_name || "-")}</td>
     <td>${escapeHtml(item.file_name || "-")}</td>
-    <td>${escapeHtml(item.content_type || "-")}</td>
-    <td>${canManage ? `<button class="ghost delete-content" type="button" data-content-id="${item.id}">Loeschen</button>` : "-"}</td>
+    <td>${escapeHtml(ARTEN[item.content_type] || item.content_type || "-")}</td>
+    <td class="zelle-aktionen">${canManage ? `<button class="ghost gefahr delete-content" type="button" data-content-id="${item.id}">Löschen</button>` : "-"}</td>
 </tr>`;
                 })
                 .join("");
@@ -1131,7 +1178,7 @@
 
     const KI_EMPFEHLUNG = {
         jetzt: ["Kann jetzt aktualisiert werden", "ki-empfehlung-gut"],
-        pruefen: ["Vorher ein Schritt noetig", "ki-empfehlung-pruefen"],
+        pruefen: ["Vorher ein Schritt nötig", "ki-empfehlung-pruefen"],
         warten: ["Es gibt einen Grund zu warten", "ki-empfehlung-warten"],
     };
 
@@ -1141,9 +1188,10 @@
         const versionId = select ? (select.value || "").trim() : "";
         if (!contentId) { return; }
         if (!versionId) {
-            alert("Bitte zuerst die Zielversion auswaehlen.");
+            melde(row.cells[1], "Wähle zuerst die neue Version.");
             return;
         }
+        melde(row.cells[1], "");
         const label = select.options[select.selectedIndex]
             ? select.options[select.selectedIndex].text : "";
 
@@ -1207,18 +1255,18 @@
                     });
                     koerper.appendChild(ul);
                 } else {
-                    kiAbsatz(koerper, "Keine Aenderung genannt, die eine bestehende "
+                    kiAbsatz(koerper, "Keine Änderung genannt, die eine bestehende "
                              + "Installation bricht.", "ki-vorschlag-grund");
                 }
 
                 if ((d.wichtig || []).length) {
-                    kiAbsatz(koerper, "Ausserdem:", "muted");
+                    kiAbsatz(koerper, "Außerdem:", "muted");
                     kiListe(koerper, d.wichtig, "ki-hinweise");
                 }
             }
 
             if ((d.fassungen || []).length) {
-                kiAbsatz(koerper, "Beruecksichtigte Fassungen:", "muted");
+                kiAbsatz(koerper, "Berücksichtigte Fassungen:", "muted");
                 kiListe(koerper, d.fassungen.map(function (f) {
                     return f.version + (f.datum ? ` (${f.datum})` : "")
                         + (f.kanal && f.kanal !== "release" ? ` [${f.kanal}]` : "")
@@ -1253,9 +1301,10 @@
         if (!select || !projectId || !provider) return;
         const versionId = (select.value || "").trim();
         if (!versionId) {
-            alert("Bitte Version auswaehlen.");
+            melde(row.cells[1], "Wähle zuerst eine Version.");
             return;
         }
+        melde(row.cells[1], "");
         try {
             const response = await fetch(`/api/servers/${serverId}/content/install`, {
                 method: "POST",
@@ -1280,7 +1329,7 @@
             await refreshInstalled();
         } catch (err) {
             const message = err instanceof Error ? err.message : "Versionswechsel fehlgeschlagen.";
-            alert(message);
+            melde(row.cells[1], message);
         }
     }
 
@@ -1288,7 +1337,7 @@
         try {
             const response = await fetch(`/api/servers/${serverId}/content/${contentId}`, { method: "DELETE" });
             if (!response.ok) {
-                let message = "Loeschen fehlgeschlagen.";
+                let message = "Löschen fehlgeschlagen.";
                 try {
                     const payload = await response.json();
                     if (payload && payload.detail) {
@@ -1301,29 +1350,31 @@
                 row.remove();
             }
             if (installedBody && !installedBody.querySelector("tr")) {
-                installedBody.innerHTML = "<tr><td colspan=\"6\">Keine Inhalte installiert.</td></tr>";
+                installedBody.innerHTML = "<tr class=\"installed-empty-all\"><td colspan=\"6\">Noch nichts installiert.</td></tr>";
             }
         } catch (err) {
-            const message = err instanceof Error ? err.message : "Loeschen fehlgeschlagen.";
-            alert(message);
+            const message = err instanceof Error ? err.message : "Löschen fehlgeschlagen.";
+            melde(row && row.cells[row.cells.length - 1], message);
         }
+    }
+
+    function frageAlleAktualisieren(btn) {
+        const releaseChannel = releaseChannelSelect ? releaseChannelSelect.value : "release";
+        const kanal = { all: "alle Kanäle", release: "Release", beta: "Beta", alpha: "Alpha" }[releaseChannel] || releaseChannel;
+        const isModpack = btn && btn.dataset.modpack === "true";
+        let satz = "Alles auf die neueste passende Version bringen? "
+            + `Betrifft die installierten Inhalte vom Typ ${ARTEN[activeContentType] || activeContentType}, Kanal: ${kanal}.`;
+        if (isModpack) {
+            satz += " Achtung: Der Server stammt aus einem Modpack, das kann dabei kaputtgehen.";
+        }
+        window.mcsmFrage(satz, "Aktualisieren", isModpack, function () { updateAllContent(btn); });
     }
 
     async function updateAllContent(btn) {
         const releaseChannel = releaseChannelSelect ? releaseChannelSelect.value : "release";
-        const isModpack = btn && btn.dataset.modpack === "true";
-        let confirmMsg =
-            "Alle installierten Mods/Plugins auf die neueste passende Version" +
-            ` (Kanal: ${releaseChannel}) aktualisieren?`;
-        if (isModpack) {
-            confirmMsg =
-                "ACHTUNG: Dieser Server stammt aus einem Modpack – ein Bulk-Update " +
-                "kann das Pack zerbrechen.\n\n" + confirmMsg;
-        }
-        if (!window.confirm(confirmMsg)) return;
 
         const statusEl = document.getElementById("update-all-status");
-        if (statusEl) statusEl.textContent = "Aktualisiere ...";
+        if (statusEl) statusEl.textContent = "Wird aktualisiert ...";
         if (btn) btn.disabled = true;
         try {
             const response = await fetch(`/api/servers/${serverId}/content/update-all`, {
@@ -1341,12 +1392,7 @@
             const updated = payload.updated || 0;
             const warnings = Array.isArray(payload.warnings) ? payload.warnings : [];
             let msg = `${updated} aktualisiert.`;
-            if (warnings.length) msg += ` ${warnings.length} Hinweis(e) – Details per Maus-Hover.`;
-            if (statusEl) {
-                statusEl.textContent = msg;
-                if (warnings.length) statusEl.title = warnings.join("\n");
-                else statusEl.removeAttribute("title");
-            }
+            if (statusEl) statusMitHinweisen(statusEl, msg, warnings);
             await refreshInstalled();
         } catch (err) {
             if (statusEl) {
@@ -1361,13 +1407,13 @@
     const updateAllBtn = document.getElementById("update-all-btn");
     if (updateAllBtn) {
         updateAllBtn.addEventListener("click", function () {
-            updateAllContent(updateAllBtn);
+            frageAlleAktualisieren(updateAllBtn);
         });
     }
 
     async function adoptAllContent(btn) {
         const statusEl = document.getElementById("update-all-status");
-        if (statusEl) statusEl.textContent = "Ordne manuell hinzugefuegte Dateien zu ...";
+        if (statusEl) statusEl.textContent = "Eigene Dateien werden erkannt ...";
         if (btn) btn.disabled = true;
         try {
             const response = await fetch(`/api/servers/${serverId}/content/adopt`, {
@@ -1382,13 +1428,8 @@
             const adopted = payload.adopted || 0;
             const checked = payload.checked || 0;
             const warnings = Array.isArray(payload.warnings) ? payload.warnings : [];
-            let msg = `${adopted} von ${checked} geprueften Datei(en) zugeordnet.`;
-            if (warnings.length) msg += ` ${warnings.length} Hinweis(e) – Details per Maus-Hover.`;
-            if (statusEl) {
-                statusEl.textContent = msg;
-                if (warnings.length) statusEl.title = warnings.join("\n");
-                else statusEl.removeAttribute("title");
-            }
+            let msg = `${adopted} von ${checked} geprüften Dateien erkannt.`;
+            if (statusEl) statusMitHinweisen(statusEl, msg, warnings);
             await refreshInstalled();
         } catch (err) {
             if (statusEl) {
@@ -1408,7 +1449,7 @@
 
     async function vtUpdate(contentId, btn) {
         const statusEl = document.getElementById("update-all-status");
-        if (statusEl) statusEl.textContent = "Aktualisiere VanillaTweaks ...";
+        if (statusEl) statusEl.textContent = "Vanilla Tweaks wird aktualisiert ...";
         if (btn) btn.disabled = true;
         try {
             const response = await fetch(`/api/servers/${serverId}/content/vt-update`, {
@@ -1423,12 +1464,7 @@
             const updated = payload.updated || 0;
             const warnings = Array.isArray(payload.warnings) ? payload.warnings : [];
             let msg = updated ? `${updated} aktualisiert.` : "Bereits aktuell.";
-            if (warnings.length) msg += ` ${warnings.length} Hinweis(e) – Details per Maus-Hover.`;
-            if (statusEl) {
-                statusEl.textContent = msg;
-                if (warnings.length) statusEl.title = warnings.join("\n");
-                else statusEl.removeAttribute("title");
-            }
+            if (statusEl) statusMitHinweisen(statusEl, msg, warnings);
             await refreshInstalled();
         } catch (err) {
             if (statusEl) {
@@ -1517,7 +1553,10 @@
                 const row = target.closest("tr");
                 const contentId = target.dataset.contentId;
                 if (!contentId) return;
-                deleteContent(contentId, row);
+                const name = row.querySelector(".installed-name span:not(.content-icon)");
+                window.mcsmFrage(
+                    `${name ? name.textContent.trim() : "Diesen Inhalt"} löschen? Der Server verliert diesen Inhalt.`,
+                    "Löschen", true, function () { deleteContent(contentId, row); });
                 return;
             }
             if (target.classList.contains("search-local")) {
@@ -1562,6 +1601,8 @@
         const emptyAll = installedBody.querySelector(".installed-empty-all");
         if (emptyAll) emptyAll.style.display = "none";
         if (emptyHint) emptyHint.hidden = visible !== 0;
+        const rahmen = installedBody.closest(".scroll-pane");
+        if (rahmen) rahmen.hidden = visible === 0;
     }
 
     function updateActiveTab(type) {
@@ -1626,7 +1667,7 @@
         if (!vtType) return;
         const options =
             type === "resourcepack"
-                ? [["resourcepacks", "Resource Packs"]]
+                ? [["resourcepacks", "Texturepacks"]]
                 : [["datapacks", "Datapacks"], ["craftingtweaks", "Crafting Tweaks"]];
         vtType.innerHTML = options
             .map(function (o) {
@@ -1637,8 +1678,8 @@
         if (vtIntro) {
             vtIntro.innerHTML =
                 type === "resourcepack"
-                    ? "Auswaehlen und generieren &ndash; wird vom Manager gehostet und als Server-Resource-Pack (server.properties) gesetzt. Benoetigt eine gesetzte oeffentliche URL (Einstellungen)."
-                    : "Kategorien auswaehlen und generieren &ndash; landet als Datapack im Welt-Ordner (aktiv nach <code>/reload</code> bzw. Neustart).";
+                    ? "Häkchen setzen und installieren. Der Manager stellt das Texturepack bereit und trägt es beim Server ein. Dafür braucht er unter Einstellungen eine öffentliche Adresse."
+                    : "Häkchen setzen und installieren. Aktiv nach <code>/reload</code> oder einem Neustart.";
         }
         if (vtPanelEl) vtPanelEl.dataset.loaded = "";
         vtLoadCategories();
@@ -1662,7 +1703,7 @@
             const categories = Array.isArray(data.categories) ? data.categories : [];
             const isResourcePack = vtType.value === "resourcepacks";
             if (!categories.length) {
-                vtCategoriesEl.innerHTML = `<p class="muted">Keine Kategorien fuer Version ${escapeHtml(vtVersion || "?")}.</p>`;
+                vtCategoriesEl.innerHTML = `<p class="muted">Keine Kategorien für Version ${escapeHtml(vtVersion || "?")}.</p>`;
                 return;
             }
             // Metadaten (Anzeigename + Inkompatibilitaeten) global sammeln.
@@ -1766,7 +1807,7 @@
                 const list = pairs
                     .map((p) => `${escapeHtml(label(p[0]))} ↔ ${escapeHtml(label(p[1]))}`)
                     .join(", ");
-                vtConflictsEl.innerHTML = `&#9888; Inkompatible Auswahl: ${list}. Bitte je nur eines der genannten Packs auswaehlen.`;
+                vtConflictsEl.innerHTML = `&#9888; Diese Packs vertragen sich nicht: ${list}. Wähle je nur eines davon.`;
                 vtConflictsEl.hidden = false;
             } else {
                 vtConflictsEl.hidden = true;
@@ -1780,14 +1821,14 @@
     async function vtInstall() {
         const selection = vtCollectSelection();
         if (!Object.keys(selection).length) {
-            if (vtStatus) vtStatus.textContent = "Nichts ausgewaehlt.";
+            if (vtStatus) vtStatus.textContent = "Nichts ausgewählt.";
             return;
         }
         if (vtValidateSelection().length) {
-            if (vtStatus) vtStatus.textContent = "Inkompatible Auswahl – bitte oben korrigieren.";
+            if (vtStatus) vtStatus.textContent = "Diese Packs vertragen sich nicht. Ändere oben die Auswahl.";
             return;
         }
-        if (vtStatus) vtStatus.textContent = "Generiere & installiere ...";
+        if (vtStatus) vtStatus.textContent = "Wird installiert ...";
         if (vtInstallBtn) vtInstallBtn.disabled = true;
         try {
             const response = await fetch(`/api/servers/${serverId}/vanillatweaks/install`, {
@@ -1803,8 +1844,8 @@
             if (vtStatus) {
                 vtStatus.textContent =
                     vtType && vtType.value === "resourcepacks"
-                        ? "Resource Pack gesetzt (server.properties). Neustart empfohlen."
-                        : `${payload.installed || 0} Datapack(s) installiert – /reload bzw. Neustart noetig.`;
+                        ? "Texturepack eingetragen. Starte den Server neu."
+                        : `${payload.installed || 0} Datapacks installiert. Aktiv nach /reload oder einem Neustart.`;
             }
             await refreshInstalled();
         } catch (err) {
@@ -1849,10 +1890,10 @@
    anwendet - der Knopf dafuer bleibt dahinter sichtbar. #}
 <dialog id="ki-changelog-dialog" class="modal ki-changelog-modal">
     <div class="modal-body">
-        <h2 class="modal-title" id="ki-changelog-title">Changelog</h2>
+        <h2 class="modal-title" id="ki-changelog-title">Änderungen</h2>
         <div id="ki-changelog-body" class="stack"></div>
         <div class="modal-actions">
-            <button type="button" onclick="document.getElementById('ki-changelog-dialog').close()">Schliessen</button>
+            <button type="button" onclick="document.getElementById('ki-changelog-dialog').close()">Schließen</button>
         </div>
     </div>
 </dialog>

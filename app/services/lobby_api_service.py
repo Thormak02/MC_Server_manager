@@ -115,7 +115,7 @@ def _join_check(payload: dict) -> dict:
         if verdict.confirm:
             # Ohne diese Zeile hinterlaesst eine zu Unrecht verhinderte Verbindung
             # keinerlei Spur - und der Brand, auf dem sie beruht, ist faelschbar.
-            print(f"[lobby-api] Rueckfrage ({verdict.code}) fuer {player!r} "
+            print(f"[lobby-api] Rückfrage ({verdict.code}) für {player!r} "
                   f"auf Server {server_id}: {verdict.reason}")
             return {"ok": False, "reason": verdict.reason, "confirm": True}
         return {"ok": False, "reason": verdict.reason}
@@ -179,7 +179,7 @@ def _handle_client(conn: socket.socket, token: str) -> None:
             try:
                 response = _handle_request(payload)
             except Exception as exc:  # noqa: BLE001 - lieber durchlassen als aussperren
-                print(f"[lobby-api] Pruefung fehlgeschlagen: {exc!r}")
+                print(f"[lobby-api] Prüfung fehlgeschlagen: {exc!r}")
                 response = {"error": "internal"}
         conn.sendall((json.dumps(response, ensure_ascii=False) + "\n").encode("utf-8"))
         # Erst nach dem Flush schliessen: sonst verwirft Windows die Antwort per RST.

@@ -22,8 +22,8 @@ def create_auto_hub(db: Session, *, initiated_by_user_id: int | None = None) -> 
     domain = A.get_network_domain(db).strip()
     if not domain:
         warnings.append(
-            "Keine Netzwerk-Domain gesetzt - der Hub ist ueber die blanke Domain erst "
-            "erreichbar, sobald du unter 'Netzwerk (Lobby)' eine Domain eintraegst."
+            "Keine Netzwerk-Domain gesetzt - der Hub ist über die blanke Domain erst "
+            "erreichbar, sobald du unter 'Netzwerk (Lobby)' eine Domain einträgst."
         )
 
     # Modpack-Replay pruefen (ohne gueltiges Replay startet der Hub-Listener nicht).
@@ -31,7 +31,7 @@ def create_auto_hub(db: Session, *, initiated_by_user_id: int | None = None) -> 
     if not Path(replay).exists():
         warnings.append(
             f"Modpack-Replay '{replay}' nicht gefunden - der Hub startet erst, wenn ein "
-            "gueltiges Config-Replay hinterlegt ist (Universal-Lobby-Karte)."
+            "gültiges Config-Replay hinterlegt ist (Universal-Lobby-Karte)."
         )
 
     # Kernschalter: Gateway-Transport + Dispatcher (blanke Domain) + Hub.
@@ -52,7 +52,7 @@ def create_auto_hub(db: Session, *, initiated_by_user_id: int | None = None) -> 
     running = hub_lobby_service.is_running()
     if not running:
         warnings.append(
-            "Hub-Listener laeuft (noch) nicht - meist fehlt ein gueltiges Replay."
+            "Hub-Listener läuft (noch) nicht - meist fehlt ein gültiges Replay."
         )
 
     if initiated_by_user_id is not None:
@@ -70,7 +70,7 @@ def create_auto_hub(db: Session, *, initiated_by_user_id: int | None = None) -> 
 
     msg = "Universal-Hub eingerichtet: Gateway-Modus + Dispatcher + Hub aktiv."
     if running:
-        msg += " Hub laeuft."
+        msg += " Hub läuft."
     msg += " Cross-Version (ViaProxy) bleibt ein separater Schalter in der Universal-Lobby-Karte."
     if warnings:
         msg += " Hinweis: " + " ".join(warnings)

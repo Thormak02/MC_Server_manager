@@ -342,7 +342,7 @@ def test_zuruecknehmen_verweigert_bei_geschachtelt(client, tmp_path):
 
     assert (ordner / "sprache.yml").read_bytes() == vorher
     seite = client.get("/freimarken/" + str(server_id) + "/texte?abschnitt=mark")
-    assert "eingerueckter Block" in seite.text
+    assert "eingerückter Block" in seite.text
     assert "Dateieditor" in seite.text, "der Hinweis muss sagen, wo es geht"
 
 
@@ -428,7 +428,7 @@ def test_kaputte_betreiberdatei_wird_gemeldet(client, tmp_path):
     vorher = (ordner / "sprache.yml").read_bytes()
     antwort = client.get("/freimarken/" + str(server_id) + "/texte?abschnitt=mark")
     assert antwort.status_code == 200
-    assert "kein gueltiges YAML" in antwort.text
+    assert "kein gültiges YAML" in antwort.text
     assert (ordner / "sprache.yml").read_bytes() == vorher
 
 

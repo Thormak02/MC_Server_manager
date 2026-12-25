@@ -69,7 +69,7 @@ a {
     border-right: 1px solid var(--border);
     padding: 1rem;
     display: grid;
-    grid-template-rows: auto 1fr auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     gap: 1rem;
     transition: width 0.22s ease, padding 0.22s ease;
     overflow: hidden;
@@ -100,8 +100,39 @@ a {
 
 .side-nav {
     display: grid;
-    gap: 0.35rem;
+    gap: 0.15rem;
     align-content: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.side-gruppe {
+    margin: 0.9rem 0 0.15rem;
+    padding: 0 0.7rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+}
+
+.side-konto {
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.4rem 0.7rem;
+    border-radius: 0.7rem;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.side-konto:hover,
+.side-konto.active {
+    background: var(--panel-soft);
+}
+
+.side-konto .muted {
+    font-size: 0.85rem;
+}
+
+.side-schatten {
+    display: none;
 }
 
 .side-nav a {
@@ -110,8 +141,8 @@ a {
     font-weight: 700;
     border: 1px solid transparent;
     border-radius: 0.7rem;
-    padding: 0.6rem 0.7rem;
-    transition: all 0.15s ease;
+    padding: 0.5rem 0.7rem;
+    transition: background 0.15s ease, color 0.15s ease;
 }
 
 .side-nav a:hover {
@@ -124,7 +155,6 @@ a {
     color: var(--accent-strong);
     border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
     background: color-mix(in srgb, var(--accent) 14%, var(--panel));
-    box-shadow: 0 6px 14px rgba(15, 127, 112, 0.14);
 }
 
 .side-footer {
@@ -136,14 +166,9 @@ a {
 
 .layout-authenticated.sidebar-collapsed .brand-text,
 .layout-authenticated.sidebar-collapsed .side-nav a,
-.layout-authenticated.sidebar-collapsed .side-footer,
-.layout-authenticated.sidebar-collapsed .side-nav .side-logout {
-    opacity: 0;
-    pointer-events: none;
-}
-
-.layout-authenticated.sidebar-collapsed .side-nav .side-logout {
-    display: none;
+.layout-authenticated.sidebar-collapsed .side-gruppe,
+.layout-authenticated.sidebar-collapsed .side-footer {
+    visibility: hidden;
 }
 
 .layout-authenticated.sidebar-collapsed .side-nav {
@@ -402,29 +427,12 @@ input[type="range"].ram-slider:focus-visible {
     border-radius: 0.3rem;
 }
 
-.side-nav .side-logout {
+.side-logout {
     margin: 0;
 }
 
-.side-nav .side-logout button {
+.side-logout button {
     width: 100%;
-    text-align: left;
-    padding: 0.6rem 0.7rem;
-    border-radius: 0.7rem;
-    font-weight: 700;
-    color: var(--muted);
-}
-
-.side-nav .side-logout button.logout-btn {
-    color: color-mix(in srgb, var(--danger) 75%, var(--text));
-    border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
-    background: color-mix(in srgb, var(--danger) 10%, var(--panel));
-}
-
-.side-nav .side-logout button:hover {
-    color: color-mix(in srgb, var(--danger) 85%, var(--text));
-    border-color: color-mix(in srgb, var(--danger) 50%, var(--border));
-    background: color-mix(in srgb, var(--danger) 16%, var(--panel));
 }
 
 .button-like {
@@ -1141,6 +1149,10 @@ summary.fm-knopf::after {
 }
 
 .status-dot-offline {
+    background: color-mix(in srgb, var(--muted) 55%, var(--panel));
+}
+
+.status-dot-fehler {
     background: #d64a58;
 }
 
@@ -2692,4 +2704,588 @@ h5.md-h, h6.md-h { font-size: 0.92rem; }
 
 #sitzung-hinweis [hidden] {
     display: none;
+}
+
+/* --- Bedienung [25.12.2026]: Knoepfe, Kennzahlen, Filter, Serverkopf, Handy ------- */
+
+[hidden] {
+    display: none !important;
+}
+
+.nur-vorlesen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+button[aria-busy="true"] {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Greift in etwas ein, ist aber nicht endgueltig: rote Schrift statt roter Flaeche. */
+button.gefahr {
+    background: var(--panel);
+    border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--border));
+    color: color-mix(in srgb, var(--danger) 85%, var(--text));
+}
+
+button.gefahr:hover {
+    background: color-mix(in srgb, var(--danger) 10%, var(--panel));
+}
+
+main p,
+main li {
+    overflow-wrap: anywhere;
+}
+
+.aktionen {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.aktionen form {
+    margin: 0;
+}
+
+.mehr {
+    position: relative;
+}
+
+.mehr > summary {
+    list-style: none;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    border-radius: 0.65rem;
+    padding: 0.53rem 0.75rem;
+    background: var(--panel);
+    font-weight: 600;
+}
+
+.mehr > summary::-webkit-details-marker {
+    display: none;
+}
+
+.mehr[open] > summary,
+.mehr > summary:hover {
+    background: var(--panel-soft);
+}
+
+.mehr-liste {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.3rem);
+    z-index: 7;
+    display: grid;
+    min-width: 12rem;
+    padding: 0.35rem;
+    border: 1px solid var(--border);
+    border-radius: 0.8rem;
+    background: var(--panel);
+    box-shadow: 0 12px 30px rgba(10, 24, 44, 0.18);
+}
+
+.mehr-liste a,
+.mehr-liste button {
+    display: block;
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: none;
+    color: var(--text);
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+}
+
+.mehr-liste a:hover,
+.mehr-liste button:hover {
+    background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+}
+
+/* Eine Karte mit offenem Menue liegt ueber der naechsten. */
+.card:has(.mehr[open]) {
+    position: relative;
+    z-index: 4;
+}
+
+.kennzahlen {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.6rem 1.5rem;
+}
+
+.kennzahlen > div {
+    display: grid;
+    gap: 0.1rem;
+}
+
+.kennzahlen strong {
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.server-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.6rem 1rem;
+    margin-bottom: 0.8rem;
+}
+
+.server-filter > div:first-child {
+    flex: 1 1 16rem;
+    max-width: 28rem;
+}
+
+.filter-knoepfe {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.filter-knoepfe button[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+    background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+    color: var(--accent-strong);
+}
+
+html[data-theme="dark"] .filter-knoepfe button[aria-pressed="true"],
+html[data-theme="dark"] .button-like.active,
+html[data-theme="dark"] .side-nav a.active {
+    color: var(--accent);
+}
+
+.server-tabelle td {
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+}
+
+.server-tabelle td[id^="dashboard-"] {
+    white-space: nowrap;
+}
+
+.server-tabelle th:first-child,
+.server-tabelle .zelle-pin {
+    width: 2.6rem;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.server-tabelle .zelle-pin form {
+    margin: 0;
+}
+
+.server-tabelle .zelle-titel a {
+    font-weight: 700;
+}
+
+.pin {
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+}
+
+.pin svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+}
+
+.pin.an {
+    color: var(--accent);
+}
+
+.pin.an svg {
+    fill: currentColor;
+}
+
+.server-kopf {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.server-kopf-zeile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem 1rem;
+}
+
+.server-kopf-zeile > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.9rem;
+    min-width: 0;
+}
+
+.server-kopf .fm-name {
+    overflow-wrap: anywhere;
+}
+
+.reiter-knopf {
+    display: none;
+}
+
+.settings-tab.active {
+    display: grid;
+    gap: 1rem;
+}
+
+.meldungen-tabelle td:not(:first-child),
+.meldungen-tabelle th:not(:first-child) {
+    width: 4.5rem;
+    text-align: center;
+}
+
+.kopierfeld {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.5rem;
+}
+
+.kopierfeld label {
+    width: 100%;
+    margin: 0;
+}
+
+.kopierfeld input {
+    flex: 1 1 14rem;
+    font-family: var(--font-mono);
+}
+
+.anleitung {
+    display: grid;
+    gap: 1rem;
+    max-width: 48rem;
+    line-height: 1.6;
+}
+
+.anleitung p,
+.anleitung ol {
+    margin: 0;
+}
+
+/* Angaben als Paare: Begriff klein darueber, Wert darunter. */
+.angaben {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0.9rem 1.5rem;
+    margin: 0;
+}
+
+.angaben > div {
+    min-width: 0;
+}
+
+.angaben .breit {
+    grid-column: 1 / -1;
+}
+
+.angaben dt {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.angaben dd {
+    margin: 0.1rem 0 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* Seltene Aufgaben: zugeklappt, eine Zeile je Aufgabe. */
+details.aufklapp > summary {
+    cursor: pointer;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.detail-knoepfe {
+    margin-bottom: 1rem;
+}
+
+.detail-knoepfe p {
+    margin: 0;
+}
+
+.neustart-planen {
+    margin-top: 1rem;
+}
+
+.neustart-planen > summary {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+details.aufklapp[open] > summary {
+    margin-bottom: 0.8rem;
+}
+
+.fehlerseite {
+    display: grid;
+    gap: 1rem;
+    max-width: 44rem;
+    padding: 1.5rem;
+}
+
+.fehlerseite p {
+    margin: 0;
+    line-height: 1.5;
+}
+
+@media (max-width: 980px) {
+    .layout-authenticated.sidebar-open .side-schatten {
+        display: block;
+        position: fixed;
+        inset: 64px 0 0;
+        z-index: 5;
+        background: rgba(0, 0, 0, 0.4);
+    }
+
+    .sidebar {
+        top: 64px;
+        height: calc(100dvh - 64px);
+        z-index: 6;
+    }
+
+    .side-nav a {
+        padding: 0.7rem;
+    }
+
+    .page-title {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-align: center;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 760px) {
+    /* Daumen statt Maus. */
+    main button,
+    main .button-like,
+    main summary.fm-knopf,
+    main .fm-seite,
+    main .mehr > summary,
+    main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    main select {
+        min-height: 2.75rem;
+    }
+
+    /* Ab 16 px zoomt iOS beim Antippen eines Feldes nicht hinein. */
+    main input,
+    main select,
+    main textarea {
+        font-size: 1rem;
+    }
+
+    main input[type="checkbox"],
+    main input[type="radio"] {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .card {
+        padding: 0.9rem;
+    }
+
+    h1 {
+        font-size: 1.6rem;
+        overflow-wrap: anywhere;
+    }
+
+    h2 {
+        font-size: 1.25rem;
+    }
+
+    .grid,
+    .settings-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    [style*="grid-column"] {
+        grid-column: auto !important;
+    }
+
+    .inline-form {
+        margin-right: 0;
+    }
+
+    .inline-form input[type="text"],
+    .inline-form input[type="number"],
+    .inline-form select {
+        min-width: 0;
+    }
+
+    .kennzahlen {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Unterseiten: ein Knopf mit der aktuellen Seite, darunter die Liste. */
+    .reiter-knopf {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        font-weight: 700;
+    }
+
+    .reiter-knopf::after {
+        content: "";
+        width: 0.45rem;
+        height: 0.45rem;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg);
+    }
+
+    .offen > .reiter-knopf::after {
+        transform: rotate(-135deg);
+    }
+
+    .reiter:not(.offen) > .server-nav {
+        display: none;
+    }
+
+    .reiter > .server-nav {
+        display: grid;
+        margin-top: 0.4rem;
+    }
+
+    .reiter > .server-nav .button-like {
+        justify-content: flex-start;
+        border-radius: 0.65rem;
+    }
+
+    /* Tabellen als Liste: initTabellen (app.js) setzt .als-liste und data-spalte. */
+    .als-liste,
+    .als-liste > tbody,
+    .als-liste > tbody > tr,
+    .als-liste > tbody > tr > td {
+        display: block;
+        width: auto;
+    }
+
+    .als-liste > thead {
+        display: none;
+    }
+
+    .als-liste > tbody > tr {
+        padding: 0.7rem 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .als-liste > tbody > tr:last-child {
+        border-bottom: none;
+    }
+
+    .als-liste > tbody > tr > td {
+        padding: 0.25rem 0;
+        border: none;
+        overflow-wrap: anywhere;
+    }
+
+    .als-liste > tbody > tr > td[data-spalte]:not([data-spalte=""]) {
+        position: relative;
+        min-height: 1.9rem;
+        padding-left: 36%;
+    }
+
+    .als-liste > tbody > tr > td[data-spalte]:not([data-spalte=""])::before {
+        content: attr(data-spalte);
+        position: absolute;
+        left: 0;
+        width: 34%;
+        color: var(--muted);
+        font-size: 0.9rem;
+    }
+
+    /* Dashboard: Stern und Name in eine Zeile, Knoepfe ueber die ganze Breite. */
+    .server-tabelle.als-liste > tbody > tr {
+        display: grid;
+        grid-template-columns: 2.75rem minmax(0, 1fr);
+    }
+
+    .server-tabelle.als-liste > tbody > tr > td {
+        grid-column: 1 / -1;
+        width: auto;
+    }
+
+    .server-tabelle.als-liste > tbody > tr > .zelle-pin {
+        grid-column: 1;
+    }
+
+    .server-tabelle.als-liste > tbody > tr > .zelle-titel {
+        display: block;
+        grid-column: 2;
+        align-self: center;
+        font-size: 1.05rem;
+    }
+
+    /* Was steht, hat weder Spieler noch Last. */
+    .server-tabelle.als-liste > tbody > tr:not([data-farbe="online"]) > td[id^="dashboard-players"],
+    .server-tabelle.als-liste > tbody > tr:not([data-farbe="online"]) > td[id^="dashboard-cpu"],
+    .server-tabelle.als-liste > tbody > tr:not([data-farbe="online"]) > td[id^="dashboard-ram"] {
+        display: none;
+    }
+
+    .server-tabelle.als-liste > tbody > tr > .zelle-aktionen {
+        display: block;
+        padding-top: 0.6rem;
+    }
+
+    .zelle-aktionen .aktionen > form,
+    .server-kopf .aktionen > form {
+        flex: 1;
+    }
+
+    .zelle-aktionen .aktionen > form > button,
+    .server-kopf .aktionen > form > button {
+        width: 100%;
+    }
+
+    .server-kopf .aktionen {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }

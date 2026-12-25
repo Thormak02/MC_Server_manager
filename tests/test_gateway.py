@@ -509,7 +509,7 @@ def test_update_settings_gateway_invalid_alias(client, tmp_path):
         _, warnings = _update(db, srv, gateway_enabled=True, gateway_hostname="AT M10!")
         db.refresh(srv)
         assert srv.gateway_enabled is False  # ungueltig -> nicht aktiviert
-        assert any("Ungueltiger Alias" in w for w in warnings)
+        assert any("Ungültiger Alias" in w for w in warnings)
 
 
 def test_update_settings_gateway_duplicate_alias(client, tmp_path):

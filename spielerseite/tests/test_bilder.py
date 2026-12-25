@@ -257,3 +257,17 @@ def test_43g_der_bestand_merkt_eine_neue_datei_ohne_neues_manifest(tmp_path):
     import os
     os.utime(tmp_path / "orte", ns=(1, 2_000_000_000_000_000_000))
     assert B.kennung(manifest) != vorher
+
+
+def test_die_app_beschreibung_nennt_symbole_die_es_gibt():
+    """statisch/manifest.json: damit laesst sich die Seite auf dem Startbildschirm ablegen."""
+    import json
+    from pathlib import Path
+
+    statisch = Path(__file__).resolve().parents[1] / "statisch"
+    daten = json.loads((statisch / "manifest.json").read_text(encoding="utf-8"))
+    assert daten["name"] == "Die Freimarken" and daten["start_url"] == "/"
+    for bild in daten["icons"]:
+        roh = (statisch / bild["src"].removeprefix("/statisch/")).read_bytes()
+        seite = int(bild["sizes"].split("x")[0])
+        assert roh[:4] == b"\x89PNG" and int.from_bytes(roh[16:20], "big") == seite

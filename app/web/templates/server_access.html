@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% from "_player.html" import name_mit_kopf %}
 {% block content %}
-<h1>OP/Bans/Whitelist: {{ server.name }}</h1>
-
 {% include "server_nav.html" %}
+<h1>OP, Bans &amp; Whitelist</h1>
+
+{% set tab_text = {"whitelist": "Whitelist", "ops": "OPs", "banned_players": "Gebannte Spieler", "banned_ips": "Gebannte IPs"} %}
 
 <section class="card">
     <div class="inline-form">
@@ -13,11 +14,18 @@
             href="/servers/{{ server.id }}/access?tab={{ option.key }}"
             {% if selected_tab == option.key %}aria-current="page"{% endif %}
         >
-            {{ option.label }}
+            {{ tab_text.get(option.key, option.label) }}
         </a>
         {% endfor %}
     </div>
+    {% if not can_edit %}<p class="muted">Du darfst hier nur ansehen.</p>{% endif %}
 </section>
+
+<style>
+    @media (min-width: 761px) {
+        main .card form.inline-form > input[type="text"], main .card form.inline-form > select { width: auto; min-width: 12rem; }
+    }
+</style>
 
 {% if selected_tab == "whitelist" %}
 <section class="card">
@@ -25,6 +33,7 @@
         <h2>Whitelist</h2>
         <form id="whitelist-switch-form" method="post" action="/servers/{{ server.id }}/access/whitelist-toggle" class="inline-form whitelist-switch-form">
             <input type="hidden" id="whitelist-enabled-value" name="enabled" value="{{ 'true' if whitelist_enabled else 'false' }}">
+            <span>{{ "An" if whitelist_enabled else "Aus" }}</span>
             <label class="whitelist-switch" for="whitelist-enabled-toggle" aria-label="Whitelist umschalten">
                 <input id="whitelist-enabled-toggle" type="checkbox" {% if whitelist_enabled %}checked{% endif %} {% if not can_edit %}disabled{% endif %}>
                 <span class="whitelist-switch-track">
@@ -33,38 +42,45 @@
             </label>
         </form>
     </div>
+    <p class="muted">{{ "Nur Spieler auf der Liste kommen auf den Server." if whitelist_enabled else "Zurzeit kann jeder beitreten. Schalte die Whitelist ein, damit nur Spieler auf der Liste beitreten." }}</p>
 
-    <div class="inline-form whitelist-controls">
-        <form method="post" action="/servers/{{ server.id }}/access/entry-add" class="inline-form">
-            <input type="hidden" name="list_key" value="whitelist">
-            <input type="text" name="identity" placeholder="Spielername" required {% if not can_edit %}readonly{% endif %}>
-            <button type="submit" {% if not can_edit %}disabled{% endif %}>Zur Whitelist hinzufuegen</button>
-        </form>
-    </div>
+    <form method="post" action="/servers/{{ server.id }}/access/entry-add" class="inline-form whitelist-controls">
+        <input type="hidden" name="list_key" value="whitelist">
+        <label for="whitelist_name">Spielername</label>
+        <input id="whitelist_name" type="text" name="identity" required {% if not can_edit %}readonly{% endif %}>
+        <button type="submit" {% if not can_edit %}disabled{% endif %}>Hinzufügen</button>
+    </form>
 
-    <div class="stack">
-        {% for entry in whitelist_entries %}
-        <div class="inline-form">
-            <span>{{ name_mit_kopf(entry.name or "-", entry.uuid or entry.name) }}</span>
-            <span class="muted">{{ entry.uuid or "-" }}</span>
-            <form method="post" action="/servers/{{ server.id }}/access/entry-remove" class="inline-form">
-                <input type="hidden" name="list_key" value="whitelist">
-                <input type="hidden" name="identity" value="{{ entry.name or '' }}">
-                <button type="submit" class="danger" {% if not can_edit %}disabled{% endif %}>Entfernen</button>
-            </form>
-        </div>
-        {% else %}
-        <p class="muted">Keine Whitelist-Eintraege.</p>
-        {% endfor %}
-    </div>
+    <table>
+        <thead><tr><th>Spieler</th><th>UUID</th><th>Aktion</th></tr></thead>
+        <tbody>
+            {% for entry in whitelist_entries %}
+            <tr>
+                <td class="zelle-titel">{{ name_mit_kopf(entry.name or "-", entry.uuid or entry.name) }}</td>
+                <td><span class="muted">{{ entry.uuid or "-" }}</span></td>
+                <td class="zelle-aktionen">
+                    <form method="post" action="/servers/{{ server.id }}/access/entry-remove" class="inline-form">
+                        <input type="hidden" name="list_key" value="whitelist">
+                        <input type="hidden" name="identity" value="{{ entry.name or '' }}">
+                        <button type="submit" class="ghost gefahr" {% if not can_edit %}disabled{% endif %}>Entfernen</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3">Noch niemand auf der Liste. Trag oben einen Spielernamen ein.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
 </section>
 {% elif selected_tab == "ops" %}
 <section class="card">
     <h2>OPs</h2>
+    <p class="muted">OPs dürfen Befehle ausführen. Stufe 4 darf alles.</p>
     <form method="post" action="/servers/{{ server.id }}/access/entry-add" class="inline-form">
         <input type="hidden" name="list_key" value="ops">
-        <input type="text" name="identity" placeholder="Spielername" required {% if not can_edit %}readonly{% endif %}>
-        <label for="op_level_add" class="muted">Level</label>
+        <label for="ops_name">Spielername</label>
+        <input id="ops_name" type="text" name="identity" required {% if not can_edit %}readonly{% endif %}>
+        <label for="op_level_add">Stufe</label>
         <select id="op_level_add" name="op_level" {% if not can_edit %}disabled{% endif %}>
             {% for level in [1, 2, 3, 4] %}
             <option value="{{ level }}" {% if level == 4 %}selected{% endif %}>{{ level }}</option>
@@ -73,85 +89,108 @@
         <button type="submit" {% if not can_edit %}disabled{% endif %}>Als OP eintragen</button>
     </form>
 
-    <div class="stack">
-        {% for entry in ops_entries %}
-        <div class="inline-form">
-            <span>{{ name_mit_kopf(entry.name or "-", entry.uuid or entry.name) }}</span>
-            <span class="muted">UUID: {{ entry.uuid or "-" }}</span>
-            <form method="post" action="/servers/{{ server.id }}/access/op-level-update" class="inline-form op-level-form">
-                <input type="hidden" name="identity" value="{{ entry.name or '' }}">
-                <label class="muted" for="op_level_{{ loop.index }}">Level</label>
-                <select
-                    id="op_level_{{ loop.index }}"
-                    name="op_level"
-                    class="op-level-select"
-                    {% if not can_edit %}disabled{% endif %}
-                >
-                    {% for level in [1, 2, 3, 4] %}
-                    <option value="{{ level }}" {% if (entry.level if entry.level is not none else 4) == level %}selected{% endif %}>
-                        {{ level }}
-                    </option>
-                    {% endfor %}
-                </select>
-            </form>
-            <form method="post" action="/servers/{{ server.id }}/access/entry-remove" class="inline-form">
-                <input type="hidden" name="list_key" value="ops">
-                <input type="hidden" name="identity" value="{{ entry.name or '' }}">
-                <button type="submit" class="danger" {% if not can_edit %}disabled{% endif %}>Entfernen</button>
-            </form>
-        </div>
-        {% else %}
-        <p class="muted">Keine OP-Eintraege.</p>
-        {% endfor %}
-    </div>
+    <table>
+        <thead><tr><th>Spieler</th><th>UUID</th><th>Stufe</th><th>Aktion</th></tr></thead>
+        <tbody>
+            {% for entry in ops_entries %}
+            <tr>
+                <td class="zelle-titel">{{ name_mit_kopf(entry.name or "-", entry.uuid or entry.name) }}</td>
+                <td><span class="muted">{{ entry.uuid or "-" }}</span></td>
+                <td>
+                    <form method="post" action="/servers/{{ server.id }}/access/op-level-update" class="inline-form op-level-form">
+                        <input type="hidden" name="identity" value="{{ entry.name or '' }}">
+                        <label class="nur-vorlesen" for="op_level_{{ loop.index }}">Stufe für {{ entry.name or "diesen Spieler" }}</label>
+                        <select
+                            id="op_level_{{ loop.index }}"
+                            name="op_level"
+                            class="op-level-select"
+                            {% if not can_edit %}disabled{% endif %}
+                        >
+                            {% for level in [1, 2, 3, 4] %}
+                            <option value="{{ level }}" {% if (entry.level if entry.level is not none else 4) == level %}selected{% endif %}>
+                                {{ level }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                </td>
+                <td class="zelle-aktionen">
+                    <form method="post" action="/servers/{{ server.id }}/access/entry-remove" class="inline-form">
+                        <input type="hidden" name="list_key" value="ops">
+                        <input type="hidden" name="identity" value="{{ entry.name or '' }}">
+                        <button type="submit" class="ghost gefahr" {% if not can_edit %}disabled{% endif %}>OP entziehen</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4">Noch keine OPs. Trag oben einen Spielernamen ein.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
 </section>
 {% elif selected_tab == "banned_players" %}
 <section class="card">
-    <h2>Bans (Spieler)</h2>
+    <h2>Gebannte Spieler</h2>
     <form method="post" action="/servers/{{ server.id }}/access/entry-add" class="inline-form">
         <input type="hidden" name="list_key" value="banned_players">
-        <input type="text" name="identity" placeholder="Spielername" required {% if not can_edit %}readonly{% endif %}>
-        <button type="submit" {% if not can_edit %}disabled{% endif %}>Spieler bannen</button>
+        <label for="ban_name">Spielername</label>
+        <input id="ban_name" type="text" name="identity" required {% if not can_edit %}readonly{% endif %}>
+        <button type="submit" class="ghost gefahr" {% if not can_edit %}disabled{% endif %}>Spieler bannen</button>
     </form>
 
-    <div class="stack">
-        {% for entry in banned_players_entries %}
-        <form method="post" action="/servers/{{ server.id }}/access/entry-remove" class="inline-form">
-            <input type="hidden" name="list_key" value="banned_players">
-            <input type="hidden" name="identity" value="{{ entry.name or '' }}">
-            <span>{{ name_mit_kopf(entry.name or "-") }}</span>
-            <span class="muted">Grund: {{ entry.reason or "-" }}</span>
-            <span class="muted">Ablauf: {{ entry.expires or "-" }}</span>
-            <button type="submit" class="danger" {% if not can_edit %}disabled{% endif %}>Entfernen</button>
-        </form>
-        {% else %}
-        <p class="muted">Keine gebannten Spieler.</p>
-        {% endfor %}
-    </div>
+    <table>
+        <thead><tr><th>Spieler</th><th>Grund</th><th>Läuft ab</th><th>Aktion</th></tr></thead>
+        <tbody>
+            {% for entry in banned_players_entries %}
+            <tr>
+                <td class="zelle-titel">{{ name_mit_kopf(entry.name or "-") }}</td>
+                <td>{{ entry.reason or "-" }}</td>
+                <td>{{ "nie" if entry.expires in (none, "", "forever") else entry.expires }}</td>
+                <td class="zelle-aktionen">
+                    <form method="post" action="/servers/{{ server.id }}/access/entry-remove" class="inline-form">
+                        <input type="hidden" name="list_key" value="banned_players">
+                        <input type="hidden" name="identity" value="{{ entry.name or '' }}">
+                        <button type="submit" class="ghost" {% if not can_edit %}disabled{% endif %}>Bann aufheben</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4">Niemand ist gebannt.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
 </section>
 {% elif selected_tab == "banned_ips" %}
 <section class="card">
-    <h2>Bans (IP)</h2>
+    <h2>Gebannte IPs</h2>
     <form method="post" action="/servers/{{ server.id }}/access/entry-add" class="inline-form">
         <input type="hidden" name="list_key" value="banned_ips">
-        <input type="text" name="identity" placeholder="IP Adresse" required {% if not can_edit %}readonly{% endif %}>
-        <button type="submit" {% if not can_edit %}disabled{% endif %}>IP bannen</button>
+        <label for="ban_ip">IP-Adresse</label>
+        <input id="ban_ip" type="text" name="identity" required {% if not can_edit %}readonly{% endif %}>
+        <button type="submit" class="ghost gefahr" {% if not can_edit %}disabled{% endif %}>IP bannen</button>
     </form>
 
-    <div class="stack">
-        {% for entry in banned_ips_entries %}
-        <form method="post" action="/servers/{{ server.id }}/access/entry-remove" class="inline-form">
-            <input type="hidden" name="list_key" value="banned_ips">
-            <input type="hidden" name="identity" value="{{ entry.ip or '' }}">
-            <span>{{ entry.ip or "-" }}</span>
-            <span class="muted">Grund: {{ entry.reason or "-" }}</span>
-            <span class="muted">Ablauf: {{ entry.expires or "-" }}</span>
-            <button type="submit" class="danger" {% if not can_edit %}disabled{% endif %}>Entfernen</button>
-        </form>
-        {% else %}
-        <p class="muted">Keine gebannten IPs.</p>
-        {% endfor %}
-    </div>
+    <table>
+        <thead><tr><th>IP-Adresse</th><th>Grund</th><th>Läuft ab</th><th>Aktion</th></tr></thead>
+        <tbody>
+            {% for entry in banned_ips_entries %}
+            <tr>
+                <td class="zelle-titel">{{ entry.ip or "-" }}</td>
+                <td>{{ entry.reason or "-" }}</td>
+                <td>{{ "nie" if entry.expires in (none, "", "forever") else entry.expires }}</td>
+                <td class="zelle-aktionen">
+                    <form method="post" action="/servers/{{ server.id }}/access/entry-remove" class="inline-form">
+                        <input type="hidden" name="list_key" value="banned_ips">
+                        <input type="hidden" name="identity" value="{{ entry.ip or '' }}">
+                        <button type="submit" class="ghost" {% if not can_edit %}disabled{% endif %}>Bann aufheben</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4">Keine IP ist gebannt.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
 </section>
 {% endif %}
 

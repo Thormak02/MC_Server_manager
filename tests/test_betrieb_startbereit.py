@@ -655,25 +655,23 @@ def test_40a_4_absturz_ab_werk_start_und_stopp_nicht(client, tmp_path, _nie_wirk
         assert b.melde_server(db, server, "absturz", code=137) is True
         assert b.melde_server(db, server, "start") is False
         assert b.melde_server(db, server, "stopp") is False
-        werte = {k: str(int(v)) if isinstance(v, bool) else str(v)
-                 for k, v in b.alle(db).items()}
-        werte.update({"meldung_start": "1", "meldung_stopp": "1"})
-        werte.pop("meldung_absturz")
-        b.speichere(db, werte)
+        from app.services import benachrichtigung_service
+
+        benachrichtigung_service.speichere(db, {"start.mail", "stopp.handy"})
         assert b.melde_server(db, server, "start") is True
         assert b.melde_server(db, server, "stopp") is True
         assert b.melde_server(db, server, "absturz") is False
     finally:
         db.close()
     meldungen = _nie_wirklich_betrieb["meldung"]
-    assert meldungen[0] == ("Server abgestuerzt: meldung",
-                            "meldung ist abgestuerzt (Exit-Code 137).")
+    assert meldungen[0] == ("Server abgestürzt: meldung",
+                            "meldung ist abgestürzt (Exit-Code 137).")
     assert [m[0] for m in meldungen[1:]] == ["Server gestartet: meldung",
                                              "Server gestoppt: meldung"]
 
 
-@pytest.mark.parametrize("vorher, erwartet", [("running", "Server abgestuerzt"),
-                                               ("starting", "Server abgestuerzt"),
+@pytest.mark.parametrize("vorher, erwartet", [("running", "Server abgestürzt"),
+                                               ("starting", "Server abgestürzt"),
                                                ("stopping", None),
                                                ("restarting", None)])
 def test_40a_4_am_zustandswechsel(client, tmp_path, _nie_wirklich_betrieb, vorher,
@@ -706,10 +704,9 @@ def test_40a_4_exit_code_null_ist_kein_absturz(client, tmp_path, _nie_wirklich_b
     process_service._mark_server_stopped(nummer, 0)
     assert _nie_wirklich_betrieb["meldung"] == []
     with SessionLocal() as db:
-        werte = {k: str(int(v)) if isinstance(v, bool) else str(v)
-                 for k, v in b.alle(db).items()}
-        werte["meldung_stopp"] = "1"
-        b.speichere(db, werte)
+        from app.services import benachrichtigung_service
+
+        benachrichtigung_service.speichere(db, {"stopp.mail"})
         from app.models.server import Server
 
         db.get(Server, nummer).status = "running"
@@ -729,10 +726,9 @@ def test_40a_4_abgleich_meldet_den_stopp(client, tmp_path, _nie_wirklich_betrieb
     monkeypatch.setattr(process_service, "find_process_ids_for_server_path", lambda p: [])
     server, db = _server(tmp_path, "abgleich-stopp", 25995, status="stopping")
     try:
-        werte = {k: str(int(v)) if isinstance(v, bool) else str(v)
-                 for k, v in b.alle(db).items()}
-        werte["meldung_stopp"] = "1"
-        b.speichere(db, werte)
+        from app.services import benachrichtigung_service
+
+        benachrichtigung_service.speichere(db, {"stopp.mail"})
         process_service.refresh_runtime_states(db, [server])
         status = server.status
     finally:
@@ -855,11 +851,11 @@ def test_40a_5_speichern(client):
     with SessionLocal() as db:
         assert b.lies(db, "log_frist_tage") == 30, "nichts halb gespeichert"
     werte["log_frist_tage"] = "14"
-    werte.pop("meldung_absturz")
+    werte.pop("anti_xray")
     client.post("/freimarken/betrieb/einstellungen", data=werte, follow_redirects=False)
     with SessionLocal() as db:
         assert b.lies(db, "log_frist_tage") == 14
-        assert b.lies(db, "meldung_absturz") is False
+        assert b.lies(db, "anti_xray") is False
 
 
 def test_40a_5_wiki_seiten_sind_verlinkt():

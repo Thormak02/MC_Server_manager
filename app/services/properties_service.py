@@ -422,4 +422,4 @@ def _nachkontrolle(pfad: Path, schluessel: str, wert: str,
     if schreibfehler:
         return f"server.properties {schreibfehler} - '{schluessel}' nicht gesetzt."
     return (f"'{schluessel}' steht nach dem Schreiben nicht so in server.properties "
-            f"(gelesen: {gelesen!r}) - bitte die Datei von Hand pruefen.")
+            f"(gelesen: {gelesen!r}) - bitte die Datei von Hand prüfen.")

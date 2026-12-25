@@ -19,5 +19,5 @@ def validate_memory_bounds(
     validated_min = _validate(memory_min_mb, "RAM min")
     validated_max = _validate(memory_max_mb, "RAM max")
     if validated_min is not None and validated_max is not None and validated_min > validated_max:
-        raise ValueError("RAM min darf RAM max nicht ueberschreiten.")
+        raise ValueError("RAM min darf RAM max nicht überschreiten.")
     return validated_min, validated_max

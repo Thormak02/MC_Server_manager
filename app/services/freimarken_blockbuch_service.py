@@ -133,7 +133,7 @@ def kennung_zu(spieler: str, bekannt: dict[str, str]) -> tuple[str, str]:
         return "", ("Den Namen " + eingabe + " kennt dieser Server nicht - weder im"
                     " Zwischenspeicher noch in der Weiss-, Betreiber- oder Bannliste."
                     " Das heisst NICHT, dass er nichts angefasst hat: Das Blockbuch"
-                    " fuehrt Kennungen, und eine Kennung ohne Namen findet diese"
+                    " führt Kennungen, und eine Kennung ohne Namen findet diese"
                     " Suche nicht. Gib die Kennung ein, wenn du sie hast.")
     if len(treffer) > 1:
         return treffer[0], ("Zu " + eingabe + " kennt dieser Server "
@@ -290,7 +290,7 @@ def stand(server: Server, *, welt: str = "", x: Any = None, y: Any = None,
                       " und Tat und Ausgang stehen in keinem Index. Gesucht wird"
                       " darum in den letzten " + str(VORGABE_FENSTER)
                       + " Minuten; gib eine Welt, einen Spieler oder ein eigenes"
-                      " Fenster an, um weiter zurueckzugehen.")
+                      " Fenster an, um weiter zurückzugehen.")
     if geminuten:
         uhr = jetzt or datetime.now(timezone.utc)
         seit = (uhr - timedelta(minutes=geminuten)).replace(tzinfo=None)
@@ -417,12 +417,12 @@ def rueckroll_befehl(*, welt: Any, x: Any, y: Any, z: Any, radius: Any, minuten:
     """
     name = _wort(welt).split(":")[-1]
     if not name or any(zeichen not in _BRIGADIER_WORT for zeichen in name):
-        raise RueckwegFehler("Bitte eine Welt aus der Liste waehlen.")
+        raise RueckwegFehler("Bitte eine Welt aus der Liste wählen.")
     zahlen = [str(_ganz(roh, feld)) for roh, feld in
               ((radius, "Der Radius"), (minuten, "Die Minutenzahl"),
                (x, "x"), (y, "y"), (z, "z"))]
     if int(zahlen[0]) <= 0 or int(zahlen[1]) <= 0:
-        raise RueckwegFehler("Radius und Minuten muessen groesser als null sein.")
+        raise RueckwegFehler("Radius und Minuten müssen größer als null sein.")
     befehl = ("freimarken blockbuch zurueck " + zahlen[0] + " " + zahlen[1] + " bei "
               + name + " " + " ".join(zahlen[2:]))
     if not bestaetigen:
@@ -432,6 +432,6 @@ def rueckroll_befehl(*, welt: Any, x: Any, y: Any, z: Any, radius: Any, minuten:
     if wer:
         if len(wer) > 36 or any(zeichen not in _BRIGADIER_WORT for zeichen in wer):
             raise RueckwegFehler("Ein Spielername oder eine Kennung hat keine Leerzeichen "
-                                 "und hoechstens 36 Zeichen.")
+                                 "und höchstens 36 Zeichen.")
         befehl += " " + wer
     return befehl

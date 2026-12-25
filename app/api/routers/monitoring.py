@@ -88,12 +88,12 @@ def monitoring_einstellungen(
         werte = monitoring_service.pruefe_einstellungen(tps_an, tps_minuten, schwelle,
                                                         lag_minuten)
     except ValueError as exc:
-        push_flash(request, f"Monitoring: {exc}", "error")
+        push_flash(request, f"Lag-Warnung nicht gespeichert: {exc}", "error")
         return RedirectResponse(url=ziel, status_code=303)
     monitoring_service.speichere_einstellungen(server.id, werte)
     audit_service.log_action(
         db, action="server.monitoring_settings", user_id=user.id, server_id=server.id,
         details=(f"tps_an={werte['tps_an']} tps_minuten={werte['tps_minuten']}"
                  f" schwelle={werte['schwelle']} lag_minuten={werte['lag_minuten']}"))
-    push_flash(request, "Monitoring-Einstellungen gespeichert.", "success")
+    push_flash(request, "Lag-Warnung gespeichert.", "success")
     return RedirectResponse(url=ziel, status_code=303)

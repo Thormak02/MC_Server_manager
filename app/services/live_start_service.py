@@ -225,8 +225,8 @@ def bauseite_vor_dem_start(server, *, ordner: Path | None = None, ausfuehren=Non
     try:
         if gescheitert.read_text(encoding="utf-8").strip() == abdruck:
             return ["Bauseite: mit dieser Lieferung schon einmal gescheitert - kein neuer "
-                    "Versuch (data/logs/bauseite-einspielen.log). Lieferung aendern oder "
-                    + BAUSEITE_FEHLSCHLAG + " loeschen."]
+                    "Versuch (data/logs/bauseite-einspielen.log). Lieferung ändern oder "
+                    + BAUSEITE_FEHLSCHLAG + " löschen."]
     except OSError:
         pass
     rueckgabe = basis / RUECKGABE_STAND
@@ -234,21 +234,21 @@ def bauseite_vor_dem_start(server, *, ordner: Path | None = None, ausfuehren=Non
         # [R59-Pruefung] Altfurt kam zuletzt aus einer Wartungspause (Entscheid 22.12.: nach
         # der Eroeffnung aendert sich Altfurt NUR so). Eine neue gerechnete Lieferung ersetzte
         # die bearbeitete Welt - womoeglich im selben Start, gleich nach der Ruecklieferung.
-        return ["Bauseite: Lieferung geaendert, aber seit einer Ruecklieferung aus der "
+        return ["Bauseite: Lieferung geändert, aber seit einer Rücklieferung aus der "
                 "Wartungspause (" + RUECKGABE_STAND + ") spielt der Manager keine Lieferung "
-                "mehr automatisch ein - Aenderungen an Altfurt laufen ueber die "
-                "Wartungspause. Nur VOR der Eroeffnung (etwa nach einem Probelauf der "
-                "Wartungspause): diese Datei und " + BAUSEITE_STAND + " loeschen, dann "
-                "spielt der naechste Start ein."]
+                "mehr automatisch ein - Änderungen an Altfurt laufen über die "
+                "Wartungspause. Nur VOR der Eröffnung (etwa nach einem Probelauf der "
+                "Wartungspause): diese Datei und " + BAUSEITE_STAND + " löschen, dann "
+                "spielt der nächste Start ein."]
     try:
         zahl = besitz(server) if besitz else _bauseite_besitz(server, ordner)
     except Exception as fehler:  # noqa: BLE001
-        return ["Bauseite: Lieferung geaendert, aber die Datenbank antwortet nicht ("
-                + type(fehler).__name__ + ") - nicht eingespielt; der naechste Start prueft "
+        return ["Bauseite: Lieferung geändert, aber die Datenbank antwortet nicht ("
+                + type(fehler).__name__ + ") - nicht eingespielt; der nächste Start prüft "
                 "wieder."]
     if zahl:
-        zeilen = ["Bauseite: Lieferung geaendert, aber in Altfurt gehoert Spielern schon etwas ("
-                  + str(zahl) + " Mietvertraege/Shops/Grundstuecke) - nicht eingespielt. Das "
+        zeilen = ["Bauseite: Lieferung geändert, aber in Altfurt gehört Spielern schon etwas ("
+                  + str(zahl) + " Mietverträge/Shops/Grundstücke) - nicht eingespielt. Das "
                   "Skript ersetzt die Welt und setzt config-Werte; von Hand entscheiden."]
         if besitz is None:
             # [R60] Was genau zaehlt - sonst sucht der Betreiber blind. ZWEI WEGE: /shop
@@ -259,22 +259,22 @@ def bauseite_vor_dem_start(server, *, ordner: Path | None = None, ausfuehren=Non
                 stellen = _bauseite_besitz_stellen(server, ordner)
             except Exception as fehler:  # noqa: BLE001 - nur die Erklaerung fehlt dann
                 stellen = ["(nicht lesbar: " + type(fehler).__name__ + ")"]
-            zeilen += ["Bauseite: gezaehlt: " + s for s in stellen]
+            zeilen += ["Bauseite: gezählt: " + s for s in stellen]
             if zahl > len(stellen):
-                zeilen.append("Bauseite: ... und weitere (je Art hoechstens "
+                zeilen.append("Bauseite: ... und weitere (je Art höchstens "
                               + str(_BESITZ_NENNEN) + " genannt).")
             if any(s.endswith("(Spielershop)") for s in stellen):
-                zeilen.append("Bauseite: Einen Spielershop loest das Team im Spiel, in seiner "
+                zeilen.append("Bauseite: Einen Spielershop löst das Team im Spiel, in seiner "
                               "Welt stehend, mit /shop loesen <x> <y> <z> bestaetigen (Recht "
                               "freimarken.verwalten).")
             if any("(Bundshop" in s for s in stellen):
-                zeilen.append("Bauseite: Einen Bundshop loest dieser Befehl nicht: im Spiel "
+                zeilen.append("Bauseite: Einen Bundshop löst dieser Befehl nicht: im Spiel "
                               "im Kreativmodus den Block abbauen, der das Schild an dieser "
-                              "Stelle traegt (stehendes Schild: der Block darunter), nicht das "
+                              "Stelle trägt (stehendes Schild: der Block darunter), nicht das "
                               "Schild selbst - ein Klick darauf handelt (Recht "
                               "freimarken.shop.bund). Fehlt das Schild, vorher dort eines "
                               "setzen: /execute in <Welt> run setblock <x> <y> <z> oak_sign")
-            zeilen.append("Bauseite: Ist nichts mehr gezaehlt, spielt der naechste Start "
+            zeilen.append("Bauseite: Ist nichts mehr gezählt, spielt der nächste Start "
                           "Altfurt ein.")
         return zeilen
     _sichere(basis / CONFIG, "bauseite")
@@ -288,7 +288,7 @@ def bauseite_vor_dem_start(server, *, ordner: Path | None = None, ausfuehren=Non
                 "Versuch mit dieser Lieferung. Ausgabe: data/logs/bauseite-einspielen.log"]
     merker.parent.mkdir(parents=True, exist_ok=True)
     merker.write_text(abdruck, encoding="utf-8")
-    return ["Bauseite eingespielt (Altfurt-Lieferung geaendert; Sicherung der config.yml"
+    return ["Bauseite eingespielt (Altfurt-Lieferung geändert; Sicherung der config.yml"
             " liegt daneben)."]
 
 
@@ -504,7 +504,7 @@ def ergaenze_schluessel(live: str, vorgabe: str, bekannt: set[str],
     for stelle, einschub in sorted(stellen, key=lambda s: s[0], reverse=True):
         neu = neu[:stelle] + einschub + neu[stelle:]
     if yaml.safe_load(neu) != erwartet:
-        raise ValueError("Die config.yml haette danach einen anderen Inhalt")
+        raise ValueError("Die config.yml hätte danach einen anderen Inhalt")
     return neu, [".".join(p) for p in genommen]
 
 
@@ -550,7 +550,7 @@ def entferne_ausgemustert(live: str, vorgabe: str,
         # [R50 G50] Bleibt der Abschnitt leer zurueck, liest YAML ihn als null statt {}:
         # dasselbe, nur anders geschrieben - kein Grund abzubrechen.
         if _ohne_leere(yaml.safe_load(kandidat)) != _ohne_leere(erwartet):
-            raise ValueError("Die config.yml haette danach einen anderen Inhalt")
+            raise ValueError("Die config.yml hätte danach einen anderen Inhalt")
         neu = kandidat
         weg.append(".".join(pfad))
     return neu, weg
@@ -594,11 +594,11 @@ def schluessel_vor_dem_start(server) -> list[str]:
             merker.parent.mkdir(parents=True, exist_ok=True)
             merker.write_text("\n".join(sorted(alle)) + "\n", encoding="utf-8", newline="\n")
     except Exception as fehler:  # noqa: BLE001 - nur die ART: in der Datei steht das Kennwort
-        return ["config.yml: neue Schluessel nicht eingetragen (" + type(fehler).__name__
+        return ["config.yml: neue Schlüssel nicht eingetragen (" + type(fehler).__name__
                 + ") - der Server startet mit der bisherigen Datei."]
     zeilen = []
     if dazu:
-        zeilen.append("config.yml: " + str(len(dazu)) + " neue Schluessel aus der Vorgabe: "
+        zeilen.append("config.yml: " + str(len(dazu)) + " neue Schlüssel aus der Vorgabe: "
                       + ", ".join(dazu[:20]) + (" ..." if len(dazu) > 20 else ""))
     if weg:
         zeilen.append("config.yml: ausgemustert und entfernt: " + ", ".join(weg))
@@ -656,11 +656,11 @@ def gegner_vor_dem_start(server) -> list[str]:
             merker.write_text("\n".join(sorted(bekannt | alle)) + "\n", encoding="utf-8",
                               newline="\n")
     except Exception as fehler:  # noqa: BLE001 - jeder Schritt scheitert fuer sich
-        return ["gegner.yml: neue Schluessel nicht eingetragen (" + type(fehler).__name__
+        return ["gegner.yml: neue Schlüssel nicht eingetragen (" + type(fehler).__name__
                 + ") - der Server startet mit der bisherigen Datei."]
     if not dazu:
         return []
-    return ["gegner.yml: " + str(len(dazu)) + " neue Schluessel aus der Vorgabe: "
+    return ["gegner.yml: " + str(len(dazu)) + " neue Schlüssel aus der Vorgabe: "
             + ", ".join(dazu[:20]) + (" ..." if len(dazu) > 20 else "")]
 
 
@@ -822,7 +822,7 @@ def nachtrage_einmalig(live: str, liste: list[dict[str, Any]], erledigt: set[str
                 erwartet = daten
                 _hole(erwartet, pfad).append(eintrag["dazu"])
                 if yaml.safe_load(kandidat) != erwartet:
-                    raise ValueError("Die config.yml haette danach einen anderen Inhalt")
+                    raise ValueError("Die config.yml hätte danach einen anderen Inhalt")
                 neu = kandidat
                 dazu.append(name)
             vermerkt.append(name)
@@ -843,7 +843,7 @@ def nachtrage_einmalig(live: str, liste: list[dict[str, Any]], erledigt: set[str
                     erwartet = daten
                     _setze_neu(erwartet, pfad, eintrag["wert"])
                     if yaml.safe_load(kandidat) != erwartet:
-                        raise ValueError("Die config.yml haette danach einen anderen Inhalt")
+                        raise ValueError("Die config.yml hätte danach einen anderen Inhalt")
                     neu = kandidat
                     dazu.append(name)
             vermerkt.append(name)
@@ -858,7 +858,7 @@ def nachtrage_einmalig(live: str, liste: list[dict[str, Any]], erledigt: set[str
         fehlt = [b for b in (eintrag.get("braucht") or []) if not _steht(daten, str(b).split("."))]
         if fehlt:
             meldungen.append("config.yml: " + name + " noch NICHT nachgetragen - erst muss "
-                             + ", ".join(fehlt) + " gefuellt sein (der naechste Start prueft "
+                             + ", ".join(fehlt) + " gefüllt sein (der nächste Start prüft "
                              "wieder).")
             continue
         wurzel = yaml.compose(neu)
@@ -889,7 +889,7 @@ def nachtrage_einmalig(live: str, liste: list[dict[str, Any]], erledigt: set[str
         erwartet = daten
         _setze_neu(erwartet, pfad, eintrag["wert"])
         if yaml.safe_load(kandidat) != erwartet:
-            raise ValueError("Die config.yml haette danach einen anderen Inhalt")
+            raise ValueError("Die config.yml hätte danach einen anderen Inhalt")
         neu = kandidat
         dazu.append(name)
         vermerkt.append(name)
@@ -974,7 +974,7 @@ def nachtrag_vor_dem_start(server, *, liste=None) -> list[str]:
             continue
         wert = eintrag["wert"]
         if isinstance(wert, (dict, list)):
-            wert = "(" + str(len(wert)) + " Eintraege)"
+            wert = "(" + str(len(wert)) + " Einträge)"
         zeilen.append("config.yml: einmal nachgetragen " + name + ": " + str(wert))
     return zeilen
 
@@ -1098,7 +1098,7 @@ def _bauseite_besitz_stellen(server, ordner: Path | None = None) -> list[str]:
                                + (" (Bundshop ausserhalb der Orte)" if z.get("bund")
                                   else " (Spielershop)"))
             elif tabelle == "grundstuecke":
-                stellen.append("Grundstueck " + str(z.get("id")) + " " + str(z.get("welt"))
+                stellen.append("Grundstück " + str(z.get("id")) + " " + str(z.get("welt"))
                                + " " + str(z.get("von_x")) + "/" + str(z.get("von_z")) + " bis "
                                + str(z.get("bis_x")) + "/" + str(z.get("bis_z")))
             elif tabelle == "parzellen":
@@ -1158,19 +1158,19 @@ def weltart_vor_dem_start(server, *, vergeben=None, wechsel=None) -> list[str]:
             # Nur gelistete Wechsel geschehen selbst; jeder andere ist eine Meldung.
             zeilen.append("Welt " + welt + ": Art " + alt + " -> " + art + " - der Ordner "
                           "bleibt. Ein Wechsel, den app/assets/ausgemustert.yml nicht nennt, "
-                          "geschieht nicht von selbst (sonst Welt aus zwei Haelften).")
+                          "geschieht nicht von selbst (sonst Welt aus zwei Hälften).")
             continue
         try:
             zahl = (vergeben or _vergeben)(server, welt)
         except Exception as fehler:  # noqa: BLE001
             zeilen.append("Welt " + welt + ": Art " + alt + " -> " + art + ", aber die "
                           "Datenbank antwortet nicht (" + type(fehler).__name__ + ") - der "
-                          "Ordner bleibt; der naechste Start prueft wieder.")
+                          "Ordner bleibt; der nächste Start prüft wieder.")
             continue
         if zahl:
             zeilen.append("Welt " + welt + ": Art " + alt + " -> " + art + ", aber dort sind "
-                          + str(zahl) + " Grundstuecke/Parzellen vergeben - der Ordner bleibt "
-                          "(von Hand entscheiden, sonst entsteht eine Welt aus zwei Haelften).")
+                          + str(zahl) + " Grundstücke/Parzellen vergeben - der Ordner bleibt "
+                          "(von Hand entscheiden, sonst entsteht eine Welt aus zwei Hälften).")
             continue
         ziel = basis / ("weltart-alt-" + welt + "-" + _stempel())
         shutil.move(str(ordner), str(ziel))
@@ -1249,12 +1249,12 @@ def raster_vor_dem_start(server, *, vergeben=None) -> list[str]:
         except Exception as fehler:  # noqa: BLE001
             zeilen.append("Welt " + str(welt) + ": Raster " + ist + " -> " + soll + ", aber die "
                           "Datenbank antwortet nicht (" + type(fehler).__name__ + ") - der "
-                          "Ordner bleibt; der naechste Start prueft wieder.")
+                          "Ordner bleibt; der nächste Start prüft wieder.")
             continue
         if zahl:
             zeilen.append("Welt " + str(welt) + ": Raster " + ist + " -> " + soll + ", aber dort "
-                          "sind " + str(zahl) + " Grundstuecke/Parzellen vergeben - der Ordner "
-                          "bleibt, das Plugin behaelt " + ist + " (raster-Block zuruecknehmen "
+                          "sind " + str(zahl) + " Grundstücke/Parzellen vergeben - der Ordner "
+                          "bleibt, das Plugin behält " + ist + " (raster-Block zurücknehmen "
                           "oder von Hand entscheiden).")
             continue
         ziel = basis / ("raster-alt-" + str(welt) + "-" + _stempel())
@@ -1374,7 +1374,7 @@ def ziehe_welt_um(text: str, von: str, nach: str, *, anzeige_von: str | None = N
                + neu[knoten.end_mark.index:])
         welt["anzeigename"] = anzeige_nach
     if yaml.safe_load(neu) != erwartet:
-        raise ValueError("Die Datei haette danach einen anderen Inhalt")
+        raise ValueError("Die Datei hätte danach einen anderen Inhalt")
     return neu
 
 
@@ -1479,7 +1479,7 @@ def weltumzug_vor_dem_start(server, *, umzuege=None) -> list[str]:
                 if von in welten and nach in welten:
                     zeilen.append(UMZUG_OFFEN + von + " -> " + nach + ": welten." + von
                                   + " UND welten." + nach + " stehen in der config.yml - "
-                                  "nichts umgeschrieben (von Hand zusammenfuehren).")
+                                  "nichts umgeschrieben (von Hand zusammenführen).")
                     continue
                 anzeige = (welten_vorgabe.get(nach) or {}).get("anzeigename")
                 vorher = len(zeilen)
@@ -1491,12 +1491,12 @@ def weltumzug_vor_dem_start(server, *, umzuege=None) -> list[str]:
                 if _schreibe_umgezogen(basis / WEGWEISER, von, nach):
                     zeilen.append("wegweiser.yml: Ziel " + von + " heisst jetzt " + nach)
                 if _schreibe_umgezogen(basis / SPRACHE, von, nach, nur_schluesselteil=True):
-                    zeilen.append("sprache.yml: Saetze mit " + von + " im Schluessel umbenannt")
+                    zeilen.append("sprache.yml: Sätze mit " + von + " im Schlüssel umbenannt")
                 geschrieben = len(zeilen) > vorher
             except Exception as fehler:  # noqa: BLE001 - nur die ART: Kennwort in der Datei
                 zeilen.append(UMZUG_OFFEN + von + " -> " + nach + " gescheitert ("
                               + type(fehler).__name__ + ") - die Dateien bleiben; der "
-                              "naechste Start versucht es wieder.")
+                              "nächste Start versucht es wieder.")
                 continue
             # Vermerkt nur, was wirklich umzog: Ohne alten Namen in den Dateien bleibt der
             # Merker unberuehrt (der naechste Start liest drei Dateien und tut wieder nichts).
@@ -1518,7 +1518,7 @@ def weltumzug_vor_dem_start(server, *, umzuege=None) -> list[str]:
         alt, neu = _weltordner(basis, von), _weltordner(basis, nach)
         if alt.is_dir() and neu.exists():
             zeilen.append("Weltordner " + von + " liegt noch neben " + nach + " - beide "
-                          "bleiben, es gilt " + nach + " (den alten von Hand pruefen).")
+                          "bleiben, es gilt " + nach + " (den alten von Hand prüfen).")
         elif alt.is_dir():
             shutil.move(str(alt), str(neu))
             zeilen.append("Weltordner " + von + " -> " + nach + " umbenannt (samt uid.dat).")
@@ -1597,10 +1597,10 @@ def stand(server) -> list[tuple[str, str]]:
     if abdruck is None:
         bau = "keine Lieferung unter data/" + BAUSEITE_ORDNER + "/"
     elif gemerkt == abdruck:
-        bau = "eingespielt, Lieferung unveraendert"
+        bau = "eingespielt, Lieferung unverändert"
     elif (basis / RUECKGABE_STAND).is_file():
-        bau = ("gesperrt seit einer Ruecklieferung aus der Wartungspause ("
-               + RUECKGABE_STAND + ") - die geaenderte Lieferung kommt nicht automatisch")
+        bau = ("gesperrt seit einer Rücklieferung aus der Wartungspause ("
+               + RUECKGABE_STAND + ") - die geänderte Lieferung kommt nicht automatisch")
     else:
         try:
             gescheitert = (basis / BAUSEITE_FEHLSCHLAG).read_text(encoding="utf-8").strip()
@@ -1608,20 +1608,20 @@ def stand(server) -> list[tuple[str, str]]:
             gescheitert = ""
         bau = ("mit dieser Lieferung gescheitert - kein neuer Versuch (data/logs/"
                "bauseite-einspielen.log)" if gescheitert == abdruck else
-               "wird vor dem naechsten Start eingespielt, wenn in Altfurt noch nichts "
-               "Spielern gehoert")
-    schluessel = ("Manager hat die Vorgabe-Schluessel schon abgeglichen"
+               "wird vor dem nächsten Start eingespielt, wenn in Altfurt noch nichts "
+               "Spielern gehört")
+    schluessel = ("Manager hat die Vorgabe-Schlüssel schon abgeglichen"
                   if (basis / SCHLUESSEL_DATEI).is_file()
-                  else "wird vor dem naechsten Start abgeglichen")
+                  else "wird vor dem nächsten Start abgeglichen")
     welten = ("Art je Welt gemerkt; ein Wechsel legt den alten Ordner vor dem Start "
-              "beiseite (nur ohne vergebene Grundstuecke)"
-              if (basis / WELTARTEN).is_file() else "wird vor dem naechsten Start geprueft")
+              "beiseite (nur ohne vergebene Grundstücke)"
+              if (basis / WELTARTEN).is_file() else "wird vor dem nächsten Start geprüft")
     from app.services import code_geheimnis_service
 
     try:
         geheimnis = code_geheimnis_service.stand(server)
     except Exception:  # noqa: BLE001 - nur eine Anzeige
-        geheimnis = "nicht pruefbar"
+        geheimnis = "nicht prüfbar"
     from app.services import eingang_service
 
     eing = eingang_service.eingang_ordner() / BAUSEITE_ORDNER
@@ -1629,13 +1629,13 @@ def stand(server) -> list[tuple[str, str]]:
         eingang = "keine Lieferung unter data/eingang/" + BAUSEITE_ORDNER + "/"
     elif (marke := eingang_service.vollstaendig(eing)) is not None:
         eingang = ("Lieferung gleich der Bauseite" if marke["abdruck"] == abdruck else
-                   "bereit - wird beim naechsten Start uebernommen")
+                   "bereit - wird beim nächsten Start übernommen")
     elif eingang_service.lies_marke(eing) is None:
-        eingang = "Lieferung ohne Fertig-Marke - wird nicht uebernommen"
+        eingang = "Lieferung ohne Fertig-Marke - wird nicht übernommen"
     else:
-        eingang = "Lieferung unvollstaendig (Spiegel laeuft) - bisherige bleibt"
-    return [("Eingang", eingang), ("Bauseite", bau), ("Neue config-Schluessel", schluessel),
+        eingang = "Lieferung unvollständig (Spiegel läuft) - bisherige bleibt"
+    return [("Eingang", eingang), ("Bauseite", bau), ("Neue config-Schlüssel", schluessel),
             ("Weltarten", welten),
             ("Codegeheimnis", geheimnis),
             ("Raster", "Rasterwelt mit anderem Raster als die config.yml: Ordner vor dem Start "
-                       "beiseite (nur ohne vergebene Grundstuecke), sonst bleibt ihr Raster")]
+                       "beiseite (nur ohne vergebene Grundstücke), sonst bleibt ihr Raster")]

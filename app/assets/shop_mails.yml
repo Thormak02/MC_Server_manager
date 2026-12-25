@@ -303,7 +303,7 @@ meldung:
   # Die Mail "storniert" an den Kaeufer scheiterte so oft, dass der Takt aufgibt.
   stornomail:
     titel: "Stornomail nicht zugestellt: {nummer}"
-    text: "Die Mail zum Storno von {nummer} ({art}, {betrag}) ging nach mehreren Versuchen nicht hinaus; der Takt versucht es nicht mehr. Bitte den Kaeufer selbst benachrichtigen - der Grund steht im Manager unter Bestellungen."
+    text: "Die Mail zum Storno von {nummer} ({art}, {betrag}) ging nach mehreren Versuchen nicht hinaus; der Takt versucht es nicht mehr. Bitte den Käufer selbst benachrichtigen - der Grund steht im Manager unter Bestellungen."
 
 test:
   mail_betreff: "Testmail des MC Server Managers"

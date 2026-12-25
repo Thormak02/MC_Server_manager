@@ -13,19 +13,21 @@
 
 <section class="card">
     <form method="get" action="/wiki" class="inline-form">
-        <input type="text" name="q" value="{{ suche }}" placeholder="Suchen in Titel und Text" maxlength="100">
-        <select name="kategorie">
+        <label for="q">Suche</label>
+        <input id="q" type="text" name="q" value="{{ suche }}" placeholder="in Titel und Text" maxlength="100">
+        <label for="kategorie">Kategorie</label>
+        <select id="kategorie" name="kategorie">
             <option value="">Alle Kategorien</option>
             {% for k in kategorien %}<option value="{{ k }}" {% if k == kategorie %}selected{% endif %}>{{ k }}</option>{% endfor %}
         </select>
         <button type="submit">Suchen</button>
-        {% if suche or kategorie %}<a class="button-like" href="/wiki">Zuruecksetzen</a>{% endif %}
+        {% if suche or kategorie %}<a class="button-like" href="/wiki">Zurücksetzen</a>{% endif %}
     </form>
 </section>
 
 <section class="card">
     {% if not seiten %}
-    <p class="muted">{% if suche or kategorie %}Keine Treffer.{% else %}Noch keine Seiten.{% if darf_bearbeiten %} Mit "Startseiten importieren" unten kommt der Erstinhalt.{% endif %}{% endif %}</p>
+    <p class="muted">{% if suche or kategorie %}Keine Treffer.{% else %}Noch keine Seiten.{% if darf_bearbeiten %} Unten unter "Startseiten importieren" kommt der Erstinhalt.{% endif %}{% endif %}</p>
     {% else %}
     {% set ns = namespace(kat=None) %}
     {% for s in seiten %}
@@ -45,27 +47,29 @@
 
 {% if darf_bearbeiten %}
 <section class="card">
-    <h2>Startseiten importieren</h2>
-    <p class="muted">Liest die Startseiten, die mit dem Manager ausgeliefert werden
-        (<code>app/assets/{{ import_ordner }}/</code>), und zusaetzlich - falls vorhanden - den
-        Ordner <code>{{ import_ordner }}/</code> im Datenordner des Managers; bei gleichem
-        Dateinamen gilt die Datei aus dem Datenordner. Angelegt werden nur FEHLENDE Seiten.
-        Vorhandene Seiten - auch geaenderte oder geloeschte - bleiben unberuehrt; eine neuere
-        Startfassung ersetzt sie also nicht.</p>
+    <details class="aufklapp"{% if not seiten and not suche and not kategorie %} open{% endif %}>
+    <summary>Startseiten importieren</summary>
+    <p class="muted">Legt nur die fehlenden Seiten an, die mit dem Manager geliefert werden. Vorhandene,
+        geänderte und gelöschte Seiten bleiben, wie sie sind.</p>
+    <p class="muted">Quelle: <code>app/assets/{{ import_ordner }}/</code>. Liegt im Datenordner ein Ordner
+        <code>{{ import_ordner }}/</code>, gilt bei gleichem Dateinamen die Datei von dort.</p>
     <form method="post" action="/wiki/import"><button type="submit">Fehlende Seiten importieren</button></form>
+    </details>
 </section>
 {% if geloescht %}
 <section class="card">
-    <h2>Geloeschte Seiten</h2>
+    <details class="aufklapp">
+    <summary>Gelöschte Seiten ({{ geloescht|length }})</summary>
     <ul class="wiki-liste">
     {% for s in geloescht %}
         <li><a href="/wiki/seite/{{ s.slug }}">{{ s.titel }}</a>
-            <span class="muted">- geloescht {{ s.geloescht_am.strftime('%d.%m.%Y') }} von {{ s.geloescht_von }}</span>
+            <span class="muted">- gelöscht {{ s.geloescht_am.strftime('%d.%m.%Y') }} von {{ s.geloescht_von }}</span>
             <form method="post" action="/wiki/seite/{{ s.slug }}/wiederherstellen" style="display:inline">
                 <button type="submit" class="ghost">Wiederherstellen</button></form>
         </li>
     {% endfor %}
     </ul>
+    </details>
 </section>
 {% endif %}
 {% endif %}

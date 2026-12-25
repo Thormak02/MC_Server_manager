@@ -143,8 +143,8 @@ def pruefe(zuschlag_name: str, zahl: Any, *, seit: datetime | None,
         raise MitgliedFehler("Die Zahl des Zuschlags muss eine ganze Zahl sein.") from fehler
     if zahl_wert < 1:
         raise MitgliedFehler(
-            "Die Zahl des Zuschlags muss ueber 0 liegen. Das Plugin rechnet mit "
-            "Math.max(zahl, 0): Eine 0 oder eine negative Zahl wuerde das Recht "
+            "Die Zahl des Zuschlags muss über 0 liegen. Das Plugin rechnet mit "
+            "Math.max(zahl, 0): Eine 0 oder eine negative Zahl würde das Recht "
             "vergeben und nichts bewirken.")
     if seit is not None and bis is not None and _utc(bis) < _utc(seit):
         raise MitgliedFehler("'Bis' liegt vor 'seit' - so herum gibt es keinen Zeitraum.")
@@ -160,8 +160,8 @@ def lege_an(db: Session, *, server_id: int, spieler_kennung: str, spieler_name: 
     kennung = str(spieler_kennung or "").strip().lower()
     if not kennung:
         raise MitgliedFehler(
-            "Ohne die Kennung des Spielers geht es nicht - sie ist der Schluessel, unter "
-            "dem das Plugin ihn fuehrt. Der Name allein genuegt nicht: Er aendert sich "
+            "Ohne die Kennung des Spielers geht es nicht - sie ist der Schlüssel, unter "
+            "dem das Plugin ihn führt. Der Name allein genügt nicht: Er ändert sich "
             "bei einer Umbenennung.")
 
     name, zahl = pruefe(zuschlag_name, zuschlag_zahl, seit=seit, bis=bis)
@@ -208,7 +208,7 @@ def beende(db: Session, *, server_id: int, eintrag_id: int,
         # _leere_alte_mitgliedszeilen): laengst zu Ende, und ohne Kennung setzt das Plugin
         # nichts. Das Ende bleibt, wie es war.
         raise MitgliedFehler("Diese Zeile ist nach der Aufbewahrungsfrist geleert und "
-                             "laengst zu Ende - nichts geaendert.")
+                             "längst zu Ende - nichts geändert.")
     eintrag.bis = bis or _jetzt()
     db.commit()
     db.refresh(eintrag)
@@ -356,7 +356,7 @@ def mitgliedsbefehl(beleg: str, spieler: str, knoten: str, bis: datetime | None)
     knoten = str(knoten or "")
     if not MUSTER_BELEG.match(beleg):
         raise MitgliedFehler("Der Beleg '" + beleg[:30] + "' hat nicht die Form, die das "
-                             "Plugin annimmt (A-Z, 0-9, Bindestrich, hoechstens 24).")
+                             "Plugin annimmt (A-Z, 0-9, Bindestrich, höchstens 24).")
     if not MUSTER_UUID.match(spieler):
         raise MitgliedFehler("Die Kennung ist keine UUID mit Strichen - das Plugin setzt "
                              "Mitgliedsrechte nur auf eine volle Kennung.")
@@ -495,11 +495,11 @@ def setze_beim_plugin(db: Session, server, *, beleg: str, spieler: str, knoten: 
         if passt(vorhanden, spieler, bis):
             return knoten + ": stand beim Plugin schon so da."
         raise MitgliedFehler(
-            "Beim Plugin steht der Beleg " + beleg + " fuer " + knoten + " mit anderem "
-            "Spieler oder Ende - nichts gesendet. Bitte von Hand pruefen.")
+            "Beim Plugin steht der Beleg " + beleg + " für " + knoten + " mit anderem "
+            "Spieler oder Ende - nichts gesendet. Bitte von Hand prüfen.")
     if not process_service.is_running(server.id):
-        raise MitgliedFehler("Der Server " + server.name + " laeuft nicht - nichts "
-                             "gesendet. Sobald er laeuft, erneut senden.")
+        raise MitgliedFehler("Der Server " + server.name + " läuft nicht - nichts "
+                             "gesendet. Sobald er läuft, erneut senden.")
     ok, meldung = process_service.send_console_command(db, server, befehl, user_id,
                                                        system_fallback=False)
     if not ok:
@@ -522,7 +522,7 @@ def setze_beim_plugin(db: Session, server, *, beleg: str, spieler: str, knoten: 
                 "in der Serverkonsole hinter 'Mitglied " + beleg + "'.")
     if not passt(vorhanden, spieler, bis):
         raise MitgliedFehler("Gesendet, aber beim Plugin steht der Beleg " + beleg
-                             + " mit anderem Inhalt - bitte von Hand pruefen.")
+                             + " mit anderem Inhalt - bitte von Hand prüfen.")
     return knoten + ": beim Plugin gesetzt."
 
 

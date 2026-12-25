@@ -170,15 +170,15 @@ def baue(text: str, abschnitt: str | None = None) -> tuple[dict | None, str]:
     Seite - die Meta-Daten nennen nur sie.
     """
     if len(text) > MAX_ZEICHEN:
-        return None, (f"Die Datei ist groesser als {MAX_ZEICHEN // 1024} KB - dafuer gibt "
-                      f"es keinen Assistenten. Aenderungen gehen ueber den Freitext.")
+        return None, (f"Die Datei ist größer als {MAX_ZEICHEN // 1024} KB - dafür gibt "
+                      f"es keinen Assistenten. Änderungen gehen über den Freitext.")
     try:
         gefunden, doppelt = _felder(text)
     except (yaml.YAMLError, RecursionError) as exc:
         # RecursionError ist KEIN YAMLError: eine Datei mit 500 offenen Klammern liess die
         # Seite vorher mit HTTP 500 abbrechen statt mit einer Meldung.
         kurz = str(exc).splitlines()[0] if str(exc) else "zu tief verschachtelt"
-        return None, (f"Die Datei ist kein gueltiges oder zu tief verschachteltes YAML "
+        return None, (f"Die Datei ist kein gültiges oder zu tief verschachteltes YAML "
                       f"({kurz}). Bitte im Freitext berichtigen - danach greift der "
                       f"Assistent wieder.")
     try:
@@ -186,13 +186,13 @@ def baue(text: str, abschnitt: str | None = None) -> tuple[dict | None, str]:
         # spaeter nicht pruefen, ob unsere Aenderung angekommen ist.
         yaml.safe_load(text)
     except (yaml.YAMLError, RecursionError):
-        return None, ("Die Datei enthaelt YAML, das der Manager nicht sicher laden kann "
+        return None, ("Die Datei enthält YAML, das der Manager nicht sicher laden kann "
                       "(eigene Tags, zu tief verschachtelt?). Bitte den Freitext "
                       "benutzen.")
 
     if not gefunden:
         return None, ("In dieser Datei steht kein einzelner Wert, den der Assistent sicher "
-                      "aendern koennte - nur Listen, mehrzeilige Texte oder Kommentare.")
+                      "ändern könnte - nur Listen, mehrzeilige Texte oder Kommentare.")
 
     abschnitte: list[dict] = []
     titel = ""
@@ -251,14 +251,14 @@ def baue(text: str, abschnitt: str | None = None) -> tuple[dict | None, str]:
     hinweise: list[str] = []
     if abschnitte:
         hinweise.append(f"Die Datei hat mehr als {MAX_FELDER} Werte - gezeigt werden die "
-                        f"Abschnitte {titel}; die anderen Seiten stehen darueber.")
+                        f"Abschnitte {titel}; die anderen Seiten stehen darüber.")
     if gekuerzt:
         hinweise.append(f"Nur die ersten {MAX_FELDER} Werte werden angezeigt; der Rest ist "
-                        f"ueber den Freitext erreichbar.")
+                        f"über den Freitext erreichbar.")
     if doppelt:
-        hinweise.append("Doppelt vergebene Schluessel sind ausgelassen: "
+        hinweise.append("Doppelt vergebene Schlüssel sind ausgelassen: "
                         + ", ".join(sorted(doppelt)[:5]) + ".")
-    hinweise.append("Kommentare, Reihenfolge und Formatierung bleiben erhalten - geaendert "
+    hinweise.append("Kommentare, Reihenfolge und Formatierung bleiben erhalten - geändert "
                     "wird nur der Wert selbst. Listen und mehrzeilige Texte stehen nicht im "
                     "Assistenten.")
 
@@ -386,7 +386,7 @@ def _einfach_moeglich(wert: str) -> bool:
 def _skalar_text(wert: str, art: str, stil: str, label: str) -> tuple[str, Any]:
     """Baut den Text, der in die Datei geht, und den Wert, der danach herauskommen muss."""
     if "\n" in wert or "\r" in wert:
-        raise YamlAssistentFehler(f"'{label}': mehrzeilige Werte gehen nur ueber den Freitext.")
+        raise YamlAssistentFehler(f"'{label}': mehrzeilige Werte gehen nur über den Freitext.")
 
     if art == "bool":
         klein = wert.strip().lower()
@@ -440,19 +440,19 @@ def schreibe(aktuell: str, form_data: dict[str, str], meta_roh: str) -> str:
     try:
         meta = json.loads(meta_roh or "[]")
     except Exception as exc:  # noqa: BLE001
-        raise YamlAssistentFehler("Die Formulardaten sind unvollstaendig - bitte die Seite "
+        raise YamlAssistentFehler("Die Formulardaten sind unvollständig - bitte die Seite "
                                   "neu laden.") from exc
     if not isinstance(meta, list):
-        raise YamlAssistentFehler("Die Formulardaten sind unvollstaendig - bitte die Seite "
+        raise YamlAssistentFehler("Die Formulardaten sind unvollständig - bitte die Seite "
                                   "neu laden.")
 
     if len(aktuell) > MAX_ZEICHEN:
-        raise YamlAssistentFehler("Die Datei ist zu gross fuer den Assistenten.")
+        raise YamlAssistentFehler("Die Datei ist zu gross für den Assistenten.")
     try:
         wurzel = yaml.compose(aktuell)
     except (yaml.YAMLError, RecursionError) as exc:
         raise YamlAssistentFehler(
-            f"Die Datei ist zurzeit kein gueltiges YAML: {exc}") from exc
+            f"Die Datei ist zurzeit kein gültiges YAML: {exc}") from exc
 
     ersetzungen: list[tuple[int, int, str]] = []
     erwartet: list[tuple[list[Any], Any]] = []
@@ -475,13 +475,13 @@ def schreibe(aktuell: str, form_data: dict[str, str], meta_roh: str) -> str:
         knoten = _knoten_an_pfad(wurzel, pfad)
         if not isinstance(knoten, yaml.ScalarNode):
             raise YamlAssistentFehler(
-                f"'{label}' steht nicht mehr dort, wo es beim Oeffnen stand. Die Datei "
-                f"wurde zwischenzeitlich geaendert - bitte neu laden.")
+                f"'{label}' steht nicht mehr dort, wo es beim Öffnen stand. Die Datei "
+                f"wurde zwischenzeitlich geändert - bitte neu laden.")
         von, bis = knoten.start_mark.index, knoten.end_mark.index
         if aktuell[von:bis] != str(eintrag.get("roh") or ""):
             raise YamlAssistentFehler(
-                f"'{label}' hat sich seit dem Oeffnen geaendert. Bitte die Seite neu laden, "
-                f"damit nichts ueberschrieben wird.")
+                f"'{label}' hat sich seit dem Öffnen geändert. Bitte die Seite neu laden, "
+                f"damit nichts überschrieben wird.")
 
         text, wert = _skalar_text(neu, str(eintrag.get("art") or "text"),
                                   str(eintrag.get("stil") or ""), label)
@@ -504,7 +504,7 @@ def schreibe(aktuell: str, form_data: dict[str, str], meta_roh: str) -> str:
         geladen = yaml.safe_load(neu_text)
     except (yaml.YAMLError, RecursionError) as exc:
         raise YamlAssistentFehler(
-            f"Die Aenderung haette die Datei unlesbar gemacht, es wurde nichts "
+            f"Die Änderung hätte die Datei unlesbar gemacht, es wurde nichts "
             f"gespeichert ({str(exc).splitlines()[0]}).") from exc
     for pfad, wert in erwartet:
         try:
@@ -515,7 +515,7 @@ def schreibe(aktuell: str, form_data: dict[str, str], meta_roh: str) -> str:
                 f"nichts geschrieben.") from exc
         if tatsaechlich != wert and not (tatsaechlich is None and wert is None):
             raise YamlAssistentFehler(
-                f"'{_pfad_label(pfad)}' haette nach dem Schreiben einen anderen Wert gehabt "
+                f"'{_pfad_label(pfad)}' hätte nach dem Schreiben einen anderen Wert gehabt "
                 f"({tatsaechlich!r} statt {wert!r}) - es wurde nichts geschrieben.")
 
     return neu_text

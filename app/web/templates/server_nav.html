@@ -1,21 +1,35 @@
 {#
-  DIE SERVERLEISTE eines gewoehnlichen Servers. Beim Freimarken-Server entfaellt sie: Dort
-  zeigt base.html die Leiste des Bereichs, und die enthaelt dieselben Seiten in der Gruppe
-  "Server" (freimarken_leiste_service.GRUPPEN - ein neuer Reiter hier gehoert auch dorthin,
-  test_freimarken_leiste prueft es).
+  KOPF UND LEISTE eines gewoehnlichen Servers: Name, Zustand, Knoepfe, Unterseiten. Beim
+  Freimarken-Server entfaellt beides: Dort zeigt base.html die Leiste des Bereichs, und die
+  enthaelt dieselben Seiten in der Gruppe "Server" (freimarken_leiste_service.GRUPPEN - ein
+  neuer Reiter hier gehoert auch dorthin, test_freimarken_leiste prueft es).
 #}
 {% if not freimarken_leiste(request, current_user) %}
+{% from "_server_aktionen.html" import aktionen %}
 {% set current_path = request.url.path %}
-<section class="card">
-    <div class="inline-form server-nav">
+{% set sicht = server_status_view(server) %}
+<section class="card server-kopf" data-server-live="{{ server.id }}">
+    <div class="server-kopf-zeile">
+        <div>
+            <a class="fm-name" href="/servers/{{ server.id }}">{{ server.name }}</a>
+            <span class="fm-zustand" data-server-zustand><span class="status-dot status-dot-{{ sicht.color }}" aria-hidden="true"></span><span data-server-wort>{{ sicht.text }}</span></span>
+            <span class="muted" data-server-spieler></span>
+        </div>
+        {% if current_user and darf_server_steuern(request, current_user, server) %}
+        {{ aktionen(server, sicht, none, mit_seiten=False) }}
+        {% endif %}
+    </div>
+    <div class="reiter" data-reiter>
+        <button type="button" class="ghost reiter-knopf" aria-expanded="false">Seiten</button>
+        <nav class="server-nav" aria-label="Seiten dieses Servers">
         {% for reiter in [
-            ("", "Server Details"),
+            ("", "Details"),
             ("/console", "Konsole"),
             ("/logs", "Logs"),
-            ("/schedules", "Scheduling"),
+            ("/schedules", "Zeitpläne"),
             ("/backups", "Backups"),
             ("/content", "Mods & Inhalte"),
-            ("/access", "OP/Bans/Whitelist"),
+            ("/access", "OP, Bans & Whitelist"),
             ("/files", "Dateien"),
         ] %}
         {% set ziel = "/servers/" ~ server.id ~ reiter[0] %}
@@ -23,13 +37,14 @@
            href="{{ ziel }}"
            {% if current_path == ziel %}aria-current="page"{% endif %}>{{ reiter[1] }}</a>
         {% endfor %}
-        {# Datei-Vorlagen anwenden - wie die Templates selbst nur fuer Super-Admins. #}
+        {# Datei-Vorlagen anwenden - wie die Vorlagen selbst nur fuer Super-Admins. #}
         {% if current_user and current_user.role == "super_admin" %}
         {% set ziel = "/servers/" ~ server.id ~ "/vorlage" %}
         <a class="button-like {% if current_path == ziel %}active{% endif %}"
            href="{{ ziel }}"
            {% if current_path == ziel %}aria-current="page"{% endif %}>Vorlage</a>
         {% endif %}
+        </nav>
     </div>
 </section>
 {% endif %}

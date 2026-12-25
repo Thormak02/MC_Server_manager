@@ -431,9 +431,9 @@ def pruefe_richtung(quelle: Server, ziel: Server) -> str | None:
     qv, zv = _version_tupel(quelle.mc_version), _version_tupel(ziel.mc_version)
     if qv is not None and zv is not None:
         if qv > zv:
-            return (f"Die Welt kommt von Minecraft {quelle.mc_version}, der Zielserver laeuft "
+            return (f"Die Welt kommt von Minecraft {quelle.mc_version}, der Zielserver läuft "
                     f"auf {ziel.mc_version}. Minecraft kann Welten nur hoch-, nie "
-                    f"herunterrechnen - die Welt wuerde dabei zerstoert.")
+                    f"herunterrechnen - die Welt würde dabei zerstört.")
         return None
 
     quell_welt = basis(quelle) / level_name(quelle)
@@ -441,8 +441,8 @@ def pruefe_richtung(quelle: Server, ziel: Server) -> str | None:
     qd, zd = data_version(quell_welt), data_version(ziel_welt)
     if qd is not None and zd is not None and qd > zd:
         return (f"Die Welt hat das neuere Weltformat {qd}, der Zielserver schreibt {zd}. "
-                f"Minecraft kann Welten nur hoch-, nie herunterrechnen - die Welt wuerde "
-                f"dabei zerstoert.")
+                f"Minecraft kann Welten nur hoch-, nie herunterrechnen - die Welt würde "
+                f"dabei zerstört.")
     return None
 
 
@@ -533,9 +533,9 @@ def vorschau(quelle: Server, ziel: Server) -> dict:
                 f"({ziel.server_type} erwartet sie so).")
     if qd is not None and zd is not None and qd < zd:
         hinweise.append(
-            f"Die Welt ist aelter als die bisherige Welt des Zielservers (Format {qd} statt "
+            f"Die Welt ist älter als die bisherige Welt des Zielservers (Format {qd} statt "
             f"{zd}). Minecraft rechnet sie hoch - die level.dat beim Start, jeden Chunk "
-            f"erst, wenn ihn jemand betritt. Danach laeuft die Welt nicht mehr auf der "
+            f"erst, wenn ihn jemand betritt. Danach läuft die Welt nicht mehr auf der "
             f"alten Version.")
     elif _version_tupel(quelle.mc_version) and _version_tupel(ziel.mc_version) \
             and _version_tupel(quelle.mc_version) < _version_tupel(ziel.mc_version):
@@ -543,14 +543,14 @@ def vorschau(quelle: Server, ziel: Server) -> dict:
             f"Die Welt kommt von Minecraft {quelle.mc_version} und wird beim ersten Start auf "
             f"{ziel.mc_version} hochgerechnet - nicht umkehrbar. Das passiert nicht in "
             f"einem Durchgang: die level.dat beim Start, jeder Chunk erst beim Betreten. "
-            f"Ein Fehler in einem entlegenen Chunk faellt also erst spaeter auf.")
+            f"Ein Fehler in einem entlegenen Chunk fällt also erst später auf.")
 
     blocker: list[str] = []
     if quelle.id == ziel.id:
         blocker.append("Quelle und Ziel sind derselbe Server.")
     for srv, rolle in ((quelle, "Quellserver"), (ziel, "Zielserver")):
         if is_running(srv.id):
-            blocker.append(f"Der {rolle} laeuft noch - fuer einen konsistenten Transfer muss "
+            blocker.append(f"Der {rolle} läuft noch - für einen konsistenten Transfer muss "
                            f"er gestoppt sein.")
         if (srv.status or "").strip().lower() == "provisioning":
             blocker.append(f"Der {rolle} wird gerade erstellt oder kopiert.")
@@ -721,10 +721,10 @@ def _uebernimm_huellen_reste(huelle: Path, haupt: Path) -> list[str]:
 
     if not bewegt and not uebersprungen:
         return []
-    text = (f"Aus '{huelle.name}' zusaetzlich {bewegt} Datei(en) uebernommen - Platzhalter, "
+    text = (f"Aus '{huelle.name}' zusätzlich {bewegt} Datei(en) übernommen - Platzhalter, "
             f"die Minecraft beim Versionswechsel in jeder Welt anlegt")
     if uebersprungen:
-        text += (f"; {uebersprungen} uebersprungen, weil die Fassung aus der zustaendigen "
+        text += (f"; {uebersprungen} übersprungen, weil die Fassung aus der zuständigen "
                  f"Welt schon da war")
     return [text + "."]
 
@@ -767,7 +767,7 @@ def _baue_stil_um(temp: Path, welt: str, von: str, nach: str) -> list[str]:
                     ziel_pfad = haupt / zuletzt / "data" / eintrag.name
                     if ziel_pfad.exists():
                         meldungen.append(
-                            f"'{eintrag.name}' aus {huelle.name}/data uebersprungen - "
+                            f"'{eintrag.name}' aus {huelle.name}/data übersprungen - "
                             f"unter {zuletzt}/data liegt schon eine Datei dieses Namens.")
                         continue
                     _verschiebe(eintrag, ziel_pfad)
@@ -783,9 +783,9 @@ def _baue_stil_um(temp: Path, welt: str, von: str, nach: str) -> list[str]:
                 raise ValueError(
                     f"Im Weltordner '{huelle.name}' liegen Daten an einem Platz, den der "
                     f"Manager nicht zuordnen kann ({', '.join(uebrig[:4])}"
-                    f"{' ...' if len(uebrig) > 4 else ''}). Die Uebernahme wurde abgebrochen, "
+                    f"{' ...' if len(uebrig) > 4 else ''}). Die Übernahme wurde abgebrochen, "
                     f"damit Nether und End nicht stillschweigend verloren gehen. Die "
-                    f"bisherige Welt des Zielservers ist unveraendert.")
+                    f"bisherige Welt des Zielservers ist unverändert.")
             # Bukkit fuehrt datapacks/ pro Weltordner. In der gemeinsamen Struktur gibt
             # es nur eins - also mitnehmen, was dort noch nicht liegt, statt deswegen den
             # ganzen Transfer abzubrechen.
@@ -795,7 +795,7 @@ def _baue_stil_um(temp: Path, welt: str, von: str, nach: str) -> list[str]:
                     ziel_pack = haupt / "datapacks" / pack.name
                     if ziel_pack.exists():
                         meldungen.append(
-                            f"Datapack '{pack.name}' aus {huelle.name} uebersprungen - in "
+                            f"Datapack '{pack.name}' aus {huelle.name} übersprungen - in "
                             f"{welt}/datapacks liegt schon eines mit diesem Namen.")
                         continue
                     _verschiebe(pack, ziel_pack)
@@ -816,7 +816,7 @@ def _baue_stil_um(temp: Path, welt: str, von: str, nach: str) -> list[str]:
                 # anderen.
                 meldungen.append(
                     "Der Stand des Enderdrachen (besiegt, Portal, Gateways) liess sich "
-                    "nicht uebernehmen - der Drache kann auf dem Zielserver erneut "
+                    "nicht übernehmen - der Drache kann auf dem Zielserver erneut "
                     "erscheinen.")
         return meldungen
 
@@ -916,7 +916,7 @@ def _sortiere_paper_weltglobal(welt: Path, nach_vanilla: bool) -> list[str]:
         if not gleich:
             bewegt.append(PAPER_WELTGRENZE + " (ZWEI verschiedene Fassungen - die am"
                           + " Zielort bleibt stehen, die andere bleibt liegen;"
-                          + " Weltgrenze im Spiel pruefen)")
+                          + " Weltgrenze im Spiel prüfen)")
     if grenze_von.is_file() and not grenze_nach.exists():
         grenze_nach.parent.mkdir(parents=True, exist_ok=True)
         try:
@@ -954,7 +954,7 @@ def _kopiere_properties(quelle: Server, ziel: Server) -> str:
 
     quell_datei = basis(quelle) / "server.properties"
     if not quell_datei.is_file():
-        return "server.properties der Quelle nicht gefunden - uebersprungen."
+        return "server.properties der Quelle nicht gefunden - übersprungen."
     from app.services import properties_service
 
     # Javas Regeln (properties_service): Werte kommen ENTFLUCHTET, und
@@ -966,7 +966,7 @@ def _kopiere_properties(quelle: Server, ziel: Server) -> str:
             continue
         if _upsert_server_property(ziel, schluessel, wert.strip()) is None:
             uebernommen += 1
-    return (f"server.properties: {uebernommen} Einstellungen uebernommen "
+    return (f"server.properties: {uebernommen} Einstellungen übernommen "
             f"(Ports, level-name, online-mode und Netzwerk bleiben beim Zielserver).")
 
 
@@ -1077,18 +1077,18 @@ def spieleridentitaet_warnung(quelle: Server, ziel: Server) -> str | None:
             return ("In der Welt liegen Spielerdaten unter beiden UUID-Arten (echte "
                     "Mojang-UUIDs und selbst erzeugte) - der Quellserver hat die "
                     "Anmeldeart im Laufe seines Lebens gewechselt. Betroffene Spieler mit "
-                    "zwei Staenden konnten nicht ermittelt werden (die usercache.json "
+                    "zwei Ständen konnten nicht ermittelt werden (die usercache.json "
                     "kennt sie nicht mehr).")
         namen = ", ".join(
             f"{e['name']} (es gilt der Stand vom "
             f"{e['echt']['datum'] if e['juenger'] == 'echt' else e['offline']['datum']})"
             for e in betroffen[:5])
-        return (f"{len(betroffen)} Spieler haben zwei Staende, weil der Quellserver die "
+        return (f"{len(betroffen)} Spieler haben zwei Stände, weil der Quellserver die "
                 f"Anmeldeart gewechselt hat: {namen}"
                 f"{' und weitere' if len(betroffen) > 5 else ''}. Der Manager nimmt jeweils "
-                f"den ZULETZT GESPIELTEN Stand; der andere wird nicht geloescht, sondern "
+                f"den ZULETZT GESPIELTEN Stand; der andere wird nicht gelöscht, sondern "
                 f"als '<uuid>.dat.ersetzt' daneben aufgehoben - falls die Wahl falsch war, "
-                f"laesst sie sich von Hand umkehren.")
+                f"lässt sie sich von Hand umkehren.")
 
     erwartet = erwartete_uuid_art(ziel)
     if erwartet == "unklar" or erwartet == gemessen:
@@ -1121,8 +1121,8 @@ def warnungen(quelle: Server, ziel: Server, *, welt: bool) -> list[str]:
     # Spigot -> Paper, auch wenn beide Typen zur Bukkit-Familie gehoeren.
     if welt and qt in {"paper", "purpur", "folia"} and zt in SPIGOT_LAYOUT_TYPEN:
         liste.append(
-            f"Der Weg von {quelle.server_type} zurueck zu {ziel.server_type} ist von Paper "
-            f"ausdruecklich NICHT unterstuetzt - Datenverlust ist laut Hersteller moeglich. "
+            f"Der Weg von {quelle.server_type} zurück zu {ziel.server_type} ist von Paper "
+            f"ausdrücklich NICHT unterstützt - Datenverlust ist laut Hersteller möglich. "
             f"Bitte vorher ein eigenes Backup anlegen, auf das du dich verlassen kannst.")
 
     if welt and hat_zwei_strukturen(quelle):
@@ -1130,24 +1130,24 @@ def warnungen(quelle: Server, ziel: Server, *, welt: bool) -> list[str]:
 
     if welt and qt in MOD_TYPEN and (zt in BUKKIT_TYPEN or zt == "vanilla"):
         liste.append(
-            f"Die Welt kommt von einem Server mit Mods, '{ziel.name}' laeuft ohne. Bloecke "
-            f"und Gegenstaende aus Mods verschwinden beim Laden still (Mod-Bloecke werden zu "
+            f"Die Welt kommt von einem Server mit Mods, '{ziel.name}' läuft ohne. Blöcke "
+            f"und Gegenstände aus Mods verschwinden beim Laden still (Mod-Blöcke werden zu "
             f"Luft, Mod-Items aus Kisten und Inventaren fallen weg), und Mod-Dimensionen "
             f"sind nicht erreichbar. Die Chunk-Dateien belegen trotzdem weiter Platz.")
 
     if welt and qt in MOD_TYPEN and zt in MOD_TYPEN and qt != zt:
         liste.append(
             f"Die Welt wechselt von {quelle.server_type} auf {ziel.server_type}. Der "
-            f"Vanilla-Anteil laeuft weiter, aber alles aus Mods, die es auf dem anderen "
+            f"Vanilla-Anteil läuft weiter, aber alles aus Mods, die es auf dem anderen "
             f"Loader nicht gibt, verschwindet beim Laden - ohne Meldung.")
 
     if welt and qt in {"forge", "neoforge"} and zt in {"forge", "neoforge"}:
         liste.append(
             "Forge und NeoForge speichern pro Welt eine Zuordnung von Mod-Inhalten zu "
             "internen Nummern. Fehlen auf dem Zielserver Mods, die in der Welt vorkommen, "
-            "meldet der Loader beim Start fehlende Registry-Eintraege und entfernt sie beim "
-            "naechsten Speichern endgueltig aus der Welt. Vor dem ersten Start pruefen, ob "
-            "die Mod-Liste uebereinstimmt.")
+            "meldet der Loader beim Start fehlende Registry-Einträge und entfernt sie beim "
+            "nächsten Speichern endgültig aus der Welt. Vor dem ersten Start prüfen, ob "
+            "die Mod-Liste übereinstimmt.")
 
     if welt:
         from app.services.server_service import read_server_property
@@ -1157,7 +1157,7 @@ def warnungen(quelle: Server, ziel: Server, *, welt: bool) -> list[str]:
             if (read_server_property(ziel, schluessel) or "").strip().lower() == "false":
                 liste.append(
                     f"'{ziel.name}' hat {schluessel}=false - das {dimension} ist dort "
-                    f"abgeschaltet. Die Dateien kommen an, aber das Portal fuehrt nirgendwo "
+                    f"abgeschaltet. Die Dateien kommen an, aber das Portal führt nirgendwo "
                     f"hin, bis der Wert umgestellt ist.")
 
     if welt:
@@ -1172,12 +1172,12 @@ def warnungen(quelle: Server, ziel: Server, *, welt: bool) -> list[str]:
                for rest in ("nether", "the_end")):
             liste.append(
                 "ALLES GEBAUTE BLEIBT: Nether und End werden nicht neu erzeugt, sondern "
-                "mitsamt ihren Chunk-Dateien uebernommen. Was ihr gebaut oder erkundet "
-                "habt, ist danach unveraendert da. "
-                "Was sich aendert: in der getrennten Struktur hat jede Dimension eigene "
-                "Werte fuer Seed, Weltgrenze, Spielregeln, Zeit und Wetter; nach dem "
-                "Zusammenlegen gelten die der Hauptwelt. Spuerbar ist das nur bei "
-                "Gelaende, das NOCH NIE betreten wurde - dort kann an der Grenze des "
+                "mitsamt ihren Chunk-Dateien übernommen. Was ihr gebaut oder erkundet "
+                "habt, ist danach unverändert da. "
+                "Was sich ändert: in der getrennten Struktur hat jede Dimension eigene "
+                "Werte für Seed, Weltgrenze, Spielregeln, Zeit und Wetter; nach dem "
+                "Zusammenlegen gelten die der Hauptwelt. Spürbar ist das nur bei "
+                "Gelände, das NOCH NIE betreten wurde - dort kann an der Grenze des "
                 "Erkundeten eine sichtbare Naht entstehen, weil neue Chunks mit dem Seed "
                 "der Hauptwelt erzeugt werden.")
 
@@ -1248,9 +1248,9 @@ def _passe_identitaet_an(quelle: Server, ziel: Server, welt: Path,
 
     ziel_art = erwartete_uuid_art(ziel)
     if ziel_art == "unklar":
-        return ["Spieleridentitaet nicht angepasst: beim Zielserver laesst sich nicht "
+        return ["Spieleridentität nicht angepasst: beim Zielserver lässt sich nicht "
                 "feststellen, ob er echte Minecraft-UUIDs verwendet (server.properties "
-                "fehlt oder ist unvollstaendig)."]
+                "fehlt oder ist unvollständig)."]
 
     # Die Spielerdateien und damit die Kandidaten stehen im Hauptweltordner.
     zuordnung, offen = wis.baue_zuordnung(welt, basis(quelle), ziel_art,
@@ -1267,17 +1267,17 @@ def _passe_identitaet_an(quelle: Server, ziel: Server, welt: Path,
             gesamt["aufgeloest"] += teil.get("aufgeloest") or []
         if gesamt.get("aufgeloest"):
             meldungen.append(
-                f"{len(gesamt['aufgeloest'])} Spieler hatten zwei Staende - es gilt "
+                f"{len(gesamt['aufgeloest'])} Spieler hatten zwei Stände - es gilt "
                 f"jeweils der zuletzt gespielte, der andere liegt als '.ersetzt' daneben.")
         meldungen.append(
-            f"Spieleridentitaet auf {len(zuordnung)} Spieler umgestellt "
+            f"Spieleridentität auf {len(zuordnung)} Spieler umgestellt "
             f"({'echte Minecraft-UUIDs' if ziel_art == 'v4' else 'serverseitig erzeugte UUIDs'}): "
             f"{gesamt['dateien']} Spielerdatei(en) umbenannt, {gesamt['chunks']} Chunk(s) "
-            f"und {gesamt['dat']} Weltdatei(en) angepasst - ueber alle Dimensionen hinweg, "
+            f"und {gesamt['dat']} Weltdatei(en) angepasst - über alle Dimensionen hinweg, "
             f"damit Haustiere, Dorfbewohner-Ruf und Inventare zugeordnet bleiben.")
     if offen:
         meldungen.append(
-            f"Fuer {len(offen)} Spieler liess sich die neue UUID nicht bestimmen: "
+            f"Für {len(offen)} Spieler liess sich die neue UUID nicht bestimmen: "
             f"{', '.join(offen[:4])}{' ...' if len(offen) > 4 else ''}. Ihre Inventare und "
             f"Haustiere bleiben unzugeordnet.")
     return meldungen
@@ -1356,7 +1356,7 @@ def _uebernimm_zusatzwelten(quelle: Server, ziel: Server, *, spielerdaten: bool,
             beiseite = _tausche_welt(ziel_base, name, temp, f"{stempel}_{name}")
         except Exception as exc:  # noqa: BLE001 - eine Zusatzwelt darf den Transfer nicht kippen
             shutil.rmtree(temp, ignore_errors=True)
-            meldungen.append(f"Weitere Welt '{name}' NICHT uebernommen: {exc}")
+            meldungen.append(f"Weitere Welt '{name}' NICHT übernommen: {exc}")
             continue
         shutil.rmtree(temp, ignore_errors=True)
         for weg in beiseite:
@@ -1364,7 +1364,7 @@ def _uebernimm_zusatzwelten(quelle: Server, ziel: Server, *, spielerdaten: bool,
         uebernommen.append(name)
 
     if uebernommen:
-        meldungen.insert(0, f"{len(uebernommen)} weitere Welt(en) uebernommen: "
+        meldungen.insert(0, f"{len(uebernommen)} weitere Welt(en) übernommen: "
                             f"{', '.join(uebernommen)}.")
     return meldungen
 
@@ -1487,7 +1487,7 @@ def _zwei_strukturen_meldung(quelle: Server, base: Path, name: str) -> str:
             # "0 MB" waere irrefuehrend - gerade bei der Altlast ist "fast leer" die
             # entscheidende Information.
             groesse = f"{max(1, bytes_gesamt // 1024)} KB"
-        return f"{groesse}, zuletzt geaendert {datum}"
+        return f"{groesse}, zuletzt geändert {datum}"
 
     eigene = [base / f"{name}_nether", base / f"{name}_the_end"]
     innere = [base / name / relativ
@@ -1505,9 +1505,9 @@ def _zwei_strukturen_meldung(quelle: Server, base: Path, name: str) -> str:
         f"'{quelle.name}' hat die Dimensionen gleichzeitig in zwei Strukturen. "
         f"Eigene Ordner: {_angabe(eigene)}. Unterordner in '{name}': {_angabe(innere)}. "
         f"Weil der Server {quelle.server_type} {quelle.mc_version} ist, gelten dort {gilt} - "
-        f"nur die werden uebernommen. {altlast[:1].upper()}{altlast[1:]} sind ein Rest "
+        f"nur die werden übernommen. {altlast[:1].upper()}{altlast[1:]} sind ein Rest "
         f"aus einer "
-        f"frueheren Installation und bleiben zurueck. Falls das nicht stimmt, den Transfer "
+        f"früheren Installation und bleiben zurück. Falls das nicht stimmt, den Transfer "
         f"abbrechen und die Ordner erst im Dateimanager bereinigen.")
 
 
@@ -1520,21 +1520,21 @@ def pruefe_transfer(quelle: Server, ziel: Server, *, welt: bool, configs: bool,
     if quelle.id == ziel.id:
         raise ValueError("Quelle und Ziel sind derselbe Server.")
     if not (welt or configs or erweiterungen or zusatzwelten or zugangslisten):
-        raise ValueError("Es wurde nichts zum Uebernehmen ausgewaehlt.")
+        raise ValueError("Es wurde nichts zum Übernehmen ausgewählt.")
 
     for srv, rolle in ((quelle, "Quellserver"), (ziel, "Zielserver")):
         if (srv.status or "").strip().lower() == "provisioning":
             raise ValueError(f"Der {rolle} wird gerade erstellt oder kopiert - bitte warten.")
         if is_running(srv.id):
             raise ValueError(f"Bitte den {rolle} zuerst stoppen - bei laufendem Server sind die "
-                             f"Weltdateien gesperrt und die Kopie waere unvollstaendig.")
+                             f"Weltdateien gesperrt und die Kopie wäre unvollständig.")
         if not Path(srv.base_path).expanduser().is_dir():
             raise ValueError(f"Ordner des {rolle}s nicht gefunden: {srv.base_path}")
 
     quell_pfad, ziel_pfad = basis(quelle), basis(ziel)
     if (quell_pfad == ziel_pfad or quell_pfad.is_relative_to(ziel_pfad)
             or ziel_pfad.is_relative_to(quell_pfad)):
-        raise ValueError("Die beiden Serverordner liegen ineinander - Uebernahme abgebrochen.")
+        raise ValueError("Die beiden Serverordner liegen ineinander - Übernahme abgebrochen.")
 
     if welt:
         if not welt_ordner(quelle):
@@ -1547,8 +1547,8 @@ def pruefe_transfer(quelle: Server, ziel: Server, *, welt: bool, configs: bool,
             # Welt und bekommt einen leeren Ordner, aus dem der Server neu generiert.
             raise ValueError(
                 f"Im Ordner '{level_name(quelle)}' von '{quelle.name}' fehlt die level.dat - "
-                f"das ist keine vollstaendige Welt. Die Uebernahme wuerde die Welt des "
-                f"Zielservers loeschen und nichts Brauchbares an ihre Stelle setzen.")
+                f"das ist keine vollständige Welt. Die Übernahme würde die Welt des "
+                f"Zielservers löschen und nichts Brauchbares an ihre Stelle setzen.")
 
         abwaerts = pruefe_richtung(quelle, ziel)
         if abwaerts:
@@ -1589,7 +1589,7 @@ def uebertrage(db: Session, *, quelle: Server, ziel: Server, welt: bool = True,
     # kann (Doppelklick auf "Uebernehmen", zweiter Tab, zweiter Admin).
     if not server_service.try_lock_servers_for_file_copy((quell_id, ziel_id)):
         raise ValueError("An den Dateien eines der beiden Server wird gerade gearbeitet - "
-                         "eine Kopie oder eine andere Uebernahme laeuft noch. Bitte warten.")
+                         "eine Kopie oder eine andere Übernahme läuft noch. Bitte warten.")
     try:
         pruefe_transfer(quelle, ziel, welt=welt, configs=configs,
                         erweiterungen=erweiterungen, zusatzwelten=zusatzwelten,
@@ -1600,7 +1600,7 @@ def uebertrage(db: Session, *, quelle: Server, ziel: Server, welt: bool = True,
         raise
 
     process_service.report_progress(ziel_id, active=True, stage="transfer", percent=0,
-                                    message="Uebernahme wird vorbereitet ...")
+                                    message="Übernahme wird vorbereitet ...")
 
     if not run_async:
         _fuehre_aus(db, quell_id, ziel_id, optionen, user_id)
@@ -1643,7 +1643,7 @@ def _protokoll(ziel_id: int, text: str) -> None:
     try:
         from app.services.console_service import console_service
 
-        console_service.append_output(ziel_id, f"[Uebernahme] {text}")
+        console_service.append_output(ziel_id, f"[Übernahme] {text}")
     except Exception:  # noqa: BLE001 - ein fehlendes Protokoll darf den Transfer nicht kippen
         pass
 
@@ -1696,7 +1696,7 @@ def _tausche_welt(ziel_base: Path, ziel_welt: str, temp: Path, stempel: str) -> 
             if weg.exists():
                 # Ein Rest, den wir nicht wegbekommen (offenes Handle). Abbrechen, bevor
                 # rename den Originalordner auf etwas Halbes schiebt.
-                raise OSError(f"Zwischenordner '{weg.name}' laesst sich nicht entfernen.")
+                raise OSError(f"Zwischenordner '{weg.name}' lässt sich nicht entfernen.")
             platz.rename(weg)   # gleiches Laufwerk -> nur ein Verzeichniseintrag, kein Kopieren
             beiseite.append((weg, platz))
         for ordner in sorted(temp.iterdir()):
@@ -1713,8 +1713,8 @@ def _tausche_welt(ziel_base: Path, ziel_welt: str, temp: Path, stempel: str) -> 
             # Nicht verschweigen: die alte Welt ist da, heisst aber anders. Sonst sucht der
             # Nutzer eine Welt, die er fuer geloescht haelt.
             raise OSError(
-                f"{exc} - ausserdem liess sich die bisherige Welt nicht zurueckbenennen. "
-                f"Ihre Daten liegen unveraendert im Serverordner unter: "
+                f"{exc} - ausserdem liess sich die bisherige Welt nicht zurückbenennen. "
+                f"Ihre Daten liegen unverändert im Serverordner unter: "
                 f"{', '.join(offen)}") from exc
         raise
     return [weg for weg, _ in beiseite]
@@ -1758,7 +1758,7 @@ def _uebernimm_welt(quelle: Server, ziel: Server, *, spielerdaten: bool, stempel
         frei = 0
     if gesamt and frei and frei < gesamt + 256 * 1024 * 1024:
         raise ValueError(
-            f"Nicht genug freier Speicher beim Zielserver (benoetigt ~{gesamt // (1024 * 1024)} "
+            f"Nicht genug freier Speicher beim Zielserver (benötigt ~{gesamt // (1024 * 1024)} "
             f"MB, frei ~{frei // (1024 * 1024)} MB).")
 
     temp = ziel_base / f".uebernahme_{stempel}"
@@ -1821,9 +1821,9 @@ def _uebernimm_welt(quelle: Server, ziel: Server, *, spielerdaten: bool, stempel
         if wichtig:
             raise ValueError(
                 f"{len(wichtig)} Weltdatei(en) liessen sich nicht kopieren, darunter "
-                f"{', '.join(wichtig[:3])}. Das waeren fehlende Gelaendeteile oder "
-                f"Spielerdaten - die Uebernahme wurde abgebrochen, die Welt des "
-                f"Zielservers ist unveraendert. Meist haelt ein Virenscanner oder ein "
+                f"{', '.join(wichtig[:3])}. Das wären fehlende Geländeteile oder "
+                f"Spielerdaten - die Übernahme wurde abgebrochen, die Welt des "
+                f"Zielservers ist unverändert. Meist hält ein Virenscanner oder ein "
                 f"offenes Fenster die Dateien fest; nach einem Moment erneut versuchen.")
 
         melde(84, "Welt wird auf die Struktur des Zielservers gebracht ...")
@@ -1832,7 +1832,7 @@ def _uebernimm_welt(quelle: Server, ziel: Server, *, spielerdaten: bool, stempel
         meldungen += _sortiere_weltglobal_falls_noetig(quelle, ziel, temp / ziel_welt)
         behalten: list[str] = []
         if not spielerdaten:
-            melde(86, "Spielerdaten des Zielservers werden uebernommen ...")
+            melde(86, "Spielerdaten des Zielservers werden übernommen ...")
             behalten = _behalte_spielerdaten(ziel_base / ziel_welt, temp / ziel_welt)
 
         if level_name(quelle) != ziel_welt:
@@ -1841,13 +1841,13 @@ def _uebernimm_welt(quelle: Server, ziel: Server, *, spielerdaten: bool, stempel
             meldungen += wms.setze_weltnamen(temp / ziel_welt, ziel_welt)
 
         if spielerdaten:
-            melde(86, "Spieleridentitaet wird angepasst ...")
+            melde(86, "Spieleridentität wird angepasst ...")
             # Nach dem Stil-Umbau: temp enthaelt genau die Ordner, die ans Ziel gehen.
             meldungen += _passe_identitaet_an(
                 quelle, ziel, temp / ziel_welt,
                 weitere=[temp / f"{ziel_welt}_nether", temp / f"{ziel_welt}_the_end"])
 
-        melde(87, "Bisherige Welt wird abgeloest ...")
+        melde(87, "Bisherige Welt wird abgelöst ...")
         beiseite = _tausche_welt(ziel_base, ziel_welt, temp, stempel)
     except BaseException:
         shutil.rmtree(temp, ignore_errors=True)
@@ -1872,7 +1872,7 @@ def _uebernimm_welt(quelle: Server, ziel: Server, *, spielerdaten: bool, stempel
             continue
 
     ordner_text = ", ".join(p.name for p in quell_ordner)
-    meldungen.insert(0, f"Welt '{quell_welt}' von '{quelle.name}' uebernommen "
+    meldungen.insert(0, f"Welt '{quell_welt}' von '{quelle.name}' übernommen "
                         f"(als '{ziel_welt}', Quellordner: {ordner_text}).")
     if not spielerdaten:
         text = ("Spielerdaten der Quelle (Inventare, Positionen, Statistiken, Fortschritte) "
@@ -1882,9 +1882,9 @@ def _uebernimm_welt(quelle: Server, ziel: Server, *, spielerdaten: bool, stempel
         meldungen.append(text)
     if entwertet:
         meldungen.append(
-            f"Die Welt-Identitaet ist mitgewandert, damit Spielerpositionen und "
+            f"Die Welt-Identität ist mitgewandert, damit Spielerpositionen und "
             f"weltgebundene Plugin-Daten weiter passen. Damit es sie nicht zweimal gibt, "
-            f"bekommt '{quelle.name}' beim naechsten Start eine neue "
+            f"bekommt '{quelle.name}' beim nächsten Start eine neue "
             f"({', '.join(entwertet)}).")
     if uebersprungen:
         meldungen.append(f"{len(uebersprungen)} Datei(en) waren gesperrt und fehlen in der Kopie.")
@@ -1983,9 +1983,9 @@ def _uebernimm_configs(quelle: Server, ziel: Server) -> list[str]:
             # die Einstellungen fuer uebernommen.
             misslungen.append(name)
     if dateien:
-        meldungen.append(f"{dateien} Config-Datei(en) uebernommen.")
+        meldungen.append(f"{dateien} Config-Datei(en) übernommen.")
     if misslungen:
-        meldungen.append(f"NICHT uebernommen (gesperrt oder nicht schreibbar): "
+        meldungen.append(f"NICHT übernommen (gesperrt oder nicht schreibbar): "
                          f"{', '.join(misslungen)}")
     if not dateien and not misslungen:
         meldungen.append("Keine der bekannten Config-Dateien war beim Quellserver vorhanden.")
@@ -2001,12 +2001,12 @@ def _uebernimm_configs(quelle: Server, ziel: Server) -> list[str]:
             continue
         if not familie_passt:
             meldungen.append(
-                f"Ordner '{name}' NICHT uebernommen: bei {quelle.server_type} enthaelt er "
+                f"Ordner '{name}' NICHT übernommen: bei {quelle.server_type} enthält er "
                 f"etwas anderes als bei {ziel.server_type}.")
             continue
         uebersprungen = _robust_copy_tree(quell_ordner, ziel_base / name)
-        text = (f"Ordner '{name}' uebernommen - gleichnamige Dateien wurden ersetzt, "
-                f"zusaetzliche Dateien des Zielservers bleiben stehen.")
+        text = (f"Ordner '{name}' übernommen - gleichnamige Dateien wurden ersetzt, "
+                f"zusätzliche Dateien des Zielservers bleiben stehen.")
         if uebersprungen:
             text += f" {len(uebersprungen)} Datei(en) gesperrt."
         meldungen.append(text)
@@ -2021,7 +2021,7 @@ def _uebernimm_configs(quelle: Server, ziel: Server) -> list[str]:
     if geschuetzt:
         meldungen.append(
             f"Netzwerk-Einstellungen des Zielservers in {', '.join(geschuetzt)} "
-            f"beibehalten (Proxy-Weiterleitung und Geheimnis gehoeren zu diesem Server).")
+            f"beibehalten (Proxy-Weiterleitung und Geheimnis gehören zu diesem Server).")
     return meldungen
 
 
@@ -2051,8 +2051,8 @@ def _fuehre_usercache_zusammen(quell_base: Path, ziel_base: Path) -> list[str]:
                               encoding="utf-8")
     except OSError:
         return []
-    return [f"Namensspeicher (usercache.json) zusammengefuehrt: {len(nach_uuid)} Spieler - "
-            f"damit bleiben Name und UUID auch fuer spaetere Umzuege zuordenbar."]
+    return [f"Namensspeicher (usercache.json) zusammengeführt: {len(nach_uuid)} Spieler - "
+            f"damit bleiben Name und UUID auch für spätere Umzüge zuordenbar."]
 
 
 def _uebernimm_inhalts_eintraege(db, quelle: Server, ziel: Server) -> list[str]:
@@ -2103,10 +2103,10 @@ def _uebernimm_inhalts_eintraege(db, quelle: Server, ziel: Server) -> list[str]:
             db.rollback()
         except Exception:  # noqa: BLE001
             pass
-        return [f"Die Inhaltsliste konnte nicht uebernommen werden ({exc}) - die Dateien "
-                f"sind da, aber Updates ueber den Manager funktionieren fuer sie nicht."]
+        return [f"Die Inhaltsliste konnte nicht übernommen werden ({exc}) - die Dateien "
+                f"sind da, aber Updates über den Manager funktionieren für sie nicht."]
 
-    return [f"{uebernommen} Eintrag/Eintraege der Inhaltsliste uebernommen - damit kennt "
+    return [f"{uebernommen} Einträge der Inhaltsliste übernommen - damit kennt "
             f"der Manager Herkunft und Version der Dateien und kann sie aktualisieren."]
 
 
@@ -2126,7 +2126,7 @@ def aktualisiere_inhalte_auf_zielversion(db, ziel: Server,
             db, ziel, user_id, content_types={"mod", "plugin", "datapack"})
     except Exception as exc:  # noqa: BLE001
         return [f"Die Aktualisierung auf {ziel.mc_version} ist fehlgeschlagen ({exc}). "
-                f"Die uebernommenen Dateien sind unveraendert."]
+                f"Die übernommenen Dateien sind unverändert."]
 
     meldungen: list[str] = []
     if hinweise:
@@ -2136,7 +2136,7 @@ def aktualisiere_inhalte_auf_zielversion(db, ziel: Server,
         meldungen.append("Nicht aktualisiert: " + " ".join(warnungen[:6])
                          + (" ..." if len(warnungen) > 6 else ""))
     if not meldungen:
-        meldungen.append(f"Alle uebernommenen Inhalte passen bereits zu "
+        meldungen.append(f"Alle übernommenen Inhalte passen bereits zu "
                          f"{ziel.mc_version}.")
     return meldungen
 
@@ -2158,7 +2158,7 @@ def _uebernimm_erweiterungen(quelle: Server, ziel: Server) -> list[str]:
     name = art["ordner"]
     quell_ordner = basis(quelle) / name
     if not quell_ordner.is_dir():
-        return [f"Der Quellserver hat keinen Ordner '{name}' - uebersprungen."]
+        return [f"Der Quellserver hat keinen Ordner '{name}' - übersprungen."]
 
     ziel_ordner = basis(ziel) / name
     ziel_ordner.mkdir(parents=True, exist_ok=True)
@@ -2182,14 +2182,14 @@ def _uebernimm_erweiterungen(quelle: Server, ziel: Server) -> list[str]:
     uebersprungen = _robust_copy_tree(quell_ordner, ziel_ordner, skip=_ohne_update)
     angekommen = len([p for p in (ziel_ordner).glob("*.jar")
                       if p.name not in geblieben])
-    text = f"'{name}': {angekommen} JAR-Datei(en) uebernommen, {entfernt} alte entfernt."
+    text = f"'{name}': {angekommen} JAR-Datei(en) übernommen, {entfernt} alte entfernt."
     if uebersprungen:
         text += f" {len(uebersprungen)} Datei(en) gesperrt."
     meldungen = [text]
     if geblieben:
         meldungen.append(
             f"ACHTUNG: diese alten Dateien liessen sich nicht entfernen und laufen jetzt "
-            f"neben den neuen: {', '.join(geblieben)}. Bitte von Hand loeschen, bevor der "
+            f"neben den neuen: {', '.join(geblieben)}. Bitte von Hand löschen, bevor der "
             f"Server startet.")
     return meldungen
 
@@ -2227,16 +2227,16 @@ def _fuehre_aus(db: Session, quell_id: int, ziel_id: int, optionen: dict,
         except Exception as exc:  # noqa: BLE001
             # Ohne Sicherung wird nichts angefasst - sonst gaebe es keinen Weg zurueck.
             raise ValueError(f"Die Sicherung des Zielservers ist fehlgeschlagen, deshalb wurde "
-                             f"nichts veraendert: {exc}") from exc
+                             f"nichts verändert: {exc}") from exc
         # Die Zusage "vorher wird gesichert" muss stimmen, nicht nur protokolliert werden -
         # gleich danach wird die bisherige Welt des Ziels endgueltig geloescht. Hat das Ziel
         # noch gar keine Welt, ist eine weltlose Sicherung dagegen richtig.
         if optionen["welt"] and welt_ordner(ziel) and not _sicherung_enthaelt_welt(
                 sicherung, level_name(ziel)):
             raise ValueError(
-                f"Die Sicherung '{sicherung.backup_name}' enthaelt die Welt "
+                f"Die Sicherung '{sicherung.backup_name}' enthält die Welt "
                 f"'{level_name(ziel)}' des Zielservers nicht - deshalb wurde nichts "
-                f"veraendert. Ohne brauchbare Sicherung gibt es keinen Weg zurueck.")
+                f"verändert. Ohne brauchbare Sicherung gibt es keinen Weg zurück.")
         meldungen.append(f"Sicherung '{sicherung.backup_name}' angelegt ({umfang}).")
 
         # Auch hier protokollieren: die Vorschau kann uebergangen worden sein (direkter
@@ -2262,16 +2262,16 @@ def _fuehre_aus(db: Session, quell_id: int, ziel_id: int, optionen: dict,
                 quelle, ziel, _LETZTE_ZUORDNUNG.get(ziel_id, {}))
 
         if optionen.get("zusatzwelten"):
-            melde(88, "Weitere Welten werden uebernommen ...")
+            melde(88, "Weitere Welten werden übernommen ...")
             meldungen += _uebernimm_zusatzwelten(
                 quelle, ziel, spielerdaten=optionen["spielerdaten"], stempel=stempel,
                 melde=melde)
 
         if optionen["configs"]:
-            melde(90, "Configs werden uebernommen ...")
+            melde(90, "Configs werden übernommen ...")
             meldungen += _uebernimm_configs(quelle, ziel)
         if optionen["erweiterungen"]:
-            melde(95, "Plugins/Mods werden uebernommen ...")
+            melde(95, "Plugins/Mods werden übernommen ...")
             meldungen += _uebernimm_erweiterungen(quelle, ziel)
             # Erst JETZT, nachdem die Plugin-Daten da sind: der Weltname steckt in ihren
             # Ordnernamen UND in ihren Dateien.
@@ -2292,7 +2292,7 @@ def _fuehre_aus(db: Session, quell_id: int, ziel_id: int, optionen: dict,
                 meldungen += aktualisiere_inhalte_auf_zielversion(db, ziel, user_id)
 
         if optionen.get("zugangslisten"):
-            melde(97, "Zugangslisten werden uebernommen ...")
+            melde(97, "Zugangslisten werden übernommen ...")
             from app.services import player_data_service as pds2
 
             meldungen += pds2.uebernimm_zugangslisten(basis(quelle), basis(ziel))
@@ -2306,8 +2306,8 @@ def _fuehre_aus(db: Session, quell_id: int, ziel_id: int, optionen: dict,
         luecken = [z for z in meldungen if "gesperrt" in z or "fehlen" in z]
         process_service.report_progress(
             ziel_id, active=False, stage="stopped", percent=100,
-            message=("Uebernahme abgeschlossen." if not luecken else
-                     f"Uebernahme abgeschlossen, aber unvollstaendig: {luecken[0]}"))
+            message=("Übernahme abgeschlossen." if not luecken else
+                     f"Übernahme abgeschlossen, aber unvollständig: {luecken[0]}"))
         try:
             audit_service.log_action(
                 db, action="server.transfer", user_id=user_id, server_id=ziel_id,
@@ -2323,7 +2323,7 @@ def _fuehre_aus(db: Session, quell_id: int, ziel_id: int, optionen: dict,
             _protokoll(ziel_id, zeile)
         _protokoll(ziel_id, f"FEHLGESCHLAGEN: {exc}")
         process_service.report_progress(ziel_id, active=False, stage="error", percent=0,
-                                        message=f"Uebernahme fehlgeschlagen: {exc}")
+                                        message=f"Übernahme fehlgeschlagen: {exc}")
         try:
             audit_service.log_action(db, action="server.transfer_failed", user_id=user_id,
                                      server_id=ziel_id, details=f"source={quell_id} {exc}")

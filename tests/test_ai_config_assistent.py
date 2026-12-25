@@ -323,7 +323,7 @@ def test_gesperrter_vorschlag_des_modells_erreicht_das_formular_nicht(
     assert "level-name" not in schluessel
     assert "view-distance" in schluessel
     assert any(a["schluessel"] == "level-name" for a in ergebnis["abgelehnt"])
-    assert any("nicht uebernommen" in h for h in ergebnis["hinweise"])
+    assert any("nicht übernommen" in h for h in ergebnis["hinweise"])
 
 
 def test_leere_datei_wird_ohne_aufruf_abgelehnt(client, monkeypatch, tmp_path):
@@ -448,7 +448,7 @@ def test_dateiseite_zeigt_den_assistenten(client, tmp_path):
     _login_super(client)
     seite = client.get(f"/servers/{server_id}/files?file=server.properties&mode=assistant")
     assert seite.status_code == 200
-    assert "KI-Vorschlag fuer diese Einstellungen" in seite.text
+    assert "KI-Vorschlag für diese Einstellungen" in seite.text
     assert "kic-senden-knopf" in seite.text
     # Der Hinweis, dass nichts geschrieben wird, muss auf der Seite stehen.
     assert "Geschrieben wird nichts" in seite.text

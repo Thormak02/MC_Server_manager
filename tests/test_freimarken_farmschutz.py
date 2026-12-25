@@ -188,7 +188,7 @@ def test_ein_veralteter_stand_wird_abgewiesen(tmp_path):
     vorher = datei.read_bytes()
     with pytest.raises(dienst.FarmschutzFehler) as fehler:
         dienst.setze_regeln(server, dienst.AB_WERK, stand=stand)
-    assert "geaendert" in str(fehler.value)
+    assert "geändert" in str(fehler.value)
     assert datei.read_bytes() == vorher
 
 

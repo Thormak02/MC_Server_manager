@@ -40,7 +40,7 @@ class Step:
 def load_replay(data: bytes) -> list[Record]:
     """Roh-Bytes einer .replay-Datei in Records zerlegen."""
     if data[: len(_MAGIC)] != _MAGIC:
-        raise ValueError("keine gueltige .replay-Datei (Magic fehlt)")
+        raise ValueError("keine gültige .replay-Datei (Magic fehlt)")
     off = len(_MAGIC)
     records: list[Record] = []
     while off < len(data):

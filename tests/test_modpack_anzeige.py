@@ -69,8 +69,7 @@ def test_dashboard_und_detail_zeigen_die_version(client, tmp_path):
 
     detail = client.get(f"/servers/{mit}")
     assert detail.status_code == 200
-    assert "Modpack-Version" in detail.text
-    assert ">2.41<" in detail.text
+    assert "<dt>Modpack</dt><dd>ATM 2.41</dd>" in detail.text
 
 
 def test_vorgemerkte_version_gilt_nicht_als_installiert(client, tmp_path):

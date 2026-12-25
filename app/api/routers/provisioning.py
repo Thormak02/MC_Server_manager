@@ -178,7 +178,7 @@ def create_server_action(
         except ValueError:
             template = None
         if template is None:
-            push_flash(request, "Template nicht gefunden.", "error")
+            push_flash(request, "Vorlage nicht gefunden.", "error")
             return RedirectResponse(url="/servers/create", status_code=303)
     elif not template_wahl and server_type.strip():
         template = template_service.get_default_template(db, server_type.strip().lower())
@@ -250,7 +250,7 @@ def create_server_action(
     try:
         server, notes = provisioning_service.create_server_instance(db, payload)
     except Exception as exc:
-        push_flash(request, f"Server-Erstellung fehlgeschlagen: {exc}", "error")
+        push_flash(request, f"Server konnte nicht erstellt werden: {exc}", "error")
         return RedirectResponse(url="/servers/create", status_code=303)
 
     # Datei-Vorlagen (server.properties, spigot.yml, ...) des Templates. Der Ordner ist
@@ -260,8 +260,8 @@ def create_server_action(
     notes = list(notes) + datei_vorlage_service.wende_bei_erstellung_an(db, server, template)
     if template is not None and versions_vorlage is None:
         notes.append(
-            f"Standard-Template '{template.name}' ist fuer Minecraft {template.mc_version}: "
-            "Loader, Java-Profil und Startparameter wurden darum nicht uebernommen.")
+            f"Die Vorlage '{template.name}' ist für Minecraft {template.mc_version}: "
+            "Loader, Java und Startparameter wurden darum nicht übernommen.")
 
     audit_service.log_action(
         db,
@@ -289,9 +289,8 @@ def create_server_action(
 
         freimarken_einrichtung_service.starte(server.id)
         teile.append(
-            "Die Einrichtung laeuft jetzt: Plugin bauen, ablegen, config.yml, MariaDB, "
-            "Zugangsdaten. Das dauert einige Minuten - der Fortschritt steht auf dieser "
-            "Seite.")
+            "Die Einrichtung läuft jetzt und dauert einige Minuten. Den Fortschritt "
+            "siehst du auf dieser Seite.")
         push_flash(request, " ".join(teile), "success")
         # Das Ziel ist BEDINGT: Fuer einen gewoehnlichen Server bleibt die Serverseite
         # richtig, und zwei Proben rechnen die Server-Id aus genau dieser Adresse

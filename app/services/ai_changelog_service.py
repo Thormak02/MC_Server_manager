@@ -39,19 +39,19 @@ WERKZEUG_NAME = "changelog_bericht"
 WERKZEUG = {
     "name": WERKZEUG_NAME,
     "description": ("Bericht zu den vorgelegten Changelogs eines Minecraft-Mods oder "
-                    "-Plugins: was sich aendert, was bestehende Installationen bricht, "
+                    "-Plugins: was sich ändert, was bestehende Installationen bricht, "
                     "und ob das Update jetzt gefahrlos ist."),
     "input_schema": {
         "type": "object",
         "properties": {
             "zusammenfassung": {
                 "type": "string",
-                "description": "Zwei bis fuenf Saetze: was aendert sich fuer den Betreiber "
-                               "dieses Servers. Keine Aufzaehlung der Commits.",
+                "description": "Zwei bis fünf Sätze: was ändert sich für den Betreiber "
+                               "dieses Servers. Keine Aufzählung der Commits.",
             },
             "breaking": {
                 "type": "array",
-                "description": "Aenderungen, die eine bestehende Installation brechen oder "
+                "description": "Änderungen, die eine bestehende Installation brechen oder "
                                "einen Eingriff verlangen. Leer, wenn es keine gibt - "
                                "nichts erfinden.",
                 "items": {
@@ -68,14 +68,14 @@ WERKZEUG = {
             },
             "wichtig": {
                 "type": "array",
-                "description": "Weitere nennenswerte Aenderungen ohne Bruch "
+                "description": "Weitere nennenswerte Änderungen ohne Bruch "
                                "(Fehlerbehebungen, neue Einstellungen).",
                 "items": {"type": "string"},
             },
             "empfehlung": {
                 "type": "string",
                 "enum": ["jetzt", "pruefen", "warten"],
-                "description": "'jetzt' = gefahrlos; 'pruefen' = erst ein Schritt noetig "
+                "description": "'jetzt' = gefahrlos; 'prüfen' = erst ein Schritt nötig "
                                "(Backup, Config); 'warten' = es gibt einen Grund, nicht "
                                "zu aktualisieren.",
             },
@@ -240,7 +240,7 @@ def hole_changelogs(eintrag: InstalledContent, server: Server, ziel_version_id: 
     elif anbieter == "curseforge":
         fassungen = _curseforge_fassungen(projekt_id)
     else:
-        raise ValueError(f"Fuer den Anbieter '{eintrag.provider_name or 'unbekannt'}' gibt "
+        raise ValueError(f"Für den Anbieter '{eintrag.provider_name or 'unbekannt'}' gibt "
                          f"es keine Changelogs.")
 
     if not fassungen:
@@ -306,7 +306,7 @@ def berichte(db: Session, *, user: User, server: Server, eintrag: InstalledConte
             "meldung": (f"Zu den {angaben['gesamt']} Fassung(en) zwischen "
                         f"{daten['installiert']} und {ziel} ist kein Changelog hinterlegt. "
                         f"Es gibt also nichts zusammenzufassen - die KI wurde nicht "
-                        f"gefragt, das haette nur Guthaben gekostet."),
+                        f"gefragt, das hätte nur Guthaben gekostet."),
             "fassungen": [{"version": f["version"], "datum": f["datum"][:10],
                            "kanal": f["kanal"], "hat_changelog": False}
                           for f in daten["fassungen"]],
@@ -315,13 +315,13 @@ def berichte(db: Session, *, user: User, server: Server, eintrag: InstalledConte
     ergebnis = ai_service.frage(
         db, user=user, funktion="changelog",
         nachricht=(f"Fasse zusammen, was sich beim Update von {name} "
-                   f"{daten['installiert']} auf {ziel} aendert."),
+                   f"{daten['installiert']} auf {ziel} ändert."),
         kontext=text, server_id=server.id,
         zusatzauftrag=(
             f"Benutze das Werkzeug '{WERKZEUG_NAME}'. Der Server ist "
             f"{server.server_type} {server.mc_version}. Es geht um "
             f"{eintrag.content_type or 'einen Inhalt'} '{name}', installiert ist "
-            f"{daten['installiert']}, gewuenscht ist {ziel}; dazwischen liegen "
+            f"{daten['installiert']}, gewünscht ist {ziel}; dazwischen liegen "
             f"{angaben['gesamt']} Fassung(en). Beurteile aus der Sicht eines Betreibers, "
             f"der den Server laufen hat: was muss er TUN, bevor oder nachdem er "
             f"aktualisiert. Erfinde keine Breaking Changes - steht nichts davon in den "
@@ -351,19 +351,19 @@ def berichte(db: Session, *, user: User, server: Server, eintrag: InstalledConte
     if angaben["weggelassen"]:
         ergebnis.setdefault("hinweise", []).append(
             f"Zwischen den beiden Fassungen liegen {angaben['gesamt']} "
-            f"Veroeffentlichungen. Zusammengefasst wurden die {MAX_FASSUNGEN} neuesten; "
-            f"{angaben['weggelassen']} aeltere wurden weggelassen.")
+            f"Veröffentlichungen. Zusammengefasst wurden die {MAX_FASSUNGEN} neuesten; "
+            f"{angaben['weggelassen']} ältere wurden weggelassen.")
     if gekuerzt:
         ergebnis.setdefault("hinweise", []).append(
-            "Die Changelogs waren zusammen sehr lang - die aeltesten wurden weggelassen, "
-            "die neuesten sind vollstaendig drin.")
+            "Die Changelogs waren zusammen sehr lang - die ältesten wurden weggelassen, "
+            "die neuesten sind vollständig drin.")
     if angaben["ohne_changelog"]:
         ergebnis.setdefault("hinweise", []).append(
             f"{angaben['ohne_changelog']} der Fassungen haben keinen Changelog hinterlegt - "
-            f"was dort geaendert wurde, steht in dieser Zusammenfassung nicht.")
+            f"was dort geändert wurde, steht in dieser Zusammenfassung nicht.")
     if not angaben["installierte_bekannt"]:
         ergebnis.setdefault("hinweise", []).append(
             "Die installierte Fassung steht nicht in der Versionsliste des Anbieters "
-            "(zurueckgezogen oder fuer eine andere Serverversion). Zusammengefasst wurde "
+            "(zurückgezogen oder für eine andere Serverversion). Zusammengefasst wurde "
             "deshalb nur die Zielfassung, nicht die Spanne.")
     return ergebnis

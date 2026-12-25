@@ -176,7 +176,7 @@ def _datei_sperre_flash(request: Request, db: Session, current_user, server, pfa
     grund = _dauerhafte_sperre(db, current_user, server, pfad, neuer_inhalt=neuer_inhalt)
     if not grund:
         return False
-    push_flash(request, f"Dafuer braucht es Admin-Rechte: {grund}", "error")
+    push_flash(request, f"Dafür braucht es Admin-Rechte: {grund}", "error")
     return True
 
 
@@ -350,7 +350,7 @@ def access_page(
         build_context(
             request,
             current_user=current_user,
-            page_title=f"OP/Bans/Whitelist: {server.name}",
+            page_title=f"OP, Bans & Whitelist: {server.name}",
             server=server,
             can_edit=can_edit_server_files(db, current_user, server),
             selected_tab=selected_tab,
@@ -409,7 +409,7 @@ def access_add_entry_action(
             else f"list={tab} identity={identity.strip()}"
         ),
     )
-    push_flash(request, "Eintrag hinzugefuegt." + notiz, "success")
+    push_flash(request, "Eintrag hinzugefügt." + notiz, "success")
     return RedirectResponse(url=f"/servers/{server_id}/access?tab={tab}", status_code=303)
 
 
@@ -451,7 +451,7 @@ def access_update_op_level_action(
         server_id=server.id,
         details=f"identity={identity.strip()} level={op_level.strip()}",
     )
-    push_flash(request, "OP-Level aktualisiert.", "success")
+    push_flash(request, "OP-Stufe geändert.", "success")
     return RedirectResponse(url=f"/servers/{server_id}/access?tab=ops", status_code=303)
 
 
@@ -633,10 +633,10 @@ async def save_file_assistant_action(
         gesperrt = _dauerhafte_sperre(db, current_user, server, relative_path,
                                       neuer_inhalt=content)
         if gesperrt:
-            raise ValueError(f"Dafuer braucht es Admin-Rechte: {gesperrt}")
+            raise ValueError(f"Dafür braucht es Admin-Rechte: {gesperrt}")
         write_text_file(server, relative_path, content)
     except (ValueError, TypeError, KeyError, Exception) as exc:
-        push_flash(request, f"Assistent-Speichern fehlgeschlagen: {exc}", "error")
+        push_flash(request, f"Speichern hat nicht geklappt: {exc}", "error")
         return RedirectResponse(
             url=_dateien_url(server_id, datei=relative_path, modus="assistant",
                              sort=liste_sort, richtung=liste_dir, suche=liste_q,
@@ -651,7 +651,7 @@ async def save_file_assistant_action(
         server_id=server.id,
         details=f"path={relative_path} mode=assistant",
     )
-    push_flash(request, f"Datei '{relative_path}' via Assistent gespeichert.", "success")
+    push_flash(request, f"Datei '{relative_path}' gespeichert.", "success")
     return RedirectResponse(
         url=_dateien_url(server_id, datei=relative_path, modus="assistant",
                          sort=liste_sort, richtung=liste_dir, suche=liste_q,
@@ -742,13 +742,13 @@ async def upload_file_action(
     zurueck = _dateien_url(server_id, sort=liste_sort, richtung=liste_dir, suche=liste_q)
     filename = (upload.filename or "").strip()
     if not filename:
-        push_flash(request, "Bitte eine Datei auswaehlen.", "error")
+        push_flash(request, "Bitte eine Datei auswählen.", "error")
         return RedirectResponse(url=zurueck, status_code=303)
 
     try:
         payload = await upload.read()
     except Exception as exc:  # noqa: BLE001
-        push_flash(request, f"Upload fehlgeschlagen: {exc}", "error")
+        push_flash(request, f"Hochladen hat nicht geklappt: {exc}", "error")
         return RedirectResponse(url=zurueck, status_code=303)
 
     # Eine hochgeladene ops.json ueberschreibt die vorhandene - derselbe Weg wie der
@@ -909,7 +909,7 @@ def delete_file_action(
         server_id=server.id,
         details=f"path={deleted} recursive={recursive}",
     )
-    push_flash(request, f"Geloescht: {deleted}", "success")
+    push_flash(request, f"Gelöscht: {deleted}", "success")
     return RedirectResponse(url=zurueck, status_code=303)
 
 
@@ -942,7 +942,7 @@ async def api_upload_file_action(
                                   neuer_inhalt=_als_text(payload))
     if gesperrt:
         return JSONResponse(status_code=403,
-                            content={"detail": f"Dafuer braucht es Admin-Rechte: {gesperrt}"})
+                            content={"detail": f"Dafür braucht es Admin-Rechte: {gesperrt}"})
 
     try:
         relative_path = upload_server_file(
@@ -986,7 +986,7 @@ def api_delete_file_action(
     gesperrt = _dauerhafte_sperre(db, current_user, server, path, neuer_inhalt="")
     if gesperrt:
         return JSONResponse(status_code=403,
-                            content={"detail": f"Dafuer braucht es Admin-Rechte: {gesperrt}"})
+                            content={"detail": f"Dafür braucht es Admin-Rechte: {gesperrt}"})
 
     try:
         deleted = delete_path(server, path, recursive=recursive)
@@ -1055,10 +1055,10 @@ def _ki_ziel(request: Request, server_id: int, datei: str, db: Session):
     pfad = (datei or "").strip()
     if not ai_config_service.unterstuetzt(pfad):
         return None, JSONResponse(status_code=400, content={
-            "detail": "Fuer diese Datei gibt es keinen KI-Assistenten. Er kann nur "
-                      "Dateien vorschlagen, deren Schluessel der Manager lesen kann "
+            "detail": "Für diese Datei gibt es keinen KI-Assistenten. Er kann nur "
+                      "Dateien vorschlagen, deren Schlüssel der Manager lesen kann "
                       "(.properties) - sonst liesse sich ein Vorschlag nicht gegen den "
-                      "Istzustand pruefen."}), None
+                      "Istzustand prüfen."}), None
     try:
         inhalt = read_text_file(server, pfad).content
     except ValueError as exc:
@@ -1082,7 +1082,7 @@ def files_ki_vorschau(
         sicht = ai_config_service.vorschau(db, server, file or "", inhalt)
     except Exception as exc:  # noqa: BLE001
         return JSONResponse(status_code=500,
-                            content={"detail": f"Vorschau nicht moeglich: {exc}"})
+                            content={"detail": f"Vorschau nicht möglich: {exc}"})
     return JSONResponse(sicht)
 
 

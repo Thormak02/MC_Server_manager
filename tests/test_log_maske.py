@@ -911,7 +911,7 @@ def test_die_logansicht_fragt_dieselbe_regel(client, tmp_path, monkeypatch, date
     seite = client.get(f"/servers/{sid}/logs", params={"file": "server:alt.zip"})
     assert seite.status_code == 200
     assert (ARCHIV_NUR_MIT_DATEIRECHT in seite.text) is not dateirecht
-    assert ("Download Logdatei" in seite.text) is dateirecht
+    assert ("Logdatei herunterladen" in seite.text) is dateirecht
 
 
 @pytest.mark.parametrize("dateirecht", [False, True])
@@ -1277,7 +1277,7 @@ def test_der_chatkopf_macht_den_spieler_kenntlich(zeile, spieler):
 
 
 @pytest.mark.parametrize("daten", [
-    {"inhalt": "[12:00:00 INFO]: Zeile mit \"Zitat\"\n" * 900, "gekuerzt": False},
+    {"inhalt": "[12:00:00 INFO]: Zeile mit \"Zitat\"\n" * 900, "gekürzt": False},
     {"dateien": [{"pfad": f"plugins/ordner-{i:05d}/einstellungen.yml", "groesse": i}
                  for i in range(600)]},
 ])
@@ -1293,4 +1293,4 @@ def test_das_gekuerzte_ergebnis_bleibt_json(daten):
     assert len(text) <= MAX_ERGEBNIS
     gelesen = json.loads(text)
     assert set(gelesen) == set(daten)
-    assert "(gekuerzt)" in text or len(gelesen["dateien"]) < len(daten["dateien"])
+    assert "(gekürzt)" in text or len(gelesen["dateien"]) < len(daten["dateien"])

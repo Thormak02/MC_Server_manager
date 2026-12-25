@@ -67,11 +67,11 @@ async def dsgvo_auskunft(request: Request, db: Session = Depends(get_db)):
     roh = str(form.get("server_id") or "").strip()
     server = get_server_by_id(db, int(roh)) if roh.isdigit() else None
     if server is None or not getattr(server, "freimarken_enabled", False):
-        push_flash(request, "Bitte einen Freimarken-Server waehlen.", "error")
+        push_flash(request, "Bitte einen Freimarken-Server wählen.", "error")
         return RedirectResponse(url="/dsgvo", status_code=303)
     if str(form.get("bestaetigt") or "") != "ja":
-        push_flash(request, "Erst bestaetigen, dass die Identitaet des Antragstellers "
-                            "geprueft ist.", "error")
+        push_flash(request, "Erst bestätigen, dass die Identität des Antragstellers "
+                            "geprüft ist.", "error")
         return RedirectResponse(url="/dsgvo", status_code=303)
     try:
         ergebnis = dsgvo_service.auskunft(db, server, eingabe)

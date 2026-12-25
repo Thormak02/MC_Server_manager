@@ -39,7 +39,7 @@ def _to_optional_int(raw: str | None) -> int | None:
     try:
         return int(stripped)
     except ValueError as exc:
-        raise ValueError(f"Ungueltige Ganzzahl: {raw}") from exc
+        raise ValueError(f"Keine gültige Zahl: {raw}") from exc
 
 
 def _require_user(request: Request, db: Session):
@@ -156,7 +156,7 @@ async def modpack_import_preview(
     except ValueError as exc:
         return JSONResponse(status_code=400, content={"detail": str(exc)})
     except Exception as exc:
-        return JSONResponse(status_code=500, content={"detail": f"Import-Preview fehlgeschlagen: {exc}"})
+        return JSONResponse(status_code=500, content={"detail": f"Prüfen fehlgeschlagen: {exc}"})
 
     audit_service.log_action(
         db,
@@ -258,7 +258,7 @@ def modpack_import_execute(
             user_id=current_user.id,
             reason=f"unexpected:{exc}",
         )
-        return JSONResponse(status_code=500, content={"detail": f"Import-Vorbereitung fehlgeschlagen: {exc}"})
+        return JSONResponse(status_code=500, content={"detail": f"Vorbereiten fehlgeschlagen: {exc}"})
 
     notes.append("Modpack wird beim ersten Serverstart automatisch installiert.")
     result = ModpackExecuteResponse(

@@ -29,6 +29,55 @@ def _scheduler_job_id(job_id: int) -> str:
     return f"scheduled_job_{job_id}"
 
 
+_WOCHENTAGE = ("sun", "mon", "tue", "wed", "thu", "fri", "sat")
+
+
+def _wochentage_mit_namen(ausdruck: str) -> str:
+    """Zahlen im Wochentagsfeld in Namen uebersetzen.
+
+    Cron zaehlt 0 = Sonntag, APScheduler 0 = Montag, und ``from_crontab`` rechnet das nicht um:
+    "0 4 * * 1" lief bis zum 25.12.2026 dienstags statt montags. Namen sind eindeutig. Bereiche
+    und Schritte werden ausgeschrieben; was keine Zahl ist, bleibt, wie es ist.
+    """
+    felder = ausdruck.split()
+    if len(felder) != 5 or not any(z.isdigit() for z in felder[4]):
+        return ausdruck
+    tage: list[str] = []
+    for teil in felder[4].split(","):
+        bereich, _, schritt = teil.partition("/")
+        von, strich, bis = bereich.partition("-")
+        if bereich == "*":
+            von, bis, strich = "0", "6", "-"
+        if not von.isdigit() or (strich and not bis.isdigit()) or (schritt and not schritt.isdigit()):
+            tage.append(teil)
+            continue
+        anfang = int(von)
+        ende = int(bis) if strich else (6 if schritt else anfang)
+        weite = int(schritt or 1)
+        if anfang > 7 or ende > 7 or weite < 1 or ende < anfang:
+            raise ValueError("Der Wochentag liegt zwischen 0 (Sonntag) und 6 (Samstag).")
+        tage.extend(_WOCHENTAGE[tag % 7] for tag in range(anfang, ende + 1, weite))
+    return " ".join(felder[:4] + [",".join(dict.fromkeys(tage))])
+
+
+def _backup_mit_meldung(db: Session, *, server: Server, **angaben):
+    """Nachts sieht niemand zu: Auch ein Backup, das gar nicht erst beginnt (Speicher nicht
+    erreichbar, Modpack-Update laeuft), meldet sich. Was unterwegs scheitert, hat
+    ``create_backup`` schon gemeldet."""
+    try:
+        return backup_service.create_backup(db, server=server, **angaben)
+    except Exception as exc:
+        if not getattr(exc, "gemeldet", False):
+            from app.services import benachrichtigung_service
+
+            db.rollback()
+            benachrichtigung_service.melde_ereignis(
+                db, "backup_fehler", "Backup fehlgeschlagen: " + server.name,
+                "Das geplante Backup konnte nicht beginnen. Der Grund steht im Manager unter "
+                "Zeitpläne.")
+        raise
+
+
 def _parse_trigger(schedule_expression: str):
     normalized = schedule_expression.strip()
     lowered = normalized.lower()
@@ -40,7 +89,7 @@ def _parse_trigger(schedule_expression: str):
             run_at = datetime.fromisoformat(raw_value)
         except ValueError as exc:
             raise ValueError(
-                "Ungueltiges once-Datum. Erwartet: once:YYYY-MM-DDTHH:MM"
+                "Ungültiges once-Datum. Erwartet: once:YYYY-MM-DDTHH:MM"
             ) from exc
         return DateTrigger(run_date=run_at)
 
@@ -52,10 +101,10 @@ def _parse_trigger(schedule_expression: str):
         return IntervalTrigger(seconds=seconds)
 
     try:
-        return CronTrigger.from_crontab(normalized)
+        return CronTrigger.from_crontab(_wochentage_mit_namen(normalized))
     except ValueError as exc:
         raise ValueError(
-            "Ungueltiger Zeitplan. Erlaubt: once:YYYY-MM-DDTHH:MM, "
+            "Ungültiger Zeitplan. Erlaubt: once:YYYY-MM-DDTHH:MM, "
             "5-feld Cron (z.B. '0 4 * * *') oder interval:<sekunden>."
         ) from exc
 
@@ -137,7 +186,7 @@ def create_job(
 ) -> ScheduledJob:
     normalized_job_type = job_type.strip().lower()
     if normalized_job_type not in _ALLOWED_JOB_TYPES:
-        raise ValueError(f"Ungueltiger Job-Typ: {job_type}")
+        raise ValueError(f"Ungültiger Job-Typ: {job_type}")
     _parse_trigger(schedule_expression)
 
     # Den Befehl schon beim Anlegen pruefen, nicht erst nachts bei der Ausfuehrung.
@@ -262,7 +311,7 @@ def _execute_job(db: Session, job: ScheduledJob) -> tuple[bool, str]:
             # stand so jeden Morgen wieder da. Wer einen taeglichen Start will, nimmt den
             # eigenen Job-Typ "start".
             if not is_running(server.id):
-                ok, message = True, "Server laeuft nicht - geplanter Restart uebersprungen."
+                ok, message = True, "Server läuft nicht - geplanter Restart übersprungen."
             else:
                 ok, message = queue_restart(
                     db,
@@ -284,7 +333,7 @@ def _execute_job(db: Session, job: ScheduledJob) -> tuple[bool, str]:
         elif job_type == "backup":
             scope = str(payload.get("backup_scope", "full") or "full")
             pre_action = str(payload.get("pre_action", "none") or "none")
-            backup = backup_service.create_backup(
+            backup = _backup_mit_meldung(
                 db,
                 server=server,
                 initiated_by_user_id=None,

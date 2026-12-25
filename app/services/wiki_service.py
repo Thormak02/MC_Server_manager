@@ -72,7 +72,7 @@ def _pruefe(titel: str, kategorie: str, inhalt: str) -> tuple[str, str, str]:
     if not titel:
         raise WikiFehler("Der Titel fehlt.")
     if len(titel) > TITEL_HOECHSTENS:
-        raise WikiFehler(f"Der Titel ist laenger als {TITEL_HOECHSTENS} Zeichen.")
+        raise WikiFehler(f"Der Titel ist länger als {TITEL_HOECHSTENS} Zeichen.")
     if kategorie not in KATEGORIEN:
         raise WikiFehler("Unbekannte Kategorie.")
     if len(inhalt) > INHALT_HOECHSTENS:
@@ -94,7 +94,7 @@ def _speichern(db: Session, seite: WikiSeite) -> None:
         db.commit()
     except (StaleDataError, IntegrityError):
         db.rollback()
-        raise WikiFehler("Die Seite wurde inzwischen geaendert. "
+        raise WikiFehler("Die Seite wurde inzwischen geändert. "
                          "Bitte neu laden und erneut bearbeiten.") from None
 
 
@@ -141,7 +141,7 @@ def anlegen(db: Session, *, slug: str, titel: str, kategorie: str, inhalt: str,
         raise WikiFehler("Die Kurzadresse darf nur a-z, 0-9 und Bindestriche enthalten.")
     if hole(db, slug) is not None:
         raise WikiFehler("Eine Seite mit dieser Kurzadresse gibt es schon "
-                         "(vielleicht geloescht - dann wiederherstellen).")
+                         "(vielleicht gelöscht - dann wiederherstellen).")
     zeit = jetzt()
     seite = WikiSeite(slug=slug, titel=titel, kategorie=kategorie, inhalt=inhalt,
                       version=1, erstellt_von=autor, erstellt_am=zeit,
@@ -158,9 +158,9 @@ def aendern(db: Session, seite: WikiSeite, *, titel: str, kategorie: str, inhalt
     """False, wenn sich nichts geaendert hat. Wirft, wenn inzwischen jemand anders
     gespeichert hat - die zweite Fassung ueberschriebe sonst stumm die erste."""
     if seite.geloescht_am is not None:
-        raise WikiFehler("Die Seite ist geloescht.")
+        raise WikiFehler("Die Seite ist gelöscht.")
     if basis_version != seite.version:
-        raise WikiFehler("Die Seite wurde inzwischen geaendert (jetzt Fassung "
+        raise WikiFehler("Die Seite wurde inzwischen geändert (jetzt Fassung "
                          f"{seite.version}). Bitte neu laden und erneut bearbeiten.")
     titel, kategorie, inhalt = _pruefe(titel, kategorie, inhalt)
     if (titel, kategorie, inhalt) == (seite.titel, seite.kategorie, seite.inhalt):
@@ -202,7 +202,7 @@ def fassung_tilgen(db: Session, seite: WikiSeite, nummer: int) -> bool:
     Aktion heisst danach "getilgt". Die laufende Fassung geht nicht: erst die Seite
     korrigieren, dann die alte Fassung tilgen. False, wenn schon getilgt."""
     if nummer == seite.version:
-        raise WikiFehler("Die laufende Fassung laesst sich nicht tilgen - "
+        raise WikiFehler("Die laufende Fassung lässt sich nicht tilgen - "
                          "erst die Seite korrigieren, dann die alte Fassung tilgen.")
     fassung = version(db, seite, nummer)
     if fassung is None:
@@ -267,7 +267,7 @@ def importieren(db: Session, ordner: Path | Iterable[Path], autor: str) -> dict[
         pfad = dateien[name]
         slug = pfad.stem
         if not SLUG.match(slug):
-            ergebnis["fehler"].append(f"{pfad.name}: Dateiname ist keine gueltige Kurzadresse.")
+            ergebnis["fehler"].append(f"{pfad.name}: Dateiname ist keine gültige Kurzadresse.")
             continue
         seite = hole(db, slug)
         if seite is not None:

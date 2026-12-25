@@ -44,12 +44,12 @@
             {% endfor %}
         </div>
     </div>
-    <p class="muted" id="mon-hinweis">Gemessen wird jede Minute, solange der Server l&auml;uft. Nach 48 Stunden werden die Werte zu Stundenmitteln verdichtet und nach 30 Tagen gel&ouml;scht.</p>
+    <p class="muted" id="mon-hinweis">Gemessen wird jede Minute, solange der Server l&auml;uft. Die Werte bleiben 30 Tage, &auml;ltere als 48 Stunden als Stundenmittel.</p>
 
     <div id="mon-warnung" class="flash flash-error mon-warnung" hidden></div>
 
     <div class="mon-graphen">
-        <div class="mon-graph" data-reihe="cpu"><h3>CPU (Prozess) <span data-aktuell></span></h3><div data-flaeche></div></div>
+        <div class="mon-graph" data-reihe="cpu"><h3>CPU <span data-aktuell></span></h3><div data-flaeche></div></div>
         <div class="mon-graph" data-reihe="ram"><h3>RAM <span data-aktuell></span></h3><div data-flaeche></div></div>
         <div class="mon-graph" data-reihe="spieler"><h3>Spieler <span data-aktuell></span></h3><div data-flaeche></div></div>
         <div class="mon-graph" data-reihe="tps"><h3>TPS <span data-aktuell></span></h3><div data-flaeche></div></div>
@@ -65,19 +65,19 @@
         <summary>Lag-Warnung einstellen</summary>
         <form method="post" action="/servers/{{ server.id }}/monitoring/einstellungen" class="mon-einst" id="mon-einst-form">
             <div>
-                <label><input type="checkbox" name="tps_an" value="1" id="mon-tps-an"> TPS abfragen</label>
-                <p class="muted" style="margin:0.2rem 0 0;font-size:0.85rem;">Nur Paper, Purpur (tps, mspt) und Spigot (tps). Die Antwort steht auch in der Konsole.</p>
+                <label><input type="checkbox" name="tps_an" value="1" id="mon-tps-an"> Takt (TPS) messen</label>
+                <p class="muted" style="margin:0.2rem 0 0;font-size:0.85rem;">Nur bei Paper, Purpur und Spigot. Die Antwort steht auch in der Konsole.</p>
             </div>
             <div>
-                <label for="mon-tps-minuten">TPS-Abfrage alle (Min.)</label>
+                <label for="mon-tps-minuten">Messen alle (Minuten)</label>
                 <input id="mon-tps-minuten" name="tps_minuten" type="number" min="1" max="60" step="1">
             </div>
             <div>
-                <label for="mon-schwelle">Lag-Schwelle (TPS unter)</label>
+                <label for="mon-schwelle">Lag ab (TPS unter)</label>
                 <input id="mon-schwelle" name="schwelle" type="number" min="1" max="20" step="0.5">
             </div>
             <div>
-                <label for="mon-lag-minuten">Lag gilt ab (Min. am St&uuml;ck)</label>
+                <label for="mon-lag-minuten">Warnen nach (Minuten am St&uuml;ck)</label>
                 <input id="mon-lag-minuten" name="lag_minuten" type="number" min="1" max="240" step="1">
             </div>
             <div class="align-end">
@@ -93,7 +93,7 @@
         <h2>Absturzanalyse</h2>
         <button type="button" class="ghost" id="mon-crash-neu">Neu einlesen</button>
     </div>
-    <p class="muted">Die neuesten Crash-Reports (<code>crash-reports/</code>) und JVM-Absturzdateien (<code>hs_err_pid*.log</code>) dieses Servers, ausgewertet ohne KI. Den vollst&auml;ndigen Bericht und die KI-Analyse gibt es unter <a href="/servers/{{ server.id }}/logs">Logs</a>.</p>
+    <p class="muted">Die letzten Abst&uuml;rze dieses Servers, ausgewertet ohne KI. Den ganzen Bericht und die KI-Analyse findest du unter <a href="/servers/{{ server.id }}/logs">Logs</a>.</p>
     <div id="mon-crash-inhalt"><p class="muted">Wird geladen &hellip;</p></div>
 </section>
 <script src="{{ request.url_for('static', path='js/monitoring.js') }}?v=1" defer></script>

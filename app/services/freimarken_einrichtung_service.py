@@ -154,13 +154,13 @@ def baue_plugin(db) -> tuple[bool, str]:
     """
     if not PFAD_WRAPPER.is_file():
         return False, ("Der Gradle-Wrapper fehlt (" + str(PFAD_WRAPPER)
-                       + ") - das Plugin laesst sich so nicht bauen.")
+                       + ") - das Plugin lässt sich so nicht bauen.")
 
     heim = _java_heim(db)
     if not heim:
         return False, ("Kein JDK mit Java " + str(JAVA_MINDESTENS) + "+ gefunden, und es "
                        "liess sich auch keines einrichten. Unter Einstellungen -> Java "
-                       "eines hinzufuegen; danach geht der Bau.")
+                       "eines hinzufügen; danach geht der Bau.")
 
     umgebung = dict(os.environ)
     umgebung["JAVA_HOME"] = heim
@@ -248,8 +248,8 @@ def lege_schema_an(db, *, bauen: bool = True) -> tuple[int, str]:
     # Server legen - das Plugin hebt das Schema bei seinem naechsten Start selbst.
     laufend = laufende_server(db)
     if laufend:
-        zeilen.append("SchemaLauf aufgeschoben: " + ", ".join(laufend) + " laeuft - das "
-                      "Plugin hebt das Schema beim naechsten Start.")
+        zeilen.append("SchemaLauf aufgeschoben: " + ", ".join(laufend) + " läuft - das "
+                      "Plugin hebt das Schema beim nächsten Start.")
         zeilen += lege_jar_in_gestoppte_server(db, gebaut=bauen)
         return SCHEMA_AUFGESCHOBEN, "\n".join(zeilen)[-2000:]
     jar = jar_pfad()
@@ -374,8 +374,8 @@ def lege_jar_in_gestoppte_server(db, *, gebaut: bool) -> list[str]:
             if alt is None or alt >= neu - ZEIT_SPIEL:
                 continue
             if _laeuft(server):
-                zeilen.append(str(server.name) + ": laeuft - das neue Plugin kommt beim"
-                              " naechsten Start.")
+                zeilen.append(str(server.name) + ": läuft - das neue Plugin kommt beim"
+                              " nächsten Start.")
                 continue
             ok, text = lege_jar_ab(server)
             if ok and stand:
@@ -431,7 +431,7 @@ def lege_jar_ab(server) -> tuple[bool, str]:
         shutil.copy2(jar, ordner / PLUGIN_DATEI)
     except (OSError, PermissionError) as fehler:
         return False, ("Das Jar liess sich nicht nach plugins/ kopieren (" + str(fehler)
-                       + "). Laeuft der Server gerade? Windows sperrt die Datei dann.")
+                       + "). Läuft der Server gerade? Windows sperrt die Datei dann.")
     return True, "Plugin abgelegt: " + PLUGIN_ORDNER + "/" + PLUGIN_DATEI + rechte + rueckweg
 
 
@@ -439,8 +439,8 @@ def lege_jar_ab(server) -> tuple[bool, str]:
 # Jar zurueckgelegt hat, legt diese Datei an - sonst baute der naechste Start (oder der
 # naechste Manager-Stand) das neue Jar sofort wieder hinein. Loeschen hebt die Sperre auf.
 SPERR_DATEI = "plugins/Freimarken/plugin-sperre.txt"
-SPERR_SATZ = ("Plugin-Wechsel gesperrt (" + SPERR_DATEI + ") - der Server behaelt sein Jar. "
-              "Datei loeschen, sobald das neue Plugin wieder eingespielt werden soll.")
+SPERR_SATZ = ("Plugin-Wechsel gesperrt (" + SPERR_DATEI + ") - der Server behält sein Jar. "
+              "Datei löschen, sobald das neue Plugin wieder eingespielt werden soll.")
 
 
 def gesperrt(server) -> bool:
@@ -507,7 +507,7 @@ def lege_config_ab(server) -> tuple[bool, str]:
     # Fassung dieser Datei hat Text, und eine Zahl waere eine Grenze, die beim naechsten
     # Zuschnitt der Vorgabe falsch ist.
     if ziel.is_file() and ziel.stat().st_size > 0:
-        return True, ("config.yml war schon da und bleibt unangetastet - sie traegt die "
+        return True, ("config.yml war schon da und bleibt unangetastet - sie trägt die "
                       "Einstellungen dieses Servers.")
     war_leer = ziel.is_file()
     try:
@@ -521,9 +521,9 @@ def lege_config_ab(server) -> tuple[bool, str]:
         return False, "Die config.yml liess sich nicht ablegen: " + str(fehler)
     if war_leer:
         return True, ("config.yml war LEER und wurde durch die ausgelieferte Fassung "
-                      "ersetzt - ein frueherer Schreibvorgang ist offenbar abgebrochen. "
+                      "ersetzt - ein früherer Schreibvorgang ist offenbar abgebrochen. "
                       "Die Einstellungen dieses Servers sind damit auf Vorgabe.")
-    return True, "config.yml abgelegt - mit allen Erklaerungen der Vorgabe."
+    return True, "config.yml abgelegt - mit allen Erklärungen der Vorgabe."
 
 
 def _alle_zugangswerte() -> dict[str, str]:
@@ -657,7 +657,7 @@ def richte_datenbank_ein() -> tuple[bool, str]:
                 + " Minuten nicht geantwortet und wurde abgebrochen. ACHTUNG: Eine "
                 "angefangene MariaDB-Installation kann weiterlaufen und den Dienst mit "
                 "einem Kennwort anlegen, das danach nirgends steht - dann hilft nur ein "
-                "Zuruecksetzen von MariaDB von Hand.")
+                "Zurücksetzen von MariaDB von Hand.")
         except OSError as fehler:
             return False, ("Die Datenbankeinrichtung liess sich nicht starten: "
                            + str(fehler))
@@ -670,7 +670,7 @@ def richte_datenbank_ein() -> tuple[bool, str]:
         return False, (
             "Die Datenbankeinrichtung ist gescheitert. Sie braucht "
             "Administratorrechte - ohne sie installiert winget nichts und der Dienst "
-            "laesst sich nicht anlegen. Von Hand geht es mit "
+            "lässt sich nicht anlegen. Von Hand geht es mit "
             "freimarken\\skripte\\mariadb_einrichten.bat als Administrator.\n"
             + aus[-1200:])
     return True, "MariaDB eingerichtet: Dienst, Schemata, Benutzer, Firewallregel."
@@ -742,7 +742,7 @@ def trage_zugangsdaten_ein(server) -> tuple[bool, str]:
     if not zugang.get("url"):
         return False, (
             "In data/freimarken/datenbank.properties steht keine url - ohne sie bleibt "
-            "datenbank.url leer, und der Server speichert nichts ueber einen Neustart "
+            "datenbank.url leer, und der Server speichert nichts über einen Neustart "
             "hinaus. Das Einrichtungsskript schreibt die Datei.")
 
     try:
@@ -759,7 +759,7 @@ def trage_zugangsdaten_ein(server) -> tuple[bool, str]:
         # Laufs - und diese Meldung erscheint auf jeder Freimarken-Seite, die ab
         # Moderator zu lesen ist.
         kurz = str(fehler).splitlines()[0] if str(fehler) else "unbekannt"
-        return False, ("Die config.yml ist zurzeit kein gueltiges YAML (" + kurz
+        return False, ("Die config.yml ist zurzeit kein gültiges YAML (" + kurz
                        + ") - zu berichtigen ist sie im Dateieditor.")
 
     import json
@@ -796,7 +796,7 @@ def trage_zugangsdaten_ein(server) -> tuple[bool, str]:
                      "stil": feld["stil"], "wert": feld["wert"], "roh": feld["roh"]})
 
     if fehlend:
-        return False, ("In der config.yml fehlen diese Schluessel: "
+        return False, ("In der config.yml fehlen diese Schlüssel: "
                        + ", ".join(fehlend)
                        + ". Passt die Fassung des Plugins zum Manager?")
 
@@ -895,7 +895,7 @@ def _ohne_neues_jar(server, altes_jar: Path, *, ersatz: bool) -> list[str]:
                 return ["Statt dessen das zuletzt gebaute Plugin, mit dem das Schema gehoben"
                         " wurde: " + text]
     return ["ACHTUNG: Das Schema der Datenbank ist neuer als das Plugin unter plugins/ -"
-            " Freimarken verweigert damit den Start. Erst ein gelungener Bau beim naechsten"
+            " Freimarken verweigert damit den Start. Erst ein gelungener Bau beim nächsten"
             " Start (oder die Einrichtung auf der Freimarken-Seite) behebt das."]
 
 
@@ -921,7 +921,7 @@ def _neue_rechte(server, altes_jar: Path, neues_jar: Path) -> str:
     except Exception as fehler:  # noqa: BLE001 - nur die ART: In der Datei steht das Kennwort
         return (". Neue Rollenrechte liessen sich nicht in die config.yml eintragen ("
                 + type(fehler).__name__ + ").")
-    return "".join(". Neue Rechte fuer " + rolle + ": " + ", ".join(rechte)
+    return "".join(". Neue Rechte für " + rolle + ": " + ", ".join(rechte)
                    for rolle, rechte in dazu.items())
 
 
@@ -969,7 +969,7 @@ def ergaenze_rechte(text: str, vorlage_alt: str,
     for rolle, rechte in dazu.items():
         erwartet["team"]["rollen"][rolle]["rechte"] += rechte
     if yaml.safe_load(neu) != erwartet:
-        raise ValueError("Die config.yml haette danach einen anderen Inhalt")
+        raise ValueError("Die config.yml hätte danach einen anderen Inhalt")
     return neu, dazu
 
 
@@ -1005,9 +1005,9 @@ def richte_ein(db, server) -> list[dict[str, Any]]:
         # Ohne Jar kein Ablegen - aber die Zeile muss trotzdem dastehen, sonst sieht die
         # Liste aus, als waere der Schritt gelungen.
         raus.append({"name": SCHRITTE[1], "ok": False,
-                     "text": "Uebersprungen, weil der Bau nicht durchlief."})
+                     "text": "Übersprungen, weil der Bau nicht durchlief."})
         _zeile(int(server.id),
-               SCHRITTE[1] + ": Uebersprungen, weil der Bau nicht durchlief.", False)
+               SCHRITTE[1] + ": Übersprungen, weil der Bau nicht durchlief.", False)
 
     tue(SCHRITTE[2], lambda: lege_config_ab(server))
     tue(SCHRITTE[3], richte_datenbank_ein)

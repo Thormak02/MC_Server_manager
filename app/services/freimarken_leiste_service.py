@@ -41,18 +41,18 @@ UEBERSICHT = "/freimarken"
 #   katalog  - /freimarken/<id>/<Ziel>; verlangt can_view_server; der Name kommt aus dem
 #              Feldkatalog (None), ausser er waere dort zweideutig
 GRUPPEN: tuple[tuple[str, str, tuple[tuple[str, str, str | None, str], ...]], ...] = (
-    ("uebersicht", "Uebersicht", (
-        ("global", UEBERSICHT, "Uebersicht", _MODERATOR),
+    ("uebersicht", "Übersicht", (
+        ("global", UEBERSICHT, "Übersicht", _MODERATOR),
     )),
     ("server", "Server", (
-        ("server", "", "Server Details", _LESEN),
+        ("server", "", "Details", _LESEN),
         ("server", "/console", "Konsole", _LESEN),
         ("server", "/logs", "Logs", _LESEN),
-        ("server", "/schedules", "Scheduling", _LESEN),
+        ("server", "/schedules", "Zeitpläne", _LESEN),
         ("server", "/backups", "Backups", _LESEN),
         ("server", "/files", "Dateien", _LESEN),
         ("server", "/content", "Mods & Inhalte", _LESEN),
-        ("server", "/access", "OP/Bans/Whitelist", _LESEN),
+        ("server", "/access", "OP, Bans & Whitelist", _LESEN),
         ("server", "/vorlage", "Vorlage", _SUPER),
         ("global", "/freimarken/betrieb", "Start und Wartung", _ADMIN),
         ("katalog", "betrieb", None, _MODERATOR),
@@ -81,7 +81,7 @@ GRUPPEN: tuple[tuple[str, str, tuple[tuple[str, str, str | None, str], ...]], ..
         ("katalog", "strafen", None, _MODERATOR),
         ("katalog", "blockbuch", None, _MODERATOR),
         ("katalog", "vorgaenge", None, _MODERATOR),
-        ("global", "/entbannungen", "Entbannungsantraege", _MODERATOR),
+        ("global", "/entbannungen", "Entbannungsanträge", _MODERATOR),
         ("katalog", "mitglieder", None, _MODERATOR),
         ("katalog", "protokoll", None, _MODERATOR),
     )),
@@ -108,13 +108,6 @@ KATALOGNAMEN = {"betrieb": "Betrieb-Einstellungen"}
 _BEREICH = ("/freimarken", "/shop", "/bestellungen", "/dsgvo", "/entbannungen", "/wiki")
 _SERVERSEITE = re.compile(r"^/servers/(\d+)(?:/|$)")
 
-ZUSTAND_WORT = {
-    "running": "laeuft", "stopped": "steht", "offline": "steht", "starting": "startet",
-    "stopping": "stoppt", "restarting": "startet neu", "crashed": "abgestuerzt",
-    "error": "Fehler", "backup_running": "Backup laeuft", "provisioning": "wird eingerichtet",
-    "sleeping": "schlaeft",
-}
-
 
 def seitenname(seite: dict[str, Any]) -> str:
     """Der Anzeigename einer Katalogseite - in der Leiste und in ihrer Ueberschrift."""
@@ -123,12 +116,11 @@ def seitenname(seite: dict[str, Any]) -> str:
 
 
 def zustand(server: Any) -> dict[str, str]:
-    """``text`` (laeuft, steht ...) und ``farbe`` (Klasse status-dot-...)."""
+    """``text`` (laeuft, gestoppt ...) und ``farbe`` (Klasse status-dot-...)."""
     from app.services.server_service import server_status_view
 
     ansicht = server_status_view(server)
-    return {"text": ZUSTAND_WORT.get(ansicht["status"], ansicht["status"]),
-            "farbe": ansicht["color"]}
+    return {"text": str(ansicht["text"]), "farbe": str(ansicht["color"])}
 
 
 def _liegt_auf(ziel: str, pfad: str) -> bool:

@@ -165,7 +165,7 @@ def _record_streams(client: socket.socket, backend: socket.socket, out_path: str
     if state.get("play_login_at") is None:
         return False, len(frames), (
             f"{len(frames)} Pakete, aber kein PLAY-Login (0x2B) erreicht - Config "
-            "unvollstaendig. Server evtl. zu langsam/gross oder Client kam nicht bis PLAY.")
+            "unvollständig. Server evtl. zu langsam/gross oder Client kam nicht bis PLAY.")
     _write_replay(out_path, frames)
     via = "erster Chunk" if state.get("first_chunk_at") else f"Timeout {grace_after_login:.0f}s nach Login"
     return True, len(frames), f"{len(frames)} Pakete aufgenommen (Config komplett; Ende via {via})."
@@ -277,14 +277,14 @@ def _run_capture(server_id: int, user_id: int | None) -> None:
         with _LOCK:
             port = _SESSIONS[server_id].relay_port
         _set_status(server_id, "waiting",
-                    f"Capture-Modus aktiv. Sobald der Server laeuft: {slug}-Client mit "
+                    f"Capture-Modus aktiv. Sobald der Server läuft: {slug}-Client mit "
                     f"<server-ip>:{port} verbinden (einmal einloggen).", slug=slug)
         from app.services import hub_replay_service
 
         out = hub_replay_service.replay_path_for(slug)
         ok, n, msg = record_capture(port, "127.0.0.1", backend_port, out)
         if ok:
-            _set_status(server_id, "saving", f"{msg} Setze Server zurueck ...", saved=out, packets=n)
+            _set_status(server_id, "saving", f"{msg} Setze Server zurück ...", saved=out, packets=n)
         else:
             _set_status(server_id, "error", msg)
     except Exception as exc:  # noqa: BLE001 - Capture darf den Manager nie crashen
@@ -316,7 +316,7 @@ def start_capture_for_server(server_id: int, user_id: int | None = None,
     with _LOCK:
         existing = _SESSIONS.get(server_id)
         if existing and existing.status in _ACTIVE_STATES:
-            return False, f"Aufnahme laeuft bereits ({existing.status})."
+            return False, f"Aufnahme läuft bereits ({existing.status})."
         port = int(relay_port or _DEFAULT_CAPTURE_PORT)
         _SESSIONS[server_id] = CaptureSession(
             server_id=server_id, status="preparing", relay_port=port,
@@ -324,9 +324,9 @@ def start_capture_for_server(server_id: int, user_id: int | None = None,
         )
     threading.Thread(target=_run_capture, args=(server_id, user_id), daemon=True,
                      name=f"hubcapture-{server_id}").start()
-    return True, (f"Capture wird vorbereitet. Der Server startet kurz neu; sobald er laeuft, "
+    return True, (f"Capture wird vorbereitet. Der Server startet kurz neu; sobald er läuft, "
                   f"verbinde deinen Modpack-Client EINMAL mit <server-ip>:{port}. "
-                  "Port ggf. in der Firewall oeffnen.")
+                  "Port ggf. in der Firewall öffnen.")
 
 
 def capture_status(server_id: int) -> dict | None:

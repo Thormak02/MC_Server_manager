@@ -31,7 +31,7 @@ def test_klartext_wird_nicht_durchgereicht(client):
     funktionieren."""
     from app.services import ai_secret_service as ass
 
-    with pytest.raises(ass.GeheimnisFehler, match="nicht verschluesselt"):
+    with pytest.raises(ass.GeheimnisFehler, match="nicht verschlüsselt"):
         ass.entschluessele("sk-ant-im-klartext")
 
 
@@ -591,7 +591,7 @@ def test_frage_ohne_schluessel_wird_abgelehnt(client, monkeypatch):
         ais.speichere(db, {"aktiv": True})
         ais.loesche_schluessel(db)
 
-        with pytest.raises(ai_service.KiAbgelehnt, match="kein API-Schluessel"):
+        with pytest.raises(ai_service.KiAbgelehnt, match="kein API-Schlüssel"):
             ai_service.frage(db, user=person, funktion="crash_analyse",
                              nachricht="Warum stuerzt der Server ab?")
 
@@ -773,4 +773,4 @@ def test_leerer_schluessel_wird_abgewiesen(client):
     antwort = client.post("/settings/ki/schluessel", data={"api_key": "  "},
                           follow_redirects=False)
     assert antwort.status_code == 303
-    assert "kein Schluessel eingegeben" in client.get("/settings").text
+    assert "kein Schlüssel eingegeben" in client.get("/settings").text

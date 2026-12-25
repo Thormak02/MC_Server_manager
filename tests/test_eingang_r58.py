@@ -77,7 +77,7 @@ def test_uebernahme_mit_genau_einer_vorfassung(daten):
     _marke(ein)
     assert L.bauseite_abdruck(L.bauseite_ordner()) is None
     zeilen = E.uebernimm_bauseite()
-    assert len(zeilen) == 1 and zeilen[0].startswith("Eingang: Altfurt-Lieferung uebernommen")
+    assert len(zeilen) == 1 and zeilen[0].startswith("Eingang: Altfurt-Lieferung übernommen")
     assert (daten / "altfurt" / "welt" / "region.mca").read_text(encoding="utf-8") == "eins"
     assert not (daten / "altfurt-vorher").exists()
     assert E.uebernimm_bauseite() == []  # gleicher Abdruck: nichts zu tun
@@ -109,11 +109,11 @@ def test_unvollstaendig_ohne_marke_und_ohne_ordner(daten):
     assert E.uebernimm_bauseite() == []
     ein = _lieferung(daten / "eingang" / "altfurt")
     zeilen = E.uebernimm_bauseite()
-    assert zeilen == ["Eingang: Altfurt-Lieferung ohne Fertig-Marke - nicht uebernommen."]
+    assert zeilen == ["Eingang: Altfurt-Lieferung ohne Fertig-Marke - nicht übernommen."]
     _marke(ein)
     (ein / "welt" / "region.mca").write_text("halb", encoding="utf-8")
     zeilen = E.uebernimm_bauseite()
-    assert "noch unvollstaendig (Spiegel laeuft)" in zeilen[0] and "bleibt" in zeilen[0]
+    assert "noch unvollständig (Spiegel läuft)" in zeilen[0] and "bleibt" in zeilen[0]
     assert not (daten / "altfurt").exists()
 
 

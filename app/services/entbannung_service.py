@@ -92,8 +92,8 @@ def antworte(db, *, nummer: str, zustand: str, antwort: str, bearbeiter: str, us
     if geschrieben != 1:
         return False, "Dieser Antrag ist schon beantwortet.", ""
     if zustand == "verworfen":
-        return True, ("Verworfen. Der Antrag zaehlt nicht gegen den Bann, und die Seite "
-                      "loescht ihn."), ""
+        return True, ("Verworfen. Der Antrag zählt nicht gegen den Bann, und die Seite "
+                      "löscht ihn."), ""
     if zustand != "angenommen":
         return True, "Abgelehnt und vermerkt. Der Spieler liest die Antwort mit seiner Nummer.", ""
     zeile = befehl(int(zeilen[0]["strafe"]), nummer)

@@ -65,7 +65,7 @@ _BUFFER_SIZE = 8192
 _MSG_STARTING = "Server startet noch - bitte in ~30 Sekunden erneut verbinden."
 _MSG_START_TRIGGERED = (
     "Server startet gerade (dauert bei diesem Modpack rund eine Minute). "
-    "Bitte in ~45 Sekunden erneut verbinden - oder ueber die Lobby beitreten, "
+    "Bitte in ~45 Sekunden erneut verbinden - oder über die Lobby beitreten, "
     "dort wartest du im Spiel und wirst automatisch verbunden."
 )
 _MSG_UNREACHABLE = "Server nicht erreichbar. Bitte erneut verbinden."
@@ -170,7 +170,7 @@ def start_proxy(
                     server_id,
                     "sleep_proxy.bind_failed",
                     f"public_port={public_port} error={exc!r} "
-                    "(Server noch auf diesem Port? Neustart noetig.)",
+                    "(Server noch auf diesem Port? Neustart nötig.)",
                 )
                 _BIND_FAILED.add(server_id)
             return False
@@ -261,13 +261,13 @@ def sleep_server(
     naechste Beitritt den Server wieder weckt.
     """
     if not getattr(server, "sleep_enabled", False):
-        return False, "Sleep-Modus (On-Demand) ist fuer diesen Server nicht aktiviert."
+        return False, "Sleep-Modus (On-Demand) ist für diesen Server nicht aktiviert."
 
     status = (server.status or "stopped").strip().lower()
     if status == "stopped":
         # Bereits aus -> nur sicherstellen, dass der Proxy laeuft.
         reconcile_proxies()
-        return True, "Server schlaeft bereits (On-Demand aktiv)."
+        return True, "Server schläft bereits (On-Demand aktiv)."
 
     ok, message = process_service.stop_server(db, server, initiated_by_user_id)
     if not ok:
@@ -282,7 +282,7 @@ def sleep_server(
         server_id=server.id,
         details="manual sleep",
     )
-    return True, "Server schlaeft jetzt – Aufwecken automatisch beim naechsten Beitritt."
+    return True, "Server schläft jetzt – Aufwecken automatisch beim nächsten Beitritt."
 
 
 def shutdown_all() -> None:
@@ -309,11 +309,11 @@ def request_wake(server_id: int) -> tuple[bool, str]:
     True heisst "Start laeuft oder Server laeuft schon", nicht "fertig".
     """
     if process_service.is_running(server_id):
-        return True, "laeuft bereits"
+        return True, "läuft bereits"
 
     with _IDLE_LOCK:
         if server_id in _WAKE_PENDING:
-            return True, "Weckvorgang laeuft bereits"
+            return True, "Weckvorgang läuft bereits"
         _WAKE_PENDING.add(server_id)
         _WAKE_ERRORS.pop(server_id, None)
 
@@ -526,7 +526,7 @@ def _respond_sleeping_status(
     handshake: mc_protocol.Handshake,
 ) -> None:
     status_json = mc_protocol.build_status_json(
-        motd="§6§l§o Schlaeft – zum Aufwecken beitreten",
+        motd="§6§l§o Schläft – zum Aufwecken beitreten",
         version_name="Sleeping",
         protocol_version=handshake.protocol_version,
         players_online=0,
@@ -569,7 +569,7 @@ def _wake_server(
     ok, message = request_wake(server_id)
     if not ok and "bereits" not in message.lower():
         # Harte Startfehler sofort melden statt das Zeitbudget stumm abzuwarten.
-        _send_login_disconnect(client, f"Serverstart nicht moeglich: {message}")
+        _send_login_disconnect(client, f"Serverstart nicht möglich: {message}")
         return False
 
     # Kann dieser Client gehalten werden? Dann warten wir, bis der Server WIRKLICH
@@ -590,7 +590,7 @@ def _wake_server(
             return True
         error = _take_wake_error(server_id)
         if error:
-            _send_login_disconnect(client, f"Serverstart nicht moeglich: {error}")
+            _send_login_disconnect(client, f"Serverstart nicht möglich: {error}")
             return False
         if hold and monotonic() >= next_beat:
             message_id += 1

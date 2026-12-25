@@ -173,10 +173,10 @@ def test_fremder_server_erscheint_nicht_im_protokoll(client, tmp_path):
                 follow_redirects=False)
 
     assert len(_zeilen(erster)) == 1
-    assert _zeilen(zweiter) == [], "die Zeile des anderen Servers gehoert nicht hierher"
+    assert _zeilen(zweiter) == [], "die Zeile des anderen Servers gehört nicht hierher"
     antwort = client.get("/freimarken/" + str(zweiter) + "/protokoll")
     assert "Nur beim ersten" not in antwort.text
-    assert "Noch nichts geaendert" in antwort.text
+    assert "Noch nichts geändert" in antwort.text
 
 
 def test_fremde_aktionen_desselben_servers_erscheinen_nicht(client, tmp_path):
@@ -225,7 +225,7 @@ def test_leere_seite_bricht_nicht(client, tmp_path):
     server_id = _aufbau(client, tmp_path, name="leerbuch", port=25708)
     antwort = client.get("/freimarken/" + str(server_id) + "/protokoll")
     assert antwort.status_code == 200
-    assert "Noch nichts geaendert" in antwort.text
+    assert "Noch nichts geändert" in antwort.text
 
 
 # ------------------------------------------------- Die Zerlegung fuer sich

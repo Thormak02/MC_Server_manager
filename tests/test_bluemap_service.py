@@ -161,7 +161,7 @@ def test_karte_yml_ist_gueltig_und_geheftet():
 
 
 @pytest.mark.parametrize("zeile, satz", [
-    ('sha512: "abc"', "sha512 ist keine SHA-512-Pruefsumme"),
+    ('sha512: "abc"', "sha512 ist keine SHA-512-Prüfsumme"),
     ('modrinth-fassung: ""', "modrinth-fassung fehlt"),
 ])
 def test_karte_yml_falsch_sagt_warum(tmp_path, zeile, satz):
@@ -324,7 +324,7 @@ def test_karten_nach_dimension_nicht_nach_dateiname(tmp_path):
         assert _zeilen(text, r"^sorting\s*[:=]") == [f"sorting: {reihe}"]
         assert _zeilen(text, r"^world\s*[:=]") == ['world: "world"']
     # Die Vorlage ist die Karte der Oberwelt - aus maps-aus, denn sie selbst hat keine Karte.
-    assert "Karte world_freimarken_markstadt.conf fuer freimarken:markstadt aus world.conf angelegt" in zeilen
+    assert "Karte world_freimarken_markstadt.conf für freimarken:markstadt aus world.conf angelegt" in zeilen
     # Ein zweiter Lauf findet nichts mehr.
     assert B.ordne_karten(tmp_path, WELTEN) == ([], [], False)
 
@@ -373,7 +373,7 @@ def test_ohne_vorlage_des_nethers_ein_fehler_und_die_vorhandene_karte_bleibt(tmp
     welten = {"freimarken:nether": "Nether", "freimarken:end": "Ende"}
     _, fehler, _ = B.ordne_karten(tmp_path, welten, {
         "freimarken:nether": "minecraft:the_nether", "freimarken:end": "minecraft:the_end"})
-    assert fehler == ["Keine Karte fuer freimarken:end und keine Karte des Endes als Vorlage "
+    assert fehler == ["Keine Karte für freimarken:end und keine Karte des Endes als Vorlage "
                       "(maps/ oder maps-aus/)."]
     assert [p.name for p in karten.iterdir()] == ["world_freimarken_nether.conf"]
 
@@ -383,9 +383,9 @@ def test_ohne_karte_der_oberwelt_ein_fehler(tmp_path):
     zeilen, fehler, geaendert = B.ordne_karten(tmp_path, WELTEN)
     assert geaendert
     assert fehler == [
-        "Keine Karte fuer freimarken:markstadt und keine Karte der Oberwelt als Vorlage "
+        "Keine Karte für freimarken:markstadt und keine Karte der Oberwelt als Vorlage "
         "(maps/ oder maps-aus/).",
-        "Keine Karte fuer freimarken:freistaedte und keine Karte der Oberwelt als Vorlage "
+        "Keine Karte für freimarken:freistaedte und keine Karte der Oberwelt als Vorlage "
         "(maps/ oder maps-aus/)."]
 
 
@@ -516,7 +516,7 @@ def test_download_legt_nur_die_geheftete_jar_hinein(tmp_path, monkeypatch, fall)
     vorgabe = _vorgabe(JAR_SHA)
     if fall == "passt":
         assert B.lade_herunter(plugins, vorgabe) == (
-            "BlueMap 5.29 von Modrinth installiert (bluemap-5.29-paper.jar, Pruefsumme stimmt)")
+            "BlueMap 5.29 von Modrinth installiert (bluemap-5.29-paper.jar, Prüfsumme stimmt)")
         assert [p.name for p in plugins.iterdir()] == ["bluemap-5.29-paper.jar"]
         assert (plugins / "bluemap-5.29-paper.jar").read_bytes() == JAR
         assert modrinth.aufrufe == ["kopf", "https://api.modrinth.com/v2/version/uHQIrUdf",
@@ -527,10 +527,10 @@ def test_download_legt_nur_die_geheftete_jar_hinein(tmp_path, monkeypatch, fall)
     # Nichts Ungeprueftes in plugins/, auch keine Zwischendatei.
     assert not plugins.exists() or list(plugins.iterdir()) == []
     if fall == "falsche_summe":
-        assert str(fehler.value) == ("Die Pruefsumme von bluemap-5.29-paper.jar stimmt nicht mit "
-                                     "karte.yml ueberein - nichts installiert.")
+        assert str(fehler.value) == ("Die Prüfsumme von bluemap-5.29-paper.jar stimmt nicht mit "
+                                     "karte.yml überein - nichts installiert.")
     if fall == "fremdes_projekt":
-        assert "gehoert nicht zum Projekt swbUV1cr" in str(fehler.value)
+        assert "gehört nicht zum Projekt swbUV1cr" in str(fehler.value)
 
 
 # ---------------------------------------------------------------- Einrichten
@@ -628,7 +628,7 @@ def test_bei_laufendem_server_wird_nichts_installiert(tmp_path, monkeypatch, sau
                         lambda *a, **k: pytest.fail("bei laufendem Server nie herunterladen"))
     ergebnis = B.richte_ein(None, server, laeuft=True, vorgabe=_vorgabe())
     assert ergebnis.zeilen == [
-        "BlueMap 5.29 fehlt oder weicht ab - es wird vor dem naechsten Start eingesetzt.",
+        "BlueMap 5.29 fehlt oder weicht ab - es wird vor dem nächsten Start eingesetzt.",
         "plugins/BlueMap/ entsteht beim ersten Start mit BlueMap; danach setzt der Takt die Dateien."]
     # Die abweichende Jar bleibt, solange der Server laeuft.
     assert (Path(server.base_path) / "plugins" / "bluemap-5.28-paper.jar").is_file()
@@ -644,7 +644,7 @@ def test_gestoppt_wird_getauscht_und_geholt(tmp_path, monkeypatch, sauber):
     assert ergebnis.zeilen[:2] == [
         "bluemap-5.28-paper.jar weicht von karte.yml ab - nach plugins/bluemap-abgelegt/"
         "bluemap-5.28-paper.jar",
-        "BlueMap 5.29 von Modrinth installiert (bluemap-5.29-paper.jar, Pruefsumme stimmt)"]
+        "BlueMap 5.29 von Modrinth installiert (bluemap-5.29-paper.jar, Prüfsumme stimmt)"]
     assert [p.name for p in plugins.glob("*.jar")] == ["bluemap-5.29-paper.jar"]
 
 

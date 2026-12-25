@@ -251,7 +251,7 @@ def ist_archiv(relativer_pfad: str) -> bool:
 # Die Absage fuer ein Archiv ohne Dateirecht - EIN Satz fuer Dateidownload und Logseite,
 # damit dieselbe Regel nicht an zwei Stellen verschieden begruendet wird.
 ARCHIV_NUR_MIT_DATEIRECHT = ("Archive aus dem Serverordner gibt es nur mit dem Recht, "
-                             "Dateien zu bearbeiten: In ein Archiv sieht die Schwaerzung "
+                             "Dateien zu bearbeiten: In ein Archiv sieht die Schwärzung "
                              "der Protokolle nicht hinein.")
 
 

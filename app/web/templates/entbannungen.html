@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Entbannungsantraege</h1>
+<h1>Entbannungsanträge</h1>
 
 {#
   Die Antraege kommen von der Spielerseite (Seite /entbannung, ohne Anmeldung, nur zu einem
@@ -14,8 +14,8 @@
 
 <section class="card">
     <p class="muted">
-        Offene Antraege stehen oben. Die Antwort liest der Spieler auf der Spielerseite mit
-        seiner Antragsnummer. Ein Antrag wird geloescht, sobald sein Bann endet. Richtschnur:
+        Offene Anträge stehen oben. Die Antwort liest der Spieler auf der Spielerseite mit
+        seiner Antragsnummer. Ein Antrag wird gelöscht, sobald sein Bann endet. Richtschnur:
         Team-Wiki, Seite <a href="/wiki/seite/strafkatalog">Strafkatalog</a>.
     </p>
     {% if fehler %}<p class="error">{{ fehler }}</p>{% endif %}
@@ -23,7 +23,7 @@
 
 <section class="card">
     {% if not antraege %}
-    <p class="muted">Keine Antraege.</p>
+    <p class="muted">Keine Anträge.</p>
     {% else %}
     <table>
         <thead>
@@ -37,16 +37,15 @@
                 <td>{{ a.name }}<br><code class="muted">{{ a.spieler }}</code></td>
                 <td>Nr. {{ a.strafe }}</td>
                 <td style="white-space: pre-wrap;">{{ a.text }}</td>
-                <td>
+                <td class="zelle-aktionen">
                     {% if a.zustand %}
                     <strong>{{ a.zustand }}</strong> von {{ a.bearbeiter }}
                     {% if a.antwort %}<br>{{ a.antwort }}{% endif %}
                     {% else %}
                     <form method="post" action="/entbannungen/antworten">
                         <input type="hidden" name="nummer" value="{{ a.nummer }}">
-                        <label>Antwort an den Spieler
-                            <textarea name="antwort" rows="2" maxlength="1000"></textarea>
-                        </label>
+                        <label for="antwort-{{ a.nummer }}">Antwort an den Spieler</label>
+                        <textarea id="antwort-{{ a.nummer }}" name="antwort" rows="2" maxlength="1000"></textarea>
                         {% if befehl_server %}
                         <label><input type="checkbox" name="senden" value="ja" checked>
                             "strafe aufheben" an die Konsole von {{ befehl_server.name }} senden</label>
@@ -55,8 +54,8 @@
                         {% endif %}
                         <div class="inline-form">
                             <button type="submit" name="zustand" value="angenommen">Annehmen (Bann aufheben)</button>
-                            <button type="submit" name="zustand" value="abgelehnt" class="danger">Ablehnen</button>
-                            <button type="submit" name="zustand" value="verworfen" class="danger">Verwerfen (fremder Antrag)</button>
+                            <button type="submit" name="zustand" value="abgelehnt" class="ghost gefahr">Ablehnen</button>
+                            <button type="submit" name="zustand" value="verworfen" class="danger" data-frage="Antrag verwerfen? Er wird gelöscht, der Spieler bekommt keine Antwort.">Verwerfen (fremder Antrag)</button>
                         </div>
                     </form>
                     {% endif %}

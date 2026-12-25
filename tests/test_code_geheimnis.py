@@ -279,7 +279,7 @@ def test_48s_der_live_start_ruft_den_schritt(tmp_path, monkeypatch):
         monkeypatch.setattr(L, name, lambda s: [])
     monkeypatch.setattr(L, "code_geheimnis_vor_dem_start", G.vor_dem_start)
     zeilen = L.vor_dem_start(None, server)
-    assert any("Codegeheimnis fuer das Plugin abgelegt" in z for z in zeilen)
+    assert any("Codegeheimnis für das Plugin abgelegt" in z for z in zeilen)
     assert _abschrift(server).is_file()
     protokoll = L.protokoll_datei().read_text(encoding="utf-8")
     assert G.lies().hex() not in protokoll
@@ -347,7 +347,7 @@ def test_48s_pfadzugriff_der_super_admins_bleibt_zu(tmp_path):
         datei = tmp_path / "daten" / name
         datei.parent.mkdir(exist_ok=True)
         datei.write_text("x", encoding="utf-8")
-        with pytest.raises(A.PfadFehler, match="bleibt auch fuer Super-Admins zu"):
+        with pytest.raises(A.PfadFehler, match="bleibt auch für Super-Admins zu"):
             A.pruefe(str(datei), zweck="lesen")
 
 

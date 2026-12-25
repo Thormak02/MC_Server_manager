@@ -23,7 +23,7 @@
     var FORMATE = [
         ["l", "Fett", "F"], ["o", "Kursiv", "K"], ["n", "Unterstrichen", "U"],
         ["m", "Durchgestrichen", "D"], ["k", "Verschluesselt", "?"],
-        ["r", "Zuruecksetzen", "↺"]
+        ["r", "Zurücksetzen", "↺"]
     ];
 
     var PARAGRAF = "§";
@@ -257,7 +257,7 @@
                 zaehler.classList.toggle("motd-zuviel", sichtbar > 45);
             }
             if (sichtbar > 45) {
-                warnungen.push("Zeile " + (index + 1) + " ist laenger als rund 45 Zeichen - "
+                warnungen.push("Zeile " + (index + 1) + " ist länger als rund 45 Zeichen - "
                     + "die Serverliste schneidet dort ab.");
             }
         });

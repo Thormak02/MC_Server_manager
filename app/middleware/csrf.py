@@ -38,4 +38,10 @@ class CSRFSameOriginMiddleware(BaseHTTPMiddleware):
         if expected_origin and (origin == expected_origin or referer == expected_origin):
             return await call_next(request)
 
+        from app.web.fehlerseiten import ist_seitenaufruf, seite
+
+        if ist_seitenaufruf(request):
+            return seite(request, 403, "Die Anfrage kam nicht von dieser Seite und wurde "
+                         "deshalb abgewiesen. Öffne den Manager neu und versuche es noch einmal.",
+                         mit_leiste=False)
         return PlainTextResponse("CSRF validation failed.", status_code=403)

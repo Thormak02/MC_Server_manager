@@ -94,11 +94,11 @@ SEITE_KI: tuple[tuple[str, str], ...] = (
 HINWEISE = (
     "Serverprotokolle (logs/ des Servers und ihre Sicherungen) enthalten Name, Chat und "
     "Adresse - von Hand nach dem Namen durchsuchen.",
-    "Sitzungen und eingeloeste Codes der Spielerseite liegen nur als Hash vor; der Manager "
-    "liest sie nicht. Sie verfallen nach den Fristen der Datenschutzerklaerung.",
-    "Zum Konto der Spielerseite gehoeren ausserdem Geraete (Browser, System, Zeiten), Sitzungen "
-    "und das Passwort als Hash; der Manager liest sie nicht. Die Geraete sieht der Inhaber "
-    "selbst unter /konto, dort loescht er das Konto auch. Ein Konto ohne verknuepftes "
+    "Sitzungen und eingelöste Codes der Spielerseite liegen nur als Hash vor; der Manager "
+    "liest sie nicht. Sie verfallen nach den Fristen der Datenschutzerklärung.",
+    "Zum Konto der Spielerseite gehören ausserdem Geräte (Browser, System, Zeiten), Sitzungen "
+    "und das Passwort als Hash; der Manager liest sie nicht. Die Geräte sieht der Inhaber "
+    "selbst unter /konto, dort löscht er das Konto auch. Ein Konto ohne verknüpftes "
     "Minecraft-Konto findet diese Suche nicht, auch nicht seine Bestellungen: Dort in der Liste "
     "der Bestellungen nach der Mailadresse sehen.",
     "Das Audit-Log des Managers nennt Spieler nur in Freitext.",
@@ -167,7 +167,7 @@ def schwaerze(zeile: dict[str, Any], kennung: str, dritte: dict[str, Any],
 
 def regel_fuer(plan: dict[str, dict[str, str]], schema: str, tabelle: str) -> dict[str, str]:
     return plan.get(schema + "." + tabelle, {"regel": "pruefen",
-                                             "grund": "keine Regel im Loeschplan"})
+                                             "grund": "keine Regel im Löschplan"})
 
 
 def uuid_spalten(server) -> dict[str, list[str]]:
@@ -210,7 +210,7 @@ def _zeilen(zeilen: list[dict[str, Any]], kennung: str, dritte: dict[str, Any], 
             wo: str, stoerungen: list[str],
             eigene: frozenset[str] = frozenset()) -> list[dict[str, Any]]:
     if len(zeilen) >= GRENZE:
-        stoerungen.append("Gekuerzt auf " + str(GRENZE) + " Zeilen: " + wo
+        stoerungen.append("Gekürzt auf " + str(GRENZE) + " Zeilen: " + wo
                           + " - Rest von Hand nachlesen.")
     tabelle = wo.rsplit(".", 1)[-1]
     return [schwaerze({k: _wert(v) for k, v in z.items()}, kennung, dritte, tabelle, eigene)

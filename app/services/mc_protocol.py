@@ -105,7 +105,7 @@ def parse_handshake(data: bytes) -> Handshake:
     if not data:
         raise IncompletePacket()
     if data[0] == _LEGACY_PING:
-        raise ProtocolError("Legacy-Ping wird nicht unterstuetzt")
+        raise ProtocolError("Legacy-Ping wird nicht unterstützt")
 
     length, offset = read_varint(data, 0)
     packet_end = offset + length

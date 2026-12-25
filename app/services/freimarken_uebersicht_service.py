@@ -75,7 +75,7 @@ def _merke_stoerung(fehler: Exception, name: str, ablage: dict[str, Any]) -> Non
 
     bekannt = isinstance(fehler, (FreimarkenDbFehler, SpielerseiteDbFehler))
     if not bekannt:
-        LOG.warning("Uebersicht: %s nicht lesbar (%s)", name, type(fehler).__name__)
+        LOG.warning("Übersicht: %s nicht lesbar (%s)", name, type(fehler).__name__)
     ablage.setdefault("stoerung", str(fehler) if bekannt else "Nicht lesbar.")
 
 
@@ -163,7 +163,7 @@ def _status(db: Session, user: Any, server: Any) -> dict[str, Any]:
         process_service.refresh_runtime_states(db, [server])
         db.refresh(server)
     except Exception:  # noqa: BLE001 - dann steht der letzte bekannte Stand da
-        LOG.exception("Uebersicht: Laufstatus nicht abgeglichen")
+        LOG.exception("Übersicht: Laufstatus nicht abgeglichen")
         db.rollback()
     try:
         spieler, hoechstens = process_service.get_player_counts(server)
@@ -199,15 +199,15 @@ def _aufgaben(db: Session, rolle: str, server: Any, spiel: dict,
         grund = "kein aktueller Wert" if shop_service.takt_an(db) else "Shop-Takt aus"
         zeilen.append(_zeile("Offene Bestellungen", offene_bestellungen(), "/bestellungen",
                              sonst=f"{UNBEKANNT} ({grund})"))
-    zeilen.append(_zeile("Entbannungsantraege", seite.get("entbannungen"), "/entbannungen"))
+    zeilen.append(_zeile("Entbannungsanträge", seite.get("entbannungen"), "/entbannungen"))
     if server is not None:
         basis = f"/freimarken/{server.id}/"
         vorgaenge = spiel.get("vorgaenge") or {}
         zeilen += [
             _zeile("Meldungen von Spielern",
                    (spiel.get("moderation") or {}).get("meldungen_offen"), basis + "strafen"),
-            _zeile("Streitfaelle", vorgaenge.get("streitfaelle"), basis + "vorgaenge"),
-            _zeile("Gedenk-Antraege", vorgaenge.get("gedenken"), basis + "vorgaenge"),
+            _zeile("Streitfälle", vorgaenge.get("streitfaelle"), basis + "vorgaenge"),
+            _zeile("Gedenk-Anträge", vorgaenge.get("gedenken"), basis + "vorgaenge"),
         ]
     return zeilen
 
@@ -256,7 +256,7 @@ def _startcheck(server: Any) -> tuple[str, str]:
     with _SCHLOSS:
         gemerkt = _STARTCHECK.get(server.id)
     if gemerkt is None:
-        return "noch nicht geprueft", "info"
+        return "noch nicht geprüft", "info"
     wann, offen = gemerkt
     stand = " (Stand " + _ortszeit(wann) + ")"
     return ("keine" + stand, "ok") if not offen else (str(offen) + stand, "warnung")
@@ -271,14 +271,14 @@ def _betriebslage(db: Session, rolle: str, server: Any) -> list[dict[str, str]]:
     teile.append(("Letztes Backup", f"/servers/{server.id}/backups",
                   lambda: _backup(db, server)))
     if has_minimum_role(rolle, UserRole.ADMIN.value):
-        teile.append(("Offene Punkte vor der Eroeffnung", betrieb + "?pruefen=1",
+        teile.append(("Offene Punkte vor der Eröffnung", betrieb + "?pruefen=1",
                       lambda: _startcheck(server)))
     zeilen = []
     for name, ziel, hole in teile:
         try:
             text, stufe = hole()
         except Exception:  # noqa: BLE001 - eine Zeile reisst nie die Seite mit
-            LOG.exception("Uebersicht: %s nicht lesbar", name)
+            LOG.exception("Übersicht: %s nicht lesbar", name)
             text, stufe = "nicht lesbar", "warnung"
         zeilen.append({"name": name, "ziel": ziel, "text": text, "stufe": stufe})
     return zeilen

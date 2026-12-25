@@ -101,12 +101,12 @@ def _resolve_velocity_download(version: str = "") -> tuple[str, str]:
         if not ver and entries:
             ver = str(((entries[0] or {}).get("version") or {}).get("id") or "")
     if not ver:
-        raise ValueError("Keine Velocity-Version ueber die fill-API gefunden.")
+        raise ValueError("Keine Velocity-Version über die fill-API gefunden.")
 
     builds = fetch_json(f"{_VELOCITY_API}/versions/{ver}/builds")
     blist = builds if isinstance(builds, list) else ((builds.get("builds") if isinstance(builds, dict) else None) or [])
     if not blist:
-        raise ValueError(f"Keine Velocity-Builds fuer {ver} gefunden.")
+        raise ValueError(f"Keine Velocity-Builds für {ver} gefunden.")
     stable = [b for b in blist if str(b.get("channel") or "").upper() == "STABLE"]
 
     def _bid(b: dict) -> int:
@@ -283,14 +283,14 @@ def _resolve_jar(cfg: dict) -> str | None:
     if default.is_file():
         if ziel and _geholt_fuer() != ziel and _darf_erneut(ziel):
             _glog("jar_outdated",
-                  f"Velocity-Jar wurde fuer '{_geholt_fuer() or 'unbekannt'}' geholt, das "
-                  f"Netzwerk laeuft auf '{ziel}' - lade neu.")
+                  f"Velocity-Jar wurde für '{_geholt_fuer() or 'unbekannt'}' geholt, das "
+                  f"Netzwerk läuft auf '{ziel}' - lade neu.")
             if download_velocity_jar(default, cfg.get("version") or ""):
                 _merke_geholt_fuer(ziel)
             else:
                 _glog("jar_update_failed",
-                      f"Neuladen fuer '{ziel}' fehlgeschlagen - der Proxy laeuft weiter "
-                      f"mit der alten Fassung. Clients dieser Version kommen womoeglich "
+                      f"Neuladen für '{ziel}' fehlgeschlagen - der Proxy läuft weiter "
+                      f"mit der alten Fassung. Clients dieser Version kommen womöglich "
                       f"nicht herein, und der Lobby-Wechsel bleibt stumm.")
         return str(default)
 
@@ -550,8 +550,8 @@ def _install_via_plugins(mc_version: str) -> None:
                 _work_dir() / "plugins", mc_version)
             if not ok:
                 _glog("via_veraltet",
-                      f"{meldung} Fuer '{mc_version}' konnte kein Via-Build geladen werden - "
-                      f"die vorhandenen Jars bleiben in Betrieb und koennen aelter sein als "
+                      f"{meldung} Für '{mc_version}' konnte kein Via-Build geladen werden - "
+                      f"die vorhandenen Jars bleiben in Betrieb und können älter sein als "
                       f"das Netz.")
             elif "Nicht geladen" in meldung:
                 _glog("via_teilweise", meldung)
@@ -592,8 +592,8 @@ def start_velocity(cfg: dict) -> bool:
         java = java_runtime_service.resolve_java_binary(db, gebraucht)  # ggf. JDK-Autoinstall
     if not java:
         _glog("java_missing",
-              f"Kein Java {gebraucht}+ fuer Velocity verfuegbar (Auto-Install fehlgeschlagen). "
-              f"Dieses velocity.jar ist fuer Java {gebraucht} gebaut - mit einer aelteren "
+              f"Kein Java {gebraucht}+ für Velocity verfügbar (Auto-Install fehlgeschlagen). "
+              f"Dieses velocity.jar ist für Java {gebraucht} gebaut - mit einer älteren "
               f"Laufzeit startet es, wirft UnsupportedClassVersionError und stirbt sofort.")
         return False
 
@@ -765,7 +765,7 @@ def reconcile_velocity() -> None:
             tail = _read_log_tail()
             _glog("crashed",
                   f"Velocity sofort beendet/nicht gestartet. Log-Ende: {tail}" if tail
-                  else "Velocity nicht gestartet - Java/Jar/Config pruefen (keine Log-Ausgabe).")
+                  else "Velocity nicht gestartet - Java/Jar/Config prüfen (keine Log-Ausgabe).")
         return
     # Start VERSUCHEN und den Zeitpunkt IMMER merken (auch bei Fehlschlag) -> der 60s-
     # Backoff greift auch, wenn Jar/Java fehlen (kein Download-Hammern alle 15s).

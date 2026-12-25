@@ -135,7 +135,7 @@ def _menu_servers() -> list[dict]:
         with SessionLocal() as db:
             return lobby_service.get_menu_servers(db)
     except Exception as exc:  # noqa: BLE001 - Menue darf den Hub-Thread nie crashen
-        print(f"[hub] Menue-Serverliste nicht ladbar: {exc!r}")
+        print(f"[hub] Menü-Serverliste nicht ladbar: {exc!r}")
         return []
 
 
@@ -205,7 +205,7 @@ def _menu_fits(servers: list[dict], session) -> dict:
         ids = [srv.get("id") for srv in servers[:27] if srv.get("id") is not None]
         fits = lobby_service.evaluate_fits_by_ids(ids, client)
     except Exception as exc:  # noqa: BLE001
-        print(f"[hub] Menue-Marker nicht ermittelbar: {exc!r}")
+        print(f"[hub] Menü-Marker nicht ermittelbar: {exc!r}")
     return fits
 
 # PLAY-Setup-Pakete aus dem Capture, die wir mit-abspielen, damit der modded Client
@@ -422,7 +422,7 @@ class Hub:
             try:
                 self.pack_profiles[int(sid)] = _load_profile(path)
             except Exception as exc:  # noqa: BLE001
-                print(f"[hub] Pack-Replay {path} (server {sid}) nicht ladbar: {exc!r} -> uebersprungen")
+                print(f"[hub] Pack-Replay {path} (server {sid}) nicht ladbar: {exc!r} -> übersprungen")
         # Gemeinsame Vanilla-Welt (fuer ALLE Client-Typen identisch -> sie begegnen sich).
         self.platform_packets = self._build_platform()
         # Gebackene Lobby-Welt (Option B): die LIVE Vanilla-Lobby-Welt nativ als 1.21.1-Chunks
@@ -502,7 +502,7 @@ class Hub:
             try:
                 loaded[int(sid)] = _load_profile(path)
             except Exception as exc:  # noqa: BLE001 - kaputtes Replay -> ueberspringen
-                print(f"[hub] Pack-Replay {path} (server {sid}) nicht ladbar: {exc!r} -> uebersprungen")
+                print(f"[hub] Pack-Replay {path} (server {sid}) nicht ladbar: {exc!r} -> übersprungen")
         with self.lock:
             self.pack_profiles = loaded
 
@@ -1081,7 +1081,7 @@ class Hub:
                 self._try_transfer(session, srv)   # inkl. Vorab-Pruefung
                 return
         known = ", ".join(str(e.get("key") or "") for e in entries) or "-"
-        self._tell(session, f"Unbekannter Server: {alias}. Verfuegbar: {known}")
+        self._tell(session, f"Unbekannter Server: {alias}. Verfügbar: {known}")
 
     # ------------------------------------------------------------------ #
     # Server-Auswahl-Menue (Kompass -> Kiste -> Transfer 0x73)
@@ -1162,7 +1162,7 @@ class Hub:
         host, port = srv.get("host"), int(srv.get("port") or 0)
         label = _plain(srv.get("display") or srv.get("key") or "?")
         if not host or port <= 0:
-            self._tell(session, f"{label} hat kein gueltiges Ziel.")
+            self._tell(session, f"{label} hat kein gültiges Ziel.")
             return False
         try:
             sid = int(srv.get("id"))
@@ -1251,9 +1251,9 @@ class Hub:
                 if run % _WAIT_PROGRESS_EVERY == 0:
                     self._tell(session, f"{label} startet noch ...")
                 time.sleep(_WAIT_POLL_INTERVAL)
-            self._tell(session, f"{label} braucht laenger als erwartet. "
-                                "Bitte spaeter noch einmal versuchen.")
-            print(f"[hub] Warten auf {label} ohne Ergebnis beendet ({_WAIT_MAX_ROUNDS} Laeufe).")
+            self._tell(session, f"{label} braucht länger als erwartet. "
+                                "Bitte später noch einmal versuchen.")
+            print(f"[hub] Warten auf {label} ohne Ergebnis beendet ({_WAIT_MAX_ROUNDS} Läufe).")
         finally:
             # Immer freigeben, sonst bleibt die Session fuer jeden weiteren Klick blockiert.
             with _WAIT_LOCK:

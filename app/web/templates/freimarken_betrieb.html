@@ -2,6 +2,18 @@
 {% block content %}
 <h1>Start und Wartung</h1>
 
+<style>
+.betrieb-gruppe { min-width: 0; margin: 0; padding: 0.9rem 0 0; border: 0; border-top: 1px solid var(--border); }
+.betrieb-gruppe h3 { margin: 0 0 0.3rem; }
+.betrieb-gruppe p { margin: 0.2rem 0 0.6rem; }
+.betrieb-felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0.8rem 1.2rem; align-items: start; }
+.betrieb-felder input:not([type="checkbox"]) { box-sizing: border-box; width: 100%; }
+.betrieb-gruppe details { margin-top: 0.8rem; }
+.betrieb-gruppe details.aufklapp > summary { font-size: 1rem; }
+.betrieb-pause { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; margin-top: 0.9rem; }
+.betrieb-pause input { width: 8rem; }
+</style>
+
 {#
   START UND WARTUNG [40a]. Die Schalter gelten fuer den Freimarken-Server (Logs fuer
   alle Server) und liegen in app_settings (betrieb_service.EINSTELLUNGEN). Der Startcheck
@@ -11,13 +23,11 @@
 
 <section class="card">
     <h2>Startcheck</h2>
-    <p class="muted">Liest Spielschema, Spielerseite, config.yml, ops.json und
-        server.properties des Freimarken-Servers und nennt, was vor dem ersten
-        Live-Start fehlt. Es wird nichts geaendert. Ablauf: Team-Wiki
-        <a href="/wiki/seite/erster-live-start">Erster Live-Start</a>.</p>
+    <p class="muted">Prüft, was vor dem ersten Live-Start noch fehlt. Er ändert nichts. Ablauf:
+        Team-Wiki <a href="/wiki/seite/erster-live-start">Erster Live-Start</a>.</p>
     <form method="get" action="/freimarken/betrieb" class="inline-form">
         <input type="hidden" name="pruefen" value="1">
-        <button type="submit">Startcheck ausfuehren</button>
+        <button type="submit">Startcheck ausführen</button>
     </form>
     {% if pruefen %}
     {% if not pruefung %}<p class="muted">Kein Freimarken-Server sichtbar.</p>{% endif %}
@@ -28,7 +38,7 @@
         <tbody>
         {% for punkt in punkte %}
         <tr class="betrieb-{{ punkt.stufe }}">
-            <td>{{ {"ok": "in Ordnung", "warnung": "pruefen", "fehler": "fehlt", "info": "Hinweis"}[punkt.stufe] }}</td>
+            <td>{{ {"ok": "in Ordnung", "warnung": "prüfen", "fehler": "fehlt", "info": "Hinweis"}[punkt.stufe] }}</td>
             <td>{{ punkt.titel }}</td>
             <td>{{ punkt.text }}</td>
         </tr>
@@ -47,70 +57,108 @@
 {% for server, w in wartung %}
 <section class="card">
     <h2>Wartungspause{% if mehrere %}: {{ server.name }}{% endif %}</h2>
-    <table>
-        <tbody>
-        <tr><th>Stand</th><td>{% if w.aktiv %}in Wartung - {{ w.phase_text }}{% else %}keine Wartungspause{% endif %}</td></tr>
+    <dl class="angaben">
+        <div><dt>Stand</dt><dd>{% if w.aktiv %}in Wartung - {{ w.phase_text }}{% else %}keine Wartungspause{% endif %}</dd></div>
         {% if w.aktiv %}
-        <tr><th>Seit</th><td>{{ w.seit or "-" }}</td></tr>
-        <tr><th>Exportordner</th><td>{% if w.export %}<code>{{ w.export }}</code> (im Datenordner und auf dem NAS){% else %}noch keiner{% endif %}</td></tr>
-        {% if w.fehler %}<tr class="betrieb-fehler"><th>Fehler</th><td>{{ w.fehler }}</td></tr>{% endif %}
+        <div><dt>Seit</dt><dd>{{ w.seit or "-" }}</dd></div>
+        <div><dt>Exportordner</dt><dd>{% if w.export %}<code>{{ w.export }}</code> (im Datenordner und auf dem NAS){% else %}noch keiner{% endif %}</dd></div>
+        {% if w.fehler %}<div class="breit betrieb-fehler"><dt>Fehler</dt><dd class="transfer-warnung">{{ w.fehler }}</dd></div>{% endif %}
         {% endif %}
-        <tr><th>Ruecklieferung</th><td>{{ w.ruecklieferung.text }}</td></tr>
-        </tbody>
-    </table>
+        <div class="breit"><dt>Rücklieferung</dt><dd>{{ w.ruecklieferung.text }}</dd></div>
+    </dl>
     {% if darf_aendern %}
     {% if not w.aktiv %}
-    <form method="post" action="/freimarken/betrieb/wartung/{{ server.id }}/beginnen" class="inline-form"
-          onsubmit="return confirm('Wartungspause beginnen? Die Spieler werden gewarnt, dann stoppt der Server.');">
-        <label for="wartung-minuten-{{ server.id }}">Vorlauf in Minuten</label>
-        <input id="wartung-minuten-{{ server.id }}" name="minuten" type="number" min="0" max="120"
-            value="{{ werte['wartung_vorlauf_minuten'] }}">
-        <button type="submit">Wartungspause beginnen</button>
+    <form method="post" action="/freimarken/betrieb/wartung/{{ server.id }}/beginnen" class="betrieb-pause"
+          data-frage="Wartungspause beginnen? Die Spieler werden gewarnt, dann stoppt der Server.">
+        <div>
+            <label for="wartung-minuten-{{ server.id }}">Vorlauf in Minuten</label>
+            <input id="wartung-minuten-{{ server.id }}" name="minuten" type="number" min="0" max="120"
+                value="{{ werte['wartung_vorlauf_minuten'] }}">
+        </div>
+        <button type="submit" class="ghost gefahr">Wartungspause beginnen</button>
     </form>
     {% elif not w.einspielen %}
-    <form method="post" action="/freimarken/betrieb/wartung/{{ server.id }}/beenden" class="inline-form"
-          onsubmit="return confirm('Wartungspause beenden, ohne etwas einzuspielen? Der Server bleibt aus.');">
-        <button type="submit">Wartungspause beenden ohne Ruecklieferung</button>
+    <form method="post" action="/freimarken/betrieb/wartung/{{ server.id }}/beenden" class="betrieb-pause"
+          data-frage="Wartungspause beenden, ohne etwas einzuspielen? Der Server bleibt aus.">
+        <button type="submit" class="ghost">Wartungspause beenden ohne Rücklieferung</button>
     </form>
     {% endif %}
     {% if w.aktiv %}<p class="muted">Gestartet wird von Hand (Server-Seite). Erst dieser Start spielt
-        eine bereite Ruecklieferung ein und beendet die Wartungspause.</p>{% endif %}
+        eine bereite Rücklieferung ein und beendet die Wartungspause.</p>{% endif %}
     {% else %}
     <p class="muted">Beginnen und beenden nur Super-Admin.</p>
     {% endif %}
 </section>
 {% endfor %}
 
+{% macro feld_zeigen(name) %}
+{% set feld = felder[name] %}
+{# Die Gruppe steht schon in der Überschrift, der Vorsatz im Feldnamen entfällt. #}
+{% set wort = feld[4].split(": ", 1)[-1] if feld[4].startswith(("Probephase: ", "Wartungspause: ")) else feld[4] %}
+{% set wort = wort[:1]|upper ~ wort[1:] %}
+<div>
+    {% if feld[0] == "schalter" %}
+    <label><input type="checkbox" name="{{ name }}" value="1"
+        {% if werte[name] %}checked{% endif %} {% if not darf_aendern %}disabled{% endif %}>
+        {{ wort }}</label>
+    {% elif feld[0] == "zahl" %}
+    <label for="{{ name }}">{{ wort }}</label>
+    <input id="{{ name }}" name="{{ name }}" type="number" min="{{ feld[2] }}" max="{{ feld[3] }}"
+        value="{{ werte[name] }}" {% if not darf_aendern %}disabled{% endif %}>
+    {% else %}
+    <label for="{{ name }}">{{ wort }}</label>
+    <input id="{{ name }}" name="{{ name }}" value="{{ werte[name] }}"
+        {% if not darf_aendern %}disabled{% endif %}>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{# Titel, Erklärung, sichtbare Felder, seltene Felder. Alles bleibt EIN Formular: Der Dienst
+   liest jeden Schalter aus der Absendung. #}
+{% set gruppen = [
+    ("Protokolle", "Die Frist gilt für die Protokolle des Managers und die alten Protokolle jedes Servers, nicht für Backups. Ohne Haken bei den IP-Adressen steht log-ips=false.",
+        ["log_frist_tage", "log_ips"], []),
+    ("Probephase", "", ["probephase", "probephase_namen"], []),
+    ("Anti-Xray", "Der Manager setzt das vor jedem Start des Freimarken-Servers in paper-world-defaults.yml (fehlt die Datei, legt er sie an). Ohne Haken bleibt die Datei unangetastet.",
+        ["anti_xray"], ["anti_xray_modus", "anti_xray_hoehe", "anti_xray_ab_lohn", "anti_xray_ersatz"]),
+    ("Plugin-Wechsel", "", ["jar_abzug", "jar_abzug_behalten"], []),
+    ("Wartungspause", "", ["wartung_motd", "wartung_meldung", "wartung_vorlauf_minuten"], []),
+] %}
+{% set verteilt = [] %}
+{% for g in gruppen %}{% for name in g[2] + g[3] %}{% set _ = verteilt.append(name) %}{% endfor %}{% endfor %}
+
 <section class="card">
     <h2>Einstellungen</h2>
-    <p class="muted">Anti-Xray und log-ips setzt der Manager vor jedem Start des
-        Freimarken-Servers (Anti-Xray schon vor dem ersten Start, fehlt paper-world-defaults.yml,
-        legt der Manager sie mit diesem Abschnitt an; aus = Datei bleibt unangetastet). Ohne
-        Haken bei den IP-Adressen steht log-ips=false. Die
-        Loeschfrist gilt fuer die Session-Logs des Managers und die gedrehten Logs jedes
-        Servers, nicht fuer Sicherungen. Meldungen gehen ueber den Meldeweg im Shop.</p>
-    <form method="post" action="/freimarken/betrieb/einstellungen" class="grid grid-4">
-        {% for name, feld in felder.items() %}
-        <div>
-            {% if feld[0] == "schalter" %}
-            <label><input type="checkbox" name="{{ name }}" value="1"
-                {% if werte[name] %}checked{% endif %} {% if not darf_aendern %}disabled{% endif %}>
-                {{ feld[4] }}</label>
-            {% elif feld[0] == "zahl" %}
-            <label for="{{ name }}">{{ feld[4] }}</label>
-            <input id="{{ name }}" name="{{ name }}" type="number" min="{{ feld[2] }}" max="{{ feld[3] }}"
-                value="{{ werte[name] }}" {% if not darf_aendern %}disabled{% endif %}>
-            {% else %}
-            <label for="{{ name }}">{{ feld[4] }}</label>
-            <input id="{{ name }}" name="{{ name }}" value="{{ werte[name] }}"
-                {% if not darf_aendern %}disabled{% endif %}>
+    <p class="muted">Was der Manager meldet, stellst du unter <a href="/settings#meldungen">Einstellungen, Meldungen</a> ein.</p>
+    <form method="post" action="/freimarken/betrieb/einstellungen" class="stack">
+        {% for titel, satz, sichtbar, selten in gruppen %}
+        <div class="betrieb-gruppe">
+            <h3>{{ titel }}</h3>
+            {% if satz %}<p class="muted">{{ satz }}</p>{% endif %}
+            <div class="betrieb-felder">
+                {% for name in sichtbar if name in felder %}{{ feld_zeigen(name) }}{% endfor %}
+            </div>
+            {% if selten %}
+            <details class="aufklapp">
+                <summary>Feineinstellungen</summary>
+                <div class="betrieb-felder">
+                    {% for name in selten if name in felder %}{{ feld_zeigen(name) }}{% endfor %}
+                </div>
+            </details>
             {% endif %}
         </div>
         {% endfor %}
+        {% set uebrig = felder|list|reject("in", verteilt)|list %}
+        {% if uebrig %}
+        <div class="betrieb-gruppe">
+            <h3>Weitere</h3>
+            <div class="betrieb-felder">{% for name in uebrig %}{{ feld_zeigen(name) }}{% endfor %}</div>
+        </div>
+        {% endif %}
         {% if darf_aendern %}
-        <div class="align-end"><button type="submit">Speichern</button></div>
+        <div><button type="submit">Speichern</button></div>
         {% else %}
-        <p class="muted">Aendern nur Super-Admin.</p>
+        <p class="muted">Ändern nur Super-Admin.</p>
         {% endif %}
     </form>
 </section>

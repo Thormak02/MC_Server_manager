@@ -195,8 +195,8 @@ def analysiere_hs_err(zeilen: list[str]) -> dict[str, Any]:
     text = " ".join(str(v) for v in ergebnis.values() if v).lower()
     if "memory" in text or "malloc" in text or "mmap" in text:
         ergebnis["hinweis"] = ("Dem Prozess ging der Speicher aus: freien RAM und die"
-                               " Auslagerungsdatei des Rechners pruefen oder -Xmx senken"
-                               " (zu hohes -Xmx laesst der JVM keinen nativen Speicher).")
+                               " Auslagerungsdatei des Rechners prüfen oder -Xmx senken"
+                               " (zu hohes -Xmx lässt der JVM keinen nativen Speicher).")
     elif ergebnis["rahmen"]:
         rahmen = ergebnis["rahmen"].lower()
         if any(t in rahmen for t in ("jvm.dll", "libjvm", "[jvm")):

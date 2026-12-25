@@ -41,7 +41,7 @@ def log_security_event(
 
 
 # Steht vorn in den Einzelheiten, wenn der Versuch von einem bekannten Geraet kam.
-BEKANNT = "bekanntes Geraet"
+BEKANNT = "bekanntes Gerät"
 
 # Versuche, deren Passwort gerade geprueft wird. Ohne sie zaehlten vierzig gleichzeitige
 # Anmeldungen alle denselben Stand und bekaemen vierzig Versuche statt acht.

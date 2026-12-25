@@ -87,7 +87,7 @@ def download_packetevents_runtime(plugins_dir: str | Path) -> tuple[bool, str]:
             if primary and "sources" not in str(primary.get("filename", "")):
                 download_file(primary["url"], plugins / str(primary["filename"]))
                 return True, f"packetevents geladen: {primary['filename']}"
-        return False, "packetevents-Build ohne primaeres Jar."
+        return False, "packetevents-Build ohne primäres Jar."
     except Exception as exc:  # noqa: BLE001
         return False, f"packetevents-Download fehlgeschlagen: {exc}"
 
@@ -178,7 +178,7 @@ def build_lobby_plugin(db, *, with_packetevents: bool = True) -> tuple[bool, str
 
     libs, dep_errors = ensure_compile_libs(with_packetevents=with_packetevents)
     if dep_errors and not libs:
-        return False, "Compile-Abhaengigkeiten nicht ladbar: " + "; ".join(dep_errors)
+        return False, "Compile-Abhängigkeiten nicht ladbar: " + "; ".join(dep_errors)
 
     src_dir = _plugin_src_dir()
     java_files = sorted(str(p) for p in src_dir.glob("net/mcsm/lobby/*.java"))

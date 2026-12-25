@@ -176,7 +176,7 @@ def test_rename_trims_and_detects_no_change(tmp_path, client, _no_lobby_sync):
 
         changed, message = server_service.rename_server(db, srv, "  David Survival  ")
         assert changed is False
-        assert "unveraendert" in message
+        assert "unverändert" in message
         assert not _no_lobby_sync, "unveraenderter Name darf keinen Lobby-Sync ausloesen"
 
         changed, _ = server_service.rename_server(db, srv, "  Davids Welt  ")

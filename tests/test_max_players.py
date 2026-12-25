@@ -95,7 +95,7 @@ def test_validate_max_players_bounds():
 
     with pytest.raises(ValueError, match="negativ"):
         validate_max_players(-1)
-    with pytest.raises(ValueError, match="hoechstens"):
+    with pytest.raises(ValueError, match="höchstens"):
         validate_max_players(MAX_PLAYERS_LIMIT + 1)
 
 
@@ -195,5 +195,5 @@ def test_validate_max_players_accepts_raw_form_values():
         validate_max_players("viele")
     with pytest.raises(ValueError, match="ganze Zahl"):
         validate_max_players("12.5")
-    with pytest.raises(ValueError, match="hoechstens"):
+    with pytest.raises(ValueError, match="höchstens"):
         validate_max_players("99999")

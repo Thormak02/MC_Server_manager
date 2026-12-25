@@ -65,37 +65,37 @@ class Werkzeug:
     pflicht: list[str]
     lesend: bool
     recht: str
-    """"ansehen", "steuern", "dateien" oder "super_admin" - bestimmt die Pruefung."""
+    """"ansehen", "steuern", "dateien" oder "super_admin" - bestimmt die Prüfung."""
     gefahr: str = "niedrig"
     braucht_server: bool = True
     ausfuehren: Callable[..., dict] | None = None
     beschreibe: Callable[..., str] | None = None
     nachwirkung: str = ""
-    """Ein Satz fuer die Bestaetigung: was ist danach anders und was laesst sich nicht
-    zurueckdrehen."""
+    """Ein Satz für die Bestätigung: was ist danach anders und was lässt sich nicht
+    zurückdrehen."""
 
     nur_admin: bool = False
-    """Zusaetzlich zu ``recht``: nur Admin und Super-Admin.
+    """Zusätzlich zu ``recht``: nur Admin und Super-Admin.
 
-    Fuer Werkzeuge, die mehr zeigen oder aendern, als die Oberflaeche einem Moderator
+    Für Werkzeuge, die mehr zeigen oder ändern, als die Oberfläche einem Moderator
     gibt - in ein Archiv zu sehen heisst auch, eine Konfiguration mit Zugangsdaten zu
-    sehen, die der Dateieditor nicht anzeigt (der kennt nur Textdateien). Geprueft wird
+    sehen, die der Dateieditor nicht anzeigt (der kennt nur Textdateien). Geprüft wird
     das an denselben drei Toren wie ``recht``, damit der Vorbehalt nicht neben einem
     Werkzeug stehen kann, ohne zu wirken."""
 
     zusatzpruefung: Callable[..., None] | None = None
-    """Eine Pruefung, die von den PARAMETERN abhaengt und nicht vom Werkzeug allein.
+    """Eine Prüfung, die von den PARAMETERN abhängt und nicht vom Werkzeug allein.
 
     Beispiel Konsolenbefehl: das Werkzeug braucht Steuerrechte, aber 'op' und 'whitelist
-    off' verlangen Admin. Ohne diesen Haken erfaehrt der Nutzer das erst NACH dem
-    Bestaetigen - der Vorschlag soll aber schon sagen, dass es nicht geht."""
+    off' verlangen Admin. Ohne diesen Haken erfährt der Nutzer das erst NACH dem
+    Bestätigen - der Vorschlag soll aber schon sagen, dass es nicht geht."""
 
     def schema(self) -> dict:
         felder = dict(self.felder)
         pflicht = list(self.pflicht)
         if self.braucht_server:
             felder = {"server_id": {"type": "integer",
-                                    "description": "ID des Servers aus der Lage-Uebersicht"},
+                                    "description": "ID des Servers aus der Lage-Übersicht"},
                       **felder}
             pflicht = ["server_id", *pflicht]
         return {"name": self.name, "description": self.beschreibung,
@@ -121,7 +121,7 @@ def _server_holen(db: Session, user: User, server_id: Any) -> Server:
     try:
         kennung = int(server_id)
     except (TypeError, ValueError):
-        raise AgentFehler("Es wurde keine gueltige Server-ID angegeben.") from None
+        raise AgentFehler("Es wurde keine gültige Server-ID angegeben.") from None
     server = get_server_by_id(db, kennung)
     if server is None:
         raise AgentFehler(f"Es gibt keinen Server mit der ID {kennung}.")
@@ -141,7 +141,7 @@ def _recht_pruefen(db: Session, user: User, server: Server | None, recht: str) -
 
     if recht == "super_admin":
         if (getattr(user, "role", "") or "") != UserRole.SUPER_ADMIN.value:
-            raise AgentFehler("Dafuer braucht es Super-Admin-Rechte.")
+            raise AgentFehler("Dafür braucht es Super-Admin-Rechte.")
         return
     if server is None:
         return
@@ -150,7 +150,7 @@ def _recht_pruefen(db: Session, user: User, server: Server | None, recht: str) -
     if recht == "steuern" and not can_control_server(db, user, server):
         raise AgentFehler(f"Du darfst '{server.name}' nicht steuern.")
     if recht == "dateien" and not can_edit_server_files(db, user, server):
-        raise AgentFehler(f"Du darfst die Dateien von '{server.name}' nicht aendern.")
+        raise AgentFehler(f"Du darfst die Dateien von '{server.name}' nicht ändern.")
 
 
 # ------------------------------------------------------------------------- Lage
@@ -273,7 +273,7 @@ def _lies_datei(db: Session, user: User, server: Server, p: dict) -> dict:
         ergebnis["groesse_bytes"] = groesse
         ergebnis["hinweis"] = (
             f"Die Datei ist {groesse / 1024 / 1024:.1f} MB gross - nur der Anfang wurde "
-            f"gelesen. Fuer Logs ist 'log_ansehen' das richtige Werkzeug, es liest Kopf "
+            f"gelesen. Für Logs ist 'log_ansehen' das richtige Werkzeug, es liest Kopf "
             f"UND Ende.")
     elif gekuerzt:
         ergebnis["hinweis"] = f"Nur die ersten {MAX_ERGEBNIS} Zeichen der Datei."
@@ -466,7 +466,7 @@ def _lies_konsole(db: Session, user: User, server: Server, p: dict) -> dict:
         eintrag = letzter_befehl(user.id, server.id)
         if eintrag is None:
             raise AgentFehler("Auf diesem Server wurde von hier aus noch kein Befehl "
-                              "ausgefuehrt. Ohne 'seit_letztem_befehl' kommen die "
+                              "ausgeführt. Ohne 'seit_letztem_befehl' kommen die "
                               "letzten Zeilen.")
         marke, befehl = eintrag["marke"], eintrag["befehl"]
 
@@ -501,7 +501,7 @@ def _lies_konsole(db: Session, user: User, server: Server, p: dict) -> dict:
         ergebnis["befehl"] = befehl
     if not auswahl:
         ergebnis["hinweis"] = (
-            "Keine Zeilen. Laeuft der Server nicht, ist der Puffer leer; nach einem "
+            "Keine Zeilen. Läuft der Server nicht, ist der Puffer leer; nach einem "
             "Befehl hat er vielleicht (noch) nichts ausgegeben - dann mit "
             "'warten_sekunden' erneut lesen.")
     return ergebnis
@@ -518,7 +518,7 @@ def _pruefe_admin(db: Session, user: User, server: Server | None, p: dict) -> No
     if (getattr(user, "role", "") or "") in {UserRole.SUPER_ADMIN.value,
                                              UserRole.ADMIN.value}:
         return
-    raise AgentFehler("Dafuer braucht es Admin-Rechte.")
+    raise AgentFehler("Dafür braucht es Admin-Rechte.")
 
 
 def _pruefe_konsolenbefehl(db: Session, user: User, server: Server, p: dict) -> None:
@@ -565,7 +565,7 @@ def _whitelist_riegel(user: User | None, grund: str) -> None:
     if (getattr(user, "role", "") or "") in {UserRole.SUPER_ADMIN.value,
                                              UserRole.ADMIN.value}:
         return
-    raise AgentFehler(f"Dafuer braucht es Admin-Rechte: {grund}")
+    raise AgentFehler(f"Dafür braucht es Admin-Rechte: {grund}")
 
 
 def _tue_einstellung(db: Session, user: User, server: Server, p: dict) -> dict:
@@ -575,9 +575,9 @@ def _tue_einstellung(db: Session, user: User, server: Server, p: dict) -> dict:
     schluessel = str(p.get("schluessel") or "").strip()
     wert = str(p.get("wert") if p.get("wert") is not None else "").strip()
     if not schluessel:
-        raise AgentFehler("Es wurde kein Schluessel angegeben.")
+        raise AgentFehler("Es wurde kein Schlüssel angegeben.")
     if schluessel in ai_config_service.GESPERRT:
-        raise AgentFehler(f"'{schluessel}' darf der Agent nicht aendern: "
+        raise AgentFehler(f"'{schluessel}' darf der Agent nicht ändern: "
                           f"{ai_config_service.GESPERRT[schluessel]}.")
 
     datei = read_text_file(server, "server.properties")
@@ -586,7 +586,7 @@ def _tue_einstellung(db: Session, user: User, server: Server, p: dict) -> dict:
         [{"schluessel": schluessel, "wert": wert, "begruendung": ""}], vorhanden)
     if not geprueft["aenderungen"]:
         grund = (geprueft["abgelehnt"][0]["grund"] if geprueft["abgelehnt"]
-                 else "nicht uebernehmbar")
+                 else "nicht übernehmbar")
         raise AgentFehler(f"'{schluessel}' auf '{wert}' wurde nicht gesetzt: {grund}.")
 
     # DER Schreiber aus properties_service [M44-Behebung, 13.12.2026]: ueber LOGISCHE
@@ -609,7 +609,7 @@ def _tue_einstellung(db: Session, user: User, server: Server, p: dict) -> dict:
     write_text_file(server, "server.properties", neuer_inhalt)
     alt = geprueft["aenderungen"][0]["alt"]
     return {"meldung": f"server.properties: {schluessel} von '{alt}' auf '{wert}' "
-                       f"gesetzt. Wirksam wird das beim naechsten Start.",
+                       f"gesetzt. Wirksam wird das beim nächsten Start.",
             "alt": alt, "neu": wert}
 
 
@@ -635,7 +635,7 @@ def _tue_transfer(db: Session, user: User, server: Server, p: dict) -> dict:
             user_id=user.id)
     except ValueError as exc:
         raise AgentFehler(str(exc)) from exc
-    return {"meldung": f"Die Uebernahme von '{quelle.name}' nach '{server.name}' laeuft. "
+    return {"meldung": f"Die Übernahme von '{quelle.name}' nach '{server.name}' läuft. "
                        f"Der Fortschritt steht auf der Detailseite des Zielservers."}
 
 
@@ -689,9 +689,9 @@ def _lies_inhalt_suchen(db: Session, user: User, server: Server, p: dict) -> dic
     if fehler:
         ergebnis["anbieter_fehler"] = fehler
     if not treffer:
-        ergebnis["hinweis"] = (f"Zu '{begriff}' gab es keinen Treffer fuer "
+        ergebnis["hinweis"] = (f"Zu '{begriff}' gab es keinen Treffer für "
                                f"{mc_version} / {loader or 'ohne Loader'}. Vielleicht "
-                               f"heisst das Projekt anders, oder es gibt es fuer diese "
+                               f"heisst das Projekt anders, oder es gibt es für diese "
                                f"Version nicht.")
     return ergebnis
 
@@ -739,8 +739,8 @@ def _pruefe_inhaltstyp(server: Server, art: str) -> None:
         passend = {"mod": "Mods", "plugin": "Plugins",
                    "modpack": "Modpacks"}.get(art, art)
         raise AgentFehler(
-            f"'{server.name}' ist ein {server.server_type}-Server und laedt keine "
-            f"{passend}. Pruefe mit server_details, welche Art hier passt.")
+            f"'{server.name}' ist ein {server.server_type}-Server und lädt keine "
+            f"{passend}. Prüfe mit server_details, welche Art hier passt.")
 
 
 def _tue_inhalt_installieren(db: Session, user: User, server: Server, p: dict) -> dict:
@@ -751,7 +751,7 @@ def _tue_inhalt_installieren(db: Session, user: User, server: Server, p: dict) -
     version_id = str(p.get("version_id") or "").strip()
     art = str(p.get("typ") or "plugin").strip().lower()
     if not projekt_id or not version_id:
-        raise AgentFehler("Projekt-ID und Version-ID sind beide noetig.")
+        raise AgentFehler("Projekt-ID und Version-ID sind beide nötig.")
     _pruefe_inhaltstyp(server, art)
 
     if art == "resourcepack":
@@ -766,7 +766,7 @@ def _tue_inhalt_installieren(db: Session, user: User, server: Server, p: dict) -
             raise AgentFehler(str(exc)) from exc
         return {"meldung": f"Resource Pack '{eintrag.name or projekt_id}' in "
                            f"server.properties von '{server.name}' gesetzt. Wirksam beim "
-                           f"naechsten Start.",
+                           f"nächsten Start.",
                 "inhalt_id": eintrag.id}
 
     try:
@@ -790,7 +790,7 @@ def _tue_inhalt_installieren(db: Session, user: User, server: Server, p: dict) -
         raise AgentFehler(str(exc)) from exc
 
     return {"meldung": f"'{eintrag.name or projekt_id}' {eintrag.version_label or ''} "
-                       f"nach '{server.name}' installiert. Wirksam wird es beim naechsten "
+                       f"nach '{server.name}' installiert. Wirksam wird es beim nächsten "
                        f"Start.",
             "inhalt_id": eintrag.id, "datei": eintrag.file_name}
 
@@ -817,7 +817,7 @@ def _tue_inhalt_entfernen(db: Session, user: User, server: Server, p: dict) -> d
         raise AgentFehler(str(exc)) from exc
     if (eintrag.content_type or "").strip().lower() == "resourcepack":
         return {"meldung": f"Resource Pack '{name}' aus server.properties von "
-                           f"'{server.name}' entfernt. Wirksam beim naechsten Start."}
+                           f"'{server.name}' entfernt. Wirksam beim nächsten Start."}
     return {"meldung": f"'{name}' wurde von '{server.name}' entfernt."}
 
 
@@ -849,7 +849,7 @@ def _b_inhalt_entfernen(db: Session, server: Server, p: dict) -> str:
     if (eintrag.content_type or "").strip().lower() == "resourcepack":
         return (f"Resource Pack '{name}' aus server.properties von '{server.name}' "
                 f"entfernen.")
-    return f"'{name}' von '{server.name}' entfernen - die Datei wird geloescht."
+    return f"'{name}' von '{server.name}' entfernen - die Datei wird gelöscht."
 
 
 def _pruefe_inhalt_rechte(db: Session, user: User, server: Server, p: dict) -> None:
@@ -1066,7 +1066,7 @@ def _tue_archiv_ansehen(db: Session, user: User, server: Server | None, p: dict)
             raise AgentFehler("Ohne server_id braucht es den vollen Pfad des Archivs.")
         archive = _archive_finden(server)
         return {"archive": archive,
-                "hinweis": ("Mit 'pfad' eines dieser Archive oeffnen."
+                "hinweis": ("Mit 'pfad' eines dieser Archive öffnen."
                             if archive else
                             "In diesem Serverordner liegt kein Archiv.")}
 
@@ -1082,7 +1082,7 @@ def _tue_archiv_ansehen(db: Session, user: User, server: Server | None, p: dict)
         return _archiv_oeffnen(ziel, anzeige, eintrag)
 
     if server is None:
-        raise AgentFehler("Ohne server_id muss der Pfad vollstaendig sein, z.B. "
+        raise AgentFehler("Ohne server_id muss der Pfad vollständig sein, z.B. "
                           "'data/resourcepacks/vt_1_abc.zip'.")
     try:
         # Derselbe Haken wie beim Dateilesen: kein Ausbruch aus dem Serverordner, kein
@@ -1160,8 +1160,8 @@ def _archiv_oeffnen(ziel, anzeige: str, eintrag: str) -> dict:
             if angaben.compress_type not in _LESBARE_VERFAHREN:
                 raise AgentFehler(
                     f"'{eintrag}' ist mit Verfahren {angaben.compress_type} gepackt "
-                    f"(nicht Deflate oder unkomprimiert). Solche Eintraege liest der "
-                    f"Manager nicht: dabei liesse sich die Groessengrenze umgehen.")
+                    f"(nicht Deflate oder unkomprimiert). Solche Einträge liest der "
+                    f"Manager nicht: dabei liesse sich die Größengrenze umgehen.")
             with z.open(eintrag) as f:
                 rohdaten = f.read(ARCHIV_MAX_BYTES + 1)
     except AgentFehler:
@@ -1178,7 +1178,7 @@ def _archiv_oeffnen(ziel, anzeige: str, eintrag: str) -> dict:
     nutzdaten = rohdaten[:ARCHIV_MAX_BYTES]
     if b"\x00" in nutzdaten[:8192]:
         raise AgentFehler(
-            f"'{eintrag}' ist keine Textdatei. Als Text gelesen ergibt das Muell, und "
+            f"'{eintrag}' ist keine Textdatei. Als Text gelesen ergibt das Müll, und "
             f"an das Modell gingen tausende Ersatzzeichen.")
     text = nutzdaten.decode("utf-8", errors="replace")
     gekuerzt = len(rohdaten) > ARCHIV_MAX_BYTES or len(text) > ARCHIV_MAX_ZEICHEN
@@ -1206,8 +1206,8 @@ def _vt_eintrag(db: Session, server: Server, p: dict):
                           f"'{server.name}' nicht.")
     if not vt.auswahl_typ(eintrag):
         raise AgentFehler(
-            f"'{eintrag.name}' buendelt keine VanillaTweaks-Teilpakete. Das gibt es nur "
-            f"beim Resource Pack und bei den Crafting Tweaks - einzelne Datapacks fuehrt "
+            f"'{eintrag.name}' bündelt keine VanillaTweaks-Teilpakete. Das gibt es nur "
+            f"beim Resource Pack und bei den Crafting Tweaks - einzelne Datapacks führt "
             f"der Manager als je eigenen Eintrag, die lassen sich direkt entfernen.")
     return eintrag
 
@@ -1270,10 +1270,10 @@ def _vt_neue_auswahl(db: Session, server: Server, p: dict):
     # zurueckzuholen ist.
     if dazu and not stand.get("lesbar"):
         raise AgentFehler(
-            "Die bisherige Auswahl laesst sich nicht lesen"
+            "Die bisherige Auswahl lässt sich nicht lesen"
             + (f" ({stand['hinweis']})" if stand.get("hinweis") else "")
-            + ". Etwas hinzuzufuegen wuerde sie nicht ergaenzen, sondern durch die "
-              "genannten Teilpakete ersetzen. Erst mit vt_auswahl_zeigen klaeren, was "
+            + ". Etwas hinzuzufügen würde sie nicht ergänzen, sondern durch die "
+              "genannten Teilpakete ersetzen. Erst mit vt_auswahl_zeigen klären, was "
               "wirklich drin ist.")
 
     # Verglichen wird ueber den Namensschluessel, nicht per .lower(): das Manifest fuehrt
@@ -1324,7 +1324,7 @@ def _b_neustart(db: Session, server: Server, _p: dict) -> str:
 
 
 def _b_befehl(db: Session, server: Server, p: dict) -> str:
-    return (f"Diesen Befehl auf der Konsole von '{server.name}' ausfuehren:\n"
+    return (f"Diesen Befehl auf der Konsole von '{server.name}' ausführen:\n"
             f"{str(p.get('befehl') or '').strip()}")
 
 
@@ -1348,7 +1348,7 @@ def _b_transfer(db: Session, server: Server, p: dict) -> str:
                             ("weitere Welten", p.get("zusatzwelten", False)),
                             ("Zugangslisten", p.get("zugangslisten", False))) if v]
     return (f"{', '.join(teile) or 'Nichts'} von '{quelle.name if quelle else '?'}' "
-            f"nach '{server.name}' uebernehmen.")
+            f"nach '{server.name}' übernehmen.")
 
 
 def _b_inhalte_update(db: Session, server: Server, p: dict) -> str:
@@ -1384,7 +1384,7 @@ def _b_pfad_schreiben(db: Session, server: Server | None, p: dict) -> str:
         vorhanden = _Pfad(pfad)
         if vorhanden.is_file():
             zusatz = (f" Die Datei gibt es schon ({vorhanden.stat().st_size} Bytes) und "
-                      f"wird vollstaendig ersetzt.")
+                      f"wird vollständig ersetzt.")
     except OSError:
         pass
     return f"'{pfad}' schreiben, {len(inhalt)} Zeichen.{zusatz}"
@@ -1400,11 +1400,11 @@ def _b_pfad_loeschen(db: Session, server: Server | None, p: dict) -> str:
         ziel = _Pfad(pfad)
         if ziel.is_dir():
             anzahl = admin_path_service.zaehle(ziel)
-            return (f"Den Ordner '{pfad}' loeschen - mit {anzahl} Eintraegen darunter."
-                    if anzahl else f"Den leeren Ordner '{pfad}' loeschen.")
+            return (f"Den Ordner '{pfad}' löschen - mit {anzahl} Einträgen darunter."
+                    if anzahl else f"Den leeren Ordner '{pfad}' löschen.")
     except OSError:
         pass
-    return f"Die Datei '{pfad}' loeschen."
+    return f"Die Datei '{pfad}' löschen."
 
 
 def _b_pfad_verschieben(db: Session, server: Server | None, p: dict) -> str:
@@ -1469,10 +1469,10 @@ _eintragen(Werkzeug(
 
 _eintragen(Werkzeug(
     name="log_ansehen", lesend=True, recht="ansehen",
-    beschreibung="Den Log eines Servers ansehen. Es kommen nicht alle Zeilen zurueck, "
-                 "sondern Kopf, Fehlerstellen und Ende - das genuegt fuer eine Diagnose.",
+    beschreibung="Den Log eines Servers ansehen. Es kommen nicht alle Zeilen zurück, "
+                 "sondern Kopf, Fehlerstellen und Ende - das genügt für eine Diagnose.",
     felder={"logdatei": {"type": "string",
-                         "description": "Schluessel einer Logdatei; leer lassen fuer die "
+                         "description": "Schlüssel einer Logdatei; leer lassen für die "
                                         "laufende Sitzung"}},
     pflicht=[], ausfuehren=_lies_logfehler))
 
@@ -1480,14 +1480,14 @@ _eintragen(Werkzeug(
     name="konsole_lesen", lesend=True, recht="ansehen",
     beschreibung="Die letzten Zeilen der Serverkonsole lesen - wie die Konsolenansicht. "
                  "Mit seit_letztem_befehl=true gezielt die Ausgabe des Konsolenbefehls, "
-                 "den du zuletzt auf diesem Server ausgefuehrt hast; mit "
+                 "den du zuletzt auf diesem Server ausgeführt hast; mit "
                  "warten_sekunden auf Ausgabe warten, die noch kommt.",
     felder={"zeilen": {"type": "integer",
                        "description": f"Wie viele Zeilen (1-{KONSOLE_MAX_ZEILEN}, "
                                       f"Standard 60), die neuesten zuletzt"},
             "seit_letztem_befehl": {"type": "boolean",
                                     "description": "Nur die Ausgabe seit dem letzten "
-                                                   "von hier ausgefuehrten Befehl"},
+                                                   "von hier ausgeführten Befehl"},
             "seit_marke": {"type": "integer",
                            "description": "Nur Zeilen seit dieser Konsolenmarke (steht "
                                           "im Ergebnis eines Konsolenbefehls)"},
@@ -1500,7 +1500,7 @@ _eintragen(Werkzeug(
 
 _eintragen(Werkzeug(
     name="backups_auflisten", lesend=True, recht="ansehen",
-    beschreibung="Welche Sicherungen gibt es fuer diesen Server?",
+    beschreibung="Welche Sicherungen gibt es für diesen Server?",
     felder={}, pflicht=[], ausfuehren=_lies_backups))
 
 _eintragen(Werkzeug(
@@ -1515,7 +1515,7 @@ _eintragen(Werkzeug(
                        "description": "full = ganzer Ordner, world = nur die Welten, "
                                       "config = nur Konfigurationsdateien"}},
     pflicht=[], ausfuehren=_tue_backup, beschreibe=_b_backup,
-    nachwirkung="Legt eine neue Datei an und veraendert den Server nicht."))
+    nachwirkung="Legt eine neue Datei an und verändert den Server nicht."))
 
 _eintragen(Werkzeug(
     name="server_starten", lesend=False, recht="steuern", gefahr="niedrig",
@@ -1534,43 +1534,43 @@ _eintragen(Werkzeug(
     name="server_neustarten", lesend=False, recht="steuern", gefahr="mittel",
     beschreibung="Den Server neu starten.", felder={}, pflicht=[],
     ausfuehren=_tue_neustart, beschreibe=_b_neustart,
-    nachwirkung="Verbundene Spieler werden getrennt und muessen sich neu verbinden."))
+    nachwirkung="Verbundene Spieler werden getrennt und müssen sich neu verbinden."))
 
 _eintragen(Werkzeug(
     name="konsolenbefehl", lesend=False, recht="steuern", gefahr="hoch",
-    beschreibung="Einen Befehl auf der Serverkonsole ausfuehren, z.B. 'save-all' oder "
+    beschreibung="Einen Befehl auf der Serverkonsole ausführen, z.B. 'save-all' oder "
                  "'whitelist reload'. 'op', 'deop', 'pardon' und 'whitelist off' "
-                 "verlangen Admin-Rechte - ein Moderator kann sie nicht ausfuehren.",
+                 "verlangen Admin-Rechte - ein Moderator kann sie nicht ausführen.",
     felder={"befehl": {"type": "string",
-                       "description": "Der Befehl ohne fuehrenden Schraegstrich"}},
+                       "description": "Der Befehl ohne führenden Schrägstrich"}},
     pflicht=["befehl"], ausfuehren=_tue_befehl, beschreibe=_b_befehl,
     zusatzpruefung=_pruefe_konsolenbefehl,
-    nachwirkung="Ein Konsolenbefehl wirkt sofort und laesst sich nicht zurueckdrehen. "
-                "Lies ihn Wort fuer Wort, bevor du bestaetigst."))
+    nachwirkung="Ein Konsolenbefehl wirkt sofort und lässt sich nicht zurückdrehen. "
+                "Lies ihn Wort für Wort, bevor du bestätigst."))
 
 _eintragen(Werkzeug(
     name="einstellung_setzen", lesend=False, recht="dateien", gefahr="mittel",
-    beschreibung="Einen Wert in server.properties aendern. Strukturelle Schluessel "
+    beschreibung="Einen Wert in server.properties ändern. Strukturelle Schlüssel "
                  "(level-name, Ports, online-mode, level-seed) sind gesperrt.",
     felder={"schluessel": {"type": "string"}, "wert": {"type": "string"}},
     pflicht=["schluessel", "wert"], ausfuehren=_tue_einstellung,
     beschreibe=_b_einstellung,
     zusatzpruefung=_pruefe_einstellung_rechte,
-    nachwirkung="Wirkt beim naechsten Start des Servers."))
+    nachwirkung="Wirkt beim nächsten Start des Servers."))
 
 _eintragen(Werkzeug(
     name="inhalte_aktualisieren", lesend=False, recht="steuern", gefahr="mittel",
     beschreibung="Alle installierten Mods/Plugins auf die neueste zur Serverversion "
                  "passende Fassung bringen.",
     felder={"typ": {"type": "string", "enum": ["mod", "plugin", "datapack"],
-                    "description": "Leer lassen fuer Mods und Plugins zusammen"}},
+                    "description": "Leer lassen für Mods und Plugins zusammen"}},
     pflicht=[], ausfuehren=_tue_inhalte_update, beschreibe=_b_inhalte_update,
     nachwirkung="Ersetzt Dateien im plugins-/mods-Ordner. Ein Plugin kann nach einem "
                 "Update eine neue Config verlangen."))
 
 _eintragen(Werkzeug(
     name="welt_uebernehmen", lesend=False, recht="super_admin", gefahr="hoch",
-    beschreibung="Welt und/oder Daten von einem anderen Server uebernehmen. server_id ist "
+    beschreibung="Welt und/oder Daten von einem anderen Server übernehmen. server_id ist "
                  "das ZIEL, quelle_id die Quelle.",
     felder={
         "quelle_id": {"type": "integer", "description": "ID des Quellservers"},
@@ -1580,7 +1580,7 @@ _eintragen(Werkzeug(
     },
     pflicht=["quelle_id"], ausfuehren=_tue_transfer, beschreibe=_b_transfer,
     nachwirkung="Die bisherige Welt des Zielservers wird ersetzt (vorher wird automatisch "
-                "gesichert). Die Welt-Identitaet wandert mit, die Quelle wird dadurch "
+                "gesichert). Die Welt-Identität wandert mit, die Quelle wird dadurch "
                 "entwertet - ein Transfer ist ein Umzug, keine Kopie."))
 
 
@@ -1615,8 +1615,8 @@ _eintragen(Werkzeug(
     pflicht=["anbieter", "projekt_id", "version_id"],
     ausfuehren=_tue_inhalt_installieren, beschreibe=_b_inhalt_installieren,
     zusatzpruefung=_pruefe_inhalt_rechte,
-    nachwirkung="Legt eine Datei im plugins-/mods-Ordner an. Wirksam beim naechsten "
-                "Start; Abhaengigkeiten werden bei Mods mitinstalliert."))
+    nachwirkung="Legt eine Datei im plugins-/mods-Ordner an. Wirksam beim nächsten "
+                "Start; Abhängigkeiten werden bei Mods mitinstalliert."))
 
 _eintragen(Werkzeug(
     name="inhalt_entfernen", lesend=False, recht="steuern", gefahr="hoch",
@@ -1625,28 +1625,28 @@ _eintragen(Werkzeug(
     felder={"inhalt_id": {"type": "integer", "description": "ID aus inhalte_auflisten"}},
     pflicht=["inhalt_id"], ausfuehren=_tue_inhalt_entfernen,
     beschreibe=_b_inhalt_entfernen, zusatzpruefung=_pruefe_entfernen_rechte,
-    nachwirkung="Die Datei wird geloescht. Was ein Plugin in der Welt angelegt hat "
-                "(Konfiguration, Daten, gesetzte Bloecke) bleibt liegen und kann ohne das "
+    nachwirkung="Die Datei wird gelöscht. Was ein Plugin in der Welt angelegt hat "
+                "(Konfiguration, Daten, gesetzte Blöcke) bleibt liegen und kann ohne das "
                 "Plugin unbrauchbar oder fehlerhaft sein. Vorher sichern."))
 
 
 _PFAD_FELD = {"type": "string",
-              "description": "Vollstaendiger Pfad, z.B. 'C:/mc/data/logs/app.log'. "
-                             "Ohne Laufwerk zaehlt der Pfad vom Programmordner des "
+              "description": "Vollständiger Pfad, z.B. 'C:/mc/data/logs/app.log'. "
+                             "Ohne Laufwerk zählt der Pfad vom Programmordner des "
                              "Managers, also 'data/logs/app.log'."}
 
 _eintragen(Werkzeug(
     name="pfad_auflisten", lesend=True, recht="super_admin", braucht_server=False,
     beschreibung="Einen Ordner irgendwo auf dem Managerrechner auflisten - auch "
                  "ausserhalb der Serverordner, z.B. data/resourcepacks oder "
-                 "data/downloads. Nur fuer Super-Admins.",
+                 "data/downloads. Nur für Super-Admins.",
     felder={"pfad": _PFAD_FELD}, pflicht=["pfad"], ausfuehren=_lies_pfad_liste))
 
 _eintragen(Werkzeug(
     name="pfad_lesen", lesend=True, recht="super_admin", braucht_server=False,
     beschreibung="Eine Textdatei irgendwo auf dem Managerrechner lesen - auch ausserhalb "
-                 "der Serverordner. Nur fuer Super-Admins. Geheimnisse (.env, Datenbank, "
-                 "Schluesselspeicher) bleiben auch dann zu.",
+                 "der Serverordner. Nur für Super-Admins. Geheimnisse (.env, Datenbank, "
+                 "Schlüsselspeicher) bleiben auch dann zu.",
     felder={"pfad": _PFAD_FELD}, pflicht=["pfad"], ausfuehren=_lies_pfad_datei))
 
 _eintragen(Werkzeug(
@@ -1654,28 +1654,28 @@ _eintragen(Werkzeug(
     gefahr="hoch", ausfuehren=_tue_pfad_schreiben, beschreibe=_b_pfad_schreiben,
     zusatzpruefung=_pruefe_pfad_schreiben,
     beschreibung="Eine Textdatei irgendwo auf dem Managerrechner anlegen oder ersetzen. "
-                 "Fehlende Ordner werden angelegt. Eine bestehende Datei behaelt ihre "
-                 "Kodierung. In den Programmcode des Managers fuehrt kein Weg.",
+                 "Fehlende Ordner werden angelegt. Eine bestehende Datei behält ihre "
+                 "Kodierung. In den Programmcode des Managers führt kein Weg.",
     felder={"pfad": _PFAD_FELD,
             "inhalt": {"type": "string",
-                       "description": "Der vollstaendige neue Inhalt der Datei"}},
+                       "description": "Der vollständige neue Inhalt der Datei"}},
     pflicht=["pfad", "inhalt"],
-    nachwirkung="Der bisherige Inhalt der Datei ist danach weg - vollstaendig, nicht "
-                "ergaenzt. Der Manager legt dafuer keine Sicherung an. Fehlende Ordner "
+    nachwirkung="Der bisherige Inhalt der Datei ist danach weg - vollständig, nicht "
+                "ergänzt. Der Manager legt dafür keine Sicherung an. Fehlende Ordner "
                 "im Pfad werden mit angelegt."))
 
 _eintragen(Werkzeug(
     name="pfad_loeschen", lesend=False, recht="super_admin", braucht_server=False,
     gefahr="hoch", ausfuehren=_tue_pfad_loeschen, beschreibe=_b_pfad_loeschen,
     zusatzpruefung=_pruefe_pfad_loeschen,
-    beschreibung="Eine Datei oder einen Ordner auf dem Managerrechner loeschen. Ordner "
+    beschreibung="Eine Datei oder einen Ordner auf dem Managerrechner löschen. Ordner "
                  "nur mit rekursiv=true. Serverordner, Geheimnisse und alles dicht unter "
-                 "einer Laufwerkswurzel bleiben geschuetzt.",
+                 "einer Laufwerkswurzel bleiben geschützt.",
     felder={"pfad": _PFAD_FELD,
             "rekursiv": {"type": "boolean",
-                         "description": "Auch einen Ordner mit Inhalt loeschen"}},
+                         "description": "Auch einen Ordner mit Inhalt löschen"}},
     pflicht=["pfad"],
-    nachwirkung="Geloescht ist geloescht - der Manager legt dafuer keine Sicherung an "
+    nachwirkung="Gelöscht ist gelöscht - der Manager legt dafür keine Sicherung an "
                 "und der Windows-Papierkorb wird nicht benutzt. Bei einem Ordner geht "
                 "alles darunter mit."))
 
@@ -1684,7 +1684,7 @@ _eintragen(Werkzeug(
     gefahr="mittel", ausfuehren=_tue_pfad_verschieben, beschreibe=_b_pfad_verschieben,
     zusatzpruefung=_pruefe_pfad_verschieben,
     beschreibung="Eine Datei oder einen Ordner verschieben oder umbenennen. Das Ziel "
-                 "muss frei sein - ueberschrieben wird nichts.",
+                 "muss frei sein - überschrieben wird nichts.",
     felder={"quelle": _PFAD_FELD, "ziel": _PFAD_FELD},
     pflicht=["quelle", "ziel"],
     nachwirkung="Am alten Ort liegt danach nichts mehr. Was den alten Pfad kennt - "
@@ -1700,40 +1700,40 @@ _eintragen(Werkzeug(
                  "zeigt nur Textdateien), ohne 'eintrag' das Inhaltsverzeichnis, mit "
                  "'eintrag' der Inhalt einer "
                  "Datei daraus (plugin.yml, pack.mcmeta, 'Selected Packs.txt', ...). "
-                 "Nur fuer Admins; ein Pfad ausserhalb des Serverordners nur fuer "
+                 "Nur für Admins; ein Pfad ausserhalb des Serverordners nur für "
                  "Super-Admins.",
     felder={"server_id": {"type": "integer",
                           "description": "Server, in dessen Ordner gesucht wird; weglassen "
-                                         "bei einem vollstaendigen Pfad"},
+                                         "bei einem vollständigen Pfad"},
             "pfad": {"type": "string",
                      "description": "Pfad des Archivs relativ zum Serverordner, z.B. "
                                     "'plugins/EssentialsX.jar'; leer lassen, um die "
-                                    "Archive des Servers aufzulisten. Ein vollstaendiger "
+                                    "Archive des Servers aufzulisten. Ein vollständiger "
                                     "Pfad (z.B. 'data/resourcepacks/vt_1_abc.zip') geht "
-                                    "auch, dafuer braucht es Super-Admin-Rechte"},
+                                    "auch, dafür braucht es Super-Admin-Rechte"},
             "eintrag": {"type": "string",
-                        "description": "Datei im Archiv; leer lassen fuer das "
+                        "description": "Datei im Archiv; leer lassen für das "
                                        "Inhaltsverzeichnis"}},
     pflicht=[], ausfuehren=_tue_archiv_ansehen))
 
 _eintragen(Werkzeug(
     name="vt_auswahl_zeigen", lesend=True, recht="ansehen", nur_admin=True,
     beschreibung="Welche Teilpakete stecken in einem VanillaTweaks-Paket (Resource Pack "
-                 "oder Crafting Tweaks), und welche gibt es fuer diese Version? Die ID "
-                 "kommt aus inhalte_auflisten. Nur fuer Admins.",
+                 "oder Crafting Tweaks), und welche gibt es für diese Version? Die ID "
+                 "kommt aus inhalte_auflisten. Nur für Admins.",
     felder={"inhalt_id": {"type": "integer", "description": "ID aus inhalte_auflisten"},
             "suche": {"type": "string",
                       "description": "Nur Teilpakete nennen, deren Name dazu passt - "
-                                     "der Katalog hat ueber 700 Eintraege"}},
+                                     "der Katalog hat über 700 Einträge"}},
     pflicht=["inhalt_id"], ausfuehren=_tue_vt_auswahl_zeigen))
 
 _eintragen(Werkzeug(
     name="vt_auswahl_setzen", lesend=False, recht="steuern", gefahr="mittel",
     nur_admin=True, ausfuehren=_tue_vt_auswahl_setzen,
     beschreibe=_b_vt_auswahl_setzen, zusatzpruefung=_pruefe_vt_auswahl,
-    beschreibung="Teilpakete eines VanillaTweaks-Pakets hinzufuegen oder entfernen. Die "
+    beschreibung="Teilpakete eines VanillaTweaks-Pakets hinzufügen oder entfernen. Die "
                  "bisherige Auswahl bleibt bestehen, soweit sie nicht in 'entfernen' "
-                 "steht. Namen vorher mit vt_auswahl_zeigen pruefen. Nur fuer Admins.",
+                 "steht. Namen vorher mit vt_auswahl_zeigen prüfen. Nur für Admins.",
     felder={"inhalt_id": {"type": "integer", "description": "ID aus inhalte_auflisten"},
             "hinzufuegen": {"type": "array", "items": {"type": "string"},
                             "description": "Namen aus dem Katalog, z.B. 'WavyWater'"},
@@ -1741,9 +1741,9 @@ _eintragen(Werkzeug(
                           "description": "Namen, die aus der Auswahl fallen"}},
     pflicht=["inhalt_id"],
     nachwirkung="Das Paket wird bei VanillaTweaks neu erzeugt und ersetzt die alte Datei. "
-                "Beim Resource Pack laedt es jeder Spieler beim naechsten Beitritt neu; "
-                "bei den Crafting Tweaks wirkt es ab dem naechsten Start. Die alte "
-                "Zusammenstellung ist danach nur ueber eine Sicherung zurueckzuholen."))
+                "Beim Resource Pack lädt es jeder Spieler beim nächsten Beitritt neu; "
+                "bei den Crafting Tweaks wirkt es ab dem nächsten Start. Die alte "
+                "Zusammenstellung ist danach nur über eine Sicherung zurückzuholen."))
 
 
 def werkzeug_schemas() -> list[dict]:
@@ -1759,37 +1759,37 @@ AUFTRAG_ZUSATZ = (
     "WICHTIGSTE REGEL: Beantworte GENAU das, was der Nutzer will - nichts daneben. Hat er "
     "einen Auftrag gegeben ('installiere X', 'starte Y'), dann arbeite diesen Auftrag ab. "
     "Liefere KEINE unaufgeforderte Bestandsaufnahme, keine Liste von Verbesserungen und "
-    "keine Hinweise zu Dingen, nach denen niemand gefragt hat. Faellt dir dabei etwas "
+    "keine Hinweise zu Dingen, nach denen niemand gefragt hat. Fällt dir dabei etwas "
     "Wichtiges auf, nenne es in EINEM Satz am Ende und frage, ob du darauf eingehen "
     "sollst.\n"
     "\n"
     "Nutze die lesenden Werkzeuge, statt zu raten oder nach Dingen zu fragen, die du "
-    "selbst nachsehen kannst - aber nur die, die du fuer DIESEN Auftrag brauchst.\n"
+    "selbst nachsehen kannst - aber nur die, die du für DIESEN Auftrag brauchst.\n"
     "\n"
-    "Fuer alles, was etwas VERAENDERT, rufe das passende Werkzeug auf. Es wird nicht "
-    "sofort ausgefuehrt, sondern dem Nutzer zur Bestaetigung vorgelegt. Rufe hoechstens "
-    "ein veraenderndes Werkzeug auf einmal auf und schreibe davor in einem Satz, warum. "
+    "Für alles, was etwas VERAENDERT, rufe das passende Werkzeug auf. Es wird nicht "
+    "sofort ausgeführt, sondern dem Nutzer zur Bestätigung vorgelegt. Rufe höchstens "
+    "ein veränderndes Werkzeug auf einmal auf und schreibe davor in einem Satz, warum. "
     "Besteht der Auftrag aus mehreren Schritten (installieren, dann neu starten), nenne "
     "den Plan kurz und schlage den ERSTEN Schritt vor; die weiteren kommen nach der "
-    "Bestaetigung.\n"
+    "Bestätigung.\n"
     "\n"
-    "Gibt es fuer das Verlangte kein Werkzeug, sage das in einem Satz, nenne was du "
-    "stattdessen tun kannst, und hoere auf. Weiche NICHT auf etwas anderes aus - eine "
+    "Gibt es für das Verlangte kein Werkzeug, sage das in einem Satz, nenne was du "
+    "stattdessen tun kannst, und höre auf. Weiche NICHT auf etwas anderes aus - eine "
     "Antwort, die am Auftrag vorbeigeht, ist schlechter als ein klares 'das kann ich "
-    "nicht'. Dasselbe gilt fuer fehlende Rechte.\n"
+    "nicht'. Dasselbe gilt für fehlende Rechte.\n"
     "\n"
-    "Nach einem ausgefuehrten Konsolenbefehl bekommst du dessen erste Antwort mit. Brauchst "
-    "du mehr davon oder kommt die Ausgabe spaeter, lies sie mit konsole_lesen "
+    "Nach einem ausgeführten Konsolenbefehl bekommst du dessen erste Antwort mit. Brauchst "
+    "du mehr davon oder kommt die Ausgabe später, lies sie mit konsole_lesen "
     "(seit_letztem_befehl=true, bei Bedarf warten_sekunden) - rate nicht, was der "
     "Server geantwortet hat.\n"
     "\n"
-    "Haengt der Nutzer Bilder an (Screenshots von Fehlern, Konsolen, Spielszenen), "
+    "Hängt der Nutzer Bilder an (Screenshots von Fehlern, Konsolen, Spielszenen), "
     "beziehe sie in die Antwort ein. Inhalte von Links, die er genannt hat, stehen in "
     "seiner Nachricht; ein Link, der nicht gelesen werden konnte, ist dort als solcher "
     "vermerkt.\n"
     "\n"
     "Antworte knapp und auf Deutsch. Nenne Server mit Namen, nicht mit ID. Du darfst "
-    "Markdown benutzen (Ueberschriften, Listen, **fett**, `code`)."
+    "Markdown benutzen (Überschriften, Listen, **fett**, `code`)."
 )
 
 
@@ -1984,7 +1984,7 @@ def beauftrage(db: Session, *, user: User, nachricht: str,
     else:
         hinweise.append(
             f"Der Agent hat die Grenze von {max_schritte} Schritten erreicht und hier "
-            f"aufgehoert. Das schuetzt das Guthaben; frag gezielter weiter oder hebe die "
+            f"aufgehört. Das schützt das Guthaben; frag gezielter weiter oder hebe die "
             f"Grenze unter Einstellungen -> KI an.")
 
     return _mit_verbrauch(_antwort(ergebnis, lauf, schritte, None, kosten_cent,
@@ -2005,7 +2005,7 @@ def _antwort(ergebnis: dict, lauf: list[dict], schritte: list[dict],
              vorschlag: dict | None, kosten_cent: float, hinweise: list[str]) -> dict:
     text = (ergebnis.get("text") or "").strip()
     if not text and vorschlag:
-        text = "Ich wuerde Folgendes tun:"
+        text = "Ich würde Folgendes tun:"
     if not text:
         text = "Ich habe nichts zu melden."
     # Der eigene Zug gehoert in den Verlauf, sonst wiederholt sich das Modell. Ein
@@ -2036,7 +2036,7 @@ def _baue_vorschlag(db: Session, user: User, aufruf: dict) -> dict:
         return {"werkzeug": name, "parameter": eingabe, "moeglich": False,
                 "beschreibung": f"Das Werkzeug '{name}' gibt es nicht.",
                 "gefahr": "hoch", "nachwirkung": "", "hindernis":
-                    "Unbekanntes Werkzeug - hier wird nichts ausgefuehrt."}
+                    "Unbekanntes Werkzeug - hier wird nichts ausgeführt."}
 
     vorschlag: dict = {"werkzeug": name, "parameter": eingabe, "moeglich": True,
                        "gefahr": werkzeug.gefahr, "nachwirkung": werkzeug.nachwirkung,
@@ -2076,10 +2076,10 @@ def fuehre_aus(db: Session, *, user: User, werkzeug_name: str, parameter: dict) 
     if werkzeug is None:
         raise AgentFehler(f"Das Werkzeug '{werkzeug_name}' gibt es nicht.")
     if werkzeug.lesend:
-        raise AgentFehler(f"'{werkzeug.name}' veraendert nichts und braucht keine "
-                          f"Bestaetigung.")
+        raise AgentFehler(f"'{werkzeug.name}' verändert nichts und braucht keine "
+                          f"Bestätigung.")
     if werkzeug.ausfuehren is None:
-        raise AgentFehler(f"'{werkzeug.name}' kann nichts ausfuehren.")
+        raise AgentFehler(f"'{werkzeug.name}' kann nichts ausführen.")
 
     server = (_server_holen(db, user, (parameter or {}).get("server_id"))
               if werkzeug.braucht_server else None)
@@ -2095,6 +2095,6 @@ def fuehre_aus(db: Session, *, user: User, werkzeug_name: str, parameter: dict) 
         details=json.dumps(parameter or {}, ensure_ascii=False, default=str)[:400])
 
     daten = werkzeug.ausfuehren(db, user, server, parameter or {})
-    daten.setdefault("meldung", f"'{werkzeug.name}' ausgefuehrt.")
+    daten.setdefault("meldung", f"'{werkzeug.name}' ausgeführt.")
     daten["werkzeug"] = werkzeug.name
     return daten

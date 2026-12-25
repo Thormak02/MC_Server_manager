@@ -104,7 +104,7 @@ def normalisiere_pfad(roh: str | None) -> str:
         raise DateiVorlageFehler(f"'{roh}': nur Pfade relativ zum Serverordner.")
     teile = text.split("/")
     if any(teil in ("", ".", "..") for teil in teile):
-        raise DateiVorlageFehler(f"'{roh}': ungueltiger Pfad.")
+        raise DateiVorlageFehler(f"'{roh}': ungültiger Pfad.")
     if len(text) > 255:
         raise DateiVorlageFehler(f"'{roh}': Pfad zu lang.")
     pfad = PurePosixPath(text)
@@ -177,7 +177,7 @@ def pruefe_eintraege(eintraege: list[tuple[str, str]]) -> dict[str, str]:
         if any(p.lower() == schluessel for p in raus):
             raise DateiVorlageFehler(f"'{pfad}' steht doppelt in der Vorlage.")
         if len(inhalt) > MAX_INHALT_ZEICHEN:
-            raise DateiVorlageFehler(f"'{pfad}' ist zu gross fuer eine Vorlage.")
+            raise DateiVorlageFehler(f"'{pfad}' ist zu gross für eine Vorlage.")
         if not inhalt.endswith("\n"):
             inhalt += "\n"
         _pruefe_netzwerk_yaml(pfad, inhalt)
@@ -195,7 +195,7 @@ def _pruefe_netzwerk_yaml(pfad: str, inhalt: str) -> None:
     try:
         daten = yaml.safe_load(inhalt)
     except yaml.YAMLError as exc:
-        raise DateiVorlageFehler(f"'{pfad}' ist kein gueltiges YAML ({exc}).") from exc
+        raise DateiVorlageFehler(f"'{pfad}' ist kein gültiges YAML ({exc}).") from exc
     gesetzt = [".".join(stelle) for stelle in pfade
                if _transfer._yaml_tiefenwert(daten, stelle) is not None]
     if gesetzt:
@@ -357,8 +357,8 @@ def wende_an(
     plan = plane(server, dateien)
     if erwarteter_stand is not None and stand_von(plan) != erwarteter_stand:
         raise DateiVorlageFehler(
-            "Die Dateien haben sich seit der Vorschau geaendert - bitte die Vorschau neu "
-            "laden und erneut pruefen.")
+            "Die Dateien haben sich seit der Vorschau geändert - bitte die Vorschau neu "
+            "laden und erneut prüfen.")
     geschrieben: list[str] = []
     warnungen: list[str] = []
     for eintrag in plan:

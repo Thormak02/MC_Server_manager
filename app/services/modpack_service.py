@@ -91,7 +91,7 @@ def _safe_relative_path(raw_path: str) -> Path:
     if any(part == ".." for part in parts):
         raise ValueError("Pfad darf nicht aus dem Zielordner ausbrechen.")
     if not parts:
-        raise ValueError("Ungueltiger relativer Pfad.")
+        raise ValueError("Ungültiger relativer Pfad.")
     return Path(*parts)
 
 
@@ -291,14 +291,14 @@ def _parse_modrinth_archive(
             try:
                 safe_path = _safe_relative_path(raw_path)
             except ValueError:
-                warnings.append(f"Datei mit ungueltigem Pfad uebersprungen: {raw_path}")
+                warnings.append(f"Datei mit ungültigem Pfad übersprungen: {raw_path}")
                 continue
 
             normalized_path = safe_path.as_posix().lower()
             if not (normalized_path.startswith("mods/") or normalized_path.startswith("plugins/")):
                 continue
             if client_filter_fallback and _is_modrinth_client_only_entry(file_item):
-                warnings.append(f"Client-only Datei uebersprungen: {safe_path.as_posix()}")
+                warnings.append(f"Client-only Datei übersprungen: {safe_path.as_posix()}")
                 continue
 
             downloads = file_item.get("downloads") or []
@@ -313,7 +313,7 @@ def _parse_modrinth_archive(
                 "",
             )
             if not download_url:
-                warnings.append(f"Keine Download-URL fuer {safe_path.as_posix()}.")
+                warnings.append(f"Keine Download-URL für {safe_path.as_posix()}.")
                 continue
 
             project_id, version_id = _extract_modrinth_ids_from_url(download_url)
@@ -605,8 +605,8 @@ def _parse_server_pack_archive(
             file_count += 1
 
     warnings.append(
-        "Dediziertes Server-Pack erkannt: enthaelt fertige Mods/Konfiguration. "
-        "Der Inhalt wird 1:1 uebernommen; einzelne Mods werden nicht separat verwaltet."
+        "Dediziertes Server-Pack erkannt: enthält fertige Mods/Konfiguration. "
+        "Der Inhalt wird 1:1 übernommen; einzelne Mods werden nicht separat verwaltet."
     )
     if not mc_version:
         warnings.append(
@@ -614,7 +614,7 @@ def _parse_server_pack_archive(
         )
     if not loader:
         warnings.append(
-            "Modloader nicht automatisch erkannt – bitte Servertyp im Formular waehlen."
+            "Modloader nicht automatisch erkannt – bitte Servertyp im Formular wählen."
         )
 
     return ModpackPreviewSnapshot(
@@ -648,7 +648,7 @@ def _parse_archive(
         with zipfile.ZipFile(archive_path, "r") as zipped:
             names = {name.replace("\\", "/") for name in zipped.namelist()}
     except zipfile.BadZipFile as exc:
-        raise ValueError("Ungueltiges Archiv. Bitte ZIP/MRPACK verwenden.") from exc
+        raise ValueError("Ungültiges Archiv. Bitte ZIP/MRPACK verwenden.") from exc
 
     if "modrinth.index.json" in names:
         return _parse_modrinth_archive(
@@ -669,7 +669,7 @@ def _parse_archive(
     if _looks_like_server_pack(names):
         # Fertiges Server-Pack ohne Manifest -> Inhalt direkt uebernehmen.
         return _parse_server_pack_archive(token, archive_path, source, source_ref)
-    raise ValueError("Archiv enthaelt weder modrinth.index.json noch manifest.json.")
+    raise ValueError("Archiv enthält weder modrinth.index.json noch manifest.json.")
 
 
 def _download_modrinth_archive(
@@ -694,7 +694,7 @@ def _download_modrinth_archive(
             headers=content_service._modrinth_headers(),
         )
         if not isinstance(payload, dict):
-            raise ValueError("Ungueltige Antwort von Modrinth (Version).")
+            raise ValueError("Ungültige Antwort von Modrinth (Version).")
         return payload
 
     selected_server_pack = False
@@ -712,7 +712,7 @@ def _download_modrinth_archive(
             )
             versions = versions_payload if isinstance(versions_payload, list) else []
             if not versions:
-                raise ValueError("Keine Modrinth-Versionen fuer dieses Projekt gefunden.")
+                raise ValueError("Keine Modrinth-Versionen für dieses Projekt gefunden.")
             versions.sort(key=lambda item: str(item.get("date_published") or ""), reverse=True)
             server_versions = [item for item in versions if _modrinth_version_has_server_pack(item)]
             if server_versions:
@@ -734,19 +734,19 @@ def _download_modrinth_archive(
                 project_id_hint = str(version_payload.get("project_id") or "").strip() or None
             except ValueError as version_exc:
                 raise ValueError(
-                    "Modrinth Referenz konnte weder als Projekt noch als Version-ID aufgeloest werden."
+                    "Modrinth Referenz konnte weder als Projekt noch als Version-ID aufgelöst werden."
                 ) from version_exc
 
     files = version_payload.get("files") or []
     if not isinstance(files, list) or not files:
-        raise ValueError("Die Modrinth-Version enthaelt keine herunterladbare Datei.")
+        raise ValueError("Die Modrinth-Version enthält keine herunterladbare Datei.")
     selected_file, file_is_server = _pick_modrinth_archive_file(files, prefer_server_pack=True)
     if not isinstance(selected_file, dict):
         raise ValueError("Modrinth Archivdatei konnte nicht gelesen werden.")
     selected_server_pack = selected_server_pack or file_is_server
     download_url = str(selected_file.get("url") or "").strip()
     if not download_url:
-        raise ValueError("Download-URL fuer Modrinth Modpack fehlt.")
+        raise ValueError("Download-URL für Modrinth Modpack fehlt.")
     content_service._download_file(download_url, preview_archive_path, headers=content_service._modrinth_headers())
     if decision is not None:
         decision["server_pack_selected"] = bool(selected_server_pack)
@@ -870,7 +870,7 @@ def _download_curseforge_shared_profile_archive(preview_archive_path: Path, prof
 def _download_direct_archive_url(preview_archive_path: Path, reference_url: str) -> str:
     normalized = (reference_url or "").strip()
     if not _looks_like_http_url(normalized):
-        raise ValueError("Direktlink ist ungueltig.")
+        raise ValueError("Direktlink ist ungültig.")
     try:
         content_service._download_file(normalized, preview_archive_path)
     except Exception as exc:
@@ -940,7 +940,7 @@ def _download_curseforge_archive(
         files = files_data if isinstance(files_data, list) else []
         latest, selected_server_pack = _pick_curseforge_latest_file(files, prefer_server_pack=True)
         if latest is None:
-            raise ValueError("Keine CurseForge Dateien fuer das Projekt gefunden.")
+            raise ValueError("Keine CurseForge Dateien für das Projekt gefunden.")
         resolved_file_payload = latest
         resolved_file_id = int(latest.get("id") or 0)
         if resolved_file_id <= 0:
@@ -966,7 +966,7 @@ def _download_curseforge_archive(
                 resolved_project_id = payload_project_id
 
     if resolved_project_id <= 0 or resolved_file_id <= 0:
-        raise ValueError("CurseForge Projekt-/Datei-ID konnte nicht aufgeloest werden.")
+        raise ValueError("CurseForge Projekt-/Datei-ID konnte nicht aufgelöst werden.")
 
     selected_server_pack = selected_server_pack or _is_curseforge_server_pack_file(resolved_file_payload)
     server_pack_file_id = int(resolved_file_payload.get("serverPackFileId") or 0)
@@ -1039,7 +1039,7 @@ def create_preview(
 ) -> ModpackPreviewResponse:
     normalized_source = (source or "").strip().lower()
     if normalized_source not in _VALID_IMPORT_SOURCES:
-        raise ValueError("Ungueltige Modpack-Quelle.")
+        raise ValueError("Ungültige Modpack-Quelle.")
 
     _cleanup_stale_previews()
     token = secrets.token_urlsafe(18).replace("-", "").replace("_", "")
@@ -1139,7 +1139,7 @@ def load_preview(token: str) -> ModpackPreviewSnapshot:
     payload = snapshot_path.read_text(encoding="utf-8")
     snapshot = ModpackPreviewSnapshot.model_validate_json(payload)
     if snapshot.token != normalized:
-        raise ValueError("Preview-Token ungueltig.")
+        raise ValueError("Preview-Token ungültig.")
     return snapshot
 
 
@@ -1246,7 +1246,7 @@ def _modpack_versions_for_state(*, state: ServerModpackState) -> list[dict]:
             raise ValueError("CurseForge Projekt-ID fehlt. Bitte Referenz/Code manuell setzen.")
         return content_service.list_curseforge_versions(
             int(project_id), None, None, "modpack", release_channel="all")
-    raise ValueError("Diese Modpack-Quelle unterstuetzt keine Versionsabfrage.")
+    raise ValueError("Diese Modpack-Quelle unterstützt keine Versionsabfrage.")
 
 
 def setze_kanal(db: Session, server: Server, kanal: str | None) -> str:
@@ -1448,7 +1448,7 @@ def queue_modpack_update_for_server(
                 fallback_errors.append(f"CurseForge: {exc}")
 
         raise ValueError(
-            "Modpack-Referenz konnte nicht aufgeloest werden. "
+            "Modpack-Referenz konnte nicht aufgelöst werden. "
             + " | ".join(fallback_errors)
         )
 
@@ -1467,7 +1467,7 @@ def queue_modpack_update_for_server(
         project_id = int(project_raw) if project_raw.isdigit() else None
         file_id = int(normalized_target) if normalized_target and normalized_target.isdigit() else None
         if normalized_target and file_id is None:
-            raise ValueError("Fuer CurseForge muss die Zielversion eine numerische Datei-ID sein.")
+            raise ValueError("Für CurseForge muss die Zielversion eine numerische Datei-ID sein.")
 
         if normalized_reference:
             preview = create_preview(
@@ -1485,7 +1485,7 @@ def queue_modpack_update_for_server(
         else:
             raise ValueError("CurseForge Projekt-ID fehlt. Bitte Referenz/Code/Link angeben.")
     else:
-        raise ValueError("Updates werden fuer diese Modpack-Quelle nicht unterstuetzt.")
+        raise ValueError("Updates werden für diese Modpack-Quelle nicht unterstützt.")
 
     return _queue_preview(preview)
 
@@ -1575,7 +1575,7 @@ def run_pending_install_for_server(
     try:
         snapshot = load_preview(pending.preview_token)
         if not _archive_file(snapshot.token).exists():
-            raise ValueError("Import-Archiv nicht mehr verfuegbar.")
+            raise ValueError("Import-Archiv nicht mehr verfügbar.")
     except Exception as exc:
         if modpack_update_service.hat_bestand(server):
             # Hier laeuft schon ein Pack: Das Update faellt aus, nicht der Server.
@@ -1591,7 +1591,7 @@ def run_pending_install_for_server(
             server_id=server.id,
             message=str(exc),
         )
-        raise ValueError(f"Modpack-Preview nicht mehr verfuegbar: {exc}") from exc
+        raise ValueError(f"Modpack-Preview nicht mehr verfügbar: {exc}") from exc
 
     try:
         result = modpack_update_service.fuehre_aus(
@@ -1716,7 +1716,7 @@ def override_ziele(
             yield _safe_relative_path(relative).as_posix(), info
         except ValueError:
             if warnings is not None:
-                warnings.append(f"Override-Pfad uebersprungen: {relative}")
+                warnings.append(f"Override-Pfad übersprungen: {relative}")
 
 
 def _apply_overrides(
@@ -1735,7 +1735,7 @@ def _apply_overrides(
         for relative, info in override_ziele(snapshot, zipped, warnings):
             target = (base_path / relative).resolve()
             if base_path not in [target, *target.parents]:
-                warnings.append(f"Unsicherer Override-Pfad uebersprungen: {relative}")
+                warnings.append(f"Unsicherer Override-Pfad übersprungen: {relative}")
                 continue
             if haken is not None and not haken.vor_schreiben(relative):
                 continue
@@ -1761,7 +1761,7 @@ def execute_preview(
 ) -> ModpackExecuteResponse:
     archive_path = _archive_file(snapshot.token)
     if not archive_path.exists():
-        raise ValueError("Import-Archiv nicht mehr verfuegbar.")
+        raise ValueError("Import-Archiv nicht mehr verfügbar.")
 
     warnings = list(snapshot.warnings)
     resolved_notes = list(notes or [])
@@ -1833,7 +1833,7 @@ def execute_preview(
                 and "Nicht serverrelevanter CurseForge-Inhalt" in message
             ):
                 warnings.append(
-                    f"Eintrag uebersprungen ({entry.name}): nicht serverrelevant ({message})."
+                    f"Eintrag übersprungen ({entry.name}): nicht serverrelevant ({message})."
                 )
                 continue
             if (
@@ -1842,7 +1842,7 @@ def execute_preview(
                 and "Client-only CurseForge-Inhalt" in message
             ):
                 warnings.append(
-                    f"Eintrag uebersprungen ({entry.name}): client-only Mod im Fallback ({message})."
+                    f"Eintrag übersprungen ({entry.name}): client-only Mod im Fallback ({message})."
                 )
                 continue
             if (
@@ -1850,9 +1850,9 @@ def execute_preview(
                 and _is_curseforge_distribution_blocked_error(message)
             ):
                 warnings.append(
-                    "Eintrag uebersprungen "
+                    "Eintrag übersprungen "
                     f"({entry.name}): CurseForge erlaubt keinen API-Download "
-                    "(allowModDistribution=false). Falls noetig, Mod manuell "
+                    "(allowModDistribution=false). Falls nötig, Mod manuell "
                     "aus dem Modpack/Projekt beziehen."
                 )
                 continue

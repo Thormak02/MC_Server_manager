@@ -121,12 +121,12 @@ def _runtime_version_change_block_reason(db: Session, server) -> str | None:
     if (server.server_type or "").strip().lower() not in _RUNTIME_VERSION_CHANGE_TYPES:
         return (
             "Minecraft-Version kann nur bei Vanilla/Plugin-Servern (vanilla, paper, spigot, bukkit) "
-            "geaendert werden."
+            "geändert werden."
         )
     modpack_state = modpack_service.get_server_modpack_state(db, server.id)
     if modpack_state is not None:
         return (
-            "Minecraft-Version ist fuer Modpack-Server gesperrt. "
+            "Minecraft-Version ist für Modpack-Server gesperrt. "
             "Bitte Modpack-Update verwenden."
         )
     return None
@@ -435,7 +435,7 @@ def server_modpack_versions(
 
     state = modpack_service.get_server_modpack_state(db, server.id)
     if state is None:
-        return JSONResponse(status_code=404, content={"detail": "Kein Modpack fuer diesen Server hinterlegt."})
+        return JSONResponse(status_code=404, content={"detail": "Kein Modpack für diesen Server hinterlegt."})
     try:
         versions = modpack_service.list_modpack_update_versions(
             server=server,
@@ -473,7 +473,7 @@ def server_modpack_update(
     if apply_immediately and server.status in _MODPACK_GESPERRT:
         return JSONResponse(
             status_code=400,
-            content={"detail": "Sofortiges Update ist nur im gestoppten Zustand moeglich."},
+            content={"detail": "Sofortiges Update ist nur im gestoppten Zustand möglich."},
         )
 
     try:
@@ -562,7 +562,7 @@ def server_modpack_freigabe(
     sofort = _to_bool(apply_now)
     if sofort and server.status in _MODPACK_GESPERRT:
         return JSONResponse(status_code=400, content={
-            "detail": "Sofortiges Update ist nur im gestoppten Zustand moeglich."})
+            "detail": "Sofortiges Update ist nur im gestoppten Zustand möglich."})
     try:
         modpack_update_service.gib_frei(
             db, server, behalten=behalten or [], versionswechsel_ok=_to_bool(versionswechsel_ok))
@@ -906,7 +906,7 @@ def update_server_settings_action(
     if version_changed and server.status in {"starting", "running", "stopping", "restarting"}:
         push_flash(
             request,
-            "Version kann nur im gestoppten Zustand geaendert werden.",
+            "Version kann nur im gestoppten Zustand geändert werden.",
             "error",
         )
         return RedirectResponse(url=f"/servers/{server_id}", status_code=303)
@@ -1054,11 +1054,11 @@ def delete_server_action(
         _svc.wait_for_duplication_to_stop(server.id, timeout=8.0)
 
     if not _matches_confirm_name(confirm_name, server.name):
-        push_flash(request, "Servername stimmt nicht ueberein.", "error")
+        push_flash(request, "Servername stimmt nicht überein.", "error")
         return RedirectResponse(url=f"/servers/{server_id}", status_code=303)
 
     if not _to_bool(confirm_delete):
-        push_flash(request, "Bitte die Bestaetigung aktivieren.", "error")
+        push_flash(request, "Bitte die Bestätigung aktivieren.", "error")
         return RedirectResponse(url=f"/servers/{server_id}", status_code=303)
 
     # WICHTIG: Der DB-Eintrag muss am Ende IMMER verschwinden - kein Aufraeum-Schritt (Prozess
@@ -1083,6 +1083,10 @@ def delete_server_action(
             stop_server(db, server, current_user.id, force=True)
     except Exception:
         pass
+
+    from app.services import favorit_service
+
+    favorit_service.vergiss(db, server_id=server.id)
 
     folder_warning: str | None = None
     if delete_folder and base_path_str:
@@ -1157,14 +1161,14 @@ def delete_server_action(
     if folder_warning:
         push_flash(
             request,
-            f"Server geloescht - der Ordner konnte nicht vollstaendig entfernt werden "
-            f"({folder_warning}). Bitte Reste manuell loeschen.",
+            f"Server gelöscht - der Ordner konnte nicht vollständig entfernt werden "
+            f"({folder_warning}). Bitte Reste manuell löschen.",
             "error",
         )
     elif delete_folder:
-        push_flash(request, "Server und Ordner wurden geloescht.", "success")
+        push_flash(request, "Server und Ordner wurden gelöscht.", "success")
     else:
-        push_flash(request, "Server wurde geloescht. Ordner wurde behalten.", "success")
+        push_flash(request, "Server wurde gelöscht. Ordner wurde behalten.", "success")
     return RedirectResponse(url="/dashboard", status_code=303)
 
 
@@ -1196,7 +1200,7 @@ def server_transfer_preview(
     try:
         return JSONResponse(transfer_service.vorschau(quelle, ziel))
     except Exception as exc:  # noqa: BLE001 - ein unlesbarer Ordner darf den Dialog nicht leeren
-        return JSONResponse({"blocker": [f"Vorschau nicht moeglich: {exc}"], "hinweise": [],
+        return JSONResponse({"blocker": [f"Vorschau nicht möglich: {exc}"], "hinweise": [],
                              "moeglichkeiten": {}, "quelle": {}, "ziel": {}})
 
 
@@ -1228,7 +1232,7 @@ def server_transfer_action(
     try:
         quell_id = int((source_id or "").strip())
     except ValueError:
-        push_flash(request, "Bitte einen Quellserver auswaehlen.", "error")
+        push_flash(request, "Bitte einen Quellserver auswählen.", "error")
         return RedirectResponse(url=f"/servers/{server_id}", status_code=303)
 
     quelle = get_server_by_id(db, quell_id)
@@ -1254,12 +1258,12 @@ def server_transfer_action(
         return RedirectResponse(url=f"/servers/{server_id}", status_code=303)
     except Exception as exc:  # noqa: BLE001
         db.rollback()
-        push_flash(request, f"Uebernahme fehlgeschlagen: {exc}", "error")
+        push_flash(request, f"Übernahme fehlgeschlagen: {exc}", "error")
         return RedirectResponse(url=f"/servers/{server_id}", status_code=303)
 
     push_flash(
         request,
-        f"Daten von „{quelle.name}“ werden uebernommen. Der Zielserver wird vorher "
+        f"Daten von „{quelle.name}“ werden übernommen. Der Zielserver wird vorher "
         f"automatisch gesichert; den Fortschritt siehst du hier auf der Seite.",
         "success",
     )

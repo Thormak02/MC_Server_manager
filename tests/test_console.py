@@ -55,7 +55,7 @@ def test_super_admin_can_open_audit_logs(client):
     _login_admin(client)
     response = client.get("/audit-logs")
     assert response.status_code == 200
-    assert "Audit Logs" in response.text
+    assert "<h1>Änderungsprotokoll</h1>" in response.text
 
 
 # ------------------------------------------------- Die ANTWORT auf einen Befehl

@@ -172,7 +172,7 @@ def try_read_packet(buf: bytes) -> tuple[int, bytes, int] | None:
         return None
     # length<=0 hat keine Packet-ID; zu grosse Laenge = DoS-Versuch -> hart ablehnen.
     if length <= 0 or length > _MAX_PACKET:
-        raise ProtocolError(f"ungueltige Paketlaenge {length}")
+        raise ProtocolError(f"ungültige Paketlänge {length}")
     total = off + length
     if len(buf) < total:
         return None

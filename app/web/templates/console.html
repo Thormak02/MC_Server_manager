@@ -15,9 +15,14 @@
 #}
 {% block content %}
 <link rel="stylesheet" href="{{ request.url_for('static', path='css/console.css') }}?v=1">
-<h1>Konsole: {{ server.name }}</h1>
-
+<style>
+    /* Am Handy soll die Eingabezeile ohne Scrollen ueber der Tastaturzone bleiben. */
+    @media (max-width: 760px) {
+        .konsole-fenster .konsole-ausgabe { min-height: 8rem; max-height: max(11rem, calc(100vh - 29rem)); max-height: max(11rem, calc(100dvh - 29rem)); }
+    }
+</style>
 {% include "server_nav.html" %}
+<h1>Konsole</h1>
 
 <section class="card">
     <div id="konsole-fenster" class="konsole-fenster{% if can_send_commands %} konsole-mit-eingabe{% endif %}">
@@ -43,10 +48,8 @@
     </div>
     {% if can_send_commands %}
     <p class="muted konsole-hilfe">
-        In die Konsole klicken und tippen, <kbd>Enter</kbd> sendet.
-        <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> blaettern im Verlauf,
-        <kbd>Tab</kbd> ergaenzt Spielernamen (wer gerade online ist) und am Zeilenanfang
-        Befehle aus dem eigenen Verlauf. Wer nach oben scrollt, haelt das Mitlaufen an.
+        <kbd>Enter</kbd> sendet, <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> holen frühere Befehle,
+        <kbd>Tab</kbd> ergänzt Namen. Beim Hochscrollen bleibt die Ansicht stehen.
     </p>
     {% endif %}
 </section>

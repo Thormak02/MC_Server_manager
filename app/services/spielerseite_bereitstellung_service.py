@@ -224,7 +224,7 @@ def lege_spielschema_an(*, bauen: bool = True) -> tuple[int, str]:
         with SessionLocal() as db:
             return freimarken_einrichtung_service.lege_schema_an(db, bauen=bauen)
     except Exception as fehler:  # noqa: BLE001 - nur die ART, und der Faden laeuft weiter
-        return 1, "SchemaLauf nicht moeglich (" + type(fehler).__name__ + ")."
+        return 1, "SchemaLauf nicht möglich (" + type(fehler).__name__ + ")."
 
 
 def _schema_vorspann(code: int, text: str) -> str:
@@ -327,19 +327,20 @@ def _melde_scheitern(code: int, *, aus_dem_nachzug: bool = False) -> None:
     # Die Meldung verspricht nur, was wirklich noch kommt: Nach dem Lauf aus dem Nachzug
     # endet der Faden, der naechste Versuch ist der naechste Start des Managers.
     if aus_dem_nachzug:
-        weiter = (" Auch dieser Lauf nach dem Nachzug ist gescheitert; der naechste Versuch"
-                  " kommt beim naechsten Start des Managers.")
+        weiter = (" Auch dieser Lauf nach dem Nachzug ist gescheitert; der nächste Versuch"
+                  " kommt beim nächsten Start des Managers.")
     else:
         weiter = (" Der Manager fragt alle 15 Minuten, ob die Tabellen des Spielservers stehen,"
                   " und stellt dann erneut bereit (etwa nach dem ersten Start des Spielservers"
-                  " mit dem neuen Plugin), sonst beim naechsten Start.")
+                  " mit dem neuen Plugin), sonst beim nächsten Start.")
     try:
         from app.services import meldung_service
 
         meldung_service.melde(
             "Spielerseite: Bereitstellung gescheitert",
             "Das Skript scripts/spielerseite_bereitstellen.ps1 endete mit Code " + str(code)
-            + ". Die Ausgabe steht in data/logs/spielerseite-bereitstellung.log." + weiter)
+            + ". Die Ausgabe steht in data/logs/spielerseite-bereitstellung.log." + weiter,
+            ereignis="betrieb")
     except Exception:  # noqa: BLE001 - eine Meldung darf den Start nie stoeren
         pass
 

@@ -431,7 +431,7 @@ def schreibe_abzug_spielerseite(ziel: Path) -> tuple[bool | None, str | None]:
     try:
         zugang = _zugang_spielerseite()
     except SpielerseiteDbFehler as fehler:
-        return False, "Abzug der Spielerseite nicht moeglich: " + str(fehler)
+        return False, "Abzug der Spielerseite nicht möglich: " + str(fehler)
     if zugang is None:
         return None, None
     pfad = werkzeug()
@@ -504,7 +504,7 @@ def spiele_ein_ins_testschema(quelle: Path) -> tuple[bool, str]:
     if not zugang["schema"].endswith("_test"):
         return False, ("Das Schema aus url.test heisst \"" + zugang["schema"]
                        + "\" und nicht auf _test - abgesagt. Diese Funktion spielt nur"
-                       " in ein Testschema ein, und der Name ist der Riegel dafuer.")
+                       " in ein Testschema ein, und der Name ist der Riegel dafür.")
     pfad = werkzeug_einspielen()
     if pfad is None:
         return False, ("Kein mariadb oder mysql gefunden. Wo es liegt, sagt die"

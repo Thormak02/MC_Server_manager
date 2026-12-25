@@ -274,7 +274,7 @@ def _nie_wirklich_betrieb(monkeypatch):
         mitschrift["jar"].append((neues_jar, getattr(server, "id", None), altes_jar))
         return ""
 
-    def meldung_merken(titel, text):
+    def meldung_merken(titel, text, ereignis=None):
         mitschrift["meldung"].append((titel, text))
 
     monkeypatch.setattr(betrieb_service, "sichere_vor_jarwechsel", jar_merken)

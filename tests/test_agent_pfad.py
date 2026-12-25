@@ -126,7 +126,7 @@ def test_geheimnisse_bleiben_auch_dem_assistenten_zu(client, tmp_path):
         for pfad in (".env", "data/mc_server_manager.db", ".git/config"):
             ergebnis = aas._fuehre_lesend_aus(db, chef, "pfad_lesen", {"pfad": pfad})
             assert "fehler" in ergebnis, pfad
-            assert "bleibt auch fuer Super-Admins zu" in ergebnis["fehler"]
+            assert "bleibt auch für Super-Admins zu" in ergebnis["fehler"]
 
 
 def test_kein_schreibweg_in_den_programmcode(client, tmp_path):
@@ -196,7 +196,7 @@ def test_loeschen_nennt_die_zahl_vorher(client, tmp_path):
     with SessionLocal() as db:
         chef = _nutzer(db, name="pfad-loesch")
         satz = aas.WERKZEUGE["pfad_loeschen"].beschreibe(db, None, {"pfad": str(ordner)})
-        assert "11 Eintraegen" in satz
+        assert "11 Einträgen" in satz
 
         with pytest.raises(aas.AgentFehler, match="rekursiv=true"):
             aas.fuehre_aus(db, user=chef, werkzeug_name="pfad_loeschen",

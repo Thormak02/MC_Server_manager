@@ -646,7 +646,7 @@ def test_dateiseite_zeigt_suche_und_sortierung(tmp_path, client):
     assert seite.status_code == 200
     assert 'id="file-search"' in seite.text
     assert 'id="file-sort-select"' in seite.text
-    assert "Nutzungshaeufigkeit" in seite.text
+    assert "Nutzungshäufigkeit" in seite.text
     assert "spigot.yml" in seite.text
 
 

@@ -53,18 +53,18 @@ PRAEFIX = "betrieb."
 # Name -> (Art, Vorgabe, kleinster, groesster Wert, Satz fuer die Seite).
 EINSTELLUNGEN: dict[str, tuple[str, Any, int, int, str]] = {
     "log_frist_tage": ("zahl", 30, 0, 3650,
-                       "Logs mit IP-Adressen und Chat nach so vielen Tagen loeschen (0 = nie)"),
+                       "Logs mit IP-Adressen und Chat nach so vielen Tagen löschen (0 = nie)"),
     # Frueher "log_ips_aus" mit der Gegenrichtung. Neuer Name, damit ein gespeicherter alter
     # Wert nicht als Gegenteil gelesen wird.
     "log_ips": ("schalter", True, 0, 1,
-                "IP-Adressen der Spieler im Serverprotokoll speichern (ab dem naechsten Start)"),
+                "IP-Adressen der Spieler im Serverprotokoll speichern (ab dem nächsten Start)"),
     # Probephase [C59]: ersetzt die Whitelist-Handarbeit des Wikis (whitelist on/add/off).
     "probephase": ("schalter", False, 0, 1,
-                   "Probephase: nur Spieler der Liste duerfen beitreten (Whitelist)"),
+                   "Probephase: nur Spieler der Liste dürfen beitreten (Whitelist)"),
     "probephase_namen": ("text", "", 0, 0,
                          "Probephase: Minecraft-Namen der Liste, durch Komma getrennt"),
     "anti_xray": ("schalter", True, 0, 1,
-                  "Paper-Anti-Xray fuer Freimarken-Server setzen (vor jedem Start)"),
+                  "Paper-Anti-Xray für Freimarken-Server setzen (vor jedem Start)"),
     "anti_xray_modus": ("zahl", 2, 1, 3, "Anti-Xray engine-mode (1, 2 oder 3)"),
     "anti_xray_hoehe": ("zahl", 256, -64, 320, "Anti-Xray max-block-height"),
     "anti_xray_ab_lohn": ("zahl", 0, 0, 1_000_000,
@@ -76,18 +76,15 @@ EINSTELLUNGEN: dict[str, tuple[str, Any, int, int, str]] = {
                          "gravel, calcite, smooth_basalt, netherrack, basalt, blackstone, "
                          "end_stone", 0, 0,
                          "Anti-Xray replacement-blocks (durch Komma getrennt)"),
-    "meldung_absturz": ("schalter", True, 0, 1, "Meldung (Mail/ntfy) bei Absturz eines Servers"),
-    "meldung_start": ("schalter", False, 0, 1, "Meldung, wenn ein Server gestartet ist"),
-    "meldung_stopp": ("schalter", False, 0, 1, "Meldung, wenn ein Server gestoppt wurde"),
     "jar_abzug": ("schalter", True, 0, 1,
                   "Vor einem neuen Freimarken-Jar: Datenbankabzug und altes Jar aufheben"),
-    "jar_abzug_behalten": ("zahl", 3, 1, 50, "So viele Rueckweg-Staende behalten"),
+    "jar_abzug_behalten": ("zahl", 3, 1, 50, "So viele Rückweg-Stände behalten"),
     # Wartungspause [R58]: was Spieler sehen, solange der Server fuer Arbeiten an Altfurt
     # aus ist, und wie lange vorher gewarnt wird (wartung_service).
-    "wartung_motd": ("text", "Wartungspause - wir sind bald zurueck", 0, 0,
+    "wartung_motd": ("text", "Wartungspause - wir sind bald zurück", 0, 0,
                      "Wartungspause: Text in der Serverliste (MOTD)"),
     "wartung_meldung": ("text", "Wartungspause - der Server ist bald wieder da. Bitte "
-                        "spaeter erneut verbinden.", 0, 0,
+                        "später erneut verbinden.", 0, 0,
                         "Wartungspause: Trennmeldung beim Beitreten"),
     "wartung_vorlauf_minuten": ("zahl", 5, 0, 120,
                                 "Wartungspause: Warnung so viele Minuten vor dem Stopp"),
@@ -171,7 +168,7 @@ def speichere(db: Session, form: dict[str, str]) -> str:
     satz = "Betriebseinstellungen gespeichert."
     _gueltig, ungueltig = zerlege_namen(neu.get("probephase_namen", ""))
     if ungueltig:
-        satz += (" Ungueltige Namen der Probephase ausgelassen (3 bis 16 Zeichen: Buchstaben, "
+        satz += (" Ungültige Namen der Probephase ausgelassen (3 bis 16 Zeichen: Buchstaben, "
                  "Ziffern, Unterstrich): " + ", ".join(ungueltig[:10]))
     return satz
 
@@ -279,7 +276,7 @@ def setze_anti_xray(db: Session, server) -> str:
             pass
         return "Anti-Xray nicht gesetzt: " + str(fehler)
     return ("Anti-Xray " + ("angelegt" if angelegt else "gesetzt") + " (engine-mode " + str(soll["engine-mode"]) + ", "
-            + str(len(soll["hidden-blocks"])) + " versteckte Bloecke).")
+            + str(len(soll["hidden-blocks"])) + " versteckte Blöcke).")
 
 
 def setze_log_ips(server, an: bool) -> str:
@@ -357,7 +354,7 @@ def setze_probephase(db: Session, server) -> str:
         schon = _whitelist_an(pfad)
         if schon and not merker.is_file():
             return ("Probephase an: Die Whitelist war schon an (vom Betreiber) - bleibt "
-                    "unberuehrt; eingetragen werden nur die Namen.")
+                    "unberührt; eingetragen werden nur die Namen.")
         if not merker.is_file():
             merker.write_text(MERKER_AN, encoding="utf-8", newline="\n")
         warnung = ""
@@ -428,8 +425,8 @@ def wende_probephase_an(db: Session, server, *, abschalten: bool = True) -> str:
             starte_namenseintrag(server)
             return "Probephase: Server startet gerade - wird nach dem Start angewendet"
         if status == "running":
-            return ("Probephase: Server laeuft ausserhalb des Managers - greift beim "
-                    "naechsten Start")
+            return ("Probephase: Server läuft ausserhalb des Managers - greift beim "
+                    "nächsten Start")
         return ""
 
     merker = _merker(server)
@@ -444,7 +441,7 @@ def wende_probephase_an(db: Session, server, *, abschalten: bool = True) -> str:
             merker.write_text(MERKER_AN, encoding="utf-8", newline="\n")
         ok, _antwort = process_service.send_console_command(db, server, "whitelist on", None)
         if not ok:
-            return "Probephase: whitelist on nicht gesendet - greift beim naechsten Start"
+            return "Probephase: whitelist on nicht gesendet - greift beim nächsten Start"
         namen = trage_namen_ein(db, server)
         return "Probephase an" + (" (" + str(len(namen)) + " Namen gesendet)" if namen else "")
     # "whitelist off" nur, wenn wirklich ausgeschaltet wurde (abschalten) [R59-Pruefung]:
@@ -455,8 +452,8 @@ def wende_probephase_an(db: Session, server, *, abschalten: bool = True) -> str:
         # Der Merker BLEIBT: Erst der naechste Start schreibt white-list=false und
         # enforce-whitelist=false auf die Platte und raeumt ihn dann weg.
         if not ok:
-            return "Probephase aus: whitelist off nicht gesendet - greift beim naechsten Start"
-        return "Probephase aus (server.properties folgt beim naechsten Start)"
+            return "Probephase aus: whitelist off nicht gesendet - greift beim nächsten Start"
+        return "Probephase aus (server.properties folgt beim nächsten Start)"
     return ""
 
 
@@ -671,48 +668,47 @@ def maybe_loesche_alte_logs() -> None:
         with SessionLocal() as db:
             zahl = loesche_alte_logs(db)
         if zahl:
-            LOG.info("Loeschfrist: %s alte Logdateien entfernt", zahl)
+            LOG.info("Löschfrist: %s alte Logdateien entfernt", zahl)
     except Exception:  # noqa: BLE001
-        LOG.warning("Loeschfrist fuer Logs gescheitert", exc_info=True)
+        LOG.warning("Löschfrist für Logs gescheitert", exc_info=True)
 
 
 # ------------------------------------------------------- Servermeldungen [40a-4]
 
-# Art -> (Schalter, Titel, Satz). Nur Servername und Ereignis - ntfy ist ein fremder Dienst.
-EREIGNISSE: dict[str, tuple[str, str, str]] = {
-    "absturz": ("meldung_absturz", "Server abgestuerzt",
-                "{name} ist abgestuerzt (Exit-Code {code})."),
-    "start": ("meldung_start", "Server gestartet", "{name} laeuft."),
-    "stopp": ("meldung_stopp", "Server gestoppt", "{name} wurde gestoppt."),
+# Art -> (Titel, Satz). Ob und wohin, entscheidet benachrichtigung_service.
+EREIGNISSE: dict[str, tuple[str, str]] = {
+    "absturz": ("Server abgestürzt", "{name} ist abgestürzt (Exit-Code {code})."),
+    "start": ("Server gestartet", "{name} läuft."),
+    "stopp": ("Server gestoppt", "{name} wurde gestoppt."),
 }
 
 
-def _sende(titel: str, text: str) -> None:
+def _sende(titel: str, text: str, ereignis: str | None = None) -> None:
     try:
         from app.services import meldung_service
 
-        meldung_service.melde(titel, text)
+        meldung_service.melde(titel, text, ereignis=ereignis)
     except Exception:  # noqa: BLE001 - eine Meldung darf nichts stoeren
         LOG.warning("Servermeldung gescheitert", exc_info=True)
 
 
-def _starte_meldefaden(titel: str, text: str) -> None:
+def _starte_meldefaden(titel: str, text: str, ereignis: str | None = None) -> None:
     """Die Stelle, die die Proben ersetzen (conftest): Ein echter Faden ueberlebte die
     Probe und spraeche mit einer abgeraeumten Datenbank."""
-    threading.Thread(target=_sende, args=(titel, text), daemon=True,
+    threading.Thread(target=_sende, args=(titel, text, ereignis), daemon=True,
                      name="mcsm-servermeldung").start()
 
 
 def melde_server(db: Session, server, art: str, *, code: int | None = None) -> bool:
-    """Meldet ein Ereignis, wenn sein Schalter an ist. ``True``, wenn gesendet wird."""
+    """Meldet ein Ereignis, wenn es eingeschaltet ist. ``True``, wenn gesendet wird."""
     try:
-        schalter, titel, satz = EREIGNISSE[art]
-        if not lies(db, schalter):
-            return False
+        from app.services import benachrichtigung_service
+
+        titel, satz = EREIGNISSE[art]
         name = str(getattr(server, "name", "") or "Server")
-        _starte_meldefaden(titel + ": " + name,
-                           satz.format(name=name, code="?" if code is None else code))
-        return True
+        return benachrichtigung_service.melde_ereignis(
+            db, art, titel + ": " + name,
+            satz.format(name=name, code="?" if code is None else code))
     except Exception:  # noqa: BLE001 - darf den Zustandswechsel nie stoeren
         LOG.warning("Servermeldung nicht angestossen", exc_info=True)
         return False
@@ -825,10 +821,10 @@ def sichere_vor_jarwechsel(neues_jar: Path, *, server=None,
             shutil.rmtree(alt, ignore_errors=True)
         if not teile:
             return ""
-        return " Rueckweg (" + ordner.name + "): " + ", ".join(teile) + "."
+        return " Rückweg (" + ordner.name + "): " + ", ".join(teile) + "."
     except Exception as fehler:  # noqa: BLE001 - der Wechsel selbst soll laufen
-        LOG.warning("Rueckweg vor Jar-Wechsel gescheitert", exc_info=True)
-        return " ACHTUNG: Rueckweg vor dem Plugin-Wechsel gescheitert (" + type(fehler).__name__ + ")."
+        LOG.warning("Rückweg vor Jar-Wechsel gescheitert", exc_info=True)
+        return " ACHTUNG: Rückweg vor dem Plugin-Wechsel gescheitert (" + type(fehler).__name__ + ")."
 
 
 # ------------------------------------------------------------- Startcheck [40a-5]
@@ -937,26 +933,26 @@ def startcheck(db: Session, server) -> list[dict[str, str]]:
         punkte.append(_punkt("warnung", "Operatoren",
                              "weitere Operatoren in ops.json: " + ", ".join(namen) + ". Wer "
                              "in der Op-Liste des Managers steht, kommt nach einem deop "
-                             "sofort zurueck - dort zuerst entfernen."))
+                             "sofort zurück - dort zuerst entfernen."))
 
     # 5. Whitelist, log-ips, Anti-Xray.
     eigenschaften = properties_service.lies_alle(basis / SERVER_PROPERTIES) \
         if (basis / SERVER_PROPERTIES).is_file() else {}
     punkte.append(_punkt("info", "Whitelist",
                          "white-list=" + str(eigenschaften.get("white-list", "?"))
-                         + " (fuer eine Whitelist-Phase: true; zur Eroeffnung: false)."))
+                         + " (für eine Whitelist-Phase: true; zur Eröffnung: false)."))
     namen_ok, namen_schlecht = zerlege_namen(str(lies(db, "probephase_namen")))
     punkte.append(_punkt("info", "Probephase",
                          ("an (" + str(len(namen_ok)) + " Namen)" if lies(db, "probephase")
                           else "aus")
-                         + ("; ungueltige Namen ausgelassen: " + ", ".join(namen_schlecht[:10])
+                         + ("; ungültige Namen ausgelassen: " + ", ".join(namen_schlecht[:10])
                             if namen_schlecht else "")))
     log_ips = eigenschaften.get("log-ips")
     soll = "true" if lies(db, "log_ips") else "false"
     punkte.append(_punkt("ok" if log_ips == soll else "warnung", "log-ips",
                          "log-ips=" + str(log_ips or "nicht gesetzt (Paper: true)")
                          + ("" if log_ips == soll
-                            else " - der naechste Start setzt log-ips=" + soll + ".")))
+                            else " - der nächste Start setzt log-ips=" + soll + ".")))
     welt = basis / PAPER_WELT
     xray_an = False
     if welt.is_file():
@@ -970,16 +966,16 @@ def startcheck(db: Session, server) -> list[dict[str, str]]:
     # Die Hoehe nennen [Pruefer 40]: Ueber max-block-height bleibt jedes Erz sichtbar -
     # Smaragderz liegt meist im Gebirge weit ueber 64.
     hoehe = ("an; versteckt bis max-block-height " + str(lies(db, "anti_xray_hoehe"))
-             + " - Erze darueber (Smaragd im Gebirge) bleiben sichtbar, hoeher kostet TPS.")
+             + " - Erze darüber (Smaragd im Gebirge) bleiben sichtbar, höher kostet TPS.")
     punkte.append(_punkt("ok" if xray_an else "warnung", "Anti-Xray",
                          hoehe if xray_an else ("aus - " + (
-                             "wird vor dem naechsten Start gesetzt, wenn der Schalter an ist."
+                             "wird vor dem nächsten Start gesetzt, wenn der Schalter an ist."
                              if welt.is_file() else
                              PAPER_WELT + " fehlt noch: der Manager legt sie vor dem "
                              "ersten Start mit Anti-Xray an, wenn der Schalter an ist."))))
     punkte.append(_punkt("info", "Testdaten",
                          "Live gibt es keine Testdaten (Spieltests liefen auf dem "
-                         "Probeserver) - der Manager loescht nichts selbst."))
+                         "Probeserver) - der Manager löscht nichts selbst."))
     punkte += _automatik(basis)
     return punkte
 
@@ -999,17 +995,17 @@ def _automatik(basis: Path) -> list[dict[str, str]]:
         punkte.append(_punkt("ok" if stand and plugin == stand else "info",
                              "Automatik: Plugin",
                              "Jar auf dem Stand des Managers." if stand and plugin == stand
-                             else "neues Jar wird nach dem Update gebaut und vor dem naechsten "
+                             else "neues Jar wird nach dem Update gebaut und vor dem nächsten "
                                   "Start eingelegt (kein Neustart eines laufenden Servers)."))
         letzter = sb.letzter_lauf()
         ok = letzter.get("stand") == stand and letzter.get("ergebnis") == 0
         punkte.append(_punkt("ok" if ok else "warnung", "Automatik: Datenbankrechte",
                              ("Bereitstellung (datenbank_einrichten.ps1 samt rechte_bausteine, "
-                              "Caddyfile mit caddy validate) fuer diesen Stand gelungen.") if ok
-                             else ("Bereitstellung fuer diesen Stand noch offen oder "
+                              "Caddyfile mit caddy validate) für diesen Stand gelungen.") if ok
+                             else ("Bereitstellung für diesen Stand noch offen oder "
                                    "gescheitert (Code " + str(letzter.get("ergebnis", "?"))
-                                   + ", data/logs/spielerseite-bereitstellung.log); laeuft "
-                                   "nur, wenn der Manager als SYSTEM laeuft.")))
+                                   + ", data/logs/spielerseite-bereitstellung.log); läuft "
+                                   "nur, wenn der Manager als SYSTEM läuft.")))
     except Exception as fehler:  # noqa: BLE001
         punkte.append(_punkt("warnung", "Automatik", "nicht lesbar: " + type(fehler).__name__))
     try:
@@ -1023,7 +1019,7 @@ def _automatik(basis: Path) -> list[dict[str, str]]:
                              else "aus (wiki_startseiten_importieren) - nur der Knopf im Wiki."))
         punkte.append(_punkt("ok" if werte.bluemap_einrichten else "warnung",
                              "Automatik: BlueMap",
-                             "an - vor jedem Start und alle fuenf Minuten." if
+                             "an - vor jedem Start und alle fünf Minuten." if
                              werte.bluemap_einrichten else "aus (bluemap_einrichten)."))
     except Exception as fehler:  # noqa: BLE001
         punkte.append(_punkt("warnung", "Automatik", "nicht lesbar: " + type(fehler).__name__))

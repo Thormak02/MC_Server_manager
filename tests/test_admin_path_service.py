@@ -38,7 +38,7 @@ def test_geheimnisse_bleiben_zu():
                  ".git/config", "~/.ssh/id_ed25519", "~/.aws/credentials",
                  "~/.claude/settings.json", "C:/zeug/server.pem", "C:/zeug/tresor.kdbx",
                  "C:/zeug/.netrc"):
-        with pytest.raises(aps.PfadFehler, match="bleibt auch fuer Super-Admins zu"):
+        with pytest.raises(aps.PfadFehler, match="bleibt auch für Super-Admins zu"):
             aps.pruefe(pfad, muss_existieren=False)
 
 
@@ -58,7 +58,7 @@ def test_abzweigung_auf_ein_geheimnis_wird_erkannt(tmp_path):
     if not _junction(brueckenkopf, echtes_geheimnis):
         pytest.skip("Abzweigungen sind auf diesem System nicht anlegbar")
 
-    with pytest.raises(aps.PfadFehler, match="bleibt auch fuer Super-Admins zu"):
+    with pytest.raises(aps.PfadFehler, match="bleibt auch für Super-Admins zu"):
         aps.pruefe(str(brueckenkopf / "id_rsa"))
 
 
@@ -88,8 +88,8 @@ def test_abzweigung_in_den_programmordner_darf_nicht_beschrieben_werden(tmp_path
 def test_geraetenamen_und_datenstroeme_werden_abgewiesen():
     from app.services import admin_path_service as aps
 
-    for pfad, muster in (("NUL", "Geraet"), ("C:/zeug/CON", "Geraet"),
-                         ("C:/zeug/nul.txt", "Geraet"),
+    for pfad, muster in (("NUL", "Gerät"), ("C:/zeug/CON", "Gerät"),
+                         ("C:/zeug/nul.txt", "Gerät"),
                          ("data/logs/x.txt:versteckt", "Doppelpunkt"),
                          ("data/*.log", "Suchmuster"), ("data/?.log", "Suchmuster")):
         with pytest.raises(aps.PfadFehler, match=muster):
@@ -146,7 +146,7 @@ def test_systemordner_werden_nicht_beschrieben():
     for pfad in (windows / "System32/drivers/etc/hosts",
                  Path(os.environ.get("ProgramFiles") or "C:/Program Files") / "x/y.txt",
                  Path(os.environ.get("ProgramData") or "C:/ProgramData") / "x/y.txt"):
-        with pytest.raises(aps.PfadFehler, match="aendert der Manager nichts"):
+        with pytest.raises(aps.PfadFehler, match="ändert der Manager nichts"):
             aps.pruefe(str(pfad), zweck="schreiben", muss_existieren=False)
 
 
@@ -173,7 +173,7 @@ def test_nicht_kodierbares_zeichen_laesst_die_datei_unveraendert(tmp_path):
     vorher = "Gr\u00fc\u00dfe".encode("cp1252")
     ziel.write_bytes(vorher)
 
-    with pytest.raises(aps.PfadFehler, match="unveraendert"):
+    with pytest.raises(aps.PfadFehler, match="unverändert"):
         aps.schreiben(ziel, "Emoji: \U0001f600")
     assert ziel.read_bytes() == vorher
 
@@ -258,7 +258,7 @@ def test_ordner_mit_geheimnis_darunter_wird_nicht_geloescht(tmp_path):
     (heim / ".ssh").mkdir(parents=True)
     (heim / ".ssh" / "id_rsa").write_text("PRIVAT", encoding="utf-8")
 
-    with pytest.raises(aps.PfadFehler, match="wird nicht geloescht"):
+    with pytest.raises(aps.PfadFehler, match="wird nicht gelöscht"):
         aps.pruefe(str(heim), zweck="loeschen")
 
 

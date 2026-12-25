@@ -372,7 +372,7 @@ def test_ohne_vertragsmail_wird_nicht_freigeschaltet(aufbau):
     assert aufbau.plugin.befehle() == []
     beleg = _beleg()
     assert beleg.vertragsmail_am is None and beleg.freigeschaltet_am is None
-    assert "Vertragsbestaetigung" in beleg.letzter_fehler
+    assert "Vertragsbestätigung" in beleg.letzter_fehler
     assert _stand(aufbau) == "bezahlt"
 
 
@@ -543,7 +543,7 @@ def test_eine_gescheiterte_vertragsmail_wartet_immer_laenger(aufbau, monkeypatch
         _takt()
     versuche = [r for r in aufbau.reihe[vorher:] if r[0] == "mail"]
     assert len(versuche) == 6                         # Minute 1, 2, 3, 8, 18 und 38
-    assert "Vertragsbestaetigung" in _beleg().letzter_fehler
+    assert "Vertragsbestätigung" in _beleg().letzter_fehler
     aufbau.mailfehler.clear()
     jetzt["wert"] += timedelta(hours=1)
     _takt()
@@ -760,7 +760,7 @@ def test_nach_der_vertragsmail_gibt_es_kein_storno(aufbau):
     with SessionLocal() as db:
         ok, satz = shop_service.storniere(db, NUMMER, aufbau.user_id)
 
-    assert ok is False and "Vertragsbestaetigung" in satz
+    assert ok is False and "Vertragsbestätigung" in satz
 
 
 def test_stornierte_belege_gehen_nach_der_frist(aufbau):
@@ -1150,15 +1150,15 @@ def test_eine_andere_stufe_haelt_an_solange_die_erste_laeuft(aufbau, erste, zwei
     _takt()
 
     beleg = _beleg(NUMMER_2)
-    assert beleg.letzter_fehler == ("Stufenwechsel: Stufe " + erste + " laeuft noch bis "
+    assert beleg.letzter_fehler == ("Stufenwechsel: Stufe " + erste + " läuft noch bis "
                                     + ende.strftime("%d.%m.%Y %H:%M")
-                                    + " UTC - bitte von Hand klaeren.")
+                                    + " UTC - bitte von Hand klären.")
     assert beleg.fehlversuche == GRENZE_VERSUCHE
     assert beleg.freigeschaltet_am is None and beleg.fertigmail_am is None
     assert beleg.vertragsmail_am is None and beleg.mitglied_bis is None
     assert aufbau.plugin.gesendet == [], "keine Rechtezeile der zweiten Stufe"
     assert not [z for z in _mitglieder(aufbau.server_id) if z.zahlung_beleg == NUMMER_2]
-    assert len(aufbau.ntfy) == ntfy_vorher + 1, "der Betreiber erfaehrt es"
+    assert len(aufbau.ntfy) == ntfy_vorher + 1, "der Betreiber erfährt es"
     with SessionLocal() as db:
         ok, satz = shop_service.storniere(db, NUMMER_2, aufbau.user_id)
     assert ok, satz
@@ -1326,7 +1326,7 @@ def test_ein_herabgestufter_bestaetiger_haelt_an_und_ein_super_admin_gibt_frei(a
 
     beleg = _beleg()
     assert beleg.fehlversuche == GRENZE_VERSUCHE and beleg.freigeschaltet_am is None
-    assert beleg.letzter_fehler.startswith("Der Bestaetiger darf die Freischaltung nicht "
+    assert beleg.letzter_fehler.startswith("Der Bestätiger darf die Freischaltung nicht "
                                            "mehr senden (")
     assert "Super-Admin" in beleg.letzter_fehler
     assert aufbau.plugin.gesendet == []
@@ -1380,7 +1380,7 @@ def test_ein_storno_wartet_auf_die_laufende_vertragsmail(aufbau, monkeypatch):
     faeden[0].join(timeout=10)
 
     assert ergebnis["wartete"] is True, "das Storno wartet, solange die Mail hinausgeht"
-    assert ergebnis["storno"][0] is False and "Vertragsbestaetigung" in ergebnis["storno"][1]
+    assert ergebnis["storno"][0] is False and "Vertragsbestätigung" in ergebnis["storno"][1]
     beleg = _beleg()
     assert beleg.vertragsmail_am is not None and beleg.storniert_am is None
 
@@ -1482,7 +1482,7 @@ def test_ein_beleg_ohne_gutschrift_haelt_an(aufbau):
     beleg = _beleg()
     assert beleg.freigeschaltet_am is None and beleg.fertigmail_am is None
     assert beleg.fehlversuche == GRENZE_VERSUCHE
-    assert "keine Gutschrift ueber 25 Goldmark (Beleg ohne Gold)" in beleg.letzter_fehler
+    assert "keine Gutschrift über 25 Goldmark (Beleg ohne Gold)" in beleg.letzter_fehler
     assert len(aufbau.ntfy) == ntfy_vorher + 1
     assert not _mails_an_kaeufer(aufbau, "Freigeschaltet")
     assert len(aufbau.plugin.befehle()) == 1, "nicht noch einmal gesendet"
@@ -1573,13 +1573,13 @@ def test_eine_von_hand_eingetragene_andere_stufe_haelt_an(aufbau, bis_in_tagen):
 
     beleg = _beleg()
     ende = "unbefristet" if bis is None else "bis " + bis.strftime("%d.%m.%Y %H:%M") + " UTC"
-    assert beleg.letzter_fehler == ("Stufenwechsel: von Hand eingetragen parzellen.4 laeuft "
-                                    "noch " + ende + " - bitte von Hand klaeren.")
+    assert beleg.letzter_fehler == ("Stufenwechsel: von Hand eingetragen parzellen.4 läuft "
+                                    "noch " + ende + " - bitte von Hand klären.")
     assert beleg.fehlversuche == GRENZE_VERSUCHE
     assert beleg.vertragsmail_am is None and beleg.freigeschaltet_am is None
     assert aufbau.plugin.gesendet == [], "keine Rechtezeile"
     assert not [z for z in _mitglieder(aufbau.server_id) if z.zahlung_beleg == NUMMER]
-    assert len(aufbau.ntfy) == ntfy_vorher + 1, "der Betreiber erfaehrt es"
+    assert len(aufbau.ntfy) == ntfy_vorher + 1, "der Betreiber erfährt es"
     with SessionLocal() as db:
         ok, satz = shop_service.storniere(db, NUMMER, aufbau.user_id)
     assert ok, satz
@@ -1731,7 +1731,7 @@ def test_auch_eine_angehaltene_bestellung_bekommt_die_stornomail(aufbau):
     with SessionLocal() as db:
         beleg = db.get(ShopBestellung, NUMMER)
         beleg.fehlversuche = GRENZE_VERSUCHE
-        beleg.letzter_fehler = "Stufenwechsel: Probe - bitte von Hand klaeren."
+        beleg.letzter_fehler = "Stufenwechsel: Probe - bitte von Hand klären."
         db.commit()
     _storniere(aufbau)
 
@@ -1834,7 +1834,7 @@ def test_eine_stornomail_gibt_nach_der_grenze_auf_und_meldet_es_einmal(aufbau):
     with SessionLocal() as db:
         beleg = db.get(ShopBestellung, NUMMER)
         beleg.fehlversuche = GRENZE_VERSUCHE
-        beleg.letzter_fehler = "Stufenwechsel: Probe - bitte von Hand klaeren."
+        beleg.letzter_fehler = "Stufenwechsel: Probe - bitte von Hand klären."
         db.commit()
     _storniere(aufbau)
     aufbau.mailfehler.append(smtplib.SMTPRecipientsRefused({}))
@@ -1851,8 +1851,8 @@ def test_eine_stornomail_gibt_nach_der_grenze_auf_und_meldet_es_einmal(aufbau):
     assert beleg.storno_mail_am is None and beleg.storno_fehlversuche == GRENZE_VERSUCHE
     assert beleg.letzter_fehler == (
         "Stornomail: nach 3 Versuchen aufgegeben - Das Postfach nimmt die "
-        "Empfaengeradresse nicht an (SMTPRecipientsRefused). Bitte den Kaeufer selbst "
-        "benachrichtigen. | Davor: Stufenwechsel: Probe - bitte von Hand klaeren.")
+        "Empfängeradresse nicht an (SMTPRecipientsRefused). Bitte den Käufer selbst "
+        "benachrichtigen. | Davor: Stufenwechsel: Probe - bitte von Hand klären.")
     assert len(aufbau.ntfy) == ntfy_vorher + 1, "gemeldet - einmal, nicht jeden Takt"
     meldung = json.loads(aufbau.ntfy[-1]["rumpf"])
     assert meldung["title"] == "Stornomail nicht zugestellt: " + NUMMER
@@ -2028,7 +2028,7 @@ def test_eine_zweite_goldbestellung_wartet_auf_die_erste(aufbau):
     b = _beleg(NUMMER_2)
     assert b.letzter_fehler.startswith("Wartet auf " + NUMMER + ": "), b.letzter_fehler
     assert b.fehlversuche == 0, "Warten ist kein Fehlversuch"
-    assert b.vertragsmail_am is None, "gewartet wird vor der Vertragsbestaetigung"
+    assert b.vertragsmail_am is None, "gewartet wird vor der Vertragsbestätigung"
 
     aufbau.plugin.buche(sa.BESCHENKT, 25, "goldkauf")      # die Gutschrift von A
     _takt()                              # A freigeschaltet - B wartet noch ABSTAND_GOLD
@@ -2036,7 +2036,7 @@ def test_eine_zweite_goldbestellung_wartet_auf_die_erste(aufbau):
     a, b = _beleg(NUMMER), _beleg(NUMMER_2)
     assert a.freigeschaltet_am is not None and a.fehlversuche == 0, a.letzter_fehler
     assert aufbau.plugin.befehle() == [_goldbefehl(NUMMER)]
-    assert "sie ist eben freigeschaltet; diese geht fruehestens" in b.letzter_fehler
+    assert "sie ist eben freigeschaltet; diese geht frühestens" in b.letzter_fehler
 
     _zeit_vergeht(aufbau, ABSTAND_GOLD + timedelta(minutes=1))
     _takt()                              # B gesendet (ohne Gold)
@@ -2045,7 +2045,7 @@ def test_eine_zweite_goldbestellung_wartet_auf_die_erste(aufbau):
     b = _beleg(NUMMER_2)
     assert aufbau.plugin.befehle() == [_goldbefehl(NUMMER), _goldbefehl(NUMMER_2)]
     assert b.freigeschaltet_am is None and b.fehlversuche == GRENZE_VERSUCHE
-    assert "keine Gutschrift ueber 25 Goldmark (Beleg ohne Gold)" in b.letzter_fehler
+    assert "keine Gutschrift über 25 Goldmark (Beleg ohne Gold)" in b.letzter_fehler
 
     aufbau.plugin.buche(sa.BESCHENKT, 25, "betreiber_goldgutschrift")
     with SessionLocal() as db:
@@ -2063,7 +2063,7 @@ def test_mehrere_belege_im_fenster_nennen_ihre_zahlen():
 
     satz = takt._satz_ohne_gold(25, 2, 1)
 
-    assert ("Beim Plugin stehen fuer diesen Spieler 2 Belege ueber 25 Goldmark kurz "
+    assert ("Beim Plugin stehen für diesen Spieler 2 Belege über 25 Goldmark kurz "
             "nacheinander, aber nur 1 Gutschrift(en) (Beleg ohne Gold)") in satz
     assert "'BELEG OHNE GOLD' im Serverprotokoll" in satz
     assert "Bitte 1-mal von Hand gutschreiben" in satz
@@ -2148,7 +2148,7 @@ def test_die_handgutschrift_der_vorigen_zaehlt_nicht_fuer_die_naechste(aufbau):
     b = _beleg(NUMMER_2)
     assert aufbau.plugin.befehle() == [_goldbefehl(NUMMER), _goldbefehl(NUMMER_2)]
     assert b.freigeschaltet_am is None and b.fehlversuche == GRENZE_VERSUCHE
-    assert "keine Gutschrift ueber 25 Goldmark (Beleg ohne Gold)" in b.letzter_fehler
+    assert "keine Gutschrift über 25 Goldmark (Beleg ohne Gold)" in b.letzter_fehler
     assert len(_mails_an_kaeufer(aufbau, "Freigeschaltet")) == 1, "nur die von A"
 
 
@@ -2173,8 +2173,8 @@ def test_eine_wartende_goldbestellung_laesst_sich_stornieren(aufbau):
     assert b.vertragsmail_am is None
     assert len(_mails_an_kaeufer(aufbau, "Vertragsbest")) == 1, "nur die von A"
     assert b.letzter_fehler == (
-        "Wartet auf " + NUMMER + ": dieselben 25 Goldmark fuer denselben Empfaenger - erst "
-        "wenn sie freigeschaltet ist, geht diese hinaus. Bis dahin laesst sich diese noch "
+        "Wartet auf " + NUMMER + ": dieselben 25 Goldmark für denselben Empfänger - erst "
+        "wenn sie freigeschaltet ist, geht diese hinaus. Bis dahin lässt sich diese noch "
         "stornieren.")
 
     _storniere(aufbau, NUMMER_2)
@@ -2739,7 +2739,7 @@ def test_die_ruecknahme_setzt_die_uebrigen_knoten_trotz_eines_fehlers(aufbau):
     with SessionLocal() as db:
         ok, satz = shop_takt_service.nimm_zurueck(db, NUMMER, aufbau.user_id)
 
-    assert ok is False and erster in satz and "NICHT vollstaendig" in satz
+    assert ok is False and erster in satz and "NICHT vollständig" in satz
     gesendet = sorted(z.split(" ")[5] for z in aufbau.plugin.befehle())
     assert len(gesendet) == 3 and erster not in gesendet
     jetzt = datetime.now(timezone.utc)

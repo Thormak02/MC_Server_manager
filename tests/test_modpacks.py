@@ -160,7 +160,7 @@ def test_modpack_import_page_renders_for_super_admin(client):
     _login_admin(client)
     response = client.get("/modpacks/import")
     assert response.status_code == 200
-    assert "Modpack Suche" in response.text
+    assert "Modpack suchen" in response.text
 
 
 def test_modpack_search_endpoints_accept_modpack_content_type(client, monkeypatch):

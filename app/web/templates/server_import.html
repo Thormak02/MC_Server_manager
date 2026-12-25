@@ -1,23 +1,25 @@
 {% extends "base.html" %}
 {% block content %}
+{% set typnamen = {"vanilla": "Vanilla", "paper": "Paper", "spigot": "Spigot", "bukkit": "Bukkit", "fabric": "Fabric", "forge": "Forge", "neoforge": "NeoForge", "velocity": "Velocity", "purpur": "Purpur"} %}
 <h1>Server importieren</h1>
 
 <section class="card">
-    <h2>1. Ordner analysieren</h2>
+    <h2>1. Ordner prüfen</h2>
+    <p class="muted">Gib den Ordner eines vorhandenen Servers an. Der Manager liest ihn und schlägt die Einstellungen vor.</p>
     <form method="post" action="/servers/import/analyze" class="grid grid-4">
         <div>
-            <label for="base_path">Serverordner</label>
+            <label for="base_path">Serverordner (voller Pfad)</label>
             <input id="base_path" name="base_path" type="text" required value="{{ preview.base_path if preview else '' }}">
         </div>
         <div class="align-end">
-            <button type="submit">Analysieren</button>
+            <button type="submit">Ordner prüfen</button>
         </div>
     </form>
 </section>
 
 {% if preview %}
 <section class="card">
-    <h2>2. Import bestaetigen</h2>
+    <h2>2. Angaben prüfen und importieren</h2>
     <form method="post" action="/servers/import/confirm" class="grid grid-4">
         <div>
             <label for="name">Servername</label>
@@ -28,29 +30,29 @@
             <select id="server_type" name="server_type" required>
                 {% for type_name in ["vanilla", "paper", "spigot", "bukkit", "fabric", "forge", "neoforge"] %}
                 <option value="{{ type_name }}" {% if preview.server_type == type_name %}selected{% endif %}>
-                    {{ type_name }}
+                    {{ typnamen.get(type_name, type_name) }}
                 </option>
                 {% endfor %}
             </select>
         </div>
         <div>
-            <label for="mc_version">Minecraft Version</label>
+            <label for="mc_version">Minecraft-Version</label>
             <input id="mc_version" name="mc_version" type="text" value="{{ preview.mc_version }}">
         </div>
         <div>
-            <label for="start_mode">Startmodus</label>
+            <label for="start_mode">Starten über</label>
             <select id="start_mode" name="start_mode" required>
-                <option value="bat" {% if preview.start_mode == "bat" %}selected{% endif %}>bat</option>
-                <option value="command" {% if preview.start_mode == "command" %}selected{% endif %}>command</option>
+                <option value="bat" {% if preview.start_mode == "bat" %}selected{% endif %}>Startdatei (.bat)</option>
+                <option value="command" {% if preview.start_mode == "command" %}selected{% endif %}>Befehl</option>
             </select>
         </div>
 
         <div>
-            <label for="base_path_confirm">Base Path</label>
+            <label for="base_path_confirm">Serverordner</label>
             <input id="base_path_confirm" name="base_path" type="text" value="{{ preview.base_path }}" required>
         </div>
         <div>
-            <label for="start_bat_path">Start .bat Pfad</label>
+            <label for="start_bat_path">Pfad der Startdatei</label>
             <input id="start_bat_path" name="start_bat_path" type="text" value="{{ preview.start_bat_path or '' }}">
         </div>
         <div>
@@ -69,7 +71,7 @@
             >
         </div>
         <div>
-            <label for="memory_min_mb">RAM min MB (optional)</label>
+            <label for="memory_min_mb">RAM mindestens in MB (optional)</label>
             <input
                 id="memory_min_mb"
                 name="memory_min_mb"
@@ -80,7 +82,7 @@
             >
         </div>
         <div>
-            <label for="memory_max_mb">RAM max MB (optional)</label>
+            <label for="memory_max_mb">RAM höchstens in MB (optional)</label>
             <input
                 id="memory_max_mb"
                 name="memory_max_mb"
@@ -96,7 +98,7 @@
     </form>
 
     {% if preview.notes %}
-    <h3>Erkennung</h3>
+    <h3>Das wurde erkannt</h3>
     <ul>
         {% for note in preview.notes %}
         <li>{{ note }}</li>

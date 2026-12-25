@@ -285,9 +285,9 @@ def frist_setzen(request: Request, minuten: Annotated[int, Form()],
         anmeldung.setze_frist(db, minuten)
     except ValueError as exc:
         push_flash(request, str(exc), "error")
-        return RedirectResponse(url="/settings", status_code=303)
+        return RedirectResponse(url="/settings#sicherheit", status_code=303)
     audit_service.log_action(db, action="settings.abmelden_nach", user_id=user.id,
                              details=f"minuten={minuten}")
     push_flash(request, "Abgemeldet wird ab jetzt nach " + anmeldung.FRISTEN[minuten]
                + " ohne Bedienung.", "success")
-    return RedirectResponse(url="/settings", status_code=303)
+    return RedirectResponse(url="/settings#sicherheit", status_code=303)

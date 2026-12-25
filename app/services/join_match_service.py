@@ -218,7 +218,7 @@ def _evaluate_fit_inner(db, server, client) -> Fit:
 
     # R3: Andere Loader-Familie -> das kann nicht klappen. Rueckfrage, keine Absage.
     if brand_family(client_loader) != brand_family(target):
-        head = (f"{name} laeuft mit {_loader_label(target)}"
+        head = (f"{name} läuft mit {_loader_label(target)}"
                 + (f" {mc_version}" if mc_version else "")
                 + f" - dein Client meldet sich als {_loader_label(client_loader)}.")
         parts = [head]
@@ -245,11 +245,11 @@ def _evaluate_fit_inner(db, server, client) -> Fit:
             if len(missing) >= _MISSING_MODS_THRESHOLD:
                 shown = ", ".join(missing[:3])
                 rest = len(missing) - 3
-                text = (f"Dir fehlen vermutlich {len(missing)} Mods fuer {name}: {shown}"
+                text = (f"Dir fehlen vermutlich {len(missing)} Mods für {name}: {shown}"
                         + (f" (+{rest} weitere)" if rest > 0 else "")
                         + ". Das ist nur ein Verdacht - es kann auch an reinen Servermods liegen.")
                 if pack_label:
-                    text += f" Passend waere: {pack_label}"
+                    text += f" Passend wäre: {pack_label}"
                 return Fit(
                     level=LEVEL_CONFIRM,
                     text=text,

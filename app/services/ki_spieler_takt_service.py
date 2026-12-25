@@ -519,7 +519,7 @@ def nutzlast(ergebnis: kss.Ergebnis) -> str:
 def befehl(nummer: str, ergebnis: kss.Ergebnis) -> str:
     teil = nutzlast(ergebnis)
     if not kss.nummer_gueltig("chat", nummer) or not MUSTER_NUTZLAST.fullmatch(teil):
-        raise kss.KiSpielerFehler("Ungueltige Nummer oder Nutzlast fuer ki-antwort.")
+        raise kss.KiSpielerFehler("Ungültige Nummer oder Nutzlast für ki-antwort.")
     return BEFEHL.format(nummer=nummer, nutzlast=teil)
 
 

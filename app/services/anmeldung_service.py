@@ -346,7 +346,8 @@ def sende(db: Session, art: str, user: User, mail: str, request=None,
     alle = {"benutzer": user.username, "minuten": CODE_MINUTEN,
             "zeit": ort.strftime("%d.%m.%Y um %H:%M"),
             "geraet": bezeichnung(request.headers.get("user-agent")) if request else "",
-            "adresse": adresse_von(request) if request else "", **werte}
+            "adresse": adresse_von(request) if request else "",
+            "absender": meldung_service.absender_manager(db), **werte}
     return meldung_service.sende_mail(db, mail, setze_ein(vorlage["betreff"], alle),
                                       setze_ein(vorlage["text"] + texte["fuss"], alle))
 

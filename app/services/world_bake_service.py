@@ -259,7 +259,7 @@ def _melde_unbekannte_form(entry: object) -> None:
         return
     _REPORTED_SHAPES.add(shape)
     print(f"[bake] Paletteneintrag in unbekannter Form -> Luft: {entry!r}. "
-          f"Palettenformat geaendert? (world_bake_service.palette_entry)")
+          f"Palettenformat geändert? (world_bake_service.palette_entry)")
 
 
 def _palette_ids(palette: list) -> list[int]:

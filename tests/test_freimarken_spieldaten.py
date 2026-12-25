@@ -1793,7 +1793,7 @@ def test_eine_gruppe_hat_keine_stelle(monkeypatch, tmp_path):
     assert zeilen[9]["x"] is None
     assert zeilen[1]["gehoert_zu_gruppe"] is True
     assert zeilen[9]["gehoert_zu_gruppe"] is False
-    assert zeilen[9]["art"] == "Grundstueck"
+    assert zeilen[9]["art"] == "Grundstück"
 
 
 def test_eine_leere_kassentabelle_gibt_null_und_nicht_none(monkeypatch, tmp_path):

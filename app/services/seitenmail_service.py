@@ -172,7 +172,7 @@ def _sende_offene(db: Session, bericht: dict[str, Any]) -> None:
     for z in zeilen:
         if len(_GESENDET) >= (JE_STUNDE if z["art"] == "geraet" else JE_STUNDE - NUR_GERAET):
             bericht["stoerung"] = ("Grenze der Mails je Stunde erreicht (" + str(JE_STUNDE)
-                                   + "), die uebrigen warten.")
+                                   + "), die übrigen warten.")
             return
         werte = {"auftrag": z["auftrag"], "jetzt": sdb.fuer_datenbank(_jetzt())}
         if z["zustand"] is None:
@@ -184,7 +184,8 @@ def _sende_offene(db: Session, bericht: dict[str, Any]) -> None:
         mail = baue(str(z["art"]), str(z["code"] or ""), minuten, einstellungen)
         # Ohne Antwortadresse: Die des Betreibers steht am Ende der Mail (Spamfilter).
         ok, satz = (False, "unbekannte Art") if mail is None else meldung_service.sende_mail(
-            db, str(z["mail"]), mail[0], mail[1])
+            db, str(z["mail"]), mail[0], mail[1],
+            absender=meldung_service.ABSENDER_FREIMARKEN)
         _GESENDET.append(_jetzt())
         versuche = int(z["versuche"] or 0) + 1
         am_ende = (mail is None or satz == meldung_service.SATZ_EMPFAENGER_ABGELEHNT

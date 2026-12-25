@@ -110,7 +110,8 @@ def _eine_runde(db, server, bericht: dict[str, Any]) -> None:
     for projekt in erreicht:
         if marke(projekt) in bekannt:
             continue
-        angekommen, satz = meldung_service.melde(TITEL, text(projekt, str(server.name)), db=db)
+        angekommen, satz = meldung_service.melde(TITEL, text(projekt, str(server.name)), db=db,
+                                               ereignis="betrieb")
         if angekommen:
             gemerkt.add(marke(projekt))
             bericht["gemeldet"] += 1

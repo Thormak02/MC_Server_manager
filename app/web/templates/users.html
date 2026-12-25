@@ -1,22 +1,87 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Benutzerverwaltung</h1>
+<h1>Benutzer</h1>
+
+<style>
+.benutzer-bearbeiten > summary { font-size: 1rem; }
+.benutzer-bearbeiten .stack { max-width: 22rem; margin-bottom: 0.9rem; }
+.benutzer-bearbeiten form { margin: 0; }
+</style>
 
 <section class="card">
-    <h2>Benutzer anlegen</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Rolle</th>
+                <th>Mailadresse</th>
+                <th>Aktiv</th>
+                <th>Zuletzt da</th>
+                <th>Angelegt</th>
+                <th><span class="nur-vorlesen">Aktionen</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for user in users %}
+            <tr>
+                <td class="zelle-titel"><strong>{{ user.username }}</strong>{% if user.id == current_user.id %} (du){% endif %}</td>
+                <td>{{ role_labels.get(user.role, user.role) }}</td>
+                <td>{{ user.mail or "fehlt" }}</td>
+                <td>{{ "Ja" if user.is_active else "Nein" }}</td>
+                <td>{{ user.last_login_at|zeitpunkt }}</td>
+                <td>{{ user.created_at|zeitpunkt }}</td>
+                <td class="zelle-aktionen">
+                    {% if user.id == current_user.id %}
+                    <a href="/konto">Mein Konto</a>
+                    {% else %}
+                    <details class="aufklapp benutzer-bearbeiten">
+                        <summary>Bearbeiten</summary>
+                        <form method="post" action="/users/{{ user.id }}/role" class="stack">
+                            <label for="role-{{ user.id }}">Rolle</label>
+                            <select id="role-{{ user.id }}" name="role">
+                                {% for role in available_roles %}
+                                <option value="{{ role }}" {% if user.role == role %}selected{% endif %}>{{ role_labels.get(role, role) }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="ghost">Rolle speichern</button>
+                        </form>
+                        <form method="post" action="/users/{{ user.id }}/mail" class="stack">
+                            <label for="mail-{{ user.id }}">Mailadresse</label>
+                            <input id="mail-{{ user.id }}" name="mail" type="email" maxlength="254" value="{{ user.mail or '' }}" autocomplete="off">
+                            <button type="submit" class="ghost">Adresse speichern</button>
+                        </form>
+                        <form method="post" action="/users/{{ user.id }}/reset-password" class="stack">
+                            <label for="passwort-{{ user.id }}">Neues Passwort (mindestens 8 Zeichen)</label>
+                            <input id="passwort-{{ user.id }}" name="new_password" type="password" minlength="8" autocomplete="new-password" required>
+                            <button type="submit" class="ghost">Passwort setzen</button>
+                        </form>
+                        <form method="post" action="/users/{{ user.id }}/delete" data-frage="{{ user.username }} löschen? Das Konto und seine Serverrechte sind dann weg. Das lässt sich nicht zurückholen.">
+                            <button type="submit" class="danger">Benutzer löschen</button>
+                        </form>
+                    </details>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<details class="card aufklapp">
+    <summary>Neuen Benutzer anlegen</summary>
     <form method="post" action="/users" class="grid grid-4">
         <div>
             <label for="username">Benutzername</label>
-            <input id="username" name="username" type="text" required>
+            <input id="username" name="username" type="text" autocomplete="off" required>
         </div>
         <div>
-            <label for="password">Passwort</label>
+            <label for="password">Passwort (mindestens 8 Zeichen)</label>
             <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required>
         </div>
         <div>
-            <label for="mail">Mailadresse</label>
+            <label for="mail">Mailadresse (optional)</label>
             <input id="mail" name="mail" type="email" autocomplete="off" maxlength="254" aria-describedby="mail-hilfe">
-            <small id="mail-hilfe" class="muted">Dorthin gehen die Codes für neue Geräte. Bleibt das Feld leer, trägt der Benutzer sie beim ersten Anmelden selbst ein.</small>
+            <small id="mail-hilfe" class="muted">Dorthin gehen die Codes für neue Geräte. Ohne Adresse trägt der Benutzer sie beim ersten Anmelden selbst ein.</small>
         </div>
         <div>
             <label for="role">Rolle</label>
@@ -30,69 +95,5 @@
             <button type="submit">Anlegen</button>
         </div>
     </form>
-</section>
-
-<section class="card">
-    <h2>Benutzerliste</h2>
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Benutzername</th>
-                <th>Mailadresse</th>
-                <th>Rolle</th>
-                <th>Aktiv</th>
-                <th>Erstellt</th>
-                <th>Letzter Login</th>
-                <th>Aktionen</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for user in users %}
-            <tr>
-                <td>{{ user.id }}</td>
-                <td>{{ user.username }}</td>
-                <td>
-                    {% if user.id == current_user.id %}
-                    {{ user.mail or "fehlt" }} (<a href="/konto">ändern</a>)
-                    {% else %}
-                    <form method="post" action="/users/{{ user.id }}/mail" class="inline-form">
-                        <input name="mail" type="email" maxlength="254" value="{{ user.mail or '' }}" placeholder="fehlt" autocomplete="off" aria-label="Mailadresse von {{ user.username }}">
-                        <button type="submit" class="ghost">Speichern</button>
-                    </form>
-                    {% endif %}
-                </td>
-                <td>
-                    <form method="post" action="/users/{{ user.id }}/role" class="inline-form">
-                        <select name="role" aria-label="Rolle fuer {{ user.username }}">
-                            {% for role in available_roles %}
-                            <option value="{{ role }}" {% if user.role == role %}selected{% endif %}>
-                                {{ role_labels.get(role, role) }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                        <button type="submit">Rolle setzen</button>
-                    </form>
-                </td>
-                <td>{{ "Ja" if user.is_active else "Nein" }}</td>
-                <td>{{ user.created_at }}</td>
-                <td>{{ user.last_login_at or "-" }}</td>
-                <td>
-                    {% if user.id == current_user.id %}
-                    <a href="/konto">Passwort ändern</a>
-                    {% else %}
-                    <form method="post" action="/users/{{ user.id }}/reset-password" class="inline-form">
-                        <input name="new_password" type="password" minlength="8" placeholder="Neues Passwort" autocomplete="new-password" required>
-                        <button type="submit">Passwort setzen</button>
-                    </form>
-                    <form method="post" action="/users/{{ user.id }}/delete" class="inline-form">
-                        <button type="submit" class="danger">Entfernen</button>
-                    </form>
-                    {% endif %}
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</section>
+</details>
 {% endblock %}

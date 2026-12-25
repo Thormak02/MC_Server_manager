@@ -53,7 +53,8 @@ def seite(monkeypatch, tmp_path, client):
     s = Seite()
     s.geschickt = []
 
-    def sende(db, an, betreff, inhalt, *, antwort_an=""):
+    def sende(db, an, betreff, inhalt, *, antwort_an="", absender=""):
+        assert absender == "Die Freimarken", "Spieler bekommen Post von der Spielerseite"
         # Vor dem Senden steht der Auftrag schon auf 'laeuft'.
         s.geschickt.append((an, betreff, inhalt, antwort_an, dict(s.stand())))
         return s.antwort

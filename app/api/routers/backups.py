@@ -135,7 +135,7 @@ def create_backup_action(
         push_flash(request, str(exc), "error")
         return RedirectResponse(url=f"/servers/{server_id}/backups", status_code=303)
 
-    push_flash(request, "Backup laeuft im Hintergrund - der Fortschritt steht oben.",
+    push_flash(request, "Das Backup läuft. Den Fortschritt siehst du oben.",
                "success")
     return RedirectResponse(url=f"/servers/{server_id}/backups", status_code=303)
 
@@ -158,10 +158,10 @@ def cancel_backup_action(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
     if backup_auftrag_service.abbrechen(server.id, (kennung or "").strip() or None):
-        push_flash(request, "Abbruch angefordert - greift nach der aktuellen Datei.",
+        push_flash(request, "Abbruch angefordert. Er greift nach der aktuellen Datei.",
                    "success")
     else:
-        push_flash(request, "Es laeuft keine Sicherung, die sich abbrechen liesse.",
+        push_flash(request, "Gerade läuft kein Backup, das du abbrechen könntest.",
                    "error")
     return RedirectResponse(url=f"/servers/{server_id}/backups", status_code=303)
 
@@ -226,11 +226,11 @@ def save_retention_action(
     )
     if regel.aktiv:
         push_flash(request, "Aufbewahrung gespeichert und eingeschaltet. Sie greift nach "
-                            "der naechsten gelungenen Sicherung oder mit \"Jetzt anwenden\".",
+                            "dem nächsten gelungenen Backup oder mit \"Jetzt löschen\".",
                    "success")
     else:
         push_flash(request, "Aufbewahrung gespeichert - ausgeschaltet, es wird nichts "
-                            "geloescht.", "success")
+                            "gelöscht.", "success")
     return RedirectResponse(url=f"/servers/{server_id}/backups#aufbewahrung",
                             status_code=303)
 
@@ -259,7 +259,7 @@ def apply_retention_action(
         db, server, user_id=current_user.id, ausloeser="von_hand", nur_ids=gezeigt)
     text = ergebnis.meldung
     if ergebnis.uebersprungen:
-        text += " Uebersprungen: " + "; ".join(
+        text += " Übersprungen: " + "; ".join(
             f"{name} ({grund})" for name, grund in ergebnis.uebersprungen[:5])
     push_flash(request, text, "error" if ergebnis.uebersprungen else "success")
     return RedirectResponse(url=f"/servers/{server_id}/backups#aufbewahrung",
@@ -328,13 +328,13 @@ def download_backup_action(
     # _write_zip, in ein Archiv sieht es nicht hinein). Wer die Dateien selbst nicht
     # holen darf, holt sie auch nicht gesammelt.
     if not can_edit_server_files(db, current_user, server):
-        push_flash(request, "Sicherungen gibt es nur mit dem Recht, Dateien zu "
-                            "bearbeiten: Sie tragen den ganzen Serverordner.", "error")
+        push_flash(request, "Backups herunterladen darf nur, wer Dateien bearbeiten darf. "
+                            "Sie enthalten den ganzen Serverordner.", "error")
         return RedirectResponse(url=f"/servers/{server_id}/backups", status_code=303)
 
     backup = backup_service.get_backup(db, backup_id)
     if backup is None or backup.server_id != server.id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Backup not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dieses Backup gibt es nicht mehr.")
 
     path = Path(backup.storage_path).expanduser().resolve()
     if not path.exists() or not path.is_file():
@@ -365,12 +365,12 @@ def restore_backup_action(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
     if not _to_bool(confirm_restore):
-        push_flash(request, "Restore muss explizit bestaetigt werden.", "error")
+        push_flash(request, "Bitte bestätige das Zurückspielen.", "error")
         return RedirectResponse(url=f"/servers/{server_id}/backups", status_code=303)
 
     backup = backup_service.get_backup(db, backup_id)
     if backup is None or backup.server_id != server.id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Backup not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dieses Backup gibt es nicht mehr.")
 
     try:
         backup_service.restore_backup(
@@ -386,7 +386,7 @@ def restore_backup_action(
         push_flash(request, str(exc), "error")
         return RedirectResponse(url=f"/servers/{server_id}/backups", status_code=303)
 
-    push_flash(request, "Restore erfolgreich ausgefuehrt.", "success")
+    push_flash(request, "Backup zurückgespielt.", "success")
     return RedirectResponse(url=f"/servers/{server_id}/backups", status_code=303)
 
 
@@ -409,14 +409,14 @@ def delete_backup_action(
 
     backup = backup_service.get_backup(db, backup_id)
     if backup is None or backup.server_id != server.id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Backup not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dieses Backup gibt es nicht mehr.")
 
     try:
         backup_service.delete_backup(db, backup=backup, initiated_by_user_id=current_user.id)
     except ValueError as exc:
         push_flash(request, str(exc), "error")
         return RedirectResponse(url=f"/servers/{server_id}/backups", status_code=303)
-    push_flash(request, "Backup geloescht.", "success")
+    push_flash(request, "Backup gelöscht.", "success")
     return RedirectResponse(url=f"/servers/{server_id}/backups", status_code=303)
 
 

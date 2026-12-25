@@ -89,6 +89,6 @@ def allocate_server_port(
             return port
 
     raise ValueError(
-        f"Kein freier Port im Bereich {start}-{end} verfuegbar. "
+        f"Kein freier Port im Bereich {start}-{end} verfügbar. "
         "Bitte den Bereich (MCSM_SERVER_PORT_RANGE_*) erweitern."
     )

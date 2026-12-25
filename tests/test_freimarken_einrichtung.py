@@ -256,10 +256,10 @@ def test_ein_gescheiterter_bau_reisst_die_kette_nicht_mit(monkeypatch, tmp_path)
     schritte = e.richte_ein(None, server)
     nach_namen = {s["name"]: s for s in schritte}
 
-    assert len(schritte) == 5, "alle fuenf Zeilen stehen da"
+    assert len(schritte) == 5, "alle fünf Zeilen stehen da"
     assert nach_namen["Plugin bauen"]["ok"] is False
     assert nach_namen["Plugin ablegen"]["ok"] is False
-    assert "Uebersprungen" in nach_namen["Plugin ablegen"]["text"]
+    assert "Übersprungen" in nach_namen["Plugin ablegen"]["text"]
     # UND die uebrigen laufen trotzdem - das ist der Punkt.
     assert nach_namen["config.yml ablegen"]["ok"] is True
     assert nach_namen["Zugangsdaten eintragen"]["ok"] is True
@@ -507,7 +507,7 @@ def test_eine_laufende_einrichtung_wird_nicht_zweimal_gestartet(client, tmp_path
                 follow_redirects=False)
     seite = client.get("/freimarken/" + str(server_id) + "/wirtschaft").text
 
-    assert "laeuft schon" in seite
+    assert "läuft schon" in seite
 
 
 def test_der_fortschritt_steht_auf_der_seite(client, tmp_path):
@@ -923,7 +923,7 @@ def test_eine_gesperrte_jardatei_wird_benannt(monkeypatch, tmp_path):
     ok, zeile = e.lege_jar_ab(server)
 
     assert ok is False
-    assert "Laeuft der Server" in zeile
+    assert "Läuft der Server" in zeile
 
 
 @pytest.mark.echte_einrichtung
@@ -1025,7 +1025,7 @@ def test_nach_einem_update_kommen_plugin_und_neue_rechte_von_selbst(monkeypatch,
 
     zeilen = fe.vor_dem_start(None, server)
 
-    assert zeilen[0].endswith(". Neue Rechte fuer verwalter: termine")
+    assert zeilen[0].endswith(". Neue Rechte für verwalter: termine")
     assert (plugins / "Freimarken.jar").read_bytes() == neues.read_bytes()
     assert config.read_bytes().decode() == (
         "# Handbuch\n" + _team(verwalter=["team  # bleibt", "termine"])
@@ -1153,7 +1153,7 @@ def test_nach_dem_schemalauf_bekommt_jeder_gestoppte_server_das_jar(client, monk
         assert jar(an).read_bytes() == b"ALT"
         assert config_an.read_bytes() == b"team: {}\n"
         assert not (Path(str(an.base_path)) / fe.STAND_DATEI).exists()
-        assert "schemalauf-an: laeuft" in text
+        assert "schemalauf-an: läuft" in text
         assert not (tmp_path / "schema-jar.txt").exists()
 
         # Steht alles, laeuft der SchemaLauf; nur der noch alte Server bekommt das Jar.

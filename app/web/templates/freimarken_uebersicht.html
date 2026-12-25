@@ -8,12 +8,12 @@
   Start, Stopp und Neustart gehen an die vorhandenen Serverrouten; die leiten an die
   herkommende Seite zurueck, also hierher.
 #}
-<h1>Uebersicht</h1>
+<h1>Übersicht</h1>
 
 {% if u.weitere %}
 <section class="card">
     <p class="transfer-warnung">Es gibt mehrere Server mit Freimarken-Zeichen. Es gilt der
-        aelteste ({{ u.server.name if u.server else "nicht sichtbar" }}); nicht benutzt:
+        älteste ({{ u.server.name if u.server else "nicht sichtbar" }}); nicht benutzt:
         {% for s in u.weitere %}<a href="/servers/{{ s.id }}">{{ s.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
 </section>
 {% endif %}
@@ -26,22 +26,22 @@
         <p>{% if s.spieler is none %}Spielerzahl unbekannt{% else %}{{ s.spieler }} von {{ s.hoechstens if s.hoechstens is not none else "?" }} Spielern online{% endif %}
             <span class="muted">&middot; {{ u.server.name }}, {{ s.version }}</span></p>
         {% if s.in_wartung %}<p class="transfer-warnung">Wartungspause: Ein Start beendet sie und
-            spielt eine bereite Ruecklieferung ein.</p>{% endif %}
+            spielt eine bereite Rücklieferung ein.</p>{% endif %}
     </div>
     {% if s.darf_steuern %}
     <div class="inline-form action-buttons">
         {% if s.laeuft %}
         <form method="post" action="/servers/{{ u.server.id }}/restart" class="inline-form"
-              onsubmit="return confirm('Server jetzt neu starten? Alle Spieler werden getrennt.');">
-            <button type="submit">Neu starten</button>
+              data-frage="Server jetzt neu starten? Alle Spieler werden getrennt.">
+            <button type="submit" class="ghost">Neu starten</button>
         </form>
         <form method="post" action="/servers/{{ u.server.id }}/stop" class="inline-form"
-              onsubmit="return confirm('Server jetzt stoppen? Alle Spieler werden getrennt.');">
-            <button type="submit" class="danger">Stoppen</button>
+              data-frage="Server jetzt stoppen? Alle Spieler werden getrennt.">
+            <button type="submit" class="ghost gefahr">Stoppen</button>
         </form>
         {% else %}
         <form method="post" action="/servers/{{ u.server.id }}/start" class="inline-form"{% if s.in_wartung %}
-              onsubmit="return confirm('Wartungspause beenden und den Server starten?');"{% endif %}>
+              data-frage="Wartungspause beenden und den Server starten?"{% endif %}>
             <button type="submit">Starten</button>
         </form>
         {% endif %}

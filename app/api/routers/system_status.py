@@ -59,7 +59,7 @@ def api_system_summary(
 ):
     current_user = _require_super_admin(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
     return JSONResponse(get_system_summary(db, current_user))
 
 
@@ -71,7 +71,7 @@ def api_system_processes(
 ):
     current_user = _require_super_admin(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
 
     return JSONResponse(
         {

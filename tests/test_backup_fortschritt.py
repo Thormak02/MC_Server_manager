@@ -183,7 +183,7 @@ def test_waehrend_des_laufs_kein_restore_keine_zweite_sicherung(client, tmp_path
         assert client.post(f"/api/servers/{sid}/backups", json={}).status_code == 400
         assert client.post(f"/servers/{sid}/backups/{auftrag.backup_id}/delete",
                            follow_redirects=False).status_code == 303
-        assert "Restore/Loeschen erst nach" in client.get(f"/servers/{sid}/backups").text
+        assert "Zurückspielen und Löschen erst nach" in client.get(f"/servers/{sid}/backups").text
     finally:
         frei.set()
         auftrag.faden.join(30)

@@ -9,8 +9,7 @@
 
         function updateThemeToggle(theme) {
             if (!themeToggle) return;
-            const label = theme === "dark" ? "Light" : "Dark";
-            themeToggle.textContent = label;
+            themeToggle.textContent = theme === "dark" ? "Hell" : "Dunkel";
             themeToggle.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
         }
 
@@ -66,13 +65,26 @@
             if (sidebarToggle) {
                 sidebarToggle.addEventListener("click", function () {
                     if (mediaMobile.matches) {
-                        body.classList.toggle("sidebar-open");
+                        zeigeMenue(!body.classList.contains("sidebar-open"));
                         return;
                     }
                     const next = !body.classList.contains("sidebar-collapsed");
                     applySidebarState(next);
                 });
             }
+
+            // Am Handy liegt das Menue ueber der Seite: Klick daneben und Esc schliessen es.
+            function zeigeMenue(offen) {
+                body.classList.toggle("sidebar-open", offen);
+                if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", offen ? "true" : "false");
+            }
+            const schatten = document.getElementById("side-schatten");
+            if (schatten) schatten.addEventListener("click", function () { zeigeMenue(false); });
+            document.addEventListener("keydown", function (event) {
+                if (event.key !== "Escape" || !body.classList.contains("sidebar-open")) return;
+                zeigeMenue(false);
+                if (sidebarToggle) sidebarToggle.focus();
+            });
 
             const sideNav = document.querySelector(".side-nav");
             if (sideNav) {
@@ -256,13 +268,13 @@
                     hostCpu.textContent =
                         host.cpu_percent === null || host.cpu_percent === undefined
                             ? "-"
-                            : `${formatNumber(host.cpu_percent, 1)}%`;
+                            : `${formatNumber(host.cpu_percent, 0)} %`;
                 }
                 if (hostRam) {
                     hostRam.textContent =
                         host.memory_percent === null || host.memory_percent === undefined
                             ? "-"
-                            : `${formatNumber(host.memory_percent, 1)}%`;
+                            : `${formatNumber(host.memory_percent, 0)} %`;
                 }
             }
 
@@ -281,7 +293,7 @@
                     if (!serverId) return;
 
                     const status = String(server.status || "-");
-                    const displayStatus = String(server.display_status || status);
+                    const displayStatus = String(server.status_text || server.display_status || status);
                     const statusColor = String(
                         server.status_color || (status === "running" ? "online" : "offline")
                     );
@@ -296,7 +308,8 @@
                     const ramEl = document.getElementById(`dashboard-ram-${serverId}`);
 
                     if (statusEl) {
-                        statusEl.dataset.online = isOnline ? "true" : "false";
+                        const zeile = statusEl.closest("tr");
+                        if (zeile) zeile.dataset.farbe = statusColor;
                         statusEl.innerHTML = `
 <span class="status-dot status-dot-${escapeHtml(statusColor)}" aria-hidden="true"></span>
 <span class="dashboard-status-label">${escapeHtml(displayStatus)}</span>
@@ -322,12 +335,14 @@
                         }
                     }
                     if (cpuEl) {
-                        cpuEl.textContent = `${formatNumber(usage.cpu_percent || 0, 1)}%`;
+                        cpuEl.textContent = `${formatNumber(usage.cpu_percent || 0, 0)} %`;
                     }
                     if (ramEl) {
-                        ramEl.textContent = `${formatNumber(usage.memory_mb || 0, 1)} MB`;
+                        ramEl.textContent = `${formatNumber((usage.memory_mb || 0) / 1024, 1).replace(".", ",")} GB`;
                     }
+                    setzeAktionen(serverId, server.kann, entry.players_current, entry.online_players);
                 });
+                if (window.mcsmFiltere) window.mcsmFiltere();
 
                 if (runningServers) {
                     runningServers.textContent = String(runningCount);
@@ -410,7 +425,7 @@
                 if (disksBody) {
                     const disks = Array.isArray(summary.disks) ? summary.disks : [];
                     if (disks.length === 0) {
-                        disksBody.innerHTML = '<tr><td colspan="7">Keine Datentraegerinfos verfuegbar.</td></tr>';
+                        disksBody.innerHTML = '<tr><td colspan="7">Keine Datenträgerinfos verfügbar.</td></tr>';
                     } else {
                         disksBody.innerHTML = disks
                             .map((disk) => {
@@ -444,7 +459,7 @@
                 if (managedBody) {
                     const managed = Array.isArray(data.managed) ? data.managed : [];
                     if (managed.length === 0) {
-                        managedBody.innerHTML = '<tr><td colspan="6">Keine managed Prozesse.</td></tr>';
+                        managedBody.innerHTML = '<tr><td colspan="6">Kein Server läuft.</td></tr>';
                     } else {
                         managedBody.innerHTML = managed
                             .map((row) => {
@@ -465,7 +480,7 @@
                 if (hostBody) {
                     const host = Array.isArray(data.host) ? data.host : [];
                     if (host.length === 0) {
-                        hostBody.innerHTML = '<tr><td colspan="5">Keine Prozessdaten verfuegbar.</td></tr>';
+                        hostBody.innerHTML = '<tr><td colspan="5">Keine Prozessdaten verfügbar.</td></tr>';
                     } else {
                         hostBody.innerHTML = host
                             .map((proc) => {
@@ -513,6 +528,257 @@
             });
         }
 
+        // Welche Knoepfe ein Server gerade hat (siehe _server_aktionen.html). ``kann`` kommt
+        // vom Server; die Spielerzahl braucht die Rueckfrage.
+        function setzeAktionen(id, kann, spieler, namen) {
+            if (!Array.isArray(kann)) return;
+            document.querySelectorAll(`[data-server-aktionen="${id}"]`).forEach(function (kasten) {
+                kasten.dataset.spieler = spieler === null || spieler === undefined ? "" : String(spieler);
+                kasten.dataset.spielerNamen = Array.isArray(namen) ? namen.join(", ") : "";
+                kasten.querySelectorAll("form[data-aktion]").forEach(function (form) {
+                    form.hidden = !kann.includes(form.dataset.aktion);
+                });
+                const mehr = kasten.querySelector("details.mehr");
+                if (mehr) mehr.hidden = !mehr.querySelector(".mehr-liste > a, .mehr-liste > form:not([hidden])");
+            });
+        }
+
+        // Kopf der Serverseiten: Zustand, Spieler und Knoepfe alle 5 Sekunden.
+        function initServerKopf() {
+            const kopf = document.querySelector("[data-server-live]");
+            if (!kopf) return;
+            const id = kopf.dataset.serverLive;
+            async function frage() {
+                if (document.hidden) return;
+                try {
+                    const antwort = await fetch(`/api/servers/${id}/zustand`, { cache: "no-store" });
+                    if (!antwort.ok) return;
+                    const d = await antwort.json();
+                    const punkt = kopf.querySelector(".status-dot");
+                    if (punkt) punkt.className = "status-dot status-dot-" + d.farbe;
+                    kopf.querySelector("[data-server-wort]").textContent = d.text;
+                    const laeuft = d.status === "running";
+                    kopf.querySelector("[data-server-spieler]").textContent = laeuft
+                        ? `${d.spieler ?? "?"} von ${d.hoechstens ?? "?"} Spielern` : "";
+                    setzeAktionen(id, d.kann, d.spieler, d.namen);
+                } catch (_) {}
+            }
+            frage();
+            window.setInterval(frage, 5000);
+            document.addEventListener("visibilitychange", frage);
+        }
+
+        // Rueckfrage vor Aktionen mit Folgen.
+        //   data-frage="Backup loeschen? Es laesst sich nicht zurueckholen." - bis zum ersten
+        //     Fragezeichen der Titel, danach die Folge; der Knopf traegt das Wort des Knopfes.
+        //   data-frage-spieler="stop|restart|sleep" - nur, wenn jemand online ist (oder die
+        //     Zahl unbekannt ist); die Folge nennt die Spieler.
+        // Dazu fuer JEDES Formular: Ein zweites Absenden, waehrend das erste laeuft, faellt weg -
+        // beim Anmelden meldete der zweite Klick sonst gleich wieder ab (der Code ist verbraucht).
+        // Ausnahme: ein Knopf mit data-mehrfach, der nur eine Datei liefert - die Seite bleibt.
+        function initRueckfrage() {
+            const dialog = document.getElementById("rueckfrage");
+            const titel = document.getElementById("rueckfrage-titel");
+            const text = document.getElementById("rueckfrage-text");
+            const ja = document.getElementById("rueckfrage-ja");
+            const nein = document.getElementById("rueckfrage-nein");
+            let beiJa = null;
+
+            function frage(satz, wort, gefahr, weiter) {
+                if (!dialog || typeof dialog.showModal !== "function") {
+                    if (window.confirm(satz)) weiter();
+                    return;
+                }
+                const stelle = satz.indexOf("?");
+                titel.textContent = stelle < 0 ? satz : satz.slice(0, stelle + 1);
+                text.textContent = stelle < 0 ? "" : satz.slice(stelle + 1).trim();
+                text.hidden = !text.textContent;
+                ja.textContent = wort || "Ja";
+                ja.className = gefahr ? "danger" : "";
+                beiJa = weiter;
+                dialog.showModal();
+                nein.focus();
+            }
+            if (dialog) {
+                nein.addEventListener("click", function () { dialog.close(); });
+                ja.addEventListener("click", function () {
+                    const weiter = beiJa;
+                    dialog.close();
+                    if (weiter) weiter();
+                });
+                dialog.addEventListener("close", function () { beiJa = null; });
+                dialog.addEventListener("click", function (event) {
+                    if (event.target === dialog) dialog.close();
+                });
+            }
+            window.mcsmFrage = frage;
+
+            function satzZuSpielern(form) {
+                const kasten = form.closest("[data-server-aktionen]");
+                const name = kasten ? kasten.dataset.serverName : "Server";
+                const roh = kasten ? kasten.dataset.spieler : "";
+                const zahl = roh === "" ? null : Number(roh);
+                if (zahl === 0) return "";
+                const tat = { stop: "stoppen", restart: "neu starten", sleep: "schlafen legen" }[form.dataset.frageSpieler];
+                const namen = kasten && kasten.dataset.spielerNamen ? ": " + kasten.dataset.spielerNamen : "";
+                const folge = zahl === null
+                    ? "Wer gerade spielt, wird getrennt."
+                    : (zahl === 1 ? "1 Spieler wird getrennt" : `${zahl} Spieler werden getrennt`) + namen + ".";
+                return `${name} ${tat}? ${folge}`;
+            }
+
+            document.addEventListener("submit", function (event) {
+                const form = event.target;
+                if (!(form instanceof HTMLFormElement) || event.defaultPrevented) return;
+                const knopf = event.submitter;
+                if (form.dataset.bejaht !== "1") {
+                    const satz = (knopf && knopf.dataset.frage) || form.dataset.frage
+                        || (form.dataset.frageSpieler ? satzZuSpielern(form) : "");
+                    if (satz) {
+                        event.preventDefault();
+                        const wort = (knopf && (knopf.dataset.wort || knopf.textContent.trim())) || "Ja";
+                        const gefahr = Boolean(knopf && /danger|gefahr/.test(knopf.className));
+                        frage(satz, wort, gefahr, function () {
+                            form.dataset.bejaht = "1";
+                            if (knopf && knopf.isConnected) form.requestSubmit(knopf); else form.requestSubmit();
+                            delete form.dataset.bejaht;
+                        });
+                        return;
+                    }
+                }
+                if ((form.getAttribute("method") || "").toLowerCase() !== "post" || form.target === "_blank") return;
+                if (knopf && knopf.hasAttribute("data-mehrfach")) return;
+                if (form.dataset.unterwegs === "1") {
+                    event.preventDefault();
+                    return;
+                }
+                form.dataset.unterwegs = "1";
+                if (knopf) knopf.setAttribute("aria-busy", "true");
+                window.setTimeout(function () { frei(form); }, 8000);
+            });
+
+            function frei(form) {
+                delete form.dataset.unterwegs;
+                form.querySelectorAll('[aria-busy="true"]').forEach(function (k) { k.removeAttribute("aria-busy"); });
+            }
+            window.addEventListener("pageshow", function () {
+                document.querySelectorAll("form[data-unterwegs]").forEach(frei);
+            });
+        }
+
+        // Tabellen am Handy: Jede Zeile wird ein Block, jede Zelle traegt den Namen ihrer
+        // Spalte (app.css, .als-liste). Der Name kommt aus dem Tabellenkopf - auch fuer Zeilen,
+        // die ein Skript nachtraegt. Ausnahme: class="kein-umbau".
+        function initTabellen() {
+            function beschrifte(tabelle) {
+                const koepfe = Array.from(tabelle.querySelectorAll("thead tr:last-child th"));
+                if (!koepfe.length) return;
+                const namen = koepfe.map(function (th) {
+                    return th.querySelector(".nur-vorlesen") ? "" : th.textContent.trim();
+                });
+                tabelle.querySelectorAll("tbody tr").forEach(function (zeile) {
+                    const zellen = Array.from(zeile.children);
+                    zellen.forEach(function (zelle, i) {
+                        if (zelle.colSpan > 1 || zellen.length === 1 || /\bzelle-/.test(zelle.className)) return;
+                        if (zelle.dataset.spalte === undefined) zelle.dataset.spalte = namen[i] || "";
+                    });
+                });
+            }
+            document.querySelectorAll("main table:not(.kein-umbau)").forEach(function (tabelle) {
+                if (!tabelle.querySelector("thead th")) return;
+                tabelle.classList.add("als-liste");
+                beschrifte(tabelle);
+                tabelle.querySelectorAll("tbody").forEach(function (koerper) {
+                    new MutationObserver(function () { beschrifte(tabelle); }).observe(koerper, { childList: true });
+                });
+            });
+        }
+
+        // Unterseiten und Reiter: am Handy ein Knopf mit der aktuellen Seite statt vier Reihen.
+        function initReiter() {
+            document.querySelectorAll("[data-reiter]").forEach(function (kasten) {
+                const knopf = kasten.querySelector(".reiter-knopf");
+                if (!knopf) return;
+                function benenne() {
+                    const aktiv = kasten.querySelector(".active");
+                    knopf.textContent = aktiv ? aktiv.textContent.trim() : "Seiten";
+                }
+                function offen(an) {
+                    kasten.classList.toggle("offen", an);
+                    knopf.setAttribute("aria-expanded", an ? "true" : "false");
+                }
+                benenne();
+                knopf.addEventListener("click", function () { offen(!kasten.classList.contains("offen")); });
+                kasten.addEventListener("click", function (event) {
+                    if (event.target.closest(".server-nav button, .server-nav a")) { offen(false); window.setTimeout(benenne, 0); }
+                });
+            });
+        }
+
+        // "Mehr"-Menues: eines zur Zeit, Klick daneben und Esc schliessen.
+        function initMehr() {
+            document.addEventListener("click", function (event) {
+                document.querySelectorAll("details.mehr[open]").forEach(function (d) {
+                    if (!d.contains(event.target)) d.open = false;
+                });
+            });
+            document.addEventListener("keydown", function (event) {
+                if (event.key !== "Escape") return;
+                document.querySelectorAll("details.mehr[open]").forEach(function (d) {
+                    d.open = false;
+                    d.querySelector("summary").focus();
+                });
+            });
+        }
+
+        // Dashboard: suchen und nach Zustand filtern. Bleibt fuer die Dauer des Tabs stehen.
+        function initServerFilter() {
+            const kasten = document.getElementById("server-filter");
+            const liste = document.getElementById("server-liste");
+            if (!kasten || !liste || liste.rows.length < 2) return;
+            const feld = document.getElementById("server-suche");
+            const leer = document.getElementById("server-filter-leer");
+            const knoepfe = Array.from(kasten.querySelectorAll("[data-zustand]"));
+            let zustand = "alle";
+            try {
+                const alt = JSON.parse(sessionStorage.getItem("mcsm.serverfilter") || "{}");
+                feld.value = alt.suche || "";
+                if (knoepfe.some(function (k) { return k.dataset.zustand === alt.zustand; })) zustand = alt.zustand;
+            } catch (_) {}
+            const passt = {
+                alle: function () { return true; },
+                an: function (f) { return f === "online" || f === "pending"; },
+                aus: function (f) { return f === "offline" || f === "sleeping"; },
+                fehler: function (f) { return f === "fehler"; },
+            };
+
+            function filtere() {
+                const worte = feld.value.toLocaleLowerCase("de").split(/\s+/).filter(Boolean);
+                let sichtbar = 0;
+                Array.from(liste.rows).forEach(function (zeile) {
+                    const spieler = zeile.querySelector(".dashboard-players-cell");
+                    const heu = (zeile.dataset.suche + " " + (spieler ? spieler.title : "")).toLocaleLowerCase("de");
+                    const an = passt[zustand](zeile.dataset.farbe)
+                        && worte.every(function (w) { return heu.includes(w); });
+                    zeile.hidden = !an;
+                    if (an) sichtbar += 1;
+                });
+                knoepfe.forEach(function (k) { k.setAttribute("aria-pressed", k.dataset.zustand === zustand ? "true" : "false"); });
+                leer.hidden = sichtbar > 0;
+                leer.textContent = sichtbar > 0 ? "" : "Kein Server passt zu Suche und Filter.";
+                try {
+                    sessionStorage.setItem("mcsm.serverfilter", JSON.stringify({ suche: feld.value, zustand: zustand }));
+                } catch (_) {}
+            }
+            feld.addEventListener("input", filtere);
+            knoepfe.forEach(function (k) {
+                k.addEventListener("click", function () { zustand = k.dataset.zustand; filtere(); });
+            });
+            window.mcsmFiltere = filtere;
+            kasten.hidden = false;
+            filtere();
+        }
+
         // Leiste des Freimarken-Bereichs. Auf- und zuklappen kann <details> selbst; hier
         // nur, was der Browser nicht mitbringt: Schliessen bei Esc, bei einem Klick
         // daneben und beim Weitertabben, dazu "nur eine offen" fuer aeltere Browser.
@@ -548,6 +814,12 @@
             });
         }
 
+        initRueckfrage();
+        initTabellen();
+        initReiter();
+        initMehr();
+        initServerFilter();
+        initServerKopf();
         initFreimarkenLeiste();
         initDashboardLive();
         initResourcesLive();

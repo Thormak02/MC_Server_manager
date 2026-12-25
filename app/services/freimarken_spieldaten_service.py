@@ -50,7 +50,7 @@ GRENZE = 200
 # etwas nachzutragen ist.
 ARTEN = {
     "parzelle": "Parzelle",
-    "gruppe": "Grundstueck",
+    "gruppe": "Grundstück",
     "werder": "Hafenwerder-Insel",
     "freistadt": "Freistadt",
     "ladeneinheit": "Ladeneinheit",
@@ -59,7 +59,7 @@ ARTEN = {
 
 ZUSTAENDE = {
     "aktiv": "aktiv",
-    "gekuendigt": "gekuendigt",
+    "gekuendigt": "gekündigt",
     "verfallen": "verfallen",
 }
 
@@ -439,7 +439,7 @@ PROJEKT_ZUSTAENDE = {
     "offen": "offen (nimmt Spenden)",
     "erreicht": "Ziel erreicht (nimmt weiter Spenden)",
     "gebaut": "gebaut",
-    "geschlossen": "abgebrochen (alles zurueckgezahlt)",
+    "geschlossen": "abgebrochen (alles zurückgezahlt)",
 }
 
 # So viele der groessten Spender je Projekt zeigt die Datenseite.

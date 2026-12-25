@@ -290,8 +290,8 @@ def speichere(db: Session, werte: dict) -> list[str]:
         if gewaehlt and gewaehlt in modelle_fuer(name):
             modelle[name] = gewaehlt
         elif gewaehlt and gewaehlt in MODELLE:
-            meldungen.append(f"{FUNKTIONEN[name]}: {gewaehlt} ist fuer diese Funktion "
-                             f"nicht waehlbar - das bisherige Modell bleibt.")
+            meldungen.append(f"{FUNKTIONEN[name]}: {gewaehlt} ist für diese Funktion "
+                             f"nicht wählbar - das bisherige Modell bleibt.")
     if modelle:
         # Zusammenfuehren statt ersetzen: Ein Formular, das nur einen Teil der Funktionen
         # schickt, loescht sonst die Wahl der uebrigen.

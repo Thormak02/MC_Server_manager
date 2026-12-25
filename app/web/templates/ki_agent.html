@@ -2,9 +2,17 @@
 {% block content %}
 <h1>KI-Assistent</h1>
 
+<style>
+@media (max-width: 760px) {
+    .ki-raum, .ki-raum > * { min-width: 0; }
+    .ki-gespraech-karte textarea { max-width: 100%; }
+    .ki-tabelle.als-liste td[data-spalte]:not(:first-child) { text-align: left; }
+}
+</style>
+
 {% if current_user.role == "view_only" %}
 <section class="card">
-    <p>Fuer den KI-Assistenten braucht es mindestens Moderator-Rechte.</p>
+    <p>Für den KI-Assistenten braucht es mindestens Moderator-Rechte.</p>
 </section>
 {% else %}
 
@@ -13,7 +21,7 @@
     <h2>Noch nicht einsatzbereit</h2>
     <ul class="ki-hinweise">
         {% if not ki_aktiv %}<li>Die KI-Funktionen sind abgeschaltet (Einstellungen &rarr; KI).</li>{% endif %}
-        {% if not ki_schluessel %}<li>Es ist kein API-Schluessel hinterlegt (Einstellungen &rarr; KI).</li>{% endif %}
+        {% if not ki_schluessel %}<li>Es ist kein API-Schlüssel hinterlegt (Einstellungen &rarr; KI).</li>{% endif %}
         {% if ki_aktiv and ki_schluessel and not ki_agent_an %}<li>Die Funktion &bdquo;Freier Agent&ldquo; ist abgeschaltet (Einstellungen &rarr; KI).</li>{% endif %}
     </ul>
 </section>
@@ -30,21 +38,19 @@
        in der Datenbank und ueberleben ein Neuladen. #}
     <aside class="card ki-chatliste-karte">
         <div class="ki-chatliste-kopf">
-            <strong>Gespraeche</strong>
+            <strong>Gespräche</strong>
             <button type="button" id="ki-neu" class="ghost">+ Neu</button>
         </div>
         <ul class="ki-chatliste" id="ki-chatliste"></ul>
-        <p class="muted" id="ki-chatliste-leer">Noch keine Gespraeche.</p>
+        <p class="muted" id="ki-chatliste-leer">Noch keine Gespräche.</p>
     </aside>
 
     <section class="card ki-gespraech-karte">
         <p class="muted" id="ki-einleitung">
-            Frag nach dem Zustand deiner Server oder gib einen Auftrag. Der Assistent sieht
-            selbst nach &ndash; Status, Configs, Logs, Sicherungen, installierte Inhalte &ndash;
-            und kann Plugins suchen und installieren.
-            <strong>Aendern tut er nichts von selbst:</strong> jede Aktion wird dir als
-            Vorschlag vorgelegt, und ausgefuehrt wird sie erst, wenn du bestaetigst. Dabei
-            gelten dieselben Rechte wie bei einem Klick in der Oberflaeche.
+            Frag nach deinen Servern oder gib einen Auftrag. Der Assistent sieht selbst nach und
+            kann Plugins suchen und installieren.
+            <strong>Ändern tut er nichts von selbst:</strong> Jede Aktion kommt als Vorschlag und
+            läuft erst, wenn du bestätigst. Es gelten deine Rechte.
         </p>
 
         <div id="ki-chat" class="ki-chat" aria-live="polite"></div>
@@ -56,36 +62,35 @@
         <div class="ki-analyse-aktionen">
             <button type="button" id="ki-senden">Senden</button>
             <button type="button" id="ki-stopp" class="secondary" hidden>Stopp</button>
-            <label class="ghost" for="ki-bild-datei" title="Bilder anhaengen - oder mit Strg+V ins Feld einfuegen">Bild anhaengen</label>
+            <label class="ghost" for="ki-bild-datei" title="Bilder anhängen, oder mit Strg+V ins Feld einfügen">Bild anhängen</label>
             <input type="file" id="ki-bild-datei" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
-            <label title="Nach einer bestaetigten Aktion meldet die Seite das Ergebnis selbst an den Assistenten zurueck">
+            <label title="Nach einer bestätigten Aktion meldet die Seite das Ergebnis selbst an den Assistenten zurück">
                 <input type="checkbox" id="ki-auto" {% if ki_auto_runden > 0 %}checked{% else %}disabled{% endif %}>
-                automatisch weitermachen{% if ki_auto_runden > 0 %} (hoechstens {{ ki_auto_runden }}x){% else %} (in den Einstellungen aus){% endif %}
+                automatisch weitermachen{% if ki_auto_runden > 0 %} (höchstens {{ ki_auto_runden }}x){% else %} (in den Einstellungen aus){% endif %}
             </label>
             <span class="muted" id="ki-status"></span>
         </div>
         <p class="muted">
-            Bilder (bis {{ ki_max_bilder }}, je {{ ki_max_bild_kb }} KB; Strg+V fuegt Screenshots ein)
-            und Links in deiner Nachricht liest der Assistent mit. Links holt der Manager
-            selbst &ndash; nur oeffentliche http/https-Adressen. <strong>Bilder gehen
-            ungesaeubert hinaus</strong>: Namen und IP-Adressen darauf werden nicht entfernt.
+            Bilder (bis {{ ki_max_bilder }}, je {{ ki_max_bild_kb }} KB, auch mit Strg+V) und
+            öffentliche Links in deiner Nachricht liest er mit. <strong>Bilder gehen ungesäubert
+            hinaus</strong>: Namen und IP-Adressen darauf bleiben sichtbar.
         </p>
     </section>
 </div>
 
 <section class="card">
     <details>
-        <summary>Was der Assistent tun kann ({{ werkzeuge|length }} Werkzeuge)</summary>
+        <summary>Was der Assistent tun kann ({{ werkzeuge|length }} Dinge)</summary>
         <table class="ki-tabelle">
             <thead>
-                <tr><th>Werkzeug</th><th>Art</th><th>Recht</th><th>Beschreibung</th></tr>
+                <tr><th>Name</th><th>Art</th><th>Nötiges Recht</th><th>Beschreibung</th></tr>
             </thead>
             <tbody>
                 {% for w in werkzeuge %}
                 <tr>
                     <td><code>{{ w.name }}</code></td>
-                    <td>{% if w.lesend %}sieht nach{% else %}<strong>veraendert</strong> ({{ w.gefahr }}){% endif %}</td>
-                    <td>{{ {"ansehen": "Ansehen", "steuern": "Steuern", "dateien": "Dateien", "super_admin": "Super-Admin"}.get(w.recht, w.recht) }}{% if w.nur_admin %} + Admin{% endif %}</td>
+                    <td>{% if w.lesend %}sieht nach{% else %}<strong>verändert</strong> ({{ w.gefahr }}){% endif %}</td>
+                    <td>{{ {"ansehen": "Ansehen", "steuern": "Steuern", "dateien": "Dateien", "super_admin": "Super Admin"}.get(w.recht, w.recht) }}{% if w.nur_admin %} + Admin{% endif %}</td>
                     <td>{{ w.beschreibung }}</td>
                 </tr>
                 {% endfor %}
@@ -147,7 +152,7 @@
             }
             if (antwort.status === 403) {
                 throw new Error(daten.detail
-                    || "Dafuer fehlen dir die Rechte (KI-Funktionen ab Moderator).");
+                    || "Dafür fehlen dir die Rechte (KI-Funktionen ab Moderator).");
             }
             throw new Error(daten.detail || ("Unerwarteter Fehler " + antwort.status));
         }
@@ -253,7 +258,7 @@
                     + (b.deckel_cent > 0 ? " (" + Math.round((b.anteil || 0) * 100)
                                            + " %, noch " + (b.rest_cent / 100).toFixed(2)
                                            + " $)" : ""),
-                "Deine Auftraege: " + k.stunde + " von " + k.stunde_grenze
+                "Deine Aufträge: " + k.stunde + " von " + k.stunde_grenze
                     + " je Stunde, " + k.tag + " von " + k.tag_grenze + " je Tag",
                 "Modell " + (d.modell || "?") + ", bis " + d.max_runden
                     + " Runden und " + zahl(d.max_tokens) + " Token je Antwort",
@@ -344,13 +349,13 @@
                 continue;
             }
             if (bilder.length >= MAX_BILDER) {
-                statusFeld.textContent = "Hoechstens " + MAX_BILDER + " Bilder je Nachricht.";
+                statusFeld.textContent = "Höchstens " + MAX_BILDER + " Bilder je Nachricht.";
                 break;
             }
             try {
                 const fertig = await bildVorbereiten(datei);
                 if (fertig.groesse > MAX_BILD_BYTES) {
-                    statusFeld.textContent = "Bild zu gross: " + (datei.name || "eingefuegt");
+                    statusFeld.textContent = "Bild zu groß: " + (datei.name || "eingefügt");
                     continue;
                 }
                 bilder.push({ name: datei.name || "Screenshot", daten: fertig.daten,
@@ -378,7 +383,7 @@
     const GEFAHR_TEXT = {
         niedrig: ["Geringes Risiko", "ki-empfehlung-gut"],
         mittel: ["Wirkt sich auf den laufenden Betrieb aus", "ki-empfehlung-pruefen"],
-        hoch: ["Achtung: wirkt sofort und ist schwer zurueckzudrehen", "ki-empfehlung-warten"],
+        hoch: ["Achtung: wirkt sofort und ist schwer zurückzudrehen", "ki-empfehlung-warten"],
     };
 
     function zeigeVorschlag(ziel, v) {
@@ -386,7 +391,7 @@
         kasten.className = "ki-kasten" + (v.moeglich ? "" : " fehler");
 
         const titel = document.createElement("h3");
-        titel.textContent = v.moeglich ? "Vorschlag" : "Nicht moeglich";
+        titel.textContent = v.moeglich ? "Vorschlag" : "Nicht möglich";
         kasten.appendChild(titel);
 
         absatz(kasten, v.beschreibung, "ki-vorschlag-tat");
@@ -408,7 +413,7 @@
         aktionen.className = "ki-analyse-aktionen";
         const ja = document.createElement("button");
         ja.type = "button";
-        ja.textContent = "Ausfuehren";
+        ja.textContent = "Ausführen";
         const nein = document.createElement("button");
         nein.type = "button";
         nein.className = "secondary";
@@ -422,12 +427,12 @@
             // Ein Klick auf Ausfuehren ist eine neue Entscheidung des Nutzers - ein
             // frueheres Stopp gilt dafuer nicht mehr.
             gestoppt = false;
-            meldung.textContent = "Wird ausgefuehrt ...";
+            meldung.textContent = "Wird ausgeführt ...";
             try {
                 const d = await jsonPost("/api/ki/ausfuehren",
                                          { werkzeug: v.werkzeug, parameter: v.parameter });
                 meldung.textContent = "";
-                absatz(kasten, d.meldung || "Ausgefuehrt.", "ki-ausgefuehrt");
+                absatz(kasten, d.meldung || "Ausgeführt.", "ki-ausgefuehrt");
                 // Das Ergebnis geht als naechster Zug an den Assistenten - so steht es
                 // auch im Gespraech und ueberlebt ein Neuladen. Bei Start, Stopp und
                 // Neustart erst, wenn der Server dort angekommen ist.
@@ -438,7 +443,7 @@
                     if (stand) { ergebnis += " Der Server meldet jetzt: " + stand + "."; }
                 }
                 const schluss = ". Mach weiter mit dem Auftrag.";
-                let kopf = "Ich habe '" + v.werkzeug + "' ausgefuehrt. Ergebnis: "
+                let kopf = "Ich habe '" + v.werkzeug + "' ausgeführt. Ergebnis: "
                     + ERGEBNIS_ANFANG + " ";
                 let fuss = " " + ERGEBNIS_ENDE;
                 if (d.konsolen_marke !== undefined) {
@@ -448,7 +453,7 @@
                 // Gekuerzt wird nur das Ergebnis - der Rahmen bleibt immer heil.
                 const platz = MAX_ZEICHEN - kopf.length - fuss.length - schluss.length - 20;
                 if (ergebnis.length > platz) {
-                    ergebnis = ergebnis.slice(0, Math.max(0, platz)) + " ... (gekuerzt)";
+                    ergebnis = ergebnis.slice(0, Math.max(0, platz)) + " ... (gekürzt)";
                 }
                 const weiter = kopf + ergebnis + fuss + schluss;
                 if (autoFeld.checked && !autoFeld.disabled && !gestoppt
@@ -475,7 +480,7 @@
         nein.addEventListener("click", function () {
             ja.disabled = true;
             nein.disabled = true;
-            absatz(kasten, "Verworfen - es wurde nichts ausgefuehrt.", "muted");
+            absatz(kasten, "Verworfen - es wurde nichts ausgeführt.", "muted");
         });
 
         aktionen.appendChild(ja);
@@ -513,7 +518,9 @@
                     const d = await hole("/api/ki/serverstatus/" + serverId);
                     zuletzt = d.status || "";
                 } catch (_) { return zuletzt; }
-                anzeige.textContent = "Warte auf den Server ... (" + zuletzt + ")";
+                const wort = { running: "läuft", stopped: "gestoppt", starting: "startet", stopping: "stoppt",
+                    restarting: "startet neu", crashed: "abgestürzt", error: "Fehler" }[zuletzt] || zuletzt;
+                anzeige.textContent = "Warte auf den Server ... (" + wort + ")";
                 if (zuletzt !== "running") { wechselGesehen = true; }
                 if (Date.now() >= frueheste && wechselGesehen
                         && ziele.indexOf(zuletzt) >= 0) { break; }
@@ -542,7 +549,7 @@
                 auf.type = "button";
                 auf.className = "ki-chattitel";
                 auf.textContent = (c.angeheftet ? "★ " : "") + c.titel;
-                auf.title = c.nachrichten + " Zuege";
+                auf.title = c.nachrichten + " Züge";
                 auf.addEventListener("click", function () { chatLaden(c.id); });
                 li.appendChild(auf);
 
@@ -552,9 +559,9 @@
                 const heften = document.createElement("button");
                 heften.type = "button";
                 heften.className = "ghost";
-                heften.textContent = c.angeheftet ? "Loesen" : "Anheften";
-                heften.title = "Angeheftete Gespraeche stehen oben und werden nicht "
-                    + "automatisch aufgeraeumt";
+                heften.textContent = c.angeheftet ? "Lösen" : "Anheften";
+                heften.title = "Angeheftete Gespräche stehen oben und werden nicht "
+                    + "automatisch aufgeräumt";
                 heften.addEventListener("click", async function (e) {
                     e.stopPropagation();
                     try {
@@ -568,16 +575,17 @@
                 const weg = document.createElement("button");
                 weg.type = "button";
                 weg.className = "ghost";
-                weg.textContent = "Loeschen";
+                weg.textContent = "Löschen";
                 weg.addEventListener("click", async function (e) {
                     e.stopPropagation();
-                    if (!window.confirm("Gespraech „" + c.titel
-                                        + "“ endgueltig loeschen?")) { return; }
-                    try {
-                        await jsonPost("/api/ki/chats/" + c.id + "/loeschen", {});
-                        if (c.id === chatId) { neuesGespraech(); }
-                        await listeLaden();
-                    } catch (fehler) { statusFeld.textContent = fehler.message; }
+                    window.mcsmFrage("Gespräch löschen? „" + c.titel + "“ ist dann endgültig weg.",
+                        "Löschen", true, async function () {
+                            try {
+                                await jsonPost("/api/ki/chats/" + c.id + "/loeschen", {});
+                                if (c.id === chatId) { neuesGespraech(); }
+                                await listeLaden();
+                            } catch (fehler) { statusFeld.textContent = fehler.message; }
+                        });
                 });
                 werkzeuge.appendChild(weg);
 
@@ -591,7 +599,7 @@
     }
 
     async function chatLaden(id) {
-        sperren(true, "Gespraech wird geladen ...");
+        sperren(true, "Gespräch wird geladen ...");
         try {
             const d = await hole("/api/ki/chats/" + id);
             chatId = d.id;
@@ -620,7 +628,7 @@
         autoGezaehlt = 0;
         chat.innerHTML = "";
         window.location.hash = "";
-        statusFeld.textContent = "Neues Gespraech.";
+        statusFeld.textContent = "Neues Gespräch.";
         eingabe.focus();
         listeLaden();
     }
@@ -649,7 +657,7 @@
         const eigene = blase("nutzer");
         absatz(eigene, text);
         if (automatisch) { absatz(eigene, "automatisch gesendet", "muted"); }
-        if (mitBilder.length) { absatz(eigene, mitBilder.length + " Bild(er) angehaengt", "muted"); }
+        if (mitBilder.length) { absatz(eigene, mitBilder.length + " Bild(er) angehängt", "muted"); }
         if (!automatisch) {
             eingabe.value = "";
             bilder = [];

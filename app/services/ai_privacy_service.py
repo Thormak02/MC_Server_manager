@@ -55,7 +55,7 @@ _IP_KONTEXT = re.compile(
 _VERSION_KONTEXT = re.compile(
     r"(?i)\b(?:version|versionen|ver|build|revision|loader|fabric|forge|neoforge|"
     r"mod|mods|plugin|plugins|datapack|jar|api|protokoll|protocol|schema|"
-    r"laeuft auf|running)\b")
+    r"laeuft auf|läuft auf|running)\b")
 
 # Zeichen, die direkt an einer Zahlenfolge stehen und zeigen, dass sie zu einem Namen
 # gehoert (Mod-Dateien, Versionen): "jei-1.21.1-19.21.0.247", "forge_1.2.3.4".
@@ -150,7 +150,7 @@ _GEHEIM_ZEILEN = [
     # Geheimnisse als Abfrageparameter in einer URL.
     (re.compile(r"(?i)([?&](?:" + _GEHEIM_WORT + r")=)[^&\s]+"), r"\1<entfernt>"),
     # Freistehende Schluessel im Text (etwa in einem Stacktrace).
-    (re.compile(r"\bsk-ant-[A-Za-z0-9_-]{10,}"), "<entfernter Schluessel>"),
+    (re.compile(r"\bsk-ant-[A-Za-z0-9_-]{10,}"), "<entfernter Schlüssel>"),
     (re.compile(r"\b\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}\b"), "<entfernter Hash>"),
 ]
 
@@ -237,7 +237,7 @@ def saeubere_werte(wert, *, namen_ersetzen: bool = False):
     return _je_text(sauber, lambda text: _setze_platzhalter(text, zuordnung))
 
 
-_MARKE_GEKUERZT = " ... (gekuerzt)"
+_MARKE_GEKUERZT = " ... (gekürzt)"
 
 
 def kuerze_werte(wert, *, max_zeichen: int) -> str:
@@ -417,5 +417,5 @@ def kuerze_fuer_anfrage(text: str, *, max_zeichen: int = 60_000) -> tuple[str, b
     if len(roh) <= max_zeichen:
         return roh, False
     haelfte = max_zeichen // 2
-    return (roh[:haelfte] + "\n\n[... Mitte gekuerzt, um Token zu sparen ...]\n\n"
+    return (roh[:haelfte] + "\n\n[... Mitte gekürzt, um Token zu sparen ...]\n\n"
             + roh[-haelfte:]), True

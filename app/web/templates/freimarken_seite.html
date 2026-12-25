@@ -3,6 +3,15 @@
 <h1>{{ freimarken_seitenname(inhalt.seite) }}</h1>
 <p class="muted">{{ server.name }} &middot; <code>plugins/Freimarken/config.yml</code></p>
 
+<style>
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.6rem 1rem; align-items: end; }
+.form-grid label { margin: 0; min-width: 0; }
+.form-grid input:not([type="checkbox"]), .form-grid select { box-sizing: border-box; width: 100%; }
+.hint { color: var(--muted); }
+.fm-satz { box-sizing: border-box; width: 100%; min-width: 20rem; }
+@media (max-width: 760px) { .fm-satz { min-width: 0; } }
+</style>
+
 {#
   DER EINRICHTUNGSFORTSCHRITT, und er steht GANZ OBEN: Solange er laeuft, ist alles
   darunter noch leer - eine Seite, die zuerst "nicht lesbar" zeigt und den Grund erst
@@ -24,7 +33,7 @@
 <section class="card">
     <h2>
         Einrichtung
-        {% if einrichtung.laeuft %}<span class="muted">laeuft...</span>{% endif %}
+        {% if einrichtung.laeuft %}<span class="muted">läuft...</span>{% endif %}
     </h2>
     {% if einrichtung.laeuft %}
     <p class="muted">
@@ -34,11 +43,8 @@
     {% endif %}
     {% if not einrichtung.schritte and not einrichtung.laeuft %}
     <p class="muted">
-        Fuer diesen Server ist in dieser Sitzung des Managers keine Einrichtung
-        gelaufen. Der Stand liegt nur im Speicher und ist nach einem Neustart weg
-        &ndash; das heisst nicht, dass nichts eingerichtet ist. Ein Lauf schadet nie:
-        Eine vorhandene config.yml bleibt unangetastet, und die Datenbank wird
-        uebersprungen, wenn sie antwortet.
+        Seit dem letzten Neustart des Managers lief hier keine Einrichtung. Das heißt
+        nicht, dass nichts eingerichtet ist.
     </p>
     {% endif %}
     <ul>
@@ -62,10 +68,10 @@
         </button>
     </form>
     <p class="muted">
-        Folgenlos wiederholbar: Eine vorhandene config.yml bleibt unangetastet, die
-        Datenbank wird uebersprungen, wenn sie antwortet. Haeufigster Fehlschlag sind
-        fehlende Administratorrechte fuer MariaDB &ndash; dann den Manager als
-        Administrator starten und hier wiederholen.
+        Du kannst das gefahrlos wiederholen: Eine vorhandene config.yml bleibt, die
+        Datenbank wird übersprungen, wenn sie antwortet. Scheitert es, fehlen meist
+        Administratorrechte für MariaDB. Dann den Manager als Administrator starten
+        und hier wiederholen.
     </p>
     {% endif %}
 </section>
@@ -97,8 +103,8 @@
     <p>{{ inhalt.seite.hinweis }}</p>
     {% if not darf_aendern %}
     <p class="muted">
-        Du siehst die Einstellungen, kannst sie aber nicht aendern. Dafuer braucht es die
-        Rolle Admin und das Dateirecht fuer diesen Server.
+        Du siehst die Einstellungen, kannst sie aber nicht ändern. Dafür braucht es die
+        Rolle Admin und das Dateirecht für diesen Server.
     </p>
     {% endif %}
 </section>
@@ -106,18 +112,21 @@
 {% if inhalt.seite.quelle == "sprache" %}
 {% if not abschnitt %}
 <section class="card">
+    <details class="aufklapp">
+    <summary>Wie die Sprachdatei funktioniert</summary>
     <p class="muted">
         Die Sprachdatei liegt in <strong>zwei Dateien</strong>: Die Vorlage schreibt das
-        Plugin bei jedem Start neu und sie enthaelt alle Saetze &ndash; deine eigene
-        <code>sprache.yml</code> enthaelt nur, was du geaendert hast. Jeder Satz, der
-        nicht darin steht, kommt aus dem Plugin. Darum aendert sich hier nie etwas von
-        selbst, wenn das Plugin seine Saetze verbessert.
+        Plugin bei jedem Start neu und sie enthält alle Sätze &ndash; deine eigene
+        <code>sprache.yml</code> enthält nur, was du geändert hast. Jeder Satz, der
+        nicht darin steht, kommt aus dem Plugin. Darum ändert sich hier nie etwas von
+        selbst, wenn das Plugin seine Sätze verbessert.
     </p>
+    </details>
     <table>
         <thead>
             <tr>
                 <th>Abschnitt</th>
-                <th>Saetze</th>
+                <th>Sätze</th>
                 <th>davon von dir</th>
             </tr>
         </thead>
@@ -140,14 +149,14 @@
 <section class="card">
     <p>
         <a class="button-like" href="/freimarken/{{ server.id }}/texte">&larr; Alle Abschnitte</a>
-        <code>{{ abschnitt }}</code> &middot; {{ sprache.felder|length }} Saetze,
+        <code>{{ abschnitt }}</code> &middot; {{ sprache.felder|length }} Sätze,
         {{ sprache.eigene_gesamt }} davon von dir
     </p>
     <p class="muted">
         Geschrieben wird in deine <code>sprache.yml</code>, nie in die Vorlage &ndash;
-        die entsteht bei jedem Start neu. Farben stehen als <em>Rolle</em> in den Saetzen
+        die entsteht bei jedem Start neu. Farben stehen als <em>Rolle</em> in den Sätzen
         ({% for rolle in sprache.farbrollen %}<code>&lt;{{ rolle }}&gt;</code>{% if not loop.last %} {% endif %}{% endfor %}),
-        nicht als Wert: Wer eine Rolle umfaerbt, aendert sie ueberall.
+        nicht als Wert: Wer eine Rolle umfärbt, ändert sie überall.
     </p>
 </section>
 
@@ -175,14 +184,14 @@
                     </td>
                     <td>
                         {% if darf_aendern %}
-                        <input type="text" name="feld:{{ feld.pfad }}" value="{{ feld.wert }}"
-                               style="width: 100%; min-width: 20rem">
+                        <input type="text" class="fm-satz" name="feld:{{ feld.pfad }}"
+                               aria-label="Wortlaut {{ feld.name }}" value="{{ feld.wert }}">
                         {% else %}
                         <code>{{ feld.wert }}</code>
                         {% endif %}
                         {% if feld.erklaerung %}
                         <details>
-                            <summary>Erklaerung aus der Vorlage</summary>
+                            <summary>Erklärung aus der Vorlage</summary>
                             <p class="muted">{% for zeile in feld.erklaerung %}{{ zeile }}<br>{% endfor %}</p>
                         </details>
                         {% endif %}
@@ -208,12 +217,12 @@
     <section class="card">
         <h2>Speichern</h2>
         <p class="muted">
-            Geschrieben wird nur, was du geaendert hast. Ein Satz, der noch nicht in deiner
+            Geschrieben wird nur, was du geändert hast. Ein Satz, der noch nicht in deiner
             Datei steht, wird angelegt. Wirksam mit <code>/freimarken neuladen</code>.
         </p>
-        <label for="grund">Grund der Aenderung (steht im Protokoll)</label>
+        <label for="grund">Grund der Änderung (steht im Protokoll)</label>
         <input type="text" id="grund" name="grund" maxlength="500"
-               placeholder="z.B. Begruessung freundlicher formuliert">
+               placeholder="z.B. Begrüßung freundlicher formuliert">
         <button type="submit">Speichern</button>
     </section>
     {% endif %}
@@ -221,10 +230,10 @@
 
 {% if darf_aendern and sprache.eigene_gesamt %}
 <section class="card">
-    <h2>Zuruecknehmen</h2>
+    <h2>Zurücknehmen</h2>
     <p class="muted">
         Entfernt deine Fassung aus der <code>sprache.yml</code>. Danach gilt wieder der
-        ausgelieferte Wortlaut &ndash; und zwar auch dann, wenn das Plugin ihn spaeter
+        ausgelieferte Wortlaut &ndash; und zwar auch dann, wenn das Plugin ihn später
         verbessert.
     </p>
     {% for feld in sprache.felder if feld.eigen %}
@@ -233,7 +242,7 @@
         <input type="hidden" name="pfad" value="{{ feld.pfad }}">
         <input type="hidden" name="abschnitt" value="{{ abschnitt }}">
         <code>{{ feld.name }}</code>
-        <button type="submit" class="ghost">Zuruecknehmen</button>
+        <button type="submit" class="ghost">Zurücknehmen</button>
     </form>
     {% endfor %}
 </section>
@@ -277,15 +286,14 @@
         </tbody>
     </table>
     <p class="muted">
-        Die {{ zeilen|length }} neuesten Aenderungen an diesem Server. Das vollstaendige
-        Protokoll des Managers &ndash; mit Anmeldungen, Dateizugriffen und
-        Sicherheitsereignissen &ndash; steht in den
-        <a href="/audit-logs">Audit Logs</a> und ist Super-Admin-Sache.
+        Die {{ zeilen|length }} neuesten Änderungen an diesem Server. Das vollständige
+        Protokoll des Managers, auch mit Anmeldungen und Dateizugriffen, steht im
+        <a href="/audit-logs">Änderungsprotokoll</a> (nur Super-Admin).
     </p>
     {% else %}
-    <h2>Noch nichts geaendert</h2>
+    <h2>Noch nichts geändert</h2>
     <p>
-        Ueber dieses Dashboard wurde an diesem Server noch keine Einstellung geaendert.
+        Über dieses Dashboard wurde an diesem Server noch keine Einstellung geändert.
         Sobald es geschieht, steht hier wer, wann, von was auf was &ndash; und warum.
     </p>
     {% endif %}
@@ -295,7 +303,7 @@
     <h2>Besitz</h2>
     <p class="hint">
         Gelesen aus der Datenbank des Plugins &ndash; nur zur Anzeige. Die Kennung ist
-        der Schluessel, unter dem das Plugin einen Spieler fuehrt; der Name daneben kommt
+        der Schlüssel, unter dem das Plugin einen Spieler führt; der Name daneben kommt
         aus der <code>usercache.json</code> dieses Servers und ist der vom letzten
         Login. Wer sich hier nie angemeldet hat, steht mit den ersten acht Zeichen seiner
         Kennung.
@@ -303,14 +311,14 @@
     {% if spieldaten.zeilen %}
     <table class="table">
         <thead>
-            <tr><th>Art</th><th>Welt</th><th>Stelle</th><th>Eigentuemer</th>
+            <tr><th>Art</th><th>Welt</th><th>Stelle</th><th>Eigentümer</th>
                 <th>Preis</th><th>Zustand</th><th>Name</th></tr>
         </thead>
         <tbody>
             {% for zeile in spieldaten.zeilen %}
             <tr>
                 <td>{{ zeile.art }}{% if zeile.gehoert_zu_gruppe %}
-                    <span class="hint">(in einem Grundstueck)</span>{% endif %}</td>
+                    <span class="hint">(in einem Grundstück)</span>{% endif %}</td>
                 <td><code>{{ zeile.welt }}</code></td>
                 <td>{% if zeile.stelle %}{{ zeile.stelle }}{% else %}
                     <span class="hint">keine Rasterzelle</span>{% endif %}</td>
@@ -323,7 +331,7 @@
         </tbody>
     </table>
     {% else %}
-    <p>Auf diesem Server gehoert noch niemandem etwas.</p>
+    <p>Auf diesem Server gehört noch niemandem etwas.</p>
     {% endif %}
 </section>
 
@@ -331,27 +339,28 @@
 <section class="card">
     <h2>Besitz berichtigen</h2>
     <p class="hint">
-        Laeuft als Befehl an den laufenden Server, nicht in die Tabelle: Eine Zeile, die
-        der Manager selbst schriebe, stuende in keinem Buch. <strong>Die Antwort kommt
-        nicht zurueck</strong> &ndash; was aus dem Befehl geworden ist, steht in der
+        Läuft als Befehl an den laufenden Server, nicht in die Tabelle: Eine Zeile, die
+        der Manager selbst schriebe, stünde in keinem Buch. <strong>Die Antwort kommt
+        nicht zurück</strong> &ndash; was aus dem Befehl geworden ist, steht in der
         Serverkonsole hinter dem Wort <code>Ausgang</code>.
     </p>
     <p class="hint">
-        Beim Uebertragen fallen die Mitbauer des Vorbesitzers weg, seine
-        <strong>Kistenshops nicht</strong>: Sie haengen an der Schildkoordinate und sind
-        danach fuer beide verschlossen. Ein einzelnes Feld eines Grundstuecks laesst sich
-        nicht freigeben &ndash; das loeschte das ganze Grundstueck.
+        Beim Übertragen fallen die Mitbauer des Vorbesitzers weg, seine
+        <strong>Kistenshops nicht</strong>: Sie hängen an der Schildkoordinate und sind
+        danach für beide verschlossen. Ein einzelnes Feld eines Grundstücks lässt sich
+        nicht freigeben &ndash; das löschte das ganze Grundstück.
     </p>
-    <form method="post" action="/freimarken/{{ server.id }}/besitz">
+    <form method="post" action="/freimarken/{{ server.id }}/besitz" class="form-grid"
+          data-frage="Befehl senden? Übertragen und Freigeben ändern den Besitz sofort.">
         <label>Was
             <select name="aktion">
-                <option value="uebertragen">uebertragen</option>
+                <option value="uebertragen">übertragen</option>
                 <option value="freigeben">freigeben</option>
             </select>
         </label>
         <label>Parzelle x <input type="number" name="x" required></label>
         <label>Parzelle z <input type="number" name="z" required></label>
-        <label>An wen (nur beim Uebertragen)
+        <label>An wen (nur beim Übertragen)
             <input type="text" name="spieler" maxlength="32">
         </label>
         <label>Grund <input type="text" name="grund" maxlength="200"></label>
@@ -364,16 +373,16 @@
 <section class="card">
     <h2>Bundesprojekte</h2>
     <p class="hint">
-        Gelesen aus der Datenbank des Plugins &ndash; nur zur Anzeige. Geaendert wird im Spiel
-        mit <code>/bundesprojekt</code>. Spenden sind nach oben offen: Ein Stand ueber dem Ziel
+        Gelesen aus der Datenbank des Plugins &ndash; nur zur Anzeige. Geändert wird im Spiel
+        mit <code>/bundesprojekt</code>. Spenden sind nach oben offen: Ein Stand über dem Ziel
         ist richtig. Bei einem abgebrochenen Projekt stehen die Spender noch da, ihr Geld ist
-        aber zurueckgezahlt.
+        aber zurückgezahlt.
     </p>
     {% if spieldaten.zeilen %}
     <table class="table">
         <thead>
             <tr><th>Projekt</th><th>Zustand</th><th>Stand</th><th>Ziel</th><th>Prozent</th>
-                <th>Spender</th><th>Eroeffnet</th><th>Erreicht</th></tr>
+                <th>Spender</th><th>Eröffnet</th><th>Erreicht</th></tr>
         </thead>
         <tbody>
             {% for p in spieldaten.zeilen %}
@@ -391,7 +400,7 @@
         </tbody>
     </table>
     {% for p in spieldaten.zeilen %}{% if p.spender %}
-    <h3>{{ p.name }}: die groessten Spender{% if p.erstattet %} (zurueckgezahlt){% endif %}</h3>
+    <h3>{{ p.name }}: die größten Spender{% if p.erstattet %} (zurückgezahlt){% endif %}</h3>
     <table class="table">
         <thead><tr><th>Wer</th><th>Summe</th><th>Spenden</th><th>Zuletzt</th></tr></thead>
         <tbody>
@@ -415,18 +424,18 @@
 {% set d = spieldaten.zeilen %}
 {% if d is mapping and d %}
 <section class="card">
-    <h2>Bankfaecher</h2>
+    <h2>Bankfächer</h2>
     {% if d.faecher is none %}
     <p>Die Bankfach-Tabellen sind auf diesem Server nicht lesbar.</p>
     {% else %}
     <p class="hint">
-        {{ d.faecher.gesamt }} Faecher in Miete, davon {{ d.faecher.gesperrt }} gesperrt.
-        In den letzten {{ d.faecher.tage }} Tagen geraeumt: {{ d.faecher.geraeumt }}.
+        {{ d.faecher.gesamt }} Fächer in Miete, davon {{ d.faecher.gesperrt }} gesperrt.
+        In den letzten {{ d.faecher.tage }} Tagen geräumt: {{ d.faecher.geraeumt }}.
         Offene Restschuld: {{ d.faecher.schuld_summe }} bei {{ d.faecher.schuld_zahl }} Spielern.
     </p>
     {% if d.faecher.je_groesse %}
     <table class="table">
-        <thead><tr><th>Groesse</th><th>Faecher</th><th>Gesperrt</th></tr></thead>
+        <thead><tr><th>Größe</th><th>Fächer</th><th>Gesperrt</th></tr></thead>
         <tbody>
             {% for g in d.faecher.je_groesse %}
             <tr><td>{{ g.groesse }}</td><td>{{ g.anzahl }}</td><td>{{ g.gesperrt }}</td></tr>
@@ -435,7 +444,7 @@
     </table>
     {% endif %}
     {% if d.schuldner %}
-    <h3>Die groessten Restschulden</h3>
+    <h3>Die größten Restschulden</h3>
     <table class="table">
         <thead><tr><th>Wer</th><th>Betrag</th></tr></thead>
         <tbody>
@@ -491,7 +500,7 @@
     {% else %}
     <p class="hint">
         Einnahmen der letzten {{ d.berufsstufen.tage }} Tage: {{ d.berufsstufen.anzahl }}
-        Kaeufe, {{ d.berufsstufen.summe }} Mark. Gezaehlt wird je Spieler und Grundberuf.
+        Käufe, {{ d.berufsstufen.summe }} Mark. Gezählt wird je Spieler und Grundberuf.
     </p>
     <table class="table">
         <thead><tr><th>Stufe</th><th>Anzahl</th></tr></thead>
@@ -510,7 +519,7 @@
     <p>Die Spezialwerkzeuge sind auf diesem Server nicht lesbar.</p>
     {% else %}
     <p class="hint">
-        {{ d.werkzeuge.gesamt }} Werkzeuge verkauft (ein Stueck je Besitzer und Art).
+        {{ d.werkzeuge.gesamt }} Werkzeuge verkauft (ein Stück je Besitzer und Art).
         Einnahmen der letzten {{ d.werkzeuge.tage }} Tage:
         {% for e in d.werkzeuge.einnahmen %}{{ e.grund }}: {{ e.anzahl }} Buchungen,
         {{ e.summe }} Mark{% if not loop.last %}; {% endif %}{% endfor %}.
@@ -531,12 +540,12 @@
 </section>
 
 <section class="card">
-    <h2>Miethaeuser</h2>
+    <h2>Miethäuser</h2>
     {% if d.haeuser is none %}
     <p>Die Hausmiete ist auf diesem Server nicht lesbar.</p>
     {% else %}
     <p class="hint">
-        {{ d.haeuser.vermietet }} von {{ d.haeuser.gesamt }} Haeusern vermietet.
+        {{ d.haeuser.vermietet }} von {{ d.haeuser.gesamt }} Häusern vermietet.
         Offene Hausschuld: {{ d.haeuser.schuld_zahl }} Spieler, {{ d.haeuser.schuld_summe }} Mark.
         Buchungen der letzten {{ d.haeuser.tage }} Tage:
         {% for e in d.haeuser.einnahmen %}{{ e.grund }}: {{ e.anzahl }} Buchungen,
@@ -544,7 +553,7 @@
     </p>
     {% if d.haeuser.je_stufe %}
     <table class="table">
-        <thead><tr><th>Stufe</th><th>Vermietet</th><th>Gesperrt</th><th>Gekuendigt</th></tr></thead>
+        <thead><tr><th>Stufe</th><th>Vermietet</th><th>Gesperrt</th><th>Gekündigt</th></tr></thead>
         <tbody>
             {% for z in d.haeuser.je_stufe %}
             <tr><td>{{ z.stufe or "(unbekannt)" }}</td><td>{{ z.vermietet }}</td>
@@ -580,7 +589,7 @@
         {{ spieldaten.zusammen.konten }} Markkonten,
         {{ spieldaten.zusammen.goldkonten }} Goldmarkkonten, zusammen
         {{ spieldaten.zusammen.mark_gesamt }} Mark mit Stadtkassen. Eine leere Zelle bei
-        Goldmark heisst &bdquo;kein Goldkonto eroeffnet&ldquo; und ist nicht dasselbe wie eine
+        Goldmark heißt &bdquo;kein Goldkonto eröffnet&ldquo; und ist nicht dasselbe wie eine
         0.
     </p>
     {% with woche = spieldaten.zusammen.wochenbericht %}
@@ -589,7 +598,7 @@
         Geld der Spieler beim letzten Wirtschaftsbericht ({{ woche.bis.strftime("%d.%m.%Y") }}):
         {{ woche.geldmenge }} Mark.
         {% if woche.davor is not none %}Vier Wochen davor: {{ woche.davor }} Mark.{% endif %}
-        {% if woche.je_aktivem is not none %}Je aktivem Spieler: {{ woche.je_aktivem }} Mark{% if woche.je_aktivem_nur_tag %} (nur ein Anhalt: der erste Bericht zaehlt die Aktiven eines einzigen Tages, der Schnitt faellt zu hoch aus){% endif %}.{% endif %}
+        {% if woche.je_aktivem is not none %}Je aktivem Spieler: {{ woche.je_aktivem }} Mark{% if woche.je_aktivem_nur_tag %} (nur ein Anhalt: der erste Bericht zählt die Aktiven eines einzigen Tages, der Schnitt fällt zu hoch aus){% endif %}.{% endif %}
     </p>
     {% endif %}
     {% endwith %}
@@ -616,25 +625,25 @@
 <section class="card">
     <h2>Konto berichtigen</h2>
     <p class="hint">
-        Laeuft als <code>/freimarken geld</code> an den laufenden Server. Ein Minus zieht
-        ab, hoechstens eine Milliarde. <strong>Die Antwort kommt nicht zurueck</strong>
+        Läuft als <code>/freimarken geld</code> an den laufenden Server. Ein Minus zieht
+        ab, höchstens eine Milliarde. <strong>Die Antwort kommt nicht zurück</strong>
         &ndash; der Ausgang steht in der Serverkonsole hinter dem Wort
         <code>Ausgang</code>, und die Buchung danach in <code>/mark verlauf</code> des
         Spielers.
     </p>
     <p class="hint">
-        Goldmark geht ueber <code>/freimarken goldgeld</code> &ndash; dort ist die
+        Goldmark geht über <code>/freimarken goldgeld</code> &ndash; dort ist die
         Schranke eine <strong>Million</strong>, weil eine Goldmark achthundert Mark
-        wert ist. Ein Tippfehler zaehlt hier also achthundertfach. Eine Goldbuchung
+        wert ist. Ein Tippfehler zählt hier also achthundertfach. Eine Goldbuchung
         steht NICHT in <code>/mark verlauf</code>, sondern in
-        <code>/mark muenzhaus verlauf</code> &ndash; das sind zwei Buecher.
+        <code>/mark muenzhaus verlauf</code> &ndash; das sind zwei Bücher.
     </p>
-    <form method="post" action="/freimarken/{{ server.id }}/konten">
+    <form method="post" action="/freimarken/{{ server.id }}/konten" class="form-grid">
         <label>Spieler <input type="text" name="spieler" maxlength="32" required></label>
-        <label>Waehrung
+        <label>Währung
             <select name="waehrung">
                 <option value="mark">Mark</option>
-                <option value="goldmark">Goldmark (hoechstens eine Million)</option>
+                <option value="goldmark">Goldmark (höchstens eine Million)</option>
             </select>
         </label>
         <label>Betrag <input type="number" name="betrag" required></label>
@@ -650,40 +659,22 @@
     <p class="hint">
         Alles auf dieser Seite ist <strong>nur zur Anzeige</strong>. Eine Strafe
         aufzuheben, eine Meldung zu bearbeiten oder eine Rolle zu geben sind Handlungen
-        mit Ansage, Rechteriegel und Protokollzeile &ndash; sie laufen ueber
+        mit Ansage, Rechteriegel und Protokollzeile &ndash; sie laufen über
         <code>/strafe aufheben</code>, <code>/meldung</code> und <code>/team</code> am
-        laufenden Server. Ein Knopf hier daneben waere der eine Weg, der daran
+        laufenden Server. Ein Knopf hier daneben wäre der eine Weg, der daran
         vorbeigeht.
     </p>
     {% if moderation.zahlen %}
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Dauerhafte Strafen</th>
-                <td>{{ moderation.zahlen.strafen_dauerhaft }}</td>
-                <td class="hint">ohne Ende und nicht aufgehoben &ndash; die Liste
-                    darunter</td>
-            </tr>
-            <tr>
-                <th>Befristete Strafen, die gelten</th>
-                <td>{{ moderation.zahlen.strafen_befristet }}</td>
-                <td class="hint">nur als Zahl: wer sie einzeln sucht, fragt
-                    <code>/strafe verlauf</code> im Spiel</td>
-            </tr>
-            <tr>
-                <th>Strafen insgesamt</th>
-                <td>{{ moderation.zahlen.strafen_gesamt }}</td>
-                <td class="hint">auch abgelaufene und aufgehobene &ndash; geloescht wird
-                    nie</td>
-            </tr>
-            <tr>
-                <th>Meldungen in Arbeit</th>
-                <td>{{ moderation.zahlen.meldungen_offen }}</td>
-                <td class="hint">von {{ moderation.zahlen.meldungen_gesamt }} insgesamt
-                </td>
-            </tr>
-        </tbody>
-    </table>
+    <dl class="angaben">
+        <div><dt>Dauerhafte Strafen</dt><dd>{{ moderation.zahlen.strafen_dauerhaft }}</dd>
+            <dd class="muted">ohne Ende und nicht aufgehoben, Liste darunter</dd></div>
+        <div><dt>Befristete Strafen, die gelten</dt><dd>{{ moderation.zahlen.strafen_befristet }}</dd>
+            <dd class="muted">einzeln im Spiel mit <code>/strafe verlauf</code></dd></div>
+        <div><dt>Strafen insgesamt</dt><dd>{{ moderation.zahlen.strafen_gesamt }}</dd>
+            <dd class="muted">auch abgelaufene und aufgehobene, gelöscht wird nie</dd></div>
+        <div><dt>Meldungen in Arbeit</dt><dd>{{ moderation.zahlen.meldungen_offen }}</dd>
+            <dd class="muted">von {{ moderation.zahlen.meldungen_gesamt }} insgesamt</dd></div>
+    </dl>
     {% endif %}
 </section>
 
@@ -693,7 +684,7 @@
     <table class="table">
         <thead>
             <tr><th>Nr.</th><th>Wer</th><th>Art</th><th>Grund</th><th>Von</th>
-                <th>Verhaengt</th></tr>
+                <th>Verhängt</th></tr>
         </thead>
         <tbody>
             {% for zeile in moderation.strafen %}
@@ -721,9 +712,9 @@
 <section class="card">
     <h2>Meldungen in Arbeit</h2>
     <p class="hint">
-        Offen und in Arbeit, die aelteste oben. Eine Meldung <em>in Arbeit</em>, an der
-        seit Tagen niemand war, ist der Fund: Einen Weg zurueck nach <em>offen</em> gibt
-        es nicht, ein Moderator, der aufhoert, laesst sie so stehen. Der Ort ist der des
+        Offen und in Arbeit, die älteste oben. Eine Meldung <em>in Arbeit</em>, an der
+        seit Tagen niemand war, ist der Fund: Einen Weg zurück nach <em>offen</em> gibt
+        es nicht, ein Moderator, der aufhört, lässt sie so stehen. Der Ort ist der des
         <strong>Melders</strong> &ndash; was er gesehen hat, hat er von dort gesehen.
     </p>
     {% if moderation.meldungen %}
@@ -785,7 +776,7 @@
     </table>
     {% else %}
     <p>Niemand hat eine Teamrolle. Nach einem Neustart ohne Datenbank ist das der
-        gewoehnliche Zustand &ndash; eine Rolle wird gegeben und nicht gemessen.</p>
+        gewöhnliche Zustand &ndash; eine Rolle wird gegeben und nicht gemessen.</p>
     {% endif %}
 </section>
 
@@ -793,19 +784,22 @@
 <section class="card">
     <h2>Blockbuch</h2>
     <p class="hint">
-        Suchen darf jeder Moderator. <strong>Zurueckrollen nur ein Admin</strong>
+        Suchen darf jeder Moderator. <strong>Zurückrollen nur ein Admin</strong>
         mit Konsolenrecht an diesem Server &ndash; der Knopf unten sendet
         <code>/freimarken blockbuch zurueck &lt;radius&gt; &lt;minuten&gt; bei
         &lt;welt&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt;</code> an den laufenden Server.
-        Rueckfrage, Grenzen und Protokollzeile bleiben dort: erst die Vorschau,
-        dann mit Haken bestaetigen. Der Ausgang steht in der Serverkonsole.
+        Rückfrage, Grenzen und Protokollzeile bleiben dort: erst die Vorschau,
+        dann mit Haken bestätigen. Der Ausgang steht in der Serverkonsole.
     </p>
+    <details>
+    <summary>Wonach du suchen kannst</summary>
     <p class="hint">
         Gefragt wird wie im Spiel: nach einem <strong>Ort</strong>, nach einem
         <strong>Spieler</strong>, oder nach einem Bereich samt Zeitfenster. Ohne
         Angabe kommen die neuesten Zeilen &ndash; die Frage, die es im Spiel nicht
         gibt, weil dort jede einen Ort oder einen Namen braucht.
     </p>
+    </details>
 </section>
 
 <section class="card">
@@ -862,19 +856,19 @@
             nur abgewiesene
         </label>
         <button type="submit">Suchen</button>
-        <a class="hint" href="/freimarken/{{ server.id }}/blockbuch">zuruecksetzen</a>
+        <a class="hint" href="/freimarken/{{ server.id }}/blockbuch">zurücksetzen</a>
     </form>
     <p class="hint">
-        Der Umkreis gilt waagrecht, ueber X und Z &ndash; die Hoehe bleibt ganz,
-        genau wie beim Rueckweg im Spiel. <strong>Kolben</strong> und
-        <strong>Fluessigkeit</strong> stehen nur als abgewiesene im Buch; fuer sie
+        Der Umkreis gilt waagrecht, über X und Z &ndash; die Höhe bleibt ganz,
+        genau wie beim Rückweg im Spiel. <strong>Kolben</strong> und
+        <strong>Flüssigkeit</strong> stehen nur als abgewiesene im Buch; für sie
         ist der Haken die ganze Liste.
     </p>
 </section>
 
 {% if darf_zurueckrollen %}
 <section class="card">
-    <h2>Zurueckrollen</h2>
+    <h2>Zurückrollen</h2>
     <form method="post" action="/freimarken/{{ server.id }}/blockbuch/zurueck"
           class="form-grid">
         <label>Welt
@@ -900,14 +894,14 @@
             <input type="text" name="minuten" inputmode="numeric" required
                    value="{{ blockbuch.gefragt.minuten }}">
         </label>
-        <label>Nur dieser Spieler (nur beim Bestaetigen)
+        <label>Nur dieser Spieler (nur beim Bestätigen)
             <input type="text" name="spieler" maxlength="36"
                    value="{{ blockbuch.gefragt.spieler }}">
         </label>
         <label>Grund <input type="text" name="grund" maxlength="200"></label>
         <label>
             <input type="checkbox" name="bestaetigen" value="1">
-            bestaetigen (ohne Haken nur die Vorschau)
+            bestätigen (ohne Haken nur die Vorschau)
         </label>
         <button type="submit">An den Server senden</button>
     </form>
@@ -935,7 +929,7 @@
     #}
     <p>Es wurde <strong>nicht gesucht</strong>: Die Kennung zu
         <code>{{ blockbuch.gefragt.spieler }}</code> ist auf diesem Server nicht
-        zu finden. Das ist <strong>keine Aussage darueber</strong>, ob dieser
+        zu finden. Das ist <strong>keine Aussage darüber</strong>, ob dieser
         Spieler etwas angefasst hat.</p>
     {% elif blockbuch.zeilen %}
     <table class="table">
@@ -959,7 +953,7 @@
                 <td>{{ zeile.block }}</td>
                 <td>{% if zeile.gelungen %}gelungen{% else %}<strong>abgewiesen
                     </strong>{% endif %}{% if zeile.zurueckgenommen %},
-                    <strong>zurueckgenommen</strong>{% endif %}</td>
+                    <strong>zurückgenommen</strong>{% endif %}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -973,13 +967,13 @@
         neuesten. Enger suchen: eine Welt, ein Umkreis oder ein Zeitfenster.</p>
     {% endif %}
     {% elif blockbuch.gefiltert %}
-    <p>Zu dieser Suche steht nichts im Blockbuch. Das kann zweierlei heissen:
+    <p>Zu dieser Suche steht nichts im Blockbuch. Das kann zweierlei heißen:
         dort ist nichts geschehen &ndash; oder die Aufbewahrungsfrist hat es
-        geholt. Wie lange das Buch haelt, steht unter Wirtschaft im Abschnitt
+        geholt. Wie lange das Buch hält, steht unter Wirtschaft im Abschnitt
         <code>blockbuch</code> als <code>aufbewahrung-tage</code>.</p>
     {% else %}
-    <p>Das Blockbuch ist leer. Es fuellt sich, sobald jemand baut &ndash; welche
-        Taten es fuehrt, steht unter Wirtschaft im Abschnitt
+    <p>Das Blockbuch ist leer. Es füllt sich, sobald jemand baut &ndash; welche
+        Taten es führt, steht unter Wirtschaft im Abschnitt
         <code>blockbuch</code>.</p>
     {% endif %}
 </section>
@@ -999,31 +993,26 @@
 #}
 {% macro rest(name) %}{% if vorgaenge.abgeschnitten[name] %}
     <p class="hint">Mehr als {{ vorgaenge.grenze }} Zeilen &ndash; hier stehen die offenen
-        zuerst, danach die neuesten; die aeltesten fehlen.</p>
+        zuerst, danach die neuesten; die ältesten fehlen.</p>
 {% endif %}{% endmacro %}
 {% macro zahl(name) %}{{ vorgaenge.offen[name] }}{% if vorgaenge.abgeschnitten[name]
     and vorgaenge.offen[name] >= vorgaenge.grenze %} oder mehr{% endif %}{% endmacro %}
 <section class="card">
-    <h2>Vorgaenge</h2>
+    <h2>Vorgänge</h2>
     <p class="hint">
         Alles auf dieser Seite ist <strong>nur zur Anzeige</strong>. Entschieden wird im
         Spiel: <code>/auftrag entscheiden</code>, Freigabe am Spendenverwalter, Absage
-        eines Festes &ndash; dort haengen Ansage, Rechteriegel und Protokollzeile daran.
+        eines Festes &ndash; dort hängen Ansage, Rechteriegel und Protokollzeile daran.
     </p>
-    <table class="table">
-        <tbody>
-            <tr><th>Streitfaelle offen</th>
-                <td>{{ zahl("streitfaelle") }}</td></tr>
-            <tr><th>Gedenk-Antraege offen</th>
-                <td>{{ zahl("gedenken") }}</td></tr>
-            <tr><th>Stadtfeste geplant oder laufend</th>
-                <td>{{ zahl("feste") }}</td></tr>
-        </tbody>
-    </table>
+    <dl class="angaben">
+        <div><dt>Streitfälle offen</dt><dd>{{ zahl("streitfaelle") }}</dd></div>
+        <div><dt>Gedenk-Anträge offen</dt><dd>{{ zahl("gedenken") }}</dd></div>
+        <div><dt>Stadtfeste geplant oder laufend</dt><dd>{{ zahl("feste") }}</dd></div>
+    </dl>
 </section>
 
 <section class="card">
-    <h2>Streitfaelle</h2>
+    <h2>Streitfälle</h2>
     {% if vorgaenge.streitfaelle %}
     <table class="table">
         <thead>
@@ -1054,7 +1043,7 @@
 </section>
 
 <section class="card">
-    <h2>Gedenk-Antraege</h2>
+    <h2>Gedenk-Anträge</h2>
     {% if vorgaenge.gedenken %}
     <table class="table">
         <thead>
@@ -1120,8 +1109,8 @@
     <p class="hint">
         Diese Zeilen stehen im Manager, nicht im Plugin: Das Plugin spricht nie mit einem
         Zahlungsanbieter. Es kennt nur die Mitgliedsrechte in seiner eigenen Ablage
-        (Tabelle mitgliedsrechte); der Manager setzt sie ueber die Konsole und rechnet das Ende.
-        Die Wirkung der Zuschlaege (Recht <code>freimarken.extra.&hellip;</code>) wird gerade
+        (Tabelle mitgliedsrechte); der Manager setzt sie über die Konsole und rechnet das Ende.
+        Die Wirkung der Zuschläge (Recht <code>freimarken.extra.&hellip;</code>) wird gerade
         angeschlossen.
     </p>
     {% if mitglieder.zeilen %}
@@ -1138,23 +1127,24 @@
                 <td><code>{{ zeile.recht }}</code></td>
                 <td>{{ zeile.seit.strftime("%d.%m.%Y") if zeile.seit else "" }}</td>
                 <td>{% if zeile.bis %}{{ zeile.bis.strftime("%d.%m.%Y") }}{% else %}
-                    <span class="hint">laeuft</span>{% endif %}</td>
+                    <span class="hint">läuft</span>{% endif %}</td>
                 <td>{{ zeile.herkunft }}{% if zeile.beleg %}
                     <span class="hint">{{ zeile.beleg }}</span>{% endif %}</td>
                 <td>{{ zeile.grund }}</td>
-                <td>
+                <td class="zelle-aktionen">
                     {% if darf_korrigieren and not zeile.aus_shop %}
                     <form method="post"
                           action="/freimarken/{{ server.id }}/mitglieder/senden">
                         <input type="hidden" name="eintrag" value="{{ zeile.id }}">
-                        <button type="submit">an Server senden</button>
+                        <button type="submit" class="ghost">an Server senden</button>
                     </form>
                     {% endif %}
                     {% if darf_korrigieren and zeile.laeuft %}
                     <form method="post"
-                          action="/freimarken/{{ server.id }}/mitglieder/beenden">
+                          action="/freimarken/{{ server.id }}/mitglieder/beenden"
+                          data-frage="Mitgliedschaft beenden? Der Zuschlag gilt dann nicht mehr.">
                         <input type="hidden" name="eintrag" value="{{ zeile.id }}">
-                        <button type="submit">beenden</button>
+                        <button type="submit" class="ghost gefahr">beenden</button>
                     </form>
                     {% endif %}
                 </td>
@@ -1169,15 +1159,15 @@
 
 {% if mitglieder.rechte %}
 <section class="card">
-    <h2>Rechte, die beim Plugin gelten muessen</h2>
+    <h2>Rechte, die beim Plugin gelten müssen</h2>
     <p class="hint">
-        Je Spieler und Zuschlag die <strong>groesste</strong> laufende Zahl &ndash; das
-        Plugin addiert sie einmal und nicht als Summe. Das Plugin fuehrt diese Rechte
+        Je Spieler und Zuschlag die <strong>größte</strong> laufende Zahl &ndash; das
+        Plugin addiert sie einmal und nicht als Summe. Das Plugin führt diese Rechte
         selbst (kein LuckPerms): Eintragen, Beenden und &bdquo;an Server senden&ldquo;
         schicken die Zeile <code>freimarken mitglied setze</code> an die Konsole, und das
         Plugin setzt das Recht auf <strong>genau</strong> dieses Ende. Der Manager rechnet
-        es ueber alle Quellen desselben Rechts (Shop und Hand), damit nichts Bezahltes
-        gekuerzt wird. Ohne Bis geht das spaeteste Ende hinaus, das das Plugin annimmt.
+        es über alle Quellen desselben Rechts (Shop und Hand), damit nichts Bezahltes
+        gekürzt wird. Ohne Bis geht das späteste Ende hinaus, das das Plugin annimmt.
         Senden darf nur der Super-Admin.
     </p>
     <table class="table">
@@ -1190,7 +1180,7 @@
                 <td><code>{{ zeile.recht }}</code></td>
                 <td>{% if zeile.bis %}{{ zeile.bis.strftime("%d.%m.%Y") }}
                     <span class="hint">({{ zeile.dauer }})</span>
-                    {% else %}<span class="hint">laeuft</span>{% endif %}</td>
+                    {% else %}<span class="hint">läuft</span>{% endif %}</td>
                 <td><code>{{ zeile.befehl }}</code></td>
             </tr>
             {% endfor %}
@@ -1202,10 +1192,10 @@
 <section class="card">
     <h2>Abgleich mit dem Plugin</h2>
     <p class="hint">
-        Soll (was der Manager je Spieler und Knoten rechnet, ueber Hand- und Shop-Zeilen)
+        Soll (was der Manager je Spieler und Knoten rechnet, über Hand- und Shop-Zeilen)
         gegen Ist (Tabelle <code>mitgliedsrechte</code> des Plugins). Nur Anzeige &ndash;
         eine Handzeile richtet &bdquo;an Server senden&ldquo;, eine Shop-Bestellung der
-        Takt oder die Ruecknahme unter <a href="/bestellungen">Bestellungen</a>.
+        Takt oder die Rücknahme unter <a href="/bestellungen">Bestellungen</a>.
     </p>
     {% if mitglieder.abgleich_fehler %}
     <p class="hint">Die Datenbank des Plugins ist nicht lesbar &ndash; kein Abgleich:
@@ -1237,10 +1227,10 @@
 
 {% if mitglieder.bald %}
 <section class="card">
-    <h2>Laeuft in den naechsten Tagen ab</h2>
+    <h2>Läuft in den nächsten Tagen ab</h2>
     <p class="hint">
-        Damit eine Verlaengerung angesprochen werden kann, <em>bevor</em> der
-        Zuschlag weg ist. Ohne diese Liste erfaehrt man vom Ablauf erst, wenn sich
+        Damit eine Verlängerung angesprochen werden kann, <em>bevor</em> der
+        Zuschlag weg ist. Ohne diese Liste erfährt man vom Ablauf erst, wenn sich
         der Spieler beschwert.
     </p>
     <table class="table">
@@ -1265,19 +1255,19 @@
 <section class="card">
     <h2>Mitgliedschaft eintragen</h2>
     <p class="hint">
-        Die <strong>Kennung</strong> ist Pflicht, der Name nur Beschriftung: Er aendert
-        sich bei einer Umbenennung, die Kennung nicht. Die Zahl muss ueber 0 liegen
-        &ndash; das Plugin rechnet mit <code>max(zahl, 0)</code>, eine 0 wuerde das Recht
+        Die <strong>Kennung</strong> ist Pflicht, der Name nur Beschriftung: Er ändert
+        sich bei einer Umbenennung, die Kennung nicht. Die Zahl muss über 0 liegen
+        &ndash; das Plugin rechnet mit <code>max(zahl, 0)</code>, eine 0 würde das Recht
         vergeben und nichts bewirken.
     </p>
     <p class="hint">
-        <strong>Bis</strong> ist der letzte gueltige Tag, nicht der erste ungueltige:
-        Wer bis zum 31. bezahlt hat, ist am 31. noch Mitglied. Das Plugin laesst das
+        <strong>Bis</strong> ist der letzte gültige Tag, nicht der erste ungültige:
+        Wer bis zum 31. bezahlt hat, ist am 31. noch Mitglied. Das Plugin lässt das
         Recht zu diesem Ende von selbst ablaufen &ndash; niemand muss daran denken.
-        Beim Eintragen geht es gleich an den Server; laeuft er nicht, holt
+        Beim Eintragen geht es gleich an den Server; läuft er nicht, holt
         &bdquo;an Server senden&ldquo; es nach.
     </p>
-    <form method="post" action="/freimarken/{{ server.id }}/mitglieder">
+    <form method="post" action="/freimarken/{{ server.id }}/mitglieder" class="form-grid">
         <label>Kennung (UUID)
             <input type="text" name="kennung" maxlength="36" required>
         </label>
@@ -1290,7 +1280,7 @@
             </select>
         </label>
         <label>Zahl <input type="number" name="zahl" min="1" value="1" required></label>
-        <label>Bis (leer = laeuft weiter)
+        <label>Bis (leer = läuft weiter)
             <input type="date" name="bis">
         </label>
         <label>Herkunft der Zahlung
@@ -1320,7 +1310,7 @@
     <p class="muted">
         Ein Haken schaltet die Regel ein, ohne Haken ist sie aus. Gespeichert wird die Liste
         <code>farmschutz.regeln</code>; wirksam wird sie mit <code>/freimarken neuladen</code>.
-        Eine neue Regel vorher den Spielern ankuendigen &ndash; bestehende Farmen bleiben
+        Eine neue Regel vorher den Spielern ankündigen &ndash; bestehende Farmen bleiben
         stehen und liefern danach nichts.
     </p>
     <form method="post" action="/freimarken/{{ server.id }}/farmschutz/regeln">
@@ -1333,7 +1323,7 @@
                 {% for s in farm.regeln.schalter %}
                 <tr>
                     <td><input type="checkbox" name="regel:{{ s.name }}" value="on"
-                               {% if s.an %}checked{% endif %}
+                               aria-label="Regel {{ s.name }}" {% if s.an %}checked{% endif %}
                                {% if not darf_aendern %}disabled{% endif %}></td>
                     <td><code>{{ s.name }}</code></td>
                     <td>{{ s.bereich }}</td>
@@ -1356,7 +1346,7 @@
             {% endfor %}.</p>
         {% endif %}
         {% if darf_aendern %}
-        <label for="grund-regeln">Grund der Aenderung (steht im Protokoll)</label>
+        <label for="grund-regeln">Grund der Änderung (steht im Protokoll)</label>
         <input type="text" id="grund-regeln" name="grund" maxlength="500"
                placeholder="z.B. Dorf-Regel zucht eingeschaltet">
         <button type="submit">Regeln speichern</button>
@@ -1369,10 +1359,10 @@
     <h2>Farmgebiete</h2>
     {% if farm.gebiete %}
     <p class="muted">
-        Nur in diesen Gebieten stehen Server-Spawner, die nie erschoepfen. Ein Gebiet hat einen
+        Nur in diesen Gebieten stehen Server-Spawner, die nie erschöpfen. Ein Gebiet hat einen
         Namen (Kleinbuchstaben, Ziffern, - und _), eine Welt und zwei Ecken
-        <code>x y z</code> (oder <code>x z</code> fuer ein Rechteck ueber die ganze Hoehe); die Ecken werden geordnet gespeichert. Ab Werk gibt es keines.
-        Zum Entfernen den Haken setzen, zum Anfuegen die leere Zeile ausfuellen.
+        <code>x y z</code> (oder <code>x z</code> für ein Rechteck über die ganze Höhe); die Ecken werden geordnet gespeichert. Ab Werk gibt es keines.
+        Zum Entfernen den Haken setzen, zum Anfügen die leere Zeile ausfüllen.
     </p>
     <form method="post" action="/freimarken/{{ server.id }}/farmschutz/gebiete">
         <input type="hidden" name="stand" value="{{ farm.gebiete.stand }}">
@@ -1383,9 +1373,9 @@
             <tbody>
                 {% for g in farm.gebiete.gebiete %}
                 <tr>
-                    <td><input type="text" name="gebiet_name" value="{{ g.name }}" maxlength="40"
+                    <td><input type="text" name="gebiet_name" value="{{ g.name }}" aria-label="Name" maxlength="40"
                                {% if not darf_aendern %}disabled{% endif %}></td>
-                    <td><select name="gebiet_welt" {% if not darf_aendern %}disabled{% endif %}>
+                    <td><select name="gebiet_welt" aria-label="Welt" {% if not darf_aendern %}disabled{% endif %}>
                         {% for w in farm.gebiete.welten %}
                         <option value="{{ w }}" {% if w == g.welt %}selected{% endif %}>{{ w }}</option>
                         {% endfor %}
@@ -1393,9 +1383,9 @@
                         <option value="{{ g.welt }}" selected>{{ g.welt }} (unbekannt)</option>
                         {% endif %}
                     </select></td>
-                    <td><input type="text" name="gebiet_von" value="{{ g.von|join(' ') }}"
+                    <td><input type="text" name="gebiet_von" value="{{ g.von|join(' ') }}" aria-label="Ecke von (x y z)"
                                {% if not darf_aendern %}disabled{% endif %}></td>
-                    <td><input type="text" name="gebiet_bis" value="{{ g.bis|join(' ') }}"
+                    <td><input type="text" name="gebiet_bis" value="{{ g.bis|join(' ') }}" aria-label="Ecke bis (x y z)"
                                {% if not darf_aendern %}disabled{% endif %}></td>
                     <td><input type="checkbox" name="loeschen" value="{{ loop.index0 }}"
                                {% if not darf_aendern %}disabled{% endif %}></td>
@@ -1403,26 +1393,26 @@
                 {% endfor %}
                 {% if darf_aendern %}
                 <tr>
-                    <td><input type="text" name="gebiet_name" value="" maxlength="40"
+                    <td><input type="text" name="gebiet_name" value="" maxlength="40" aria-label="Neues Gebiet: Name"
                                placeholder="neues-gebiet"></td>
-                    <td><select name="gebiet_welt">
+                    <td><select name="gebiet_welt" aria-label="Neues Gebiet: Welt">
                         {% for w in farm.gebiete.welten %}<option value="{{ w }}">{{ w }}</option>{% endfor %}
                     </select></td>
-                    <td><input type="text" name="gebiet_von" value="" placeholder="x y z"></td>
-                    <td><input type="text" name="gebiet_bis" value="" placeholder="x y z"></td>
+                    <td><input type="text" name="gebiet_von" value="" aria-label="Neues Gebiet: Ecke von" placeholder="x y z"></td>
+                    <td><input type="text" name="gebiet_bis" value="" aria-label="Neues Gebiet: Ecke bis" placeholder="x y z"></td>
                     <td></td>
                 </tr>
                 {% endif %}
             </tbody>
         </table>
         {% if farm.gebiete.unlesbar %}
-        <p><strong>Nicht lesbare Eintraege in der Datei:</strong>
+        <p><strong>Nicht lesbare Einträge in der Datei:</strong>
             {% for n in farm.gebiete.unlesbar %}<code>{{ n }}</code> {% endfor %}
             &ndash; sie werden beim Speichern entfernt (Welt, von und bis fehlen oder sind keine
             Zahlen).</p>
         {% endif %}
         {% if darf_aendern %}
-        <label for="grund-gebiete">Grund der Aenderung (steht im Protokoll)</label>
+        <label for="grund-gebiete">Grund der Änderung (steht im Protokoll)</label>
         <input type="text" id="grund-gebiete" name="grund" maxlength="500"
                placeholder="z.B. Gebiet Eisenfarm angelegt">
         <button type="submit">Farmgebiete speichern</button>
@@ -1440,8 +1430,8 @@
         {% if gruppe.nur_start %}
         <p class="muted">
             <strong>Nur beim Start gelesen.</strong>
-            <code>/freimarken neuladen</code> aendert hier nichts &ndash; eine Aenderung
-            wirkt erst beim naechsten Serverstart.
+            <code>/freimarken neuladen</code> ändert hier nichts &ndash; eine Änderung
+            wirkt erst beim nächsten Serverstart.
         </p>
         {% endif %}
 
@@ -1457,7 +1447,7 @@
                 <tr>
                     <th>Einstellung</th>
                     <th>Wert</th>
-                    <th>Erklaerung</th>
+                    <th>Erklärung</th>
                 </tr>
             </thead>
             <tbody>
@@ -1469,23 +1459,23 @@
                         {# Sichtbar, aber gesperrt (Plan 12a.6 Klasse 3). disabled wird vom
                            Browser nicht mitgesendet; der Dienst uebergeht das Feld
                            zusaetzlich - die Sperre liegt dort, nicht hier. #}
-                        <input type="text" value="{{ feld.wert }}" disabled>
+                        <input type="text" value="{{ feld.wert }}" aria-label="{{ feld.name }}" disabled>
                         {% elif feld.art == "bool" %}
-                        <select name="feld:{{ feld.pfad }}" {% if not darf_aendern %}disabled{% endif %}>
-                            <option value="true" {% if feld.wert == "true" %}selected{% endif %}>true</option>
-                            <option value="false" {% if feld.wert == "false" %}selected{% endif %}>false</option>
+                        <select name="feld:{{ feld.pfad }}" aria-label="{{ feld.name }}" {% if not darf_aendern %}disabled{% endif %}>
+                            <option value="true" {% if feld.wert == "true" %}selected{% endif %}>an</option>
+                            <option value="false" {% if feld.wert == "false" %}selected{% endif %}>aus</option>
                         </select>
                         {% elif feld.art in ("int", "float") %}
-                        <input type="text" inputmode="decimal" name="feld:{{ feld.pfad }}"
+                        <input type="text" inputmode="decimal" name="feld:{{ feld.pfad }}" aria-label="{{ feld.name }}"
                                value="{{ feld.wert }}" {% if not darf_aendern %}disabled{% endif %}>
                         {% else %}
-                        <input type="text" name="feld:{{ feld.pfad }}"
+                        <input type="text" name="feld:{{ feld.pfad }}" aria-label="{{ feld.name }}"
                                value="{{ feld.wert }}" {% if not darf_aendern %}disabled{% endif %}>
                         {% endif %}
                     </td>
                     <td>
                         {% if feld.gesperrt %}
-                        <p><strong>Nicht aenderbar.</strong> {{ feld.gesperrt }}</p>
+                        <p><strong>Nicht änderbar.</strong> {{ feld.gesperrt }}</p>
                         {% endif %}
                         {% if feld.bestandsschutz %}
                         <p><strong>Bestandsschutz.</strong> {{ feld.bestandsschutz }}</p>
@@ -1493,12 +1483,12 @@
                         {% if feld.sprung %}
                         <p class="muted">
                             Geldwert: mehr als Faktor 2 Unterschied zur ausgelieferten
-                            Vorgabe braucht eine zweite Bestaetigung.
+                            Vorgabe braucht eine zweite Bestätigung.
                         </p>
                         {% endif %}
                         {% if feld.erklaerung %}
                         <details>
-                            <summary>Erklaerung aus der Datei</summary>
+                            <summary>Erklärung aus der Datei</summary>
                             <p class="muted">{% for zeile in feld.erklaerung %}{{ zeile }}<br>{% endfor %}</p>
                         </details>
                         {% endif %}
@@ -1514,12 +1504,12 @@
     <section class="card">
         <h2>Speichern</h2>
         <p class="muted">
-            Geschrieben wird nur, was du geaendert hast; Kommentare, Reihenfolge und
-            Zeilenenden der Datei bleiben unberuehrt. Wirksam wird es beim naechsten Start
-            oder mit <code>/freimarken neuladen</code> &ndash; ausser in den Abschnitten,
+            Geschrieben wird nur, was du geändert hast; Kommentare, Reihenfolge und
+            Zeilenenden der Datei bleiben unberührt. Wirksam wird es beim nächsten Start
+            oder mit <code>/freimarken neuladen</code> &ndash; außer in den Abschnitten,
             die oben als "nur beim Start gelesen" stehen.
         </p>
-        <label for="grund">Grund der Aenderung (steht im Protokoll)</label>
+        <label for="grund">Grund der Änderung (steht im Protokoll)</label>
         <input type="text" id="grund" name="grund" maxlength="500"
                placeholder="z.B. Parzellenpreis an die Spielerzahl angepasst">
         <button type="submit">Speichern</button>

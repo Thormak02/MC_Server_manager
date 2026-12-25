@@ -156,12 +156,12 @@ def test_die_seite_zeigt_die_drei_listen_ab_moderator(client, tmp_path, db_attra
 
     assert antwort.status_code == 200, antwort.text[:500]
     text = antwort.text
-    for erwartet in ("Streitfaelle", "Gedenk-Antraege", "Stadtfeste", "Turm decken",
+    for erwartet in ("Streitfälle", "Gedenk-Anträge", "Stadtfeste", "Turm decken",
                      "Wilhelm", "offen (wartet auf das Team)",
                      "beantragt (wartet auf das Team)", "(neu_im_plugin)", "Altfurt",
                      "citybuild 10 64 -20", "09.12.2026 18:00 UTC"):
         assert erwartet in text, erwartet
-    assert "<form" not in text.split("<h2>Vorgaenge</h2>", 1)[1], "nur zur Anzeige"
+    assert "<form" not in text.split("<h2>Vorgänge</h2>", 1)[1], "nur zur Anzeige"
 
 
 def test_ein_spielertext_mit_markup_wird_escaped(client, tmp_path, monkeypatch):

@@ -334,7 +334,7 @@ def test_analyse_sagt_dass_gekuerzt_wurde(client, monkeypatch):
 
     assert any("von" in h and "Zeilen" in h for h in ergebnis["hinweise"])
     # Auch die KI selbst wird darauf hingewiesen - sonst behauptet sie Vollstaendigkeit.
-    assert "gekuerzt" in attrappe.gesehen[0].auftrag
+    assert "gekürzt" in attrappe.gesehen[0].auftrag
 
 
 def test_leeres_log_wird_ohne_aufruf_abgelehnt(client, monkeypatch):

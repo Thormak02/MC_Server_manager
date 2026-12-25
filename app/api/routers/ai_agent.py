@@ -46,10 +46,10 @@ def _ki_nutzer(request: Request, db: Session):
     current_user = get_current_user_from_session(request, db)
     if current_user is None:
         return None, JSONResponse(status_code=401,
-                                  content={"detail": "Not authenticated"})
+                                  content={"detail": "Bitte neu anmelden."})
     if (current_user.role or "") == UserRole.VIEW_ONLY.value:
         return None, JSONResponse(status_code=403, content={
-            "detail": "Fuer KI-Funktionen braucht es mindestens Moderator-Rechte."})
+            "detail": "Für KI-Funktionen braucht es mindestens Moderator-Rechte."})
     return current_user, None
 
 
@@ -130,7 +130,7 @@ async def ki_auftrag(request: Request, db: Session = Depends(get_db)):
                                                       chat_id=chat.id)
         except (ai_chat_service.ChatFehler, TypeError, ValueError):
             return JSONResponse(status_code=404,
-                                content={"detail": "Dieses Gespraech gibt es nicht."})
+                                content={"detail": "Dieses Gespräch gibt es nicht."})
     else:
         chat = ai_chat_service.erstelle(db, user=current_user,
                                         erste_nachricht=nachricht)
@@ -141,7 +141,7 @@ async def ki_auftrag(request: Request, db: Session = Depends(get_db)):
     # dort steht nur, dass welche dabei waren.
     ai_chat_service.haenge_an(
         db, chat=chat, rolle="nutzer",
-        inhalt=nachricht + (f"\n\n[{len(bilder)} Bild(er) angehaengt]" if bilder else ""))
+        inhalt=nachricht + (f"\n\n[{len(bilder)} Bild(er) angehängt]" if bilder else ""))
 
     try:
         ergebnis = await run_in_threadpool(

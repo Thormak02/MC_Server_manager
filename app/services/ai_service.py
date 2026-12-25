@@ -46,15 +46,15 @@ from app.services.ai_provider_service import (
 # das ist die eine Haelfte der Themen-Sperre.
 GRUNDAUFTRAG = """Du bist der Assistent eines Minecraft-Server-Managers. Du hilfst beim
 Betrieb von Minecraft-Servern: Absturzursachen finden, Logs deuten, Konfiguration und
-JVM-Einstellungen beurteilen, Mods und Plugins einschaetzen, Welten und Backups verwalten.
+JVM-Einstellungen beurteilen, Mods und Plugins einschätzen, Welten und Backups verwalten.
 
 Regeln:
 - Antworte auf Deutsch, sachlich und knapp. Nenne konkrete Dateien, Werte und Schritte.
 - Wenn du etwas nicht aus den mitgelieferten Daten belegen kannst, sage das. Rate nicht.
 - Fragen ausserhalb der Serververwaltung beantwortest du nicht. Antworte dann genau mit:
   THEMA_ABGELEHNT
-- Du aenderst nichts selbst. Wenn eine Aenderung noetig ist, beschreibe sie so genau, dass
-  der Mensch sie bestaetigen kann."""
+- Du änderst nichts selbst. Wenn eine Änderung nötig ist, beschreibe sie so genau, dass
+  der Mensch sie bestätigen kann."""
 
 ABLEHNUNG = "THEMA_ABGELEHNT"
 
@@ -128,10 +128,10 @@ def _baue_auftrag(funktion: str, zusatz: str = "") -> str:
         "crash_analyse": "Deine Aufgabe: die Ursache des Absturzes benennen und sagen, "
                          "welche Mod oder Einstellung dahintersteckt und was zu tun ist.",
         "config_assistent": "Deine Aufgabe: die Konfiguration beurteilen und konkrete "
-                            "Werte vorschlagen. Nenne immer Schluessel und Wert.",
-        "changelog": "Deine Aufgabe: knapp zusammenfassen, was sich aendert, und "
-                     "ausdruecklich sagen, ob es Breaking Changes gibt.",
-        "agent": "Du kannst Aktionen VORSCHLAGEN. Ausgefuehrt werden sie erst, wenn der "
+                            "Werte vorschlagen. Nenne immer Schlüssel und Wert.",
+        "changelog": "Deine Aufgabe: knapp zusammenfassen, was sich ändert, und "
+                     "ausdrücklich sagen, ob es Breaking Changes gibt.",
+        "agent": "Du kannst Aktionen VORSCHLAGEN. Ausgeführt werden sie erst, wenn der "
                  "Mensch zustimmt - beschreibe also genau, was passieren soll und warum.",
     }
     teile = [GRUNDAUFTRAG]
@@ -203,7 +203,7 @@ def _als_bloecke(nachrichten: list[dict]) -> list[dict]:
     return folge
 
 THEMA_FREMD = ("Die Anfrage hat keinen erkennbaren Bezug zur Serververwaltung. Die "
-               "KI-Funktionen sind auf dieses Thema beschraenkt.")
+               "KI-Funktionen sind auf dieses Thema beschränkt.")
 
 
 def pruefe_thema(db: Session, *, user: User, nachricht: str,
@@ -295,7 +295,7 @@ def frage(db: Session, *, user: User, funktion: str, nachricht: str,
         raise KiAbgelehnt(str(exc)) from exc
 
     if not einstellungen["schluessel_hinterlegt"]:
-        raise KiAbgelehnt("Es ist kein API-Schluessel hinterlegt. Einstellungen -> KI.")
+        raise KiAbgelehnt("Es ist kein API-Schlüssel hinterlegt. Einstellungen -> KI.")
 
     # 2. Themen-Sperre auf die Eingabe.
     #    Der Wortfilter gilt nur fuer den FREIEN Agenten: dort wird beliebig gefragt, also
@@ -391,7 +391,7 @@ def frage(db: Session, *, user: User, funktion: str, nachricht: str,
     inhalt = nachricht.strip()
     if gesaeubert.strip():
         inhalt = (f"{inhalt}\n\n--- Mitgelieferte Daten "
-                  f"{'(Mitte gekuerzt) ' if gekuerzt else ''}---\n{gesaeubert}")
+                  f"{'(Mitte gekürzt) ' if gekuerzt else ''}---\n{gesaeubert}")
 
     # 4. Vorbuchen und aufrufen.
     #
@@ -453,21 +453,21 @@ def frage(db: Session, *, user: User, funktion: str, nachricht: str,
 
     if abgelehnt:
         raise KiAbgelehnt("Die KI hat die Anfrage als themenfremd abgelehnt. Die "
-                          "KI-Funktionen sind auf die Serververwaltung beschraenkt.")
+                          "KI-Funktionen sind auf die Serververwaltung beschränkt.")
 
     if namen_ersetzen and bericht.get("namen"):
         text = ai_privacy_service.uebersetze_zurueck(text, bericht["namen"])
 
     hinweise: list[str] = []
     if frage_gekuerzt:
-        hinweise.append(f"Deine Frage war laenger als {MAX_FRAGE_ZEICHEN} Zeichen - die "
-                        f"Mitte wurde weggelassen. Lange Texte gehoeren in die "
+        hinweise.append(f"Deine Frage war länger als {MAX_FRAGE_ZEICHEN} Zeichen - die "
+                        f"Mitte wurde weggelassen. Lange Texte gehören in die "
                         f"mitgelieferten Daten, nicht in die Frage.")
     if gekuerzt:
         hinweise.append("Die mitgelieferten Daten waren sehr lang - die Mitte wurde "
                         "weggelassen, Anfang und Ende sind drin.")
     if antwort.abbruchgrund == "laenge":
-        hinweise.append("Die Antwort wurde abgeschnitten, weil die Laengengrenze erreicht "
+        hinweise.append("Die Antwort wurde abgeschnitten, weil die Längengrenze erreicht "
                         "war. Bitte gezielter fragen.")
     if bericht.get("ips"):
         hinweise.append(f"{bericht['ips']} IP-Adresse(n) wurden vor dem Senden entfernt.")
@@ -493,10 +493,10 @@ def pruefe_verbindung(db: Session, *, user: User) -> tuple[bool, str]:
     from app.core.constants import UserRole
 
     if getattr(user, "role", "") not in {UserRole.SUPER_ADMIN.value, UserRole.ADMIN.value}:
-        return False, "Nur Admins koennen die Verbindung pruefen."
+        return False, "Nur Admins können die Verbindung prüfen."
     einstellungen = ai_settings_service.hole_einstellungen(db)
     if not einstellungen["schluessel_hinterlegt"]:
-        return False, "Es ist kein API-Schluessel hinterlegt."
+        return False, "Es ist kein API-Schlüssel hinterlegt."
     anbieter = hole_anbieter(einstellungen.get("anbieter") or "anthropic")
     try:
         schluessel = ai_settings_service.hole_schluessel(db)

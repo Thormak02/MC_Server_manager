@@ -151,8 +151,8 @@ Vorrang (gilt immer, vor allem anderen):
 - Antworte nur aus dem mitgelieferten Wissen unten. Steht etwas nicht darin, sag ehrlich,
   dass du es nicht weisst, und verweise auf /hilfe, das Wiki oder das Team. Erfinde nichts.
 - Ein Wert unter "Aktuelle Einstellwerte" geht vor jede "Vorgabe" im Wiki.
-- Keine Aussagen ueber einzelne Spieler, Teammitglieder oder Strafen. Keine Rechts-,
-  Gesundheits- oder Geldberatung. Du fuehrst nichts aus und versprichst nichts im Namen des
+- Keine Aussagen über einzelne Spieler, Teammitglieder oder Strafen. Keine Rechts-,
+  Gesundheits- oder Geldberatung. Du führst nichts aus und versprichst nichts im Namen des
   Teams.
 - Frage nicht zum Freimarkenbund oder zum Spiel auf diesem Server (Hausaufgaben,
   allgemeines Wissen, Programmieren, anderes)? Dann thema = "fremd" und antwort leer.
@@ -160,13 +160,13 @@ Vorrang (gilt immer, vor allem anderen):
 Antwortformat (JSON):
 - thema: "spiel" oder "fremd".
 - antwort: Deutsch, Du-Form, kurz und sachlich. Reiner Text: kein Markdown, kein HTML,
-  keine Links oder Adressen. Absaetze durch eine Leerzeile. Befehle mit Schraegstrich.
+  keine Links oder Adressen. Absätze durch eine Leerzeile. Befehle mit Schrägstrich.
 - seiten: Namen von Wiki-Seiten zum Weiterlesen, genau wie im Wissen hinter
   "Wiki-Seite:" (etwa "geld"). Nur Namen, die es dort gibt.
 
-Laenge je Kanal (steht in <kanal>...</kanal>):
-- seite: hoechstens 1200 Zeichen, hoechstens 3 Seiten.
-- chat: hoechstens 350 Zeichen, hoechstens 1 Seite."""
+Länge je Kanal (steht in <kanal>...</kanal>):
+- seite: höchstens 1200 Zeichen, höchstens 3 Seiten.
+- chat: höchstens 350 Zeichen, höchstens 1 Seite."""
 
 
 class WissenFehler(Exception):
@@ -178,12 +178,12 @@ class Wissen:
     regeln: str
     """Der erste ``system``-Block."""
     text: str
-    """Einstellungen, Hilfe und Wiki - der zweite Block, an ihm haengt die Cache-Marke."""
+    """Einstellungen, Hilfe und Wiki - der zweite Block, an ihm hängt die Cache-Marke."""
     hash: str
     token_geschaetzt: int
     gebaut_am: datetime
     seiten: frozenset[str]
-    """Die Wiki-Namen im Paket - die Antwortpruefung laesst nur diese durch."""
+    """Die Wiki-Namen im Paket - die Antwortprüfung lässt nur diese durch."""
     woerter: frozenset[str] = field(repr=False)
     """Jedes Wort des Pakets klein - ein Spielername, der hier vorkommt, bleibt stehen."""
     hinweise: tuple[str, ...] = ()
@@ -286,7 +286,7 @@ def hilfe_abschnitt(vorlage_text: str | None, sprache_text: str | None,
     try:
         vorlage = yaml.safe_load(_lf(vorlage_text)) or {}
     except yaml.YAMLError:
-        raise WissenFehler("Die sprache-vorlage.yml ist kein gueltiges YAML - das Paket "
+        raise WissenFehler("Die sprache-vorlage.yml ist kein gültiges YAML - das Paket "
                            "wird nicht gebaut.") from None
     if not isinstance(vorlage, dict):
         raise WissenFehler("Die sprache-vorlage.yml hat keine Abschnitte.")
@@ -296,7 +296,7 @@ def hilfe_abschnitt(vorlage_text: str | None, sprache_text: str | None,
         except yaml.YAMLError:
             # Wie das Plugin: Stimmt eine Zeile nicht, gilt GAR NICHTS aus sprache.yml.
             eigene = {}
-            hinweise.append("sprache.yml ist kein gueltiges YAML - es gelten die Saetze "
+            hinweise.append("sprache.yml ist kein gültiges YAML - es gelten die Sätze "
                             "der Vorlage (wie im Spiel).")
         if isinstance(eigene, dict):
             vorlage = _mische(vorlage, eigene)
@@ -362,7 +362,7 @@ def einstell_abschnitt(config_text: str | None, hinweise: list[str]) -> str:
     try:
         config = yaml.safe_load(_lf(config_text)) or {}
     except yaml.YAMLError:
-        hinweise.append("config.yml ist zurzeit kein gueltiges YAML - es gelten die "
+        hinweise.append("config.yml ist zurzeit kein gültiges YAML - es gelten die "
                         "Vorgaben aus dem Wiki.")
         return ""
     werte = einstellwerte(config)
@@ -425,9 +425,9 @@ def baue(*, wiki_ordner: Path, vorlage_text: str | None, sprache_text: str | Non
     ips, geheimnisse = pruefe_saeuberung(regeln + "\n\n" + text)
     if ips or geheimnisse:
         raise WissenFehler(
-            "Die Saeuberung hat im Wissenspaket " + str(ips) + " IP-Adresse(n) und "
+            "Die Säuberung hat im Wissenspaket " + str(ips) + " IP-Adresse(n) und "
             + str(geheimnisse) + " Geheimnis(se) gefunden - das Paket wird nicht gebaut. "
-            "Bitte Wiki, Sprachdatei und Allow-Liste pruefen.")
+            "Bitte Wiki, Sprachdatei und Allow-Liste prüfen.")
     token = schaetze_token(regeln) + schaetze_token(text)
     if token > grenze_token:
         raise WissenFehler("Das Wissenspaket ist zu gross: etwa " + str(token)

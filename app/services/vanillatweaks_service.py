@@ -119,8 +119,8 @@ def resolve_vt_version(mc_version: str | None) -> str:
             return kandidat
 
     raise ValueError(
-        f"VanillaTweaks bietet fuer Minecraft {mc_version} noch nichts an "
-        f"(geprueft: {', '.join(kandidaten)}). Bitte spaeter erneut versuchen."
+        f"VanillaTweaks bietet für Minecraft {mc_version} noch nichts an "
+        f"(geprüft: {', '.join(kandidaten)}). Bitte später erneut versuchen."
     )
 
 
@@ -174,7 +174,7 @@ def generate_zip(
     if pack_type not in _PACK_TYPES:
         raise ValueError(f"Unbekannter Pack-Typ: {pack_type}")
     if not selection:
-        raise ValueError("Keine Packs ausgewaehlt.")
+        raise ValueError("Keine Packs ausgewählt.")
     _prefix, endpoint = _PACK_TYPES[pack_type]
 
     def _gen(ver: str) -> bytes:
@@ -513,10 +513,10 @@ def _update_crafting_tweaks(db: Session, server: Server, entry: InstalledContent
     manifest = read_selected_packs(path) if path.exists() else None
     pack_names = (manifest or {}).get("packs") or []
     if not pack_names:
-        return (False, f"Uebersprungen ({entry.name}): Auswahl (Selected Packs.txt) nicht lesbar.")
+        return (False, f"Übersprungen ({entry.name}): Auswahl (Selected Packs.txt) nicht lesbar.")
     selection, missing = _ct_selection_from_packs(version, pack_names)
     if not selection:
-        return (False, f"Uebersprungen ({entry.name}): keine bekannten Crafting Tweaks im Katalog.")
+        return (False, f"Übersprungen ({entry.name}): keine bekannten Crafting Tweaks im Katalog.")
 
     # Hier fehlte jede "schon aktuell"-Pruefung: das kombinierte Datapack wurde bei JEDEM
     # Update-Lauf neu von VanillaTweaks geholt und ueber die Datei des laufenden Servers
@@ -558,7 +558,7 @@ def _update_crafting_tweaks(db: Session, server: Server, entry: InstalledContent
     )
     note = f"Crafting Tweaks -> {version} ({len(pack_names)} Pack(s))"
     if missing:
-        note += f", {len(missing)} unbekannt uebersprungen"
+        note += f", {len(missing)} unbekannt übersprungen"
     if rest_hinweis:
         # Derselbe Fall wie bei den einzelnen Packs: bleibt die alte Datei liegen, laedt
         # Minecraft beide. Das darf nicht verschwiegen werden.
@@ -584,8 +584,8 @@ def _alte_datei_weg(server: Server, old_file: str | None, new_file: str) -> str:
     try:
         content_service._delete_content_file(server, "datapack", old_file)
     except ValueError:
-        return (f"Die alte Datei '{old_file}' konnte nicht geloescht werden - "
-                f"vermutlich laeuft der Server und haelt sie offen. Sie liegt weiterhin "
+        return (f"Die alte Datei '{old_file}' konnte nicht gelöscht werden - "
+                f"vermutlich läuft der Server und hält sie offen. Sie liegt weiterhin "
                 f"im datapacks-Ordner und wird von Minecraft ZUSAETZLICH geladen. "
                 f"Bitte den Server stoppen und die Datei entfernen (Dateien-Seite) oder "
                 f"die Aktualisierung bei gestopptem Server wiederholen.")
@@ -616,7 +616,7 @@ def update_installed_vt(db: Session, server: Server, entry: InstalledContent,
         if alt == version:
             return (False, "")
         return (False,
-                f"Uebersprungen ({entry.name}): das VT-Resource-Pack wurde fuer Gruppe "
+                f"Übersprungen ({entry.name}): das VT-Resource-Pack wurde für Gruppe "
                 f"{alt} erzeugt, dieser Server braucht {version}. Automatisch erneuern "
                 f"geht nicht, weil die Auswahl der Packs nicht mitgespeichert wird - "
                 f"bitte auf der Inhalte-Seite neu zusammenstellen. Bis dahin laden die "
@@ -629,7 +629,7 @@ def update_installed_vt(db: Session, server: Server, entry: InstalledContent,
     pack_name = _pack_name_from_file(entry.file_name)
     match = find_pack(pack_type, version, pack_name)
     if match is None:
-        return (False, f"Uebersprungen ({entry.name}): bei VanillaTweaks nicht gefunden.")
+        return (False, f"Übersprungen ({entry.name}): bei VanillaTweaks nicht gefunden.")
 
     latest = match["version"]
     installed = (entry.version_label or "").strip() or (
@@ -768,8 +768,8 @@ def auswahl_lesen(server: Server, entry: InstalledContent) -> dict | None:
     if pfad is None:
         return {"typ": typ, "version": "", "zielversion": "", "gewaehlt": [],
                 "unbekannt": [], "datei": "", "lesbar": False,
-                "hinweis": "Die Paketdatei wurde nicht gefunden - was darin ausgewaehlt "
-                           "ist, laesst sich hier nicht feststellen."}
+                "hinweis": "Die Paketdatei wurde nicht gefunden - was darin ausgewählt "
+                           "ist, lässt sich hier nicht feststellen."}
     manifest = read_selected_packs(pfad)
     namen = list((manifest or {}).get("packs") or [])
     version = str((manifest or {}).get("version") or "").strip()
@@ -782,7 +782,7 @@ def auswahl_lesen(server: Server, entry: InstalledContent) -> dict | None:
     lesbar = manifest is not None and bool(namen)
     if manifest is None:
         hinweis = ("Im Archiv steht keine Auswahlliste ('Selected Packs.txt') - was darin "
-                   "steckt, laesst sich nicht feststellen.")
+                   "steckt, lässt sich nicht feststellen.")
     elif not namen:
         hinweis = ("Die Auswahlliste im Archiv nennt keine Teilpakete - entweder ist sie "
                    "leer oder in einem unbekannten Format.")
@@ -848,7 +848,7 @@ def auswahl_setzen(db: Session, server: Server, entry: InstalledContent,
     """Das Archiv mit einer neuen Teilpaket-Auswahl neu erzeugen und ersetzen."""
     typ = auswahl_typ(entry)
     if not typ:
-        raise ValueError("Dieser Eintrag buendelt keine VanillaTweaks-Teilpakete.")
+        raise ValueError("Dieser Eintrag bündelt keine VanillaTweaks-Teilpakete.")
     sauber = [n.strip() for n in namen if (n or "").strip()]
     if not sauber:
         raise ValueError("Ohne Teilpakete gibt es nichts zu erzeugen - dann lieber "
@@ -857,7 +857,7 @@ def auswahl_setzen(db: Session, server: Server, entry: InstalledContent,
     version = resolve_vt_version(server.mc_version)
     selection, unbekannt = selection_from_packs(typ, version, sauber)
     if unbekannt:
-        raise ValueError("Unbekannte Teilpakete fuer " + version + ": "
+        raise ValueError("Unbekannte Teilpakete für " + version + ": "
                          + ", ".join(sorted(unbekannt)))
     if not selection:
         raise ValueError("Keines der genannten Teilpakete steht im Katalog.")
@@ -872,7 +872,7 @@ def auswahl_setzen(db: Session, server: Server, entry: InstalledContent,
             details=f"resourcepacks version={version} packs={len(sauber)}")
         return (True, f"Resource Pack neu erzeugt mit {len(sauber)} Teilpaket(en) "
                       f"(neue Inhalts-ID {getattr(neu, 'id', '?')}). Spieler bekommen es "
-                      f"beim naechsten Beitritt.")
+                      f"beim nächsten Beitritt.")
 
     archive = generate_zip("craftingtweaks", version, selection)
     target_dir = content_service._target_dir(server, "datapack")
@@ -888,8 +888,8 @@ def auswahl_setzen(db: Session, server: Server, entry: InstalledContent,
     if fremd is not None:
         raise ValueError(
             f"Zu '{new_file}' gibt es einen zweiten Eintrag ('{fremd.name}', ID "
-            f"{fremd.id}). Beide wuerden dieselbe Datei beschreiben - bitte zuerst einen "
-            f"der Eintraege entfernen.")
+            f"{fremd.id}). Beide würden dieselbe Datei beschreiben - bitte zuerst einen "
+            f"der Einträge entfernen.")
     (target_dir / new_file).write_bytes(archive)
     rest_hinweis = _alte_datei_weg(server, entry.file_name, new_file)
     entry.file_name = new_file
@@ -901,7 +901,7 @@ def auswahl_setzen(db: Session, server: Server, entry: InstalledContent,
         db, action="vanillatweaks.auswahl", user_id=user_id, server_id=server.id,
         details=f"craftingtweaks version={version} packs={len(sauber)}")
     meldung = (f"Crafting Tweaks neu erzeugt mit {len(sauber)} Teilpaket(en). "
-               f"Wirksam beim naechsten Start.")
+               f"Wirksam beim nächsten Start.")
     if rest_hinweis:
         meldung += " " + rest_hinweis
     return (True, meldung)
@@ -928,8 +928,8 @@ def install_resourcepack(
     base = (get_public_base_url_runtime() or "").strip().rstrip("/")
     if not base:
         raise ValueError(
-            "Oeffentliche Manager-URL fehlt (unter Einstellungen setzen oder "
-            "MCSM_PUBLIC_BASE_URL), wird zum Hosten des Resource Packs benoetigt."
+            "Öffentliche Manager-URL fehlt (unter Einstellungen setzen oder "
+            "MCSM_PUBLIC_BASE_URL), wird zum Hosten des Resource Packs benötigt."
         )
 
     version = resolve_vt_version(server.mc_version)

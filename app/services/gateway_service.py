@@ -579,7 +579,7 @@ def _handle_gateway_connection(client: socket.socket) -> None:
             if handshake.next_state in mc_protocol.JOIN_NEXT_STATES:
                 sleep_proxy_service._send_login_disconnect(
                     client,
-                    "Netzwerk voruebergehend nicht erreichbar. Bitte erneut verbinden.",
+                    "Netzwerk vorübergehend nicht erreichbar. Bitte erneut verbinden.",
                 )
             return
         decision = decide_route(
@@ -602,7 +602,7 @@ def _handle_gateway_connection(client: socket.socket) -> None:
             else:
                 sleep_proxy_service._send_login_disconnect(
                     client,
-                    "Vanilla-Lobby (Velocity) startet gerade. Bitte in Kuerze erneut verbinden.",
+                    "Vanilla-Lobby (Velocity) startet gerade. Bitte in Kürze erneut verbinden.",
                 )
             return
 
@@ -627,7 +627,7 @@ def _handle_gateway_connection(client: socket.socket) -> None:
                 # einen toten Port ("Server nicht erreichbar").
                 sleep_proxy_service._send_login_disconnect(
                     client,
-                    "Cross-Version-Uebersetzer startet gerade. Bitte in Kuerze erneut verbinden.",
+                    "Cross-Version-Übersetzer startet gerade. Bitte in Kürze erneut verbinden.",
                 )
             return
 
@@ -671,7 +671,7 @@ def _handle_gateway_connection(client: socket.socket) -> None:
                 # zum Dispatcher durchfallen: der wuerde denselben Alias erneut per Transfer
                 # schicken -> Endlosschleife. Stattdessen klare Meldung.
                 sleep_proxy_service._send_login_disconnect(
-                    client, "Lobby momentan nicht verfuegbar. Bitte in Kuerze erneut verbinden."
+                    client, "Lobby momentan nicht verfügbar. Bitte in Kürze erneut verbinden."
                 )
                 return
 
@@ -742,7 +742,7 @@ def _handle_gateway_connection(client: socket.socket) -> None:
                 )
             else:
                 sleep_proxy_service._send_login_disconnect(
-                    client, "Lobby (Velocity) startet gerade. Bitte in Kuerze erneut verbinden."
+                    client, "Lobby (Velocity) startet gerade. Bitte in Kürze erneut verbinden."
                 )
             return
 
@@ -779,11 +779,11 @@ def _respond_no_route(
     if handshake.next_state in mc_protocol.JOIN_NEXT_STATES:
         if routes.aliases:
             message = (
-                "Kein Server fuer diese Adresse. Verfuegbar: "
+                "Kein Server für diese Adresse. Verfügbar: "
                 + ", ".join(routes.aliases)
             )
         else:
-            message = "Kein Server fuer diese Adresse konfiguriert."
+            message = "Kein Server für diese Adresse konfiguriert."
         sleep_proxy_service._send_login_disconnect(client, message)
         return
 

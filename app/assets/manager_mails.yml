@@ -1,13 +1,12 @@
 # Die Mails zur Anmeldung am Manager (app/services/anmeldung_service.py).
 #
-# PLATZHALTER: {benutzer} {code} {minuten} {geraet} {zeit} {adresse}
+# PLATZHALTER: {benutzer} {code} {minuten} {geraet} {zeit} {adresse} {absender}
 # Mit Absicht ohne Links: Wer nie einen bekommt, faellt auf eine gefaelschte Mail mit Link
 # weniger leicht herein.
 
 fuss: |
 
-  Viele Grüße
-  Die Freimarken
+  {absender}
 
 arten:
   geraet:

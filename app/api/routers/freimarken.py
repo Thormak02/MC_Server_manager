@@ -123,7 +123,7 @@ def _fuer_schreiben(request: Request, db: Session, server_id: int,
     if not can_edit_server_files(db, current_user, server):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
     if freimarken_service.seite(seite) is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unknown page")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Diese Seite gibt es nicht.")
     return current_user, server
 
 
@@ -266,7 +266,7 @@ async def freimarken_wartung_beenden(request: Request, server_id: int,
         return RedirectResponse(url="/login", status_code=303)
     ok, satz = wartung_service.beende_ohne_ruecklieferung(server)
     audit_service.log_action(db, action="freimarken.wartung_ende", user_id=current_user.id,
-                             server_id=server.id, details=f"ok={ok} ohne Ruecklieferung")
+                             server_id=server.id, details=f"ok={ok} ohne Rücklieferung")
     push_flash(request, satz, "success" if ok else "error")
     return RedirectResponse(url="/freimarken/betrieb", status_code=303)
 
@@ -293,7 +293,7 @@ def freimarken_seite(request: Request, server_id: int, seite: str,
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
     if freimarken_service.seite(seite) is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unknown page")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Diese Seite gibt es nicht.")
 
     beschreibung = freimarken_service.seite(seite)
     fehler: str | None = None
@@ -429,7 +429,7 @@ def freimarken_seite(request: Request, server_id: int, seite: str,
             fehler = str(problem)
         except (OSError, ValueError):
             fehler = ("Die Datei " + freimarken_service.PFAD_CONFIG + " ist auf diesem "
-                      "Server nicht lesbar. Laeuft dort ueberhaupt Freimarken?")
+                      "Server nicht lesbar. Läuft dort überhaupt Freimarken?")
         if seite == "farmschutz" and not fehler:
             # Schalter je Regel und die Farmgebiete haben ihren eigenen Schreiber; das
             # Feldformular zeigt davon nur, was ein einzeiliger Wert ist.
@@ -526,13 +526,13 @@ def freimarken_einrichten(request: Request, server_id: int,
     ziel = "/freimarken/" + str(server_id) + "/" + erste
 
     if not freimarken_einrichtung_service.starte(server.id):
-        push_flash(request, "Die Einrichtung laeuft schon.", "info")
+        push_flash(request, "Die Einrichtung läuft schon.", "info")
         return RedirectResponse(url=ziel, status_code=303)
 
     audit_service.log_action(
         db, action=freimarken_service.AKTION_EINRICHTUNG, user_id=current_user.id,
         server_id=server.id, details="Einrichtung angestossen")
-    push_flash(request, "Die Einrichtung laeuft - der Fortschritt steht auf dieser "
+    push_flash(request, "Die Einrichtung läuft - der Fortschritt steht auf dieser "
                         "Seite.", "success")
     return RedirectResponse(url=ziel, status_code=303)
 
@@ -566,7 +566,7 @@ def _sende(db, server, befehl: str, user_id: int, grund: str,
     if not ok:
         return False, meldung
     return True, ("Gesendet: " + befehl + ". Was daraus geworden ist, steht in der "
-                  "Serverkonsole hinter dem Wort \"Ausgang\" - diese Seite erfaehrt es "
+                  "Serverkonsole hinter dem Wort \"Ausgang\" - diese Seite erfährt es "
                   "nicht.")
 
 
@@ -596,7 +596,7 @@ async def freimarken_konto_korrigieren(request: Request, server_id: int,
 
     ziel = "/freimarken/" + str(server_id) + "/konten"
     if not spieler or not betrag:
-        push_flash(request, "Spieler und Betrag muessen beide dastehen.", "error")
+        push_flash(request, "Spieler und Betrag müssen beide dastehen.", "error")
         return RedirectResponse(url=ziel, status_code=303)
     # Der Name ist ein Brigadier-Wort: Ein Leerzeichen darin erreicht den Zweig nicht,
     # sondern faellt in Brigadiers englische Fehlerzeile - und die liest hier niemand.
@@ -614,7 +614,7 @@ async def freimarken_konto_korrigieren(request: Request, server_id: int,
     # kleiner: Eine Million Goldmark sind achthundert Millionen Mark.
     waehrung = str(form.get("waehrung") or "mark").strip().lower()
     if waehrung not in ("mark", "goldmark"):
-        push_flash(request, "Waehrung ist mark oder goldmark.", "error")
+        push_flash(request, "Währung ist mark oder goldmark.", "error")
         return RedirectResponse(url=ziel, status_code=303)
     if waehrung == "mark":
         befehlswort, grenze, worte = "freimarken geld", 1_000_000_000, "eine Milliarde"
@@ -625,7 +625,7 @@ async def freimarken_konto_korrigieren(request: Request, server_id: int,
     # ein LongArgumentType mit Grenzen, und darueber antwortet Brigadier englisch - an
     # eine Konsole, die ihre Antwort ohnehin nicht zurueckgibt.
     if abs(zahl) > grenze:
-        push_flash(request, "Hoechstens " + worte + " - darueber nimmt das Plugin den "
+        push_flash(request, "Höchstens " + worte + " - darüber nimmt das Plugin den "
                             "Befehl nicht an.", "error")
         return RedirectResponse(url=ziel, status_code=303)
 
@@ -657,7 +657,7 @@ async def freimarken_besitz_korrigieren(request: Request, server_id: int,
 
     ziel = "/freimarken/" + str(server_id) + "/besitz"
     if aktion not in {"uebertragen", "freigeben"}:
-        push_flash(request, "Es gibt nur uebertragen und freigeben.", "error")
+        push_flash(request, "Es gibt nur übertragen und freigeben.", "error")
         return RedirectResponse(url=ziel, status_code=303)
     try:
         zahl_x = int(x)
@@ -669,7 +669,7 @@ async def freimarken_besitz_korrigieren(request: Request, server_id: int,
 
     if aktion == "uebertragen":
         if not spieler or " " in spieler:
-            push_flash(request, "Fuer das Uebertragen braucht es einen Spielernamen "
+            push_flash(request, "Für das Übertragen braucht es einen Spielernamen "
                                 "ohne Leerzeichen.", "error")
             return RedirectResponse(url=ziel, status_code=303)
         befehl = ("freimarken besitz uebertragen " + str(zahl_x) + " " + str(zahl_z)
@@ -772,7 +772,7 @@ async def _sende_mitglied(request: Request, db: Session, server, eintrag_id: int
                                        server, eintrag_id, user_id=user_id)
     except freimarken_mitglied_service.MitgliedFehler as problem:
         push_flash(request, vorsatz + "Beim Plugin ist es NICHT gesetzt: " + str(problem)
-                   + " Mit 'an Server senden' laesst es sich wiederholen.", "error")
+                   + " Mit 'an Server senden' lässt es sich wiederholen.", "error")
         return
     push_flash(request, vorsatz + satz, "success")
 
@@ -907,7 +907,7 @@ async def freimarken_texte_speichern(request: Request, server_id: int,
         )
         anzahl = len(ergebnis["geaendert"])
         teile.append("Gespeichert: " + str(anzahl)
-                     + (" Satz" if anzahl == 1 else " Saetze") + " in "
+                     + (" Satz" if anzahl == 1 else " Sätze") + " in "
                      + freimarken_service.PFAD_SPRACHE + ".")
         if ergebnis.get("angelegt"):
             teile.append(str(len(ergebnis["angelegt"]))
@@ -923,12 +923,12 @@ async def freimarken_texte_speichern(request: Request, server_id: int,
 
     if ergebnis["unbekannt"]:
         art = "error"
-        teile.append("Diese Saetze gibt es in der Vorlage nicht: "
+        teile.append("Diese Sätze gibt es in der Vorlage nicht: "
                      + ", ".join(sorted(ergebnis["unbekannt"]))
                      + " - nichts davon wurde geschrieben.")
 
     if not teile:
-        teile.append("Es hat sich nichts geaendert.")
+        teile.append("Es hat sich nichts geändert.")
         art = "info"
 
     push_flash(request, " ".join(teile), art)
@@ -964,7 +964,7 @@ async def freimarken_satz_zuruecknehmen(request: Request, server_id: int,
         push_flash(request, str(problem), "error")
         return RedirectResponse(url=ziel, status_code=303)
     except (OSError, ValueError) as problem:
-        push_flash(request, "Nichts geaendert: " + str(problem), "error")
+        push_flash(request, "Nichts geändert: " + str(problem), "error")
         return RedirectResponse(url=ziel, status_code=303)
 
     audit_service.log_action(
@@ -972,11 +972,11 @@ async def freimarken_satz_zuruecknehmen(request: Request, server_id: int,
         action=freimarken_service.AKTION_TEXTE,
         user_id=current_user.id,
         server_id=server.id,
-        details=pfad + ": zurueckgenommen"
+        details=pfad + ": zurückgenommen"
                 + freimarken_service.TRENNER_GRUND
                 + "wieder der ausgelieferte Wortlaut",
     )
-    push_flash(request, "Zurueckgenommen: " + pfad
+    push_flash(request, "Zurückgenommen: " + pfad
                + ". Es gilt wieder der ausgelieferte Wortlaut, wirksam mit"
                " /freimarken neuladen.", "success")
     return RedirectResponse(url=ziel, status_code=303)
@@ -997,9 +997,9 @@ def _farmschutz_zurueck(request: Request, ziel: str, ergebnis: dict, was: str,
         )
         push_flash(request, "Gespeichert: " + was + " in "
                    + freimarken_service.PFAD_CONFIG + ". Wirksam mit /freimarken neuladen -"
-                   " eine neue Regel vorher den Spielern ankuendigen.", "success")
+                   " eine neue Regel vorher den Spielern ankündigen.", "success")
     else:
-        push_flash(request, "Es hat sich nichts geaendert.", "info")
+        push_flash(request, "Es hat sich nichts geändert.", "info")
     return RedirectResponse(url=ziel, status_code=303)
 
 
@@ -1058,7 +1058,7 @@ async def freimarken_farmschutz_gebiete(request: Request, server_id: int,
     bis = [str(w) for w in form.getlist("gebiet_bis")]
     loeschen = {str(w) for w in form.getlist("loeschen")}
     if not (len(namen) == len(welten) == len(von) == len(bis)):
-        push_flash(request, "Die Formulardaten sind unvollstaendig - bitte die Seite neu"
+        push_flash(request, "Die Formulardaten sind unvollständig - bitte die Seite neu"
                    " laden.", "error")
         return RedirectResponse(url=ziel, status_code=303)
     gebiete = []
@@ -1165,15 +1165,15 @@ async def freimarken_speichern(request: Request, server_id: int, seite: str,
                      + (" Wert" if anzahl == 1 else " Werte") + " in "
                      + freimarken_service.PFAD_CONFIG + ".")
         if ergebnis["spruenge"]:
-            teile.append("Die Bestaetigung fuer den grossen Sprung wurde mitgeschrieben.")
-        teile.append("Wirksam wird das beim naechsten Start oder mit "
+            teile.append("Die Bestätigung für den grossen Sprung wurde mitgeschrieben.")
+        teile.append("Wirksam wird das beim nächsten Start oder mit "
                      "/freimarken neuladen.")
 
     if ergebnis["gesperrt"]:
         # Ein gesperrtes Feld ist kein Fehler des Nutzers: Das Formular zeigt es, weil
         # eine gesperrte Einstellung mit Begruendung freundlicher ist als eine fehlende.
         # Geschrieben wird es nie.
-        teile.append("Nicht aenderbar und darum uebergangen: "
+        teile.append("Nicht änderbar und darum übergangen: "
                      + ", ".join(eintrag["pfad"] for eintrag in ergebnis["gesperrt"])
                      + ".")
 
@@ -1187,18 +1187,18 @@ async def freimarken_speichern(request: Request, server_id: int, seite: str,
         teile.append("Diese Einstellungen gibt es in der Datei nicht: "
                      + ", ".join(sorted(ergebnis["unbekannt"]))
                      + " - nichts davon wurde geschrieben. Lade die Seite neu;"
-                     " womoeglich hat ein Plugin-Update den Namen geaendert.")
+                     " womöglich hat ein Plugin-Update den Namen geändert.")
 
     if ergebnis.get("ohne_schluessel"):
         # Eine Luecke im Feldkatalog und keine des Nutzers - darum deutlich und rot.
         art = "error"
-        teile.append("ACHTUNG: fuer "
+        teile.append("ACHTUNG: für "
                      + ", ".join(sorted(ergebnis["ohne_schluessel"]))
-                     + " ist kein Bestaetigungsschluessel bekannt. Das Plugin wird diesen"
-                     " Wert beim naechsten Start verwerfen.")
+                     + " ist kein Bestätigungsschlüssel bekannt. Das Plugin wird diesen"
+                     " Wert beim nächsten Start verwerfen.")
 
     if not teile:
-        teile.append("Es hat sich nichts geaendert.")
+        teile.append("Es hat sich nichts geändert.")
         art = "info"
 
     push_flash(request, " ".join(teile), art)
@@ -1223,7 +1223,7 @@ def api_freimarken_seite(request: Request, server_id: int, seite: str,
     if not can_view_server(db, current_user, server):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
     if freimarken_service.seite(seite) is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unknown page")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Diese Seite gibt es nicht.")
 
     try:
         return freimarken_service.felder_der_seite(server, seite)

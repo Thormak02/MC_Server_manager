@@ -37,6 +37,8 @@ _AUTH_MARKER = (
 _OEFFENTLICH = (
     re.compile(r"^/$"),                   # leitet auf /login bzw. /dashboard
     re.compile(r"^/login$"),
+    # Name, Farben und Symbole fuer den Startbildschirm - sonst nichts.
+    re.compile(r"^/manifest\.webmanifest$"),
     # Zwischen Passwort und Code: Zutritt nur mit dem Vorgang aus der Sitzung (_offen).
     re.compile(r"^/login/(mail|code|code/neu)$"),
     re.compile(r"^/logout$"),
@@ -132,7 +134,7 @@ def test_the_audit_actually_sees_routes():
 
 def test_public_list_stays_short():
     """Die Liste der oeffentlichen Pfade soll auffallen, wenn sie waechst."""
-    assert len(_OEFFENTLICH) == 6
+    assert len(_OEFFENTLICH) == 7
 
 
 @pytest.mark.parametrize(

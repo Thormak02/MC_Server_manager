@@ -31,7 +31,7 @@ def test_sleeping_status_response(monkeypatch):
         client.sendall(mp.encode_varint(1) + mp.encode_varint(0x00))  # status request
         data = client.recv(4096)
         client.close()
-        assert b"Schlaeft" in data  # MOTD aus der synthetischen Status-Antwort
+        assert "Schläft".encode() in data  # MOTD aus der synthetischen Status-Antwort
     finally:
         sp.stop_proxy(9991)
 
@@ -39,7 +39,11 @@ def test_sleeping_status_response(monkeypatch):
 def test_server_status_view_maps_sleeping_and_colors():
     from types import SimpleNamespace as S
 
-    from app.services.server_service import server_status_view
+    from app.services.server_service import server_status_view as voll
+
+    def server_status_view(server):
+        # Text und Knoepfe prueft tests/test_bedienung.py.
+        return {k: voll(server)[k] for k in ("status", "color")}
 
     assert server_status_view(S(status="running", sleep_enabled=True)) == {
         "status": "running",
@@ -56,7 +60,7 @@ def test_server_status_view_maps_sleeping_and_colors():
     }
     assert server_status_view(S(status="starting", sleep_enabled=False))["color"] == "pending"
     # Ein Absturz wird nicht als "sleeping" maskiert.
-    assert server_status_view(S(status="crashed", sleep_enabled=True))["color"] == "offline"
+    assert server_status_view(S(status="crashed", sleep_enabled=True))["color"] == "fehler"
 
 
 def test_sleep_delay_split_and_roundtrip():
@@ -302,7 +306,7 @@ def test_wake_server_reports_start_failure_at_once(monkeypatch):
     elapsed = time.monotonic() - started
 
     assert ok is False
-    assert b"nicht moeglich" in client.data()
+    assert "nicht möglich".encode() in client.data()
     assert b"Serverordner existiert nicht." in client.data()
     assert elapsed < 1.0  # nicht die vollen 15 s abgewartet
 
@@ -328,7 +332,7 @@ def test_wake_server_picks_up_background_failure(monkeypatch):
     ok = sp._wake_server(7002, client, deadline=time.monotonic() + 5.0)
 
     assert ok is False
-    assert b"nicht moeglich" in client.data()
+    assert "nicht möglich".encode() in client.data()
 
 
 def test_booting_backend_says_starting_not_unreachable(monkeypatch):

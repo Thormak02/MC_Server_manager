@@ -150,7 +150,7 @@ def test_moderator_sieht_keinen_speichern_knopf(client, tmp_path):
                            rolle="moderator")
     antwort = client.get("/freimarken/" + str(server_id) + "/wirtschaft")
     assert "Speichern</button>" not in antwort.text
-    assert "kannst sie aber nicht aendern" in antwort.text
+    assert "kannst sie aber nicht ändern" in antwort.text
 
 
 def test_server_ohne_freimarken_erscheint_nicht(client, tmp_path):

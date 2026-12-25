@@ -172,7 +172,7 @@ def test_40g_auskunft_schwaerzt_drittdaten_und_meldet_kuerzung(client, welt, mon
     assert teile["spielerseite"]["bestellungen"][0]["empfaenger_name"] == "Anna"
     assert teile["spielerseite"]["bestellungen"][0]["name"] == "Artikel gold_5"
     assert teile["spielerseite"]["vertragserklaerungen"][0]["name"].startswith("(geschwaerzt")
-    assert any("Gekuerzt" in s and "freimarken.buchungen" in s for s in daten["stoerungen"])
+    assert any("Gekürzt" in s and "freimarken.buchungen" in s for s in daten["stoerungen"])
     assert not any("meldungen" in s for s in daten["stoerungen"])
 
 

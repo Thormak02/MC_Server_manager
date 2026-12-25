@@ -72,11 +72,14 @@ class MeldewegFehler(Exception):
 
 # ------------------------------------------------------------------ Einstellungen
 
-# Der Name, der im Postfach des Empfaengers steht - bei JEDER Mail (Nutzer, 24.12.2026).
-ABSENDERNAME = "Die Freimarken"
+# Ein Postfach, zwei Namen: Mails an Kaeufer und Spieler kommen von "Die Freimarken" (Nutzer,
+# 24.12.2026), alles Uebrige - Anmeldecodes, Meldungen an den Betreiber - vom Manager selbst
+# (25.12.2026). Der Name des Managers steht unter Einstellungen -> Sicherheit.
+ABSENDER_FREIMARKEN = "Die Freimarken"
+ABSENDER_MANAGER = "MC Server Manager"
 # Endgueltig (SMTP 5xx): Diese Adresse gibt es nicht, ein zweiter Versuch aendert nichts.
 SATZ_ZEIT_UM = "Das Postfach antwortet nicht innerhalb von " + str(FRIST) + " Sekunden."
-SATZ_EMPFAENGER_ABGELEHNT = "Das Postfach lehnt die Empfaengeradresse endgueltig ab."
+SATZ_EMPFAENGER_ABGELEHNT = "Das Postfach lehnt die Empfängeradresse endgültig ab."
 
 
 def _zeile(db: Session, name: str) -> AppSetting | None:
@@ -102,6 +105,21 @@ def _schreib(db: Session, name: str, wert: str | None) -> None:
         zeile.value = inhalt
     db.add(zeile)
     db.commit()
+
+
+def absender_manager(db: Session) -> str:
+    return _lies(db, "manager_name") or ABSENDER_MANAGER
+
+
+def setze_absender_manager(db: Session, name: str) -> str:
+    """Der Name in den Mails des Managers. Leer = Vorgabe."""
+    inhalt = " ".join(str(name or "").split())
+    if len(inhalt) > 60:
+        raise MeldewegFehler("Der Absendername hat höchstens 60 Zeichen.")
+    if any(z in inhalt for z in '<>@"'):
+        raise MeldewegFehler('Im Absendernamen sind <, >, @ und " nicht erlaubt.')
+    _schreib(db, "manager_name", inhalt)
+    return inhalt or ABSENDER_MANAGER
 
 
 def ist_mailadresse(wert: str) -> bool:
@@ -143,8 +161,15 @@ def speichere(db: Session, werte: dict[str, str]) -> tuple[bool, str]:
 
     Alles wird zuerst geprueft und erst dann geschrieben: Eine halb gespeicherte
     Einstellung - Rechner neu, Port noch alt - ist ein Postfach, das es nicht gibt.
+
+    Das Postfach (Shop) und die Ziele der Meldungen (Einstellungen) sind zwei Formulare: Wer
+    kein ``smtp_host`` schickt, laesst das Postfach, wie es ist - ebenso ``an`` und
+    ``ntfy_server``.
     """
     neu: dict[str, str] = {}
+    if "smtp_host" not in werte:
+        werte = {**{feld: _lies(db, feld) for feld in POSTFACH_FELDER}, **werte}
+    werte = {**{feld: _lies(db, feld) for feld in ("an", "ntfy_server")}, **werte}
     host = str(werte.get("smtp_host") or "").strip()
     if host and not MUSTER_HOST.match(host):
         raise MeldewegFehler("Der SMTP-Rechner ist kein Rechnername.")
@@ -166,10 +191,10 @@ def speichere(db: Session, werte: dict[str, str]) -> tuple[bool, str]:
         neu["smtp_port"] = ""
     benutzer = str(werte.get("smtp_benutzer") or "").strip()
     if len(benutzer) > 254 or any(z in benutzer for z in "\r\n"):
-        raise MeldewegFehler("Der SMTP-Benutzer ist zu lang oder enthaelt einen Umbruch.")
+        raise MeldewegFehler("Der SMTP-Benutzer ist zu lang oder enthält einen Umbruch.")
     neu["smtp_benutzer"] = benutzer
     for feld, wort in (("smtp_absender", "Der Absender"),
-                       ("an", "Der Empfaenger der Meldungen")):
+                       ("an", "Der Empfänger der Meldungen")):
         adresse = str(werte.get(feld) or "").strip()
         if adresse and not ist_mailadresse(adresse):
             raise MeldewegFehler(wort + " ist keine Mailadresse.")
@@ -205,7 +230,7 @@ def setze_geheimnis(db: Session, name: str, klartext: str) -> str:
         raise MeldewegFehler("Ein Geheimnis ist eine Zeile.")
     if name == "ntfy_kanal" and not MUSTER_KANAL.match(wert):
         raise MeldewegFehler(
-            "Ein ntfy-Kanal besteht aus Buchstaben, Ziffern, - und _ (hoechstens 64).")
+            "Ein ntfy-Kanal besteht aus Buchstaben, Ziffern, - und _ (höchstens 64).")
     try:
         verschluesselt = ai_secret_service.verschluessele(wert)
     except ai_secret_service.GeheimnisFehler as fehler:
@@ -288,13 +313,13 @@ def _satz_zum_smtp_fehler(fehler: Exception) -> str:
         codes = [antwort[0] for antwort in (fehler.recipients or {}).values()]
         if codes and all(isinstance(c, int) and c >= 500 for c in codes):
             return SATZ_EMPFAENGER_ABGELEHNT
-        return "Das Postfach nimmt die Empfaengeradresse nicht an (" + art + ")."
+        return "Das Postfach nimmt die Empfängeradresse nicht an (" + art + ")."
     if isinstance(fehler, smtplib.SMTPSenderRefused):
         return "Das Postfach nimmt den Absender nicht an (" + art + ")."
     if isinstance(fehler, (socket.timeout, TimeoutError)):
         return SATZ_ZEIT_UM
     if isinstance(fehler, ssl.SSLError):
-        return ("Die verschluesselte Verbindung zum Postfach kam nicht zustande - "
+        return ("Die verschlüsselte Verbindung zum Postfach kam nicht zustande - "
                 "stimmt das Verfahren (ssl oder starttls) zum Port? (" + art + ")")
     if isinstance(fehler, smtplib.SMTPException):
         return "Das Postfach hat die Mail abgelehnt (" + art + ")."
@@ -304,23 +329,28 @@ def _satz_zum_smtp_fehler(fehler: Exception) -> str:
 
 
 def sende_mail(db: Session, an: str, betreff: str, inhalt: str, *, antwort_an: str = "",
-               anhaenge: tuple[tuple[str, bytes], ...] = ()) -> tuple[bool, str]:
-    """Eine Mail senden, auf Wunsch mit PDF-Anhaengen (Dateiname, Bytes). Rueckgabe ``(gesendet, Satz)`` - der Satz nennt keine Adresse."""
+               anhaenge: tuple[tuple[str, bytes], ...] = (),
+               absender: str = "") -> tuple[bool, str]:
+    """Eine Mail senden, auf Wunsch mit PDF-Anhaengen (Dateiname, Bytes).
+
+    ``absender`` ist nur der Name, die Adresse ist immer die des Postfachs; ohne Angabe steht
+    dort der Manager. Rueckgabe ``(gesendet, Satz)`` - der Satz nennt keine Adresse.
+    """
     from email.message import EmailMessage
     from email.utils import formataddr, formatdate, make_msgid
 
     werte = einstellungen(db)
     if not werte["postfach_eingerichtet"]:
-        return False, "Es ist kein Postfach eingerichtet (Shop-Seite, Meldeweg)."
+        return False, "Es ist kein Postfach eingerichtet (Shop-Seite, Postfach)."
     if not ist_mailadresse(an):
-        return False, "Die Empfaengeradresse hat keine gueltige Form."
+        return False, "Die Empfängeradresse hat keine gültige Form."
     try:
         kennwort = _geheimnis(db, "smtp_kennwort")
     except MeldewegFehler as fehler:
         return False, str(fehler)
 
     nachricht = EmailMessage()
-    nachricht["From"] = formataddr((ABSENDERNAME, werte["smtp_absender"]))
+    nachricht["From"] = formataddr((absender or absender_manager(db), werte["smtp_absender"]))
     nachricht["To"] = an
     # Eine Antwortadresse nur, wenn sie wirklich eine andere ist: Spamfilter werten einen
     # Absender, der auf ein fremdes Postfach verweist, als Verdacht.
@@ -372,7 +402,7 @@ def _satz_zum_ntfy_fehler(fehler: Exception) -> str:
     art = type(fehler).__name__
     if isinstance(fehler, urllib.error.HTTPError):
         if fehler.code in (401, 403):
-            return "ntfy weist den Zugang ab (HTTP " + str(fehler.code) + ") - Token pruefen."
+            return "ntfy weist den Zugang ab (HTTP " + str(fehler.code) + ") - Token prüfen."
         if fehler.code == 429:
             return "ntfy bremst: zu viele Meldungen (HTTP 429)."
         return "ntfy antwortet mit HTTP " + str(fehler.code) + "."
@@ -405,12 +435,16 @@ def sende_ntfy(db: Session, titel: str, inhalt: str) -> tuple[bool, str]:
 
 # ------------------------------------------------------------------------ melde
 
-def melde(titel: str, inhalt: str, *, db: Session | None = None) -> tuple[bool, str]:
+def melde(titel: str, inhalt: str, *, db: Session | None = None,
+          ereignis: str | None = None) -> tuple[bool, str]:
     """Den Betreiber benachrichtigen: Mail an das Meldepostfach UND ntfy.
 
     ``True``, sobald EIN Weg angekommen ist - und das ist eine Entscheidung: Wer bei
     einer halben Zustellung ``False`` meldet, bekommt die Mail im naechsten Takt noch
     einmal und im uebernaechsten wieder. Was am anderen Weg schiefging, steht im Satz.
+
+    ``ereignis`` (benachrichtigung_service.EREIGNISSE): Der Betreiber waehlt je Ereignis die
+    Wege. Sind alle aus, gilt das als erledigt - sonst versuchte es der Shop ewig weiter.
 
     TITEL UND TEXT gehen unveraendert an BEIDE Wege; der Aufrufer setzt darum nichts
     hinein, was nicht auch bei ntfy stehen darf.
@@ -419,21 +453,28 @@ def melde(titel: str, inhalt: str, *, db: Session | None = None) -> tuple[bool, 
         from app.db.session import SessionLocal
 
         with SessionLocal() as eigene:
-            return melde(titel, inhalt, db=eigene)
+            return melde(titel, inhalt, db=eigene, ereignis=ereignis)
 
-    an = _lies(db, "an")
+    wege = {"mail", "handy"}
+    if ereignis is not None:
+        from app.services import benachrichtigung_service
+
+        wege = benachrichtigung_service.wege(db, ereignis)
+        if not wege:
+            return True, "Diese Meldung ist abgeschaltet."
+    an = _lies(db, "an") if "mail" in wege else ""
     teile: list[str] = []
     angekommen = False
     if an:
         ok, satz = sende_mail(db, an, titel, inhalt)
         angekommen = angekommen or ok
         teile.append("Mail: " + satz)
-    if _lies(db, "ntfy_kanal"):
+    if "handy" in wege and _lies(db, "ntfy_kanal"):
         ok, satz = sende_ntfy(db, titel, inhalt)
         angekommen = angekommen or ok
         teile.append("ntfy: " + satz)
     if not teile:
-        return False, "Kein Meldeweg eingerichtet (weder Empfaenger noch ntfy-Kanal)."
+        return False, "Kein Meldeweg eingerichtet (weder Empfänger noch ntfy-Kanal)."
     return angekommen, " ".join(teile)
 
 
@@ -470,9 +511,9 @@ def pruefe_mail(db: Session) -> tuple[bool, str]:
     betreff = str(texte.get("mail_betreff") or "Testmail")
     inhalt = str(texte.get("mail_text") or "Test.")
     if not werte["an"]:
-        ok, satz = False, "Es fehlt der Empfaenger der Meldungen - an ihn geht die Testmail."
+        ok, satz = False, "Es fehlt der Empfänger (Einstellungen, Meldungen) - an ihn geht die Testmail."
     else:
-        ok, satz = sende_mail(db, werte["an"], betreff, inhalt)
+        ok, satz = sende_mail(db, werte["an"], betreff, inhalt, absender=ABSENDER_FREIMARKEN)
     if ok:
         bereit_ok, bereit_satz = shop_service.setze_postfach_bereit(True)
         satz = satz + (" Das Postfach gilt jetzt als bereit." if bereit_ok

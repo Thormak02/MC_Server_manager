@@ -629,7 +629,7 @@ def test_pruefung_lehnt_leere_auswahl_ab(tmp_path, client):
     with SessionLocal() as db:
         quelle = _server(db, tmp_path / "q", name="Q", slug="q")
         ziel = _server(db, tmp_path / "z", name="Z", slug="z", port=25600)
-        with pytest.raises(ValueError, match="nichts zum Uebernehmen"):
+        with pytest.raises(ValueError, match="nichts zum Übernehmen"):
             ts.pruefe_transfer(quelle, ziel, welt=False, configs=False, erweiterungen=False)
 
 
@@ -897,7 +897,7 @@ def test_detailseite_zeigt_den_uebernahme_bereich(tmp_path, client):
     _login_admin(client)
     seite = client.get(f"/servers/{ziel_id}")
     assert seite.status_code == 200
-    assert "Daten von einem anderen Server uebernehmen" in seite.text
+    assert "Daten von einem anderen Server übernehmen" in seite.text
     assert 'id="transfer-source"' in seite.text
     assert "Quelle" in seite.text
 
@@ -972,7 +972,7 @@ def test_transfer_route_braucht_eine_quelle(tmp_path, client):
                           data={"source_id": "", "welt": "true"}, follow_redirects=False)
     assert antwort.status_code == 303
     seite = client.get(f"/servers/{ziel_id}")
-    assert "Quellserver auswaehlen" in seite.text
+    assert "Quellserver auswählen" in seite.text
 
 
 def test_vorschau_braucht_anmeldung(tmp_path, client):
@@ -2163,7 +2163,7 @@ def test_paper_nach_spigot_warnt(tmp_path, client):
                        port=25600)
         meldungen = ts.warnungen(quelle, ziel, welt=True)
 
-    assert any("NICHT unterstuetzt" in m for m in meldungen)
+    assert any("NICHT unterstützt" in m for m in meldungen)
 
 
 def test_modded_nach_unmodded_warnt(tmp_path, client):
@@ -2290,7 +2290,7 @@ def test_config_ordner_nur_bei_passender_familie(tmp_path, client, monkeypatch):
         meldungen = ts._uebernimm_configs(quelle, ziel)
 
     assert not (tmp_path / "z" / "config" / "paper-global.yml").exists()
-    assert any("NICHT uebernommen" in m for m in meldungen)
+    assert any("NICHT übernommen" in m for m in meldungen)
 
 
 def test_vorschau_liefert_warnungen_an_die_oberflaeche(tmp_path, client):
@@ -2310,7 +2310,7 @@ def test_vorschau_liefert_warnungen_an_die_oberflaeche(tmp_path, client):
     daten = client.get(
         f"/api/servers/{ziel_id}/transfer-preview?source_id={quell_id}").json()
     assert daten["blocker"] == []
-    assert any("NICHT unterstuetzt" in w for w in daten["warnungen"])
+    assert any("NICHT unterstützt" in w for w in daten["warnungen"])
 
 
 # =========================================================================================
@@ -3069,11 +3069,11 @@ def test_zwei_strukturen_meldung_nennt_die_altlast(tmp_path, client):
 
     # Spigot liest die eigenen Ordner -> die Unterordner sind die Altlast.
     assert "gelten dort die eigenen Ordner" in meldung
-    assert "nur die werden uebernommen" in meldung
-    assert "sind ein Rest aus einer frueheren Installation" in meldung
+    assert "nur die werden übernommen" in meldung
+    assert "sind ein Rest aus einer früheren Installation" in meldung
     # Groesse und Datum sind genannt, damit die Einschaetzung nachpruefbar ist.
     assert "KB" in meldung or "MB" in meldung or "GB" in meldung
-    assert "zuletzt geaendert" in meldung
+    assert "zuletzt geändert" in meldung
 
 
 def test_zwei_strukturen_meldung_dreht_sich_bei_paper_26x(tmp_path, client):
@@ -3091,7 +3091,7 @@ def test_zwei_strukturen_meldung_dreht_sich_bei_paper_26x(tmp_path, client):
 
     assert "gelten dort die Unterordner" in meldung
     assert "Die eigenen Ordner" in meldung
-    assert "Rest" in meldung and "frueheren Installation" in meldung
+    assert "Rest" in meldung and "früheren Installation" in meldung
 
 
 def test_kleine_ordner_werden_nicht_als_null_gemeldet(tmp_path, client):
@@ -3190,7 +3190,7 @@ def test_zwei_strukturen_ist_eine_warnung_kein_blocker(tmp_path, client):
 
     assert daten["blocker"] == [], "Der Transfer darf nicht mehr verweigert werden"
     assert any("zwei Strukturen" in w for w in daten["warnungen"])
-    assert any("nur die werden uebernommen" in w for w in daten["warnungen"])
+    assert any("nur die werden übernommen" in w for w in daten["warnungen"])
 
 
 def test_altlast_wird_beim_kopieren_ausgelassen(tmp_path, client):
@@ -3288,7 +3288,7 @@ def test_namensgleiche_datei_wird_nicht_ueberschrieben(tmp_path, client):
 
     assert (tmp_path / "world" / "DIM-1" / "data" / "raids.dat"
             ).read_bytes() == b"SCHON-DA"
-    assert any("uebersprungen" in m for m in meldungen)
+    assert any("übersprungen" in m for m in meldungen)
 
 
 def test_spigot_mit_dimensionsdaten_nach_paper(tmp_path, client, monkeypatch):
@@ -3539,3 +3539,19 @@ def test_fehlgeschlagene_aktualisierung_kippt_den_transfer_nicht(tmp_path, clien
 
     # Die Datei ist trotzdem angekommen.
     assert (tmp_path / "z" / "plugins" / "GSit.jar").is_file()
+
+
+def test_spieler_mit_zwei_staenden_brechen_die_uebernahme_nicht_ab(tmp_path, monkeypatch):
+    """Der Satz dazu griff am 25.12.2026 auf einen Schluessel zu, den es nicht gibt."""
+    from types import SimpleNamespace
+
+    from app.services import transfer_service as ts
+    from app.services import world_identity_service as wis
+
+    monkeypatch.setattr(ts, "erwartete_uuid_art", lambda server: "v4")
+    monkeypatch.setattr(wis, "baue_zuordnung", lambda *a, **k: ({"alt": "neu"}, []))
+    monkeypatch.setattr(wis, "schreibe_welt_um", lambda ordner, z: {
+        "dateien": 1, "chunks": 2, "dat": 3, "aufgeloest": ["neu"]})
+    server = SimpleNamespace(id=1, base_path=str(tmp_path))
+    meldungen = ts._passe_identitaet_an(server, server, tmp_path)
+    assert "1 Spieler hatten zwei Stände" in meldungen[0]

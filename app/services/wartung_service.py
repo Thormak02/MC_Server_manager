@@ -61,7 +61,7 @@ FRIST_AUS = 180.0
 PHASEN_VORBEREITUNG = ("vorbereitung", "export")
 PHASEN = {
     "vorbereitung": "wird vorbereitet (Warnung und Stopp)",
-    "export": "Server aus, Export der Welt laeuft",
+    "export": "Server aus, Export der Welt läuft",
     "bereit": "Server aus, Export liegt bereit",
     "fehler": "Server aus oder im Stopp, Export gescheitert",
 }
@@ -569,7 +569,7 @@ def beginne(db, server, *, minuten: int, user_id: int | None,
     from app.services import process_service
 
     if not getattr(server, "freimarken_enabled", False):
-        return False, "Eine Wartungspause gibt es nur fuer Freimarken-Server."
+        return False, "Eine Wartungspause gibt es nur für Freimarken-Server."
     try:
         minuten = min(max(int(minuten), 0), 120)
     except (TypeError, ValueError):
@@ -577,7 +577,7 @@ def beginne(db, server, *, minuten: int, user_id: int | None,
     status = str(getattr(server, "status", "") or "").strip().lower()
     with _LOCK:
         if in_wartung(server) or server.id in _VORBEREITUNG:
-            return False, "Fuer diesen Server laeuft schon eine Wartungspause."
+            return False, "Für diesen Server läuft schon eine Wartungspause."
         if status in BLOCKIERT:
             return False, (f"Der Server ist gerade im Zustand '{status}' - die Wartungspause "
                            "erst danach beginnen.")
@@ -704,8 +704,8 @@ def _vorbereiten(db, server, *, minuten: int, abbruch: Event, user_id: int | Non
         ergebnis = _exportiere(server, _stempel())
         _setze_phase(server, abbruch, phase="bereit", **ergebnis)
         _melde(server, ["Export fertig: " + ergebnis["export_anzeige"] + " (Basis "
-                        + _kurz(ergebnis["basis"]) + "). Den Ordner ueber das NAS holen, "
-                        "sichern, eine Kopie bearbeiten, als Ruecklieferung zurueckschicken."])
+                        + _kurz(ergebnis["basis"]) + "). Den Ordner über das NAS holen, "
+                        "sichern, eine Kopie bearbeiten, als Rücklieferung zurückschicken."])
     except _Abbruch:
         if laeuft and not gestoppt:
             try:
@@ -723,7 +723,7 @@ def _vorbereiten(db, server, *, minuten: int, abbruch: Event, user_id: int | Non
             pass
         except Exception:  # noqa: BLE001
             pass
-        _melde(server, [satz + " Abhilfe: 'Wartungspause beenden ohne Ruecklieferung' und "
+        _melde(server, [satz + " Abhilfe: 'Wartungspause beenden ohne Rücklieferung' und "
                                "neu beginnen."])
     finally:
         with _LOCK:
@@ -770,12 +770,12 @@ def beende_ohne_ruecklieferung(server) -> tuple[bool, str]:
     gilt danach als verworfen. Der Server bleibt aus - gestartet wird von Hand."""
     with _LOCK:
         if server.id in _EINSPIELEN:
-            return False, "Die Ruecklieferung wird gerade eingespielt - bitte warten."
+            return False, "Die Rücklieferung wird gerade eingespielt - bitte warten."
         abbruch = _VORBEREITUNG.get(server.id)
         if abbruch is not None:
             abbruch.set()
         if not in_wartung(server) and abbruch is None:
-            return False, "Fuer diesen Server laeuft keine Wartungspause."
+            return False, "Für diesen Server läuft keine Wartungspause."
         marke = eingang_service.lies_marke(eingang_wartung())
         verworfen = bool(marke and not _gemerkt(server, "eingespielt", marke["abdruck"]))
         if verworfen:
@@ -783,9 +783,9 @@ def beende_ohne_ruecklieferung(server) -> tuple[bool, str]:
                                          "basis": marke.get("basis", ""), "am": _jetzt()})
         _loesche_zustand(server)
         _anzeige_aus_locked(server.id)
-    text = "Wartungspause beendet ohne Ruecklieferung. Der Server bleibt aus - von Hand starten."
+    text = "Wartungspause beendet ohne Rücklieferung. Der Server bleibt aus - von Hand starten."
     if verworfen:
-        text += (" Die Ruecklieferung im Eingang (" + _kurz(marke["abdruck"])
+        text += (" Die Rücklieferung im Eingang (" + _kurz(marke["abdruck"])
                  + ") gilt als verworfen und wird nie eingespielt.")
     _melde(server, [text])
     return True, text
@@ -795,7 +795,7 @@ def _beende(server, grund: str) -> tuple[bool, list[str], str]:
     with _LOCK:
         _loesche_zustand(server)
         _anzeige_aus_locked(server.id)
-    satz = "Wartungspause endet ohne Aenderung an Altfurt (" + grund + ")."
+    satz = "Wartungspause endet ohne Änderung an Altfurt (" + grund + ")."
     # Die Konsole bekommt die Zeilen von start_server - hier nur das Protokoll.
     protokolliere(server, [satz])
     return True, [satz], satz
@@ -818,8 +818,8 @@ def _pruefe_eingang(server, zustand: dict | None, *,
     if marke is None:
         if _hat_inhalt(ordner):
             return "kommt_an", ("Im Eingang liegen Dateien ohne Fertig-Marke - die "
-                                "Ruecklieferung kommt noch an."), None
-        return "keine", "Keine Ruecklieferung im Eingang (data/eingang/wartung).", None
+                                "Rücklieferung kommt noch an."), None
+        return "keine", "Keine Rücklieferung im Eingang (data/eingang/wartung).", None
     if zustand is not None:
         voll = (eingang_service.vollstaendig(ordner) if frisch
                 else _vollstaendig_zwischen(ordner))
@@ -828,23 +828,23 @@ def _pruefe_eingang(server, zustand: dict | None, *,
                                 "der NAS-Abgleich kopiert noch."), marke
     eingespielt = _gemerkt(server, "eingespielt", marke["abdruck"])
     if eingespielt is not None:
-        return "eingespielt", ("Die Ruecklieferung im Eingang ist schon eingespielt ("
+        return "eingespielt", ("Die Rücklieferung im Eingang ist schon eingespielt ("
                                + str(eingespielt.get("am", "")) + ") und wird nie ein "
                                "zweites Mal eingespielt."), marke
     verworfen = _gemerkt(server, "verworfen", marke["abdruck"])
     if verworfen is not None:
-        return "verworfen", ("Die Ruecklieferung im Eingang ist verworfen ("
+        return "verworfen", ("Die Rücklieferung im Eingang ist verworfen ("
                              + str(verworfen.get("am", "")) + ") und wird nie eingespielt."), marke
     if zustand is None:
-        return "passt_nicht", ("Im Eingang liegt eine Ruecklieferung, aber fuer diesen Server "
-                               "laeuft keine Wartungspause."), marke
+        return "passt_nicht", ("Im Eingang liegt eine Rücklieferung, aber für diesen Server "
+                               "läuft keine Wartungspause."), marke
     if not zustand.get("basis") or marke.get("basis") != zustand.get("basis"):
-        return "passt_nicht", ("Die Ruecklieferung passt nicht: Ihre Basis ("
+        return "passt_nicht", ("Die Rücklieferung passt nicht: Ihre Basis ("
                                + _kurz(marke.get("basis")) + ") ist nicht der Export dieser "
                                "Wartungspause (" + _kurz(zustand.get("basis")) + ")."), marke
     if not (ordner / WELT).is_dir():
-        return "passt_nicht", "Die Ruecklieferung hat keinen Ordner " + WELT + "/.", marke
-    return ("bereit", "Ruecklieferung bereit - sie wird beim naechsten Start von Hand "
+        return "passt_nicht", "Die Rücklieferung hat keinen Ordner " + WELT + "/.", marke
+    return ("bereit", "Rücklieferung bereit - sie wird beim nächsten Start von Hand "
                       "eingespielt.", marke)
 
 
@@ -884,45 +884,45 @@ def vor_dem_start(server) -> tuple[bool, list[str], str]:
     zustand = lies_zustand(server)
     if zustand is None:
         return _absage(server, "Der Wartungszustand (" + ZUSTAND + ") ist unlesbar - "
-                               "'Wartungspause beenden ohne Ruecklieferung', dann starten.")
+                               "'Wartungspause beenden ohne Rücklieferung', dann starten.")
     if server.id in _VORBEREITUNG or zustand.get("phase") in PHASEN_VORBEREITUNG:
         return _absage(server, "Die Wartungspause wird noch vorbereitet (Warnung, Stopp, "
                                "Export) - erst danach starten.")
     stand, satz, marke = _pruefe_eingang(server, zustand, frisch=True)
     if stand == "keine":
-        return _beende(server, "keine Ruecklieferung im Eingang")
+        return _beende(server, "keine Rücklieferung im Eingang")
     if stand in ("eingespielt", "verworfen"):
-        return _beende(server, "die Ruecklieferung im Eingang ist "
+        return _beende(server, "die Rücklieferung im Eingang ist "
                                + ("schon eingespielt" if stand == "eingespielt" else "verworfen"))
     if stand == "kommt_an":
-        return _absage(server, "Die Ruecklieferung kommt noch an - gleich noch einmal starten. "
+        return _absage(server, "Die Rücklieferung kommt noch an - gleich noch einmal starten. "
                                "Nicht gestartet.")
     if stand == "passt_nicht":
         return _absage(server, satz + (" Nicht eingespielt, nicht gestartet. Abhilfe: die "
-                                       "Ruecklieferung aus dem Export dieser Wartungspause "
+                                       "Rücklieferung aus dem Export dieser Wartungspause "
                                        "neu bauen oder 'Wartungspause beenden ohne "
-                                       "Ruecklieferung'."))
+                                       "Rücklieferung'."))
     welt = weltordner(server)
     if not welt.is_dir() or eingang_service.ordner_abdruck(welt) != zustand.get("basis"):
-        return _absage(server, "Die Live-Welt Altfurt hat sich seit dem Export veraendert - "
-                               "die Ruecklieferung wuerde das ueberschreiben. Nicht "
+        return _absage(server, "Die Live-Welt Altfurt hat sich seit dem Export verändert - "
+                               "die Rücklieferung würde das überschreiben. Nicht "
                                "eingespielt, nicht gestartet. Abhilfe: 'Wartungspause beenden "
-                               "ohne Ruecklieferung', neu beginnen und die Arbeit auf dem "
+                               "ohne Rücklieferung', neu beginnen und die Arbeit auf dem "
                                "neuen Export wiederholen.")
     with _LOCK:
         if server.id in _EINSPIELEN:
-            return _absage(server, "Die Ruecklieferung wird gerade eingespielt.")
+            return _absage(server, "Die Rücklieferung wird gerade eingespielt.")
         _EINSPIELEN.add(server.id)
     try:
         zeilen = _spiele_ein(server, welt, marke)
     except Exception as fehler:  # noqa: BLE001 - nie halb einspielen und trotzdem starten
         satz = str(fehler) if isinstance(fehler, WartungFehler) else (
-            "Einspielen gescheitert (" + type(fehler).__name__ + ") - Live-Welt unveraendert.")
+            "Einspielen gescheitert (" + type(fehler).__name__ + ") - Live-Welt unverändert.")
         return _absage(server, satz + " Nicht gestartet.")
     finally:
         with _LOCK:
             _EINSPIELEN.discard(server.id)
-    satz = "Wartungspause beendet: Ruecklieferung eingespielt."
+    satz = "Wartungspause beendet: Rücklieferung eingespielt."
     protokolliere(server, [satz])
     return True, zeilen + [satz], satz
 
@@ -939,8 +939,8 @@ def _spiele_ein(server, welt: Path, marke: dict) -> list[str]:
         shutil.copytree(eingang_wartung(), zwischen)
         kopie = eingang_service.vollstaendig(zwischen)
         if kopie is None or kopie["abdruck"] != marke["abdruck"]:
-            raise WartungFehler("Die Ruecklieferung hat sich waehrend der Pruefung geaendert - "
-                                "Live-Welt unveraendert, gleich noch einmal starten.")
+            raise WartungFehler("Die Rücklieferung hat sich während der Prüfung geändert - "
+                                "Live-Welt unverändert, gleich noch einmal starten.")
         neu = zwischen / WELT
         # session.lock gehoert dem Server, nicht der Lieferung.
         for sperre in [p for p in neu.rglob(LOCK) if p.is_file()]:
@@ -961,14 +961,14 @@ def _spiele_ein(server, welt: Path, marke: dict) -> list[str]:
     except OSError as fehler:
         # Die Welt ist schon getauscht: Ein zweites Einspielen verhindert dann die Basis (die
         # Live-Welt hat sie nicht mehr) - aber die Meldung muss es sagen.
-        raise WartungFehler("Ruecklieferung eingespielt (alte Welt in " + beiseite.name
+        raise WartungFehler("Rücklieferung eingespielt (alte Welt in " + beiseite.name
                             + "), aber der Merker ist nicht geschrieben ("
                             + type(fehler).__name__ + ") - 'Wartungspause beenden ohne "
-                            "Ruecklieferung', dann starten.") from fehler
+                            "Rücklieferung', dann starten.") from fehler
     with _LOCK:
         _loesche_zustand(server)
         _anzeige_aus_locked(server.id)
-    zeilen = ["Ruecklieferung " + _kurz(marke["abdruck"]) + " eingespielt (Welt "
+    zeilen = ["Rücklieferung " + _kurz(marke["abdruck"]) + " eingespielt (Welt "
               + _kurz(abdruck) + "); die alte Welt liegt in " + beiseite.name + "."]
     # [R59] Neue Bundschilder der bearbeiteten Welt liest das Plugin beim Start selbst ein -
     # ausgeloest durch diesen Abdruck. Scheitert das Schreiben, gilt die Ruecklieferung

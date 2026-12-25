@@ -266,7 +266,7 @@ def _maybe_refetch_wrong_jar(cfg: dict) -> None:
         _DOWNLOAD_TRIED = False   # Neu-Download erlauben
     _last_start_mono = 0.0        # naechsten Reconcile SOFORT neu versuchen (kein 60s-Backoff)
     _glog("jar_refetch",
-          f"Crash auf Java {major} -> vermutlich falscher (+java8) Jar verworfen, laedt passenden Build nach")
+          f"Crash auf Java {major} -> vermutlich falscher (+java8) Jar verworfen, lädt passenden Build nach")
 
 
 def reconcile_viaproxy() -> None:
@@ -302,7 +302,7 @@ def reconcile_viaproxy() -> None:
             tail = _read_log_tail()
             _glog("crashed",
                   f"ViaProxy sofort beendet. Log-Ende: {tail}" if tail
-                  else "ViaProxy sofort beendet - keine Log-Ausgabe (Java/Jar/Args pruefen).")
+                  else "ViaProxy sofort beendet - keine Log-Ausgabe (Java/Jar/Args prüfen).")
             _maybe_refetch_wrong_jar(cfg)
         return
     # Erststart oder Backoff abgelaufen -> versuchen.

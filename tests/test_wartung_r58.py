@@ -343,7 +343,7 @@ def test_nie_zweimal_einspielen(tmp_path, daten):
     # Der NAS-Spiegel laesst die Lieferung liegen; die naechste Pause sieht sie wieder.
     _beginne(server)
     darf, _zeilen, satz = W.vor_dem_start(server)
-    assert darf and "ohne Aenderung" in satz and "schon eingespielt" in satz
+    assert darf and "ohne Änderung" in satz and "schon eingespielt" in satz
     assert E.ordner_abdruck(_welt(server)) == eingespielt
     assert len(list(Path(server.base_path).glob("altfurt-vor-wartung-*"))) == 1
 
@@ -370,7 +370,7 @@ def test_falsche_basis_abgelehnt(tmp_path, daten):
     _liefere(server, basis="f" * 64)
     assert W.ruecklieferung_stand(server)["stand"] == "passt_nicht"
     darf, _zeilen, satz = W.vor_dem_start(server)
-    assert not darf and "passt nicht" in satz and "beenden ohne Ruecklieferung" in satz
+    assert not darf and "passt nicht" in satz and "beenden ohne Rücklieferung" in satz
     assert (_welt(server) / "region" / "r.0.0.mca").read_bytes() == b"alt" * 100
     assert W.in_wartung(server) and W.anzeige_texte(server.id) is not None
 
@@ -381,7 +381,7 @@ def test_veraenderte_live_welt_abgelehnt(tmp_path, daten):
     _liefere(server, basis=zustand["basis"])
     (_welt(server) / "region" / "r.0.0.mca").write_bytes(b"handarbeit")
     darf, _zeilen, satz = W.vor_dem_start(server)
-    assert not darf and "veraendert" in satz
+    assert not darf and "verändert" in satz
     assert (_welt(server) / "region" / "r.0.0.mca").read_bytes() == b"handarbeit"
     assert W.in_wartung(server)
 
@@ -404,7 +404,7 @@ def test_ohne_ruecklieferung_endet_die_pause(tmp_path, daten):
     _beginne(server)
     assert W.ruecklieferung_stand(server)["stand"] == "keine"
     darf, _zeilen, satz = W.vor_dem_start(server)
-    assert darf and "keine Ruecklieferung" in satz
+    assert darf and "keine Rücklieferung" in satz
     assert not W.in_wartung(server)
     assert (_welt(server) / "region" / "r.0.0.mca").read_bytes() == b"alt" * 100
 

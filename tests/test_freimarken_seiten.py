@@ -143,7 +143,7 @@ def test_r50_e50_der_erste_bericht_wird_auf_der_kontenseite_als_anhalt_gezeigt(
     server_id = _aufbau(client, tmp_path, name="stichtag", port=25679)
 
     seite = " ".join(client.get("/freimarken/" + str(server_id) + "/konten").text.split())
-    assert "Je aktivem Spieler: 333 Mark (nur ein Anhalt: der erste Bericht zaehlt" in seite
+    assert "Je aktivem Spieler: 333 Mark (nur ein Anhalt: der erste Bericht zählt" in seite
 
     woche["je_aktivem_nur_tag"] = False
     seite = " ".join(client.get("/freimarken/" + str(server_id) + "/konten").text.split())
@@ -319,12 +319,12 @@ def test_die_goldschranke_ist_eine_million(client, tmp_path, monkeypatch):
                       "waehrung": "goldmark"}, follow_redirects=False)
     seite = client.get("/freimarken/" + str(server_id) + "/konten").text
 
-    assert gesendet == [], "ueber einer Million darf nichts gesendet werden"
+    assert gesendet == [], "über einer Million darf nichts gesendet werden"
     # "eine Million" ALLEIN ist keine Zusicherung [berichtigt 23.11.2026]: Der Satz steht
     # dauerhaft in der Auswahlzeile des Formulars ("Goldmark (hoechstens eine Million)") -
     # die Zeile war auch auf einer Seite OHNE jede Fehlermeldung erfuellt, und ebenso,
     # wenn dort "Hoechstens eine Milliarde" stuende. Geprueft wird darum die MELDUNG.
-    assert "Hoechstens eine Million" in seite, (
+    assert "Höchstens eine Million" in seite, (
         "die Meldung muss die Goldschranke nennen - sonst sucht der Betreiber sie um den"
         " Faktor tausend falsch")
     # Kein "eine Milliarde" nicht - der Satz gehoert der Markschranke und steht dauerhaft
@@ -514,7 +514,7 @@ def test_eine_zahl_ohne_wirkung_wird_auf_der_seite_abgewiesen(client, tmp_path):
                 follow_redirects=False)
     seite = client.get("/freimarken/" + str(server_id) + "/mitglieder").text
 
-    assert "ueber 0 liegen" in seite
+    assert "über 0 liegen" in seite
     assert "freimarken.extra.parzellen.0" not in seite
 
 
@@ -851,7 +851,7 @@ def test_was_bald_ablaeuft_steht_auf_der_seite(client, tmp_path):
                 follow_redirects=False)
     seite = client.get("/freimarken/" + str(server_id) + "/mitglieder").text
 
-    assert "naechsten Tagen ab" in seite
+    assert "nächsten Tagen ab" in seite
     assert "Finn" in seite
 
 
@@ -917,7 +917,7 @@ def test_die_diensteseite_zeigt_faecher_schmied_und_muster(client, tmp_path, mon
                     "tage": 7}})
 
     seite = " ".join(client.get("/freimarken/" + str(server_id) + "/dienste").text.split())
-    assert "2 von 5 Haeusern vermietet" in seite and "1 Spieler, 777 Mark" in seite
+    assert "2 von 5 Häusern vermietet" in seite and "1 Spieler, 777 Mark" in seite
     assert "haus_miete: 3 Buchungen, 4321 Mark" in seite
     assert "Meister" in seite and "175000 Mark" in seite
     assert "wuenschelrute" in seite and "werkzeug_ersatz: 1 Buchungen, 22 Mark" in seite

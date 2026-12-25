@@ -32,9 +32,9 @@ def _ensure_user(request: Request, db: Session):
 def _ensure_server_access(db: Session, user, server_id: int):
     server = get_server_by_id(db, server_id)
     if server is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Server not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Server nicht gefunden.")
     if not can_view_server(db, user, server):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Dafür fehlen dir die Rechte.")
     return server
 
 
@@ -136,7 +136,7 @@ def content_search(
 ):
     current_user = _ensure_user(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
 
     provider = provider.strip().lower()
     offset, limit = _normalize_paging(offset, limit)
@@ -180,7 +180,7 @@ def content_search(
         except Exception as exc:
             return JSONResponse(
                 status_code=502,
-                content={"detail": f"CurseForge Suche fehlgeschlagen: {exc}"},
+                content={"detail": f"Suche bei CurseForge fehlgeschlagen: {exc}"},
             )
     elif provider == "bukkit":
         try:
@@ -196,7 +196,7 @@ def content_search(
         except ValueError as exc:
             return JSONResponse(status_code=400, content={"detail": str(exc)})
     else:
-        raise HTTPException(status_code=400, detail="Unknown provider")
+        raise HTTPException(status_code=400, detail="Unbekannte Quelle.")
 
     total = len(results)
     page = results[offset : offset + limit]
@@ -221,7 +221,7 @@ def content_categories(
 ):
     current_user = _ensure_user(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
 
     normalized_provider = provider.strip().lower()
     try:
@@ -232,7 +232,7 @@ def content_categories(
         elif normalized_provider == "bukkit":
             categories = content_service.list_bukkit_categories(content_type)
         else:
-            return JSONResponse(status_code=400, content={"detail": "Unknown provider"})
+            return JSONResponse(status_code=400, content={"detail": "Unbekannte Quelle."})
     except ValueError as exc:
         return JSONResponse(status_code=400, content={"detail": str(exc)})
     return JSONResponse({"categories": categories})
@@ -248,7 +248,7 @@ def content_filter_options(
 ):
     current_user = _ensure_user(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
 
     normalized_provider = provider.strip().lower()
     server = None
@@ -268,7 +268,7 @@ def content_filter_options(
             mc_versions = content_service.list_bukkit_game_versions()
             loaders = content_service.list_bukkit_loader_types(content_type)
         else:
-            return JSONResponse(status_code=400, content={"detail": "Unknown provider"})
+            return JSONResponse(status_code=400, content={"detail": "Unbekannte Quelle."})
     except ValueError as exc:
         return JSONResponse(status_code=400, content={"detail": str(exc)})
     except Exception as exc:
@@ -315,7 +315,7 @@ def modrinth_versions(
 ):
     current_user = _ensure_user(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
 
     if server_id is not None:
         server = _ensure_server_access(db, current_user, server_id)
@@ -353,7 +353,7 @@ def curseforge_versions(
 ):
     current_user = _ensure_user(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
 
     if server_id is not None:
         server = _ensure_server_access(db, current_user, server_id)
@@ -379,7 +379,7 @@ def curseforge_versions(
     except Exception as exc:
         return JSONResponse(
             status_code=502,
-            content={"detail": f"CurseForge Versionsliste fehlgeschlagen: {exc}"},
+            content={"detail": f"Versionen von CurseForge nicht abrufbar: {exc}"},
         )
     return JSONResponse({"versions": versions})
 
@@ -397,7 +397,7 @@ def bukkit_versions(
 ):
     current_user = _ensure_user(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
 
     if server_id is not None:
         server = _ensure_server_access(db, current_user, server_id)
@@ -426,7 +426,7 @@ def bukkit_versions(
 def list_server_content(request: Request, server_id: int, db: Session = Depends(get_db)):
     current_user = _ensure_user(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
     server = _ensure_server_access(db, current_user, server_id)
     items = content_service.list_installed_content(db, server)
 
@@ -455,10 +455,10 @@ def list_server_content(request: Request, server_id: int, db: Session = Depends(
 async def install_content(request: Request, server_id: int, db: Session = Depends(get_db)):
     current_user = _ensure_user(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
     server = _ensure_server_access(db, current_user, server_id)
     if not can_control_server(db, current_user, server):
-        raise HTTPException(status_code=403, detail="Forbidden")
+        raise HTTPException(status_code=403, detail="Dafür fehlen dir die Rechte.")
 
     payload = await request.json()
     provider = str(payload.get("provider", "")).strip().lower()
@@ -467,7 +467,7 @@ async def install_content(request: Request, server_id: int, db: Session = Depend
     content_type = str(payload.get("content_type", "mod")).strip().lower()
 
     if not project_id or not version_id:
-        raise HTTPException(status_code=400, detail="project_id und version_id erforderlich")
+        raise HTTPException(status_code=400, detail="Projekt und Version fehlen.")
 
     if content_type == "resourcepack":
         # Resource/Texture Packs werden ueber server.properties gesetzt.
@@ -531,7 +531,7 @@ async def install_content(request: Request, server_id: int, db: Session = Depend
             db.rollback()
             return JSONResponse(status_code=400, content={"detail": str(exc)})
     else:
-        raise HTTPException(status_code=400, detail="Unknown provider")
+        raise HTTPException(status_code=400, detail="Unbekannte Quelle.")
 
     return JSONResponse(
         {
@@ -562,10 +562,10 @@ async def update_all_content(
 ):
     current_user = _ensure_user(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
     server = _ensure_server_access(db, current_user, server_id)
     if not can_control_server(db, current_user, server):
-        raise HTTPException(status_code=403, detail="Forbidden")
+        raise HTTPException(status_code=403, detail="Dafür fehlen dir die Rechte.")
 
     try:
         payload = await request.json()
@@ -606,10 +606,10 @@ async def adopt_content(request: Request, server_id: int, db: Session = Depends(
     ``recheck`` erzwingt einen erneuten Versuch auch fuer bereits als 'unmatched' markierte."""
     current_user = _ensure_user(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
     server = _ensure_server_access(db, current_user, server_id)
     if not can_control_server(db, current_user, server):
-        raise HTTPException(status_code=403, detail="Forbidden")
+        raise HTTPException(status_code=403, detail="Dafür fehlen dir die Rechte.")
 
     try:
         payload = await request.json()
@@ -637,10 +637,10 @@ async def vt_update_content(request: Request, server_id: int, db: Session = Depe
     Optional {content_id} fuer EINE Zeile; sonst alle VT-Datapacks des Servers."""
     current_user = _ensure_user(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
     server = _ensure_server_access(db, current_user, server_id)
     if not can_control_server(db, current_user, server):
-        raise HTTPException(status_code=403, detail="Forbidden")
+        raise HTTPException(status_code=403, detail="Dafür fehlen dir die Rechte.")
 
     try:
         payload = await request.json()
@@ -691,7 +691,7 @@ def vanillatweaks_categories(
 ):
     current_user = _ensure_user(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
     server = _ensure_server_access(db, current_user, server_id)
 
     from app.services import vanillatweaks_service as vt
@@ -720,10 +720,10 @@ async def vanillatweaks_install(
 ):
     current_user = _ensure_user(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
     server = _ensure_server_access(db, current_user, server_id)
     if not can_control_server(db, current_user, server):
-        raise HTTPException(status_code=403, detail="Forbidden")
+        raise HTTPException(status_code=403, detail="Dafür fehlen dir die Rechte.")
 
     try:
         payload = await request.json()
@@ -732,7 +732,7 @@ async def vanillatweaks_install(
     pack_type = str((payload or {}).get("type") or "datapacks").strip().lower()
     selection = (payload or {}).get("packs") or {}
     if not isinstance(selection, dict) or not selection:
-        raise HTTPException(status_code=400, detail="Keine Packs ausgewaehlt")
+        raise HTTPException(status_code=400, detail="Keine Packs ausgewählt")
 
     from app.services import vanillatweaks_service as vt
 
@@ -762,14 +762,14 @@ async def vanillatweaks_install(
 def delete_content(request: Request, server_id: int, content_id: int, db: Session = Depends(get_db)):
     current_user = _ensure_user(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
     server = _ensure_server_access(db, current_user, server_id)
     if not can_control_server(db, current_user, server):
-        raise HTTPException(status_code=403, detail="Forbidden")
+        raise HTTPException(status_code=403, detail="Dafür fehlen dir die Rechte.")
 
     content = db.get(InstalledContent, content_id)
     if content is None or content.server_id != server.id:
-        raise HTTPException(status_code=404, detail="Content not found")
+        raise HTTPException(status_code=404, detail="Inhalt nicht gefunden.")
 
     try:
         content_service.delete_installed_content(db, server, content, current_user.id)
@@ -792,10 +792,10 @@ async def content_ki_changelog(
     """
     current_user = _ensure_user(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
     server = _ensure_server_access(db, current_user, server_id)
     if not can_control_server(db, current_user, server):
-        raise HTTPException(status_code=403, detail="Forbidden")
+        raise HTTPException(status_code=403, detail="Dafür fehlen dir die Rechte.")
 
     try:
         payload = await request.json()
@@ -810,7 +810,7 @@ async def content_ki_changelog(
 
     if not content_id or not version_id:
         return JSONResponse(status_code=400,
-                            content={"detail": "content_id und version_id erforderlich."})
+                            content={"detail": "Eintrag und Version fehlen."})
 
     eintrag = db.get(InstalledContent, content_id)
     if eintrag is None or eintrag.server_id != server.id:

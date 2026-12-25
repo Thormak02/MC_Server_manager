@@ -157,7 +157,7 @@ def test_41e_vor_dem_start_schreibt_mit_sicherung_und_crlf(tmp_path, monkeypatch
     assert "goldmark" not in yaml.safe_load(roh)["lotterie"]["gewinne"]
     # lotterie.gewinne ist eine Sammlung (Vorgabeabgleich.SAMMLUNGEN): kein ganzer Eintrag.
     # anzeigename kommt ueber den Einmal-Nachtrag (welten.*.anzeigename) [K42].
-    assert any("1 neue Schluessel" in z for z in zeilen)
+    assert any("1 neue Schlüssel" in z for z in zeilen)
     assert any("einmal nachgetragen welten.markstadt.anzeigename: Markstadt" in z
                for z in zeilen)
     assert "topf" not in yaml.safe_load(roh)["lotterie"]["gewinne"]
@@ -315,7 +315,7 @@ def test_41e_vergebene_oder_unlesbare_welt_bleibt(tmp_path):
     server, basis = _welt_server(tmp_path)
     ordner = basis / "41e-welt" / "dimensions" / "freimarken" / "hafenwerder"
     zeilen = L.weltart_vor_dem_start(server, vergeben=lambda s, w: 3, wechsel=WECHSEL)
-    assert "3 Grundstuecke/Parzellen" in zeilen[0] and ordner.is_dir()
+    assert "3 Grundstücke/Parzellen" in zeilen[0] and ordner.is_dir()
     zeilen = L.weltart_vor_dem_start(server, vergeben=lambda s, w: 1 / 0, wechsel=WECHSEL)
     assert "antwortet nicht" in zeilen[0] and ordner.is_dir()
     # Ohne bekannten Wechsel (oder juengerer Ordner) gilt der erste Blick als passend.
@@ -421,7 +421,7 @@ def test_41e_bauseite_nicht_ueber_spielerbesitz_oder_stumme_datenbank(tmp_path):
 
     zeilen = L.bauseite_vor_dem_start(server, ordner=lieferung, ausfuehren=lauf,
                                       besitz=lambda s: 3)
-    assert "gehoert Spielern" in zeilen[0] and "3 " in zeilen[0]
+    assert "gehört Spielern" in zeilen[0] and "3 " in zeilen[0]
     zeilen = L.bauseite_vor_dem_start(server, ordner=lieferung, ausfuehren=lauf, besitz=stumm)
     assert "antwortet nicht" in zeilen[0] and "41e-weg" not in zeilen[0]
     assert laeufe == []
@@ -545,7 +545,7 @@ def test_r59_nach_einer_ruecklieferung_spielt_die_bauseite_nicht_ein(tmp_path):
                                       ausfuehren=lambda s, b: laeufe.append(1) or (0, ""),
                                       besitz=lambda s: 0)
     assert "Wartungspause" in zeilen[0] and "keine Lieferung mehr automatisch" in zeilen[0]
-    assert "loeschen" in zeilen[0]
+    assert "löschen" in zeilen[0]
     assert laeufe == []
     assert not (Path(server.base_path) / L.BAUSEITE_STAND).exists()
 
@@ -558,12 +558,12 @@ def test_r59_startcheck_nennt_die_sperre_nach_einer_ruecklieferung(tmp_path, mon
     (lieferung / L.BAUSEITE_SKRIPT).write_text("x\n", encoding="utf-8")
     monkeypatch.setattr(L, "bauseite_ordner", lambda: lieferung)
     bau = dict(L.stand(server))["Bauseite"]
-    assert bau.startswith("wird vor dem naechsten Start eingespielt")
+    assert bau.startswith("wird vor dem nächsten Start eingespielt")
     (Path(server.base_path) / L.BAUSEITE_FEHLSCHLAG).write_text(
         L.bauseite_abdruck(lieferung), encoding="utf-8")
     assert dict(L.stand(server))["Bauseite"].startswith("mit dieser Lieferung gescheitert")
     (Path(server.base_path) / L.RUECKGABE_STAND).write_text("abc\n", encoding="utf-8")
-    assert dict(L.stand(server))["Bauseite"].startswith("gesperrt seit einer Ruecklieferung")
+    assert dict(L.stand(server))["Bauseite"].startswith("gesperrt seit einer Rücklieferung")
 
 
 def test_41e_erster_abgleich_friert_keine_vorgaben_ein(tmp_path, monkeypatch):
@@ -573,7 +573,7 @@ def test_41e_erster_abgleich_friert_keine_vorgaben_ein(tmp_path, monkeypatch):
     basis = Path(server.base_path)
     vorher = (basis / L.CONFIG).read_bytes()
     zeilen = L.vor_dem_start(None, server)
-    assert not any("neue Schluessel" in z for z in zeilen)
+    assert not any("neue Schlüssel" in z for z in zeilen)
     daten = yaml.safe_load((basis / L.CONFIG).read_bytes().decode("utf-8"))
     assert "neuteil" not in daten
     # [K42, Nutzerentscheid 12.12.] Was ausgemustert.yml einmal nachtraegt, kommt auch beim
@@ -590,7 +590,7 @@ def test_41e_erster_abgleich_friert_keine_vorgaben_ein(tmp_path, monkeypatch):
     zeilen = L.vor_dem_start(None, server)
     daten = yaml.safe_load((basis / L.CONFIG).read_bytes().decode("utf-8"))
     assert daten["ganzneu"] == 41 and "neuteil" not in daten
-    assert any("1 neue Schluessel" in z and "ganzneu" in z for z in zeilen)
+    assert any("1 neue Schlüssel" in z and "ganzneu" in z for z in zeilen)
     assert vorher != (basis / L.CONFIG).read_bytes()
 
 
@@ -791,7 +791,7 @@ def test_42k_ganze_tafel_aus_der_vorgabe_und_nur_einmal(tmp_path, monkeypatch):
     zeilen = L.vor_dem_start(None, server)
     daten = yaml.safe_load((basis / L.CONFIG).read_bytes().decode("utf-8"))
     assert daten["bundesmarkt"]["herkunft"] == {"carrot": ["carrots"], "potato": ["potatoes"]}
-    assert any("bundesmarkt.herkunft: (2 Eintraege)" in z for z in zeilen)
+    assert any("bundesmarkt.herkunft: (2 Einträge)" in z for z in zeilen)
     # Der Betreiber streicht die Tafel: sie kommt nicht wieder.
     text = (basis / L.CONFIG).read_bytes().decode("utf-8")
     ohne = text[:text.index("bundesmarkt:")] + "bundesmarkt:\r\n  tagesdeckel: 5\r\n"
@@ -961,7 +961,7 @@ def test_45q_neue_art_kommt_nach_geloeschte_nicht_wieder(tmp_path):
     daten = yaml.safe_load((basis / L.GEGNER).read_text(encoding="utf-8"))
     assert daten["arten"]["gorm"] == {"stufe": "miniboss", "topf": 1300}
     assert daten["arten"]["grauschatten"]["topf"] == 500 and daten["leine"] == 30
-    assert any("neue Schluessel" in z and "arten.gorm" in z for z in zeilen)
+    assert any("neue Schlüssel" in z and "arten.gorm" in z for z in zeilen)
     # Der Betreiber loescht gorm wieder: Es kommt nicht wieder.
     (basis / L.GEGNER).write_text(live, encoding="utf-8")
     assert L.gegner_vor_dem_start(server) == []
@@ -1285,14 +1285,14 @@ def test_r60_gesperrte_bauseite_nennt_jeden_gezaehlten_eintrag(tmp_path, monkeyp
                                       ausfuehren=lambda s, b: laeufe.append(1) or (0, ""))
     text = "\n".join(zeilen)
     assert laeufe == []
-    assert "(3 Mietvertraege/Shops/Grundstuecke)" in zeilen[0]
-    assert "gezaehlt: Kistenshop freimarken:altfurt 12 -54 30 (Spielershop)" in text
-    assert "gezaehlt: Kistenshop freimarken:altfurt 10 -54 95 (Bundshop ausserhalb" in text
-    assert "gezaehlt: Ladenmiete stand-1" in text
-    assert " 0 -54 25" not in text, "Bundshop im Kasten zaehlt nicht und wird nicht genannt"
+    assert "(3 Mietverträge/Shops/Grundstücke)" in zeilen[0]
+    assert "gezählt: Kistenshop freimarken:altfurt 12 -54 30 (Spielershop)" in text
+    assert "gezählt: Kistenshop freimarken:altfurt 10 -54 95 (Bundshop ausserhalb" in text
+    assert "gezählt: Ladenmiete stand-1" in text
+    assert " 0 -54 25" not in text, "Bundshop im Kasten zählt nicht und wird nicht genannt"
     assert "hochwald" not in text
     assert "geheim-uuid" not in text
-    assert "/shop loesen" in text and "Einen Bundshop loest dieser Befehl nicht" in text
+    assert "/shop loesen" in text and "Einen Bundshop löst dieser Befehl nicht" in text
 
 
 def test_r60_rat_passt_zur_shopart(tmp_path, monkeypatch):
@@ -1311,10 +1311,10 @@ def test_r60_rat_passt_zur_shopart(tmp_path, monkeypatch):
     bund = text("Kistenshop freimarken:altfurt 1 2 3 (Bundshop ausserhalb der Orte)")
     assert "/shop loesen" not in bund
     # Ein Klick aufs Schild handelt (Shopklick) - abgebaut wird der Traegerblock.
-    assert "den Block abbauen, der das Schild an dieser Stelle traegt" in bund
+    assert "den Block abbauen, der das Schild an dieser Stelle trägt" in bund
     assert "nicht das Schild selbst" in bund
     spieler = text("Kistenshop freimarken:altfurt 1 2 3 (Spielershop)")
     assert "/shop loesen <x> <y> <z> bestaetigen" in spieler and "Bundshop" not in spieler
     miete = text("Ladenmiete stand-1")
     assert "/shop loesen" not in miete and "Bundshop" not in miete
-    assert all("spielt der naechste Start Altfurt ein" in t for t in (bund, spieler, miete))
+    assert all("spielt der nächste Start Altfurt ein" in t for t in (bund, spieler, miete))

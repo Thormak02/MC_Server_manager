@@ -162,7 +162,7 @@ def planer_takt() -> None:
     except sdb.SpielerseiteDbFehler:
         pass  # Spielerseite nicht eingerichtet oder nicht erreichbar - naechster Takt
     except Exception:  # noqa: BLE001 - der Planer darf nie sterben
-        logging.getLogger(__name__).exception("Entbannung: verwaiste Antworten nicht geraeumt")
+        logging.getLogger(__name__).exception("Entbannung: verwaiste Antworten nicht geräumt")
 
 
 # ------------------------------------------------------------------- Takt
@@ -319,7 +319,7 @@ def _pruefe_schnappschuss(zeile: dict[str, Any]) -> str:
         if str(zeile.get("stufe") or "") not in shop.stufen():
             return "Die Stufe der Mitgliedschaft ist unbekannt."
     if not ist_mailadresse(str(zeile.get("mail") or "")):
-        return "Die Mailadresse hat keine gueltige Form."
+        return "Die Mailadresse hat keine gültige Form."
     return ""
 
 
@@ -488,7 +488,8 @@ def _mail(db: Session, beleg: ShopBestellung, abschnitt: dict[str, Any],
     ok, satz = meldung_service.sende_mail(
         db, beleg.mail, shop.setze_ein(abschnitt.get("betreff") or "", werte),
         shop.setze_ein(_ohne_leere_zeilen(abschnitt.get("text") or "", werte), werte),
-        antwort_an=str(einstellungen.get("betreiber_mail") or ""), anhaenge=anhaenge)
+        antwort_an=str(einstellungen.get("betreiber_mail") or ""), anhaenge=anhaenge,
+        absender=meldung_service.ABSENDER_FREIMARKEN)
     if ok:
         _MAIL_WARTET.pop(schluessel, None)
     else:
@@ -534,7 +535,7 @@ def _melde_neue(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -
             nur = {"nummer": werte["nummer"], "art": werte["art"], "betrag": werte["betrag"]}
             ok, satz = meldung_service.melde(shop.setze_ein(meldung.get("titel") or "", nur),
                                              shop.setze_ein(meldung.get("text") or "", nur),
-                                             db=db)
+                                             db=db, ereignis="bestellung")
             if ok:
                 beleg.gemeldet_am = _jetzt()
                 db.commit()
@@ -587,7 +588,7 @@ def _melde_stornierte(db: Session, kontext: dict[str, Any], bericht: dict[str, A
                 beleg.storno_fehlversuche) + " von " + str(GRENZE_VERSUCHE) + ")")
             continue
         _vermerke_stornomail(db, beleg, "nach " + str(GRENZE_VERSUCHE) + " Versuchen "
-                             "aufgegeben - " + satz + " Bitte den Kaeufer selbst "
+                             "aufgegeben - " + satz + " Bitte den Käufer selbst "
                              "benachrichtigen.")
         _melde_betreiber(db, "stornomail", beleg)
 
@@ -659,7 +660,8 @@ def _bearbeite_erklaerungen(db: Session, kontext: dict[str, Any],
         if erklaerung.gemeldet_am is None:
             meldung = (texte.get("meldung") or {}).get(erklaerung.art) or {}
             ok, _ = meldung_service.melde(shop.setze_ein(meldung.get("titel") or "", nur),
-                                          shop.setze_ein(meldung.get("text") or "", nur), db=db)
+                                          shop.setze_ein(meldung.get("text") or "", nur), db=db,
+                                          ereignis="bestellung")
             if ok:
                 erklaerung.gemeldet_am = jetzt
                 db.commit()
@@ -675,7 +677,8 @@ def _bearbeite_erklaerungen(db: Session, kontext: dict[str, Any],
             ok, _ = meldung_service.sende_mail(
                 db, erklaerung.mail, shop.setze_ein(abschnitt.get("betreff") or "", werte),
                 shop.setze_ein(_ohne_leere_zeilen(abschnitt.get("text") or "", werte), werte),
-                antwort_an=str(einstellungen.get("betreiber_mail") or ""))
+                antwort_an=str(einstellungen.get("betreiber_mail") or ""),
+                absender=meldung_service.ABSENDER_FREIMARKEN)
             if ok:
                 erklaerung.bestaetigt_am = jetzt
             else:
@@ -767,7 +770,7 @@ def _freischalter(art: str):
     if art == "kaffeekasse":
         return None
     raise shop.ShopFehler("Die Art '" + str(art or "")[:16] + "' kennt der Takt nicht - "
-                          "keine Vertragsbestaetigung, nichts freigeschaltet.")
+                          "keine Vertragsbestätigung, nichts freigeschaltet.")
 
 
 def _stufenwechsel(db: Session, beleg: ShopBestellung) -> str:
@@ -800,8 +803,8 @@ def _stufenwechsel(db: Session, beleg: ShopBestellung) -> str:
             spaeteste = (alt.stufe, bis)
     if spaeteste is None:
         return _stufenwechsel_von_hand(db, beleg, jetzt)
-    return ("Stufenwechsel: Stufe " + spaeteste[0] + " laeuft noch bis "
-            + spaeteste[1].strftime("%d.%m.%Y %H:%M") + " UTC - bitte von Hand klaeren.")
+    return ("Stufenwechsel: Stufe " + spaeteste[0] + " läuft noch bis "
+            + spaeteste[1].strftime("%d.%m.%Y %H:%M") + " UTC - bitte von Hand klären.")
 
 
 def _stufenwechsel_von_hand(db: Session, beleg: ShopBestellung, jetzt: datetime) -> str:
@@ -842,8 +845,8 @@ def _stufenwechsel_von_hand(db: Session, beleg: ShopBestellung, jetzt: datetime)
         return ""
     ende = ("unbefristet" if spaeteste[1] is None
             else "bis " + spaeteste[1].strftime("%d.%m.%Y %H:%M") + " UTC")
-    return ("Stufenwechsel: von Hand eingetragen " + spaeteste[0] + " laeuft noch " + ende
-            + " - bitte von Hand klaeren.")
+    return ("Stufenwechsel: von Hand eingetragen " + spaeteste[0] + " läuft noch " + ende
+            + " - bitte von Hand klären.")
 
 
 def _bearbeite_eine(db: Session, beleg: ShopBestellung, kontext: dict[str, Any],
@@ -907,7 +910,7 @@ def _bearbeite_eine(db: Session, beleg: ShopBestellung, kontext: dict[str, Any],
                 werte["zustimmungen"] = chr(10).join(z for z in zeilen if z)
                 ok, satz = _mail(db, beleg, texte.get("vertrag") or {}, werte, einstellungen)
                 if not ok:
-                    _vermerke(db, beleg, "Vertragsbestaetigung: " + satz)
+                    _vermerke(db, beleg, "Vertragsbestätigung: " + satz)
                     return
                 beleg.vertragsmail_am = _jetzt()
                 db.commit()
@@ -1055,11 +1058,11 @@ def _satz_ohne_gold(goldmark: int, n_beleg: int, n_buch: int) -> str:
     nach; danach staenden genug Gutschriften da, und das Zuviel fiele nirgends auf.
     """
     if n_beleg <= 1:
-        return ("Beim Plugin steht der Beleg, aber keine Gutschrift ueber " + str(goldmark)
+        return ("Beim Plugin steht der Beleg, aber keine Gutschrift über " + str(goldmark)
                 + " Goldmark (Beleg ohne Gold) - angehalten. Bitte von Hand gutschreiben "
                 "(freimarken goldgeld) und danach 'Erneut versuchen'.")
     fehlt = max(n_beleg - n_buch, 1)
-    return ("Beim Plugin stehen fuer diesen Spieler " + str(n_beleg) + " Belege ueber "
+    return ("Beim Plugin stehen für diesen Spieler " + str(n_beleg) + " Belege über "
             + str(goldmark) + " Goldmark kurz nacheinander, aber nur " + str(n_buch)
             + " Gutschrift(en) (Beleg ohne Gold) - angehalten. Welche Bestellung ohne Gold "
             "blieb, nennt die Zeile 'BELEG OHNE GOLD' im Serverprotokoll. Bitte "
@@ -1117,18 +1120,18 @@ def _satz_wartet(beleg: ShopBestellung, vorige: ShopBestellung) -> str:
     Storno nur, solange es fuer diese gilt.
     """
     anfang = ("Wartet auf " + vorige.nummer + ": dieselben " + str(beleg.goldmark)
-              + " Goldmark fuer denselben Empfaenger - ")
+              + " Goldmark für denselben Empfänger - ")
     frei = _utc(vorige.freigeschaltet_am)
     if frei is not None:
-        satz = (anfang + "sie ist eben freigeschaltet; diese geht fruehestens "
+        satz = (anfang + "sie ist eben freigeschaltet; diese geht frühestens "
                 + (frei + ABSTAND_GOLD).strftime("%d.%m.%Y %H:%M") + " UTC hinaus, damit "
-                "Beleg und Gutschrift der vorigen nicht fuer diese zaehlen.")
+                "Beleg und Gutschrift der vorigen nicht für diese zählen.")
     else:
         satz = (anfang + "erst wenn sie freigeschaltet"
                 + (" oder storniert" if vorige.vertragsmail_am is None else "")
                 + " ist, geht diese hinaus.")
     if beleg.vertragsmail_am is None:
-        satz += " Bis dahin laesst sich diese noch stornieren."
+        satz += " Bis dahin lässt sich diese noch stornieren."
     return satz
 
 
@@ -1149,7 +1152,7 @@ def _befehl_und_erwartung(db: Session, beleg: ShopBestellung,
                               + str(shop.HOECHSTENS_GOLD) + ".")
     if beleg.art == "goldmark":
         if not shop.MUSTER_UUID.match(beleg.empfaenger or ""):
-            raise shop.ShopFehler("Der Empfaenger ist keine UUID.")
+            raise shop.ShopFehler("Der Empfänger ist keine UUID.")
         return ("freimarken freischaltung gold " + nummer + " " + beleg.empfaenger + " "
                 + str(gold), {"art": "gold", "spieler": beleg.empfaenger, "goldmark": gold})
     from app.services import code_geheimnis_service
@@ -1223,7 +1226,8 @@ def _melde_betreiber(db: Session, anlass: str, beleg: ShopBestellung) -> None:
     nur = {"nummer": beleg.nummer, "art": shop.art_name(beleg.art),
            "betrag": shop.betrag_text(beleg.preis_cent)}
     meldung_service.melde(shop.setze_ein(meldung.get("titel") or "", nur),
-                          shop.setze_ein(meldung.get("text") or "", nur), db=db)
+                          shop.setze_ein(meldung.get("text") or "", nur), db=db,
+                          ereignis="bestellung")
 
 
 def _sende(db: Session, beleg: ShopBestellung, server, befehl: str) -> bool:
@@ -1243,20 +1247,20 @@ def _sende(db: Session, beleg: ShopBestellung, server, befehl: str) -> bool:
     from app.services import audit_service, freimarken_service, process_service
 
     if beleg.bezahlt_von_user_id is None:
-        _halte_an(db, beleg, "Wer die Zahlung bestaetigt hat, ist nicht mehr bekannt - "
+        _halte_an(db, beleg, "Wer die Zahlung bestätigt hat, ist nicht mehr bekannt - "
                              "angehalten. 'Erneut versuchen' durch einen Super-Admin "
                              "sendet mit dessen Recht.")
         return False
     absage = process_service._darf_befehl(db, beleg.bezahlt_von_user_id, befehl,
                                           system_fallback=False)
     if absage:
-        _halte_an(db, beleg, "Der Bestaetiger darf die Freischaltung nicht mehr senden ("
+        _halte_an(db, beleg, "Der Bestätiger darf die Freischaltung nicht mehr senden ("
                   + absage + ") - angehalten. 'Erneut versuchen' durch einen Super-Admin "
                   "sendet mit dessen Recht.")
         return False
     if not process_service.is_running(server.id):
-        _vermerke(db, beleg, "Wartet auf den Server: " + server.name + " laeuft nicht - "
-                             "der naechste Takt versucht es wieder.")
+        _vermerke(db, beleg, "Wartet auf den Server: " + server.name + " läuft nicht - "
+                             "der nächste Takt versucht es wieder.")
         return False
     ok, meldung = process_service.send_console_command(
         db, server, befehl, beleg.bezahlt_von_user_id, system_fallback=False)
@@ -1279,7 +1283,7 @@ def _freischalten_beleg(db: Session, beleg: ShopBestellung, server) -> bool:
     if vorhanden is not None:
         if not _passt(vorhanden, erwartet):
             _halte_an(db, beleg, "Beim Plugin steht zu dieser Nummer ein Beleg mit ANDEREM "
-                                 "Inhalt - angehalten, bitte von Hand pruefen.")
+                                 "Inhalt - angehalten, bitte von Hand prüfen.")
             return False
         if erwartet["art"] == "gold":
             n_beleg, n_buch = _gold_zaehlung(server, vorhanden)
@@ -1295,7 +1299,7 @@ def _freischalten_beleg(db: Session, beleg: ShopBestellung, server) -> bool:
             # Gleich nach dem Senden kann die Buchung noch fehlen: Das Plugin legt den
             # Beleg an und bucht erst danach. Angehalten wird erst im naechsten Takt.
             _vermerke(db, beleg, "Gesendet, der Beleg steht beim Plugin - die Gutschrift "
-                                 "prueft der naechste Takt.")
+                                 "prüft der nächste Takt.")
             return False
         return True
     beleg.fehlversuche = int(beleg.fehlversuche or 0) + 1
@@ -1379,7 +1383,7 @@ def geschenkzeile(beleg: ShopBestellung) -> str:
 
     if not shop.MUSTER_NUMMER.match(beleg.nummer) or not shop.MUSTER_UUID.match(
             beleg.empfaenger or ""):
-        raise shop.ShopFehler("Die Nachricht im Spiel braucht Nummer und Empfaenger.")
+        raise shop.ShopFehler("Die Nachricht im Spiel braucht Nummer und Empfänger.")
     felder = ["1" if beleg.geschenk else "0", _was_text(beleg),
               beleg.geschenk_von if beleg.geschenk else "",
               "1" if beleg.geschenk and beleg.geschenk_von_gast else "0",
@@ -1609,9 +1613,9 @@ def _freischalten_mitglied(db: Session, beleg: ShopBestellung, server) -> bool:
     from app.services import freimarken_mitglied_service as fms
 
     if not shop.MUSTER_UUID.match(beleg.empfaenger or ""):
-        raise shop.ShopFehler("Der Empfaenger ist keine UUID.")
+        raise shop.ShopFehler("Der Empfänger ist keine UUID.")
     if not 1 <= int(beleg.tage or 0) <= shop.HOECHSTENS_TAGE:
-        raise shop.ShopFehler("Die Laufzeit der Mitgliedschaft ist ungueltig.")
+        raise shop.ShopFehler("Die Laufzeit der Mitgliedschaft ist ungültig.")
     knoten = _knoten_der_bestellung(beleg)
     if not knoten:
         _halte_an(db, beleg, "Der Artikel nennt keine Rechte - es gibt nichts freizuschalten.")
@@ -1650,7 +1654,7 @@ def _freischalten_mitglied(db: Session, beleg: ShopBestellung, server) -> bool:
                 befehl = fms.mitgliedsbefehl(beleg.nummer, beleg.empfaenger, recht,
                                              ziel[recht])
             except fms.MitgliedFehler as fehler:
-                raise shop.ShopFehler("Die Rechtezeile laesst sich nicht bauen: "
+                raise shop.ShopFehler("Die Rechtezeile lässt sich nicht bauen: "
                                       + str(fehler)) from fehler
             # Ein Ende, das schon vorbei ist, schaltet nichts frei: Der Server lag laenger
             # als die Laufzeit still. Nicht senden - der Betreiber muss es sehen.
@@ -1666,7 +1670,7 @@ def _freischalten_mitglied(db: Session, beleg: ShopBestellung, server) -> bool:
                     continue
                 _halte_an(db, beleg, "Beim Plugin steht zu dieser Nummer und " + recht
                           + " ein Beleg mit ANDEREM Spieler oder Ende - angehalten, bitte "
-                            "von Hand pruefen.")
+                            "von Hand prüfen.")
                 return False
             if not _sende(db, beleg, server, befehle[recht]):
                 return False
@@ -1684,11 +1688,11 @@ def _freischalten_mitglied(db: Session, beleg: ShopBestellung, server) -> bool:
         beleg.fehlversuche = int(beleg.fehlversuche or 0) + 1
         if beleg.fehlversuche >= GRENZE_VERSUCHE:
             _halte_an(db, beleg, "Gesendet, aber das Plugin hat nach " + str(GRENZE_VERSUCHE)
-                      + " Versuchen keinen Beleg fuer " + ", ".join(fehlen) + " angelegt - "
+                      + " Versuchen keinen Beleg für " + ", ".join(fehlen) + " angelegt - "
                       "angehalten. Der Ausgang steht in der Serverkonsole hinter 'Mitglied "
                       + beleg.nummer + "'.")
         else:
-            _vermerke(db, beleg, "Gesendet, aber noch kein Beleg beim Plugin fuer "
+            _vermerke(db, beleg, "Gesendet, aber noch kein Beleg beim Plugin für "
                       + ", ".join(fehlen) + " (Versuch " + str(beleg.fehlversuche)
                       + " von " + str(GRENZE_VERSUCHE) + ").")
         return False
@@ -1799,7 +1803,7 @@ def _ziehe_angehaengte_vor(db: Session, beleg: ShopBestellung, server) -> list[s
         # Haltegrund) bleibt stehen.
         anderer.hinweis = ("Vorgezogen auf " + neu.strftime("%d.%m.%Y %H:%M")
                            + " UTC: Die Bestellung " + beleg.nummer + ", an die sie "
-                           "angehaengt war, wurde zurueckgenommen.")[:300]
+                           "angehängt war, wurde zurückgenommen.")[:300]
     # [P24] Die geaenderten Knoten bleiben AM zurueckgenommenen Beleg stehen - im selben
     # Commit wie das Vorziehen, damit kein Fenster bleibt, in dem B schon vorgezogen ist,
     # A die Knoten aber nicht kennt. Scheitert das Senden, findet die Wiederholung B nicht
@@ -1890,13 +1894,13 @@ def nimm_zurueck(db: Session, nummer: str, user_id: int) -> tuple[bool, str]:
     plan = _plan_lesen(beleg)
     if beleg.freigeschaltet_am is None and not plan:
         return False, ("Die Bestellung ist noch nicht freigeschaltet - stornieren statt "
-                       "zuruecknehmen.")
+                       "zurücknehmen.")
     # Ohne gespeicherten Plan (Altbestand) die Knoten des Artikels - sonst liefe die
     # Schleife unten leer, und "Zurueckgenommen" stuende da, ohne dass etwas hinausging.
     alle_knoten = sorted(plan) or sorted(_knoten_der_bestellung(beleg))
     if not alle_knoten:
         return False, ("Die Bestellung nennt keine Rechte - beim Plugin ist nichts "
-                       "zurueckzunehmen. Bitte von Hand pruefen.")
+                       "zurückzunehmen. Bitte von Hand prüfen.")
     server = _server_fuer(db, beleg)
     if server is None:
         return False, "Es ist kein Shop-Server eingestellt."
@@ -1945,13 +1949,13 @@ def nimm_zurueck(db: Session, nummer: str, user_id: int) -> tuple[bool, str]:
             except fms.MitgliedFehler as fehler:
                 fehler_je_knoten.append(knoten + ": " + str(fehler))
     if fehler_je_knoten:
-        return False, ("Zurueckgenommen im Manager, beim Plugin aber NICHT vollstaendig - "
+        return False, ("Zurückgenommen im Manager, beim Plugin aber NICHT vollständig - "
                        "nicht gesetzt: " + " | ".join(fehler_je_knoten)
                        + (" Gesetzt: " + " ".join(saetze) if saetze else "")
-                       + " Der Knopf laesst sich wiederholen.")
+                       + " Der Knopf lässt sich wiederholen.")
     audit_service.log_action(db, action=AKTION_RUECKNAHME, user_id=user_id,
-                             server_id=server.id, details="zurueckgenommen: " + beleg.nummer)
-    return True, "Zurueckgenommen: " + " ".join(saetze)
+                             server_id=server.id, details="zurückgenommen: " + beleg.nummer)
+    return True, "Zurückgenommen: " + " ".join(saetze)
 
 
 # ----------------------------------------------------------------- 5. Spiegeln

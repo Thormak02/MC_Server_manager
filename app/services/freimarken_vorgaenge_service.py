@@ -44,7 +44,7 @@ GEDENK_ARTEN = {"tafel": "Gedenktafel", "statue": "Statue"}
 # Festablage: GEPLANT, LAEUFT, VORBEI, ABGESAGT.
 FEST_ZUSTAENDE = {
     "geplant": "geplant",
-    "laeuft": "laeuft",
+    "laeuft": "läuft",
     "vorbei": "vorbei",
     "abgesagt": "abgesagt",
 }

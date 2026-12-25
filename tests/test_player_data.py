@@ -122,7 +122,7 @@ def test_zugangslisten_werden_uebernommen(tmp_path, client):
     assert (ziel / "ops.json").is_file()
     banns = json.loads((ziel / "banned-players.json").read_text(encoding="utf-8"))
     assert banns[0]["name"] == "Stoerer"
-    assert meldungen and "uebernommen" in meldungen[0]
+    assert meldungen and "übernommen" in meldungen[0]
 
 
 def test_fehlende_zugangslisten_werden_gemeldet(tmp_path, client):

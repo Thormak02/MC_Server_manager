@@ -1,4 +1,5 @@
 import calendar as pycalendar
+import json
 from datetime import date, datetime, timedelta
 from typing import Annotated
 
@@ -43,28 +44,54 @@ def _parse_optional_int(raw: str | None, *, field_name: str) -> int | None:
     try:
         return int(stripped)
     except ValueError as exc:
-        raise ValueError(f"Ungueltiger Integer fuer {field_name}.") from exc
+        raise ValueError("Bitte gib bei Minuten, Tag und Sekunden eine ganze Zahl ein.") from exc
 
 
 def _parse_required_date(raw: str | None) -> date:
     value = (raw or "").strip()
     if not value:
-        raise ValueError("Bitte ein Datum waehlen.")
+        raise ValueError("Bitte ein Datum wählen.")
     try:
         return datetime.strptime(value, "%Y-%m-%d").date()
     except ValueError as exc:
-        raise ValueError("Ungueltiges Datum. Erwartet: YYYY-MM-DD.") from exc
+        raise ValueError("Ungültiges Datum. Erwartet: YYYY-MM-DD.") from exc
 
 
 def _parse_required_time(raw: str | None) -> tuple[int, int]:
     value = (raw or "").strip()
     if not value:
-        raise ValueError("Bitte eine Uhrzeit waehlen.")
+        raise ValueError("Bitte eine Uhrzeit wählen.")
     try:
         parsed = datetime.strptime(value, "%H:%M")
         return parsed.hour, parsed.minute
     except ValueError as exc:
-        raise ValueError("Ungueltige Uhrzeit. Erwartet: HH:MM.") from exc
+        raise ValueError("Ungültige Uhrzeit. Erwartet: HH:MM.") from exc
+
+
+def _job_angaben(payload: str | None) -> str:
+    """Die gespeicherten Angaben einer Aufgabe in einem Satz, fuer die Liste."""
+    try:
+        werte = json.loads(payload or "{}")
+    except ValueError:
+        return payload or ""
+    if not isinstance(werte, dict):
+        return payload or ""
+    umfang = {"full": "Alles", "world": "Nur die Welt", "config": "Nur Einstellungen"}
+    vorher = {"save_all": "Welt vorher zwischenspeichern", "stop_start": "Server dafür stoppen"}
+    teile = []
+    if werte.get("command"):
+        teile.append(str(werte["command"]))
+    if werte.get("backup_scope"):
+        teile.append(umfang.get(werte["backup_scope"], str(werte["backup_scope"])))
+    if werte.get("pre_action") in vorher:
+        teile.append(vorher[werte["pre_action"]])
+    if werte.get("backup_name"):
+        teile.append(f"Name: {werte['backup_name']}")
+    if werte.get("delay_seconds"):
+        teile.append(f"{werte['delay_seconds']} Sekunden Wartezeit")
+    if werte.get("warning_message"):
+        teile.append(f"Warnung: {werte['warning_message']}")
+    return ", ".join(teile)
 
 
 def _build_schedule_expression(
@@ -81,13 +108,13 @@ def _build_schedule_expression(
     if mode in {"advanced", "cron", "raw"}:
         expression = (schedule_expression or "").strip()
         if not expression:
-            raise ValueError("Zeitplan fehlt. Bitte Cron/Interval eintragen.")
+            raise ValueError("Bitte trage einen eigenen Zeitplan ein.")
         return expression
 
     if mode == "interval":
         minutes = _parse_optional_int(interval_minutes, field_name="interval_minutes")
         if minutes is None or minutes <= 0:
-            raise ValueError("Intervall muss mindestens 1 Minute sein.")
+            raise ValueError("Bitte gib mindestens 1 Minute an.")
         return f"interval:{minutes * 60}"
 
     target_date = _parse_required_date(planner_date)
@@ -112,7 +139,7 @@ def _build_schedule_expression(
             try:
                 cron_weekday = int(selected_weekday)
             except ValueError as exc:
-                raise ValueError("Ungueltiger Wochentag.") from exc
+                raise ValueError("Ungültiger Wochentag.") from exc
             if cron_weekday < 0 or cron_weekday > 6:
                 raise ValueError("Wochentag muss zwischen 0 (So) und 6 (Sa) liegen.")
         else:
@@ -127,7 +154,7 @@ def _build_schedule_expression(
             raise ValueError("Monatstag muss zwischen 1 und 31 liegen.")
         return f"{minute} {hour} {month_day} * *"
 
-    raise ValueError(f"Unbekannter Scheduling-Modus: {mode}")
+    raise ValueError(f"Unbekannte Planungsart: {mode}")
 
 
 def _parse_calendar_month(request: Request) -> tuple[int, int]:
@@ -320,11 +347,12 @@ def schedules_page(
         build_context(
             request,
             current_user=current_user,
-            page_title=f"Scheduling: {server.name}",
+            page_title=f"Zeitpläne: {server.name}",
             server=server,
             jobs=jobs,
             history=history,
             job_types=job_types,
+            job_angaben={job.id: _job_angaben(job.command_payload) for job in jobs},
             can_manage=can_control_server(db, current_user, server),
             schedule_calendar=calendar_view,
             schedule_defaults={
@@ -393,7 +421,7 @@ def create_schedule_action(
         if backup_name and backup_name.strip():
             payload["backup_name"] = backup_name.strip()
     if normalized_type == "command" and not payload.get("command"):
-        push_flash(request, "Bei job_type=command ist ein Command erforderlich.", "error")
+        push_flash(request, "Bitte gib den Befehl ein, der ausgeführt werden soll.", "error")
         return RedirectResponse(url=f"/servers/{server_id}/schedules", status_code=303)
 
     try:
@@ -433,7 +461,7 @@ def create_schedule_action(
         db, action="schedule.create", user_id=current_user.id, server_id=server.id,
         details=f"typ={normalized_type} ausdruck={computed_schedule_expression} "
                 f"job={job.id}")
-    push_flash(request, "Job angelegt.", "success")
+    push_flash(request, "Aufgabe angelegt.", "success")
     return RedirectResponse(url=f"/servers/{server_id}/schedules", status_code=303)
 
 
@@ -456,10 +484,10 @@ def toggle_schedule_action(
 
     job = get_job(db, job_id)
     if not job or job.server_id != server_id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Diese Aufgabe gibt es nicht mehr.")
 
     set_job_enabled(db, job, not job.is_enabled)
-    push_flash(request, "Job-Status aktualisiert.", "success")
+    push_flash(request, "Aufgabe eingeschaltet." if job.is_enabled else "Aufgabe pausiert.", "success")
     return RedirectResponse(url=f"/servers/{server_id}/schedules", status_code=303)
 
 
@@ -482,7 +510,7 @@ def run_schedule_now_action(
 
     job = get_job(db, job_id)
     if not job or job.server_id != server_id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Diese Aufgabe gibt es nicht mehr.")
 
     ok, message = run_job_now(db, job)
     push_flash(request, message, "success" if ok else "error")
@@ -508,8 +536,8 @@ def delete_schedule_action(
 
     job = get_job(db, job_id)
     if not job or job.server_id != server_id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Diese Aufgabe gibt es nicht mehr.")
 
     delete_job(db, job)
-    push_flash(request, "Job geloescht.", "success")
+    push_flash(request, "Aufgabe gelöscht.", "success")
     return RedirectResponse(url=f"/servers/{server_id}/schedules", status_code=303)

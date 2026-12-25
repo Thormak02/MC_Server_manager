@@ -260,7 +260,7 @@ def test_gesperrtes_feld_steht_mit_begruendung_auf_der_seite(client, tmp_path):
     antwort = client.get("/freimarken/" + str(server_id) + "/wirtschaft")
     assert antwort.status_code == 200
     assert "hoechstzahl" in antwort.text
-    assert "Nicht aenderbar" in antwort.text
+    assert "Nicht änderbar" in antwort.text
     assert "Rangleiter" in antwort.text, "der Grund muss dastehen"
 
 
@@ -287,7 +287,7 @@ def test_kaputte_datei_wird_gemeldet_und_nicht_angefasst(client, tmp_path):
 
     antwort = client.get("/freimarken/" + str(server_id) + "/wirtschaft")
     assert antwort.status_code == 200
-    assert "kein gueltiges YAML" in antwort.text
+    assert "kein gültiges YAML" in antwort.text
     assert datei.read_bytes() == vorher
 
 

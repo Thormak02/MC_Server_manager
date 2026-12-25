@@ -280,8 +280,8 @@ def analysiere(db: Session, *, user: User, server: Server, zeilen: list[str],
         zusatzauftrag=(
             f"Der Server ist {server.server_type} {server.mc_version}. "
             f"Beziehe dich auf Zeilen aus dem Log, wenn du eine Ursache nennst, damit sie "
-            f"nachpruefbar ist. Steht die Ursache nicht im Ausschnitt, sage das - der Log "
-            f"wurde gekuerzt."),
+            f"nachprüfbar ist. Steht die Ursache nicht im Ausschnitt, sage das - der Log "
+            f"wurde gekürzt."),
         max_tokens=2048)
 
     ergebnis["auswahl"] = angaben
@@ -297,6 +297,6 @@ def analysiere(db: Session, *, user: User, server: Server, zeilen: list[str],
                      f"{angaben['fehlerstellen']} davon gesehen.")
         if angaben.get("nur_kopf_und_ende_gelesen"):
             text += (" Der Log ist so lang, dass nur Kopf und Ende eingelesen wurden - "
-                     "was in der Mitte stand, konnte nicht geprueft werden.")
+                     "was in der Mitte stand, konnte nicht geprüft werden.")
         ergebnis.setdefault("hinweise", []).append(text)
     return ergebnis

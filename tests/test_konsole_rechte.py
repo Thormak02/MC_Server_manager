@@ -706,7 +706,7 @@ def test_zeitplan_nimmt_lp_nur_vom_super_admin_an(client, tmp_path, rolle, angen
                            schedule_expression="0 4 * * *",
                            command_payload={"command": _LP_JOB},
                            created_by_user_id=person.id)
-            assert str(fehler.value).startswith("Dafuer braucht es Super-Admin-Rechte: 'lp'")
+            assert str(fehler.value).startswith("Dafür braucht es Super-Admin-Rechte: 'lp'")
         anzahl = db.scalar(select(func.count()).select_from(ScheduledJob))
     assert anzahl == (1 if angenommen else 0)
 
@@ -732,7 +732,7 @@ def test_moderator_liest_keinen_widerspruch(client, tmp_path):
         with pytest.raises(aas.AgentFehler) as agent:
             aas._pruefe_konsolenbefehl(db, person, server, {"befehl": _LP_JOB})
 
-    assert konsole.startswith("Dafuer braucht es Super-Admin-Rechte: 'lp'")
+    assert konsole.startswith("Dafür braucht es Super-Admin-Rechte: 'lp'")
     assert str(zeitplan.value) == konsole
     assert str(agent.value) == konsole
 
@@ -831,7 +831,7 @@ def test_ein_alter_lp_job_scheitert_sichtbar(client, tmp_path):
             JobHistory.scheduled_job_id == job.id)))
 
     assert ok is False
-    assert meldung.startswith("Dafuer braucht es Super-Admin-Rechte: 'lp'")
+    assert meldung.startswith("Dafür braucht es Super-Admin-Rechte: 'lp'")
     assert [(z.status, z.message) for z in verlauf] == [("error", meldung)]
 
 

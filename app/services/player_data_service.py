@@ -176,8 +176,8 @@ def uebernimm_zugangslisten(quell_base: Path, ziel_base: Path) -> list[str]:
         except OSError:
             continue
     if not uebernommen:
-        return ["Der Quellserver hat keine Zugangslisten - uebersprungen."]
-    return [f"Zugangslisten uebernommen: {', '.join(uebernommen)}. Die managerweiten Listen "
+        return ["Der Quellserver hat keine Zugangslisten - übersprungen."]
+    return [f"Zugangslisten übernommen: {', '.join(uebernommen)}. Die managerweiten Listen "
             f"setzen sich beim Serverstart weiter durch."]
 
 
@@ -217,12 +217,12 @@ def stelle_plugin_daten_um(server_base: Path, zuordnung: dict[str, str]) -> list
         meldungen.append(
             f"Plugin-Daten auf die neuen UUIDs umgestellt: {treffer_gesamt} Stelle(n) in "
             f"{dateien} Datei(en), {len(umbenannt)} Datei(en) umbenannt - damit bleiben "
-            f"Raenge, Heimatpunkte, Guthaben und Todeskisten zugeordnet.")
+            f"Ränge, Heimatpunkte, Guthaben und Todeskisten zugeordnet.")
     if datenbanken:
         meldungen.append(
             f"NICHT umgestellt, weil es Datenbanken sind: {', '.join(sorted(datenbanken)[:5])}"
             f"{' ...' if len(datenbanken) > 5 else ''}. Spielerdaten darin (z.B. LuckPerms, "
-            f"CoreProtect) tragen weiter die alten UUIDs und muessen von Hand oder mit dem "
+            f"CoreProtect) tragen weiter die alten UUIDs und müssen von Hand oder mit dem "
             f"Werkzeug des Plugins umgestellt werden.")
     return meldungen
 
@@ -308,4 +308,4 @@ def pruefe_zugangslisten_uuid_art(server_base: Path, erwartet: str) -> list[str]
         return []
     return [f"In den Zugangslisten des Zielservers stehen UUIDs der anderen Anmeldeart "
             f"({', '.join(unpassend[:5])}{' ...' if len(unpassend) > 5 else ''}). Diese "
-            f"Eintraege greifen dort nicht."]
+            f"Einträge greifen dort nicht."]

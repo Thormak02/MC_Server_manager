@@ -820,7 +820,7 @@ def test_start_server_allows_restarting_only_for_internal_restart(client, tmp_pa
             allow_restarting=True,
         )
         assert ok is True
-        assert "Initialisierung laeuft" in message
+        assert "Initialisierung läuft" in message
         db.refresh(server)
         assert server.status == "starting"
 

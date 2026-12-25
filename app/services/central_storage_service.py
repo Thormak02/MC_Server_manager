@@ -169,9 +169,9 @@ def probe_now(root: str) -> tuple[bool, str]:
         is_unc = _share_root(root) is not None
         hint = ""
         if is_unc and conn is None:
-            hint = " -> Trage NAS-Benutzer + Passwort ein (die Freigabe verlangt eine Anmeldung, dieselben Daten wie fuers Z:-Laufwerk)."
+            hint = " -> Trage NAS-Benutzer + Passwort ein (die Freigabe verlangt eine Anmeldung, dieselben Daten wie fürs Z:-Laufwerk)."
         elif is_unc and conn not in (0, 85):
-            hint = f" -> NAS-Anmeldung fehlgeschlagen (Code {conn}): Benutzer/Passwort pruefen."
+            hint = f" -> NAS-Anmeldung fehlgeschlagen (Code {conn}): Benutzer/Passwort prüfen."
         return False, f"Kein Schreibzugriff auf {target}: {exc}{hint}"
 
 

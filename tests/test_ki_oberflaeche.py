@@ -147,7 +147,7 @@ def test_das_hauptformular_allein_schaltet_die_auskunft_nicht_ein(client):
 
 
 @pytest.mark.parametrize("modell, meldung", [
-    ("claude-opus-5-5", "fuer diese Funktion gesperrt"),
+    ("claude-opus-5-5", "für diese Funktion gesperrt"),
     ("gpt-9-boese<b>", "unbekanntes Modell abgewiesen"),
 ])
 def test_opus_und_unbekannte_modelle_werden_abgewiesen(client, modell, meldung):

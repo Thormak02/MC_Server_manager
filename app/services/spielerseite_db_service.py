@@ -280,7 +280,7 @@ def pruefe_satz(sql: str, *, schreiben: bool) -> str:
     for tabelle in genannt:
         if tabelle not in TABELLEN_LESEN:
             raise SpielerseiteDbFehler(
-                "Die Tabelle " + tabelle + " gehoert nicht zu dem, was der Manager in "
+                "Die Tabelle " + tabelle + " gehört nicht zu dem, was der Manager in "
                 "der Spielerseite sehen darf.")
     return gesaeubert
 
@@ -401,7 +401,7 @@ def _satz_zum_fehler(fehler: Exception, zugang: Zugang | None) -> str:
         return ("Die Datenbank " + ziel + " weist den Zugang des Managers ab. "
                 "Benutzer oder Kennwort in manager_zugang.properties stimmen nicht.")
     if "command denied" in kurz or "1142" in kurz:
-        return ("Das Konto des Managers darf diesen Satz in " + ziel + " nicht ausfuehren "
+        return ("Das Konto des Managers darf diesen Satz in " + ziel + " nicht ausführen "
                 "- die Rechte richtet spielerseite/skripte ein.")
     if "Unknown database" in kurz or "1049" in kurz:
         return "Das Schema " + ziel + " gibt es nicht."
@@ -414,7 +414,7 @@ def _satz_zum_fehler(fehler: Exception, zugang: Zugang | None) -> str:
     # VOR der Frage nach "timeout": "Lock wait timeout" ist keine stumme Datenbank.
     if _fehlernummer(fehler) in (1205, 1213) or "Deadlock" in kurz or "Lock wait" in kurz:
         return ("Die Datenbank " + ziel + " hat den Satz wegen einer gleichzeitigen "
-                "Aenderung zurueckgerollt - geschrieben ist nichts, und ein neuer Versuch "
+                "Änderung zurückgerollt - geschrieben ist nichts, und ein neuer Versuch "
                 "ist sicher.")
     if "timed out" in kurz.lower() or "timeout" in art.lower():
         return ("Die Datenbank " + ziel + " antwortet nicht innerhalb von "

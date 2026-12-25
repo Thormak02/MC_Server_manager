@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
+{% set zustaende = {"running": "läuft", "stopped": "gestoppt", "offline": "gestoppt", "starting": "startet", "stopping": "stoppt",
+    "restarting": "startet neu", "crashed": "abgestürzt", "error": "Fehler", "backup_running": "Backup läuft",
+    "provisioning": "wird eingerichtet", "sleeping": "schläft"} %}
 <h1>Systemstatus</h1>
 
 <section
@@ -8,36 +11,72 @@
     data-process-endpoint="/api/system/processes"
     data-interval="5000"
     data-limit="{{ process_limit }}"
-    class="grid grid-4">
-    <article class="card">
-        <h2>CPU Host</h2>
-        <p class="metric" id="system-host-cpu">{{ "%.1f"|format(summary.host.cpu_percent or 0.0) }}%</p>
-    </article>
-    <article class="card">
-        <h2>RAM Host</h2>
-        <p class="metric" id="system-host-ram">{{ "%.1f"|format(summary.host.memory_percent or 0.0) }}%</p>
-    </article>
-    <article class="card">
-        <h2>Managed Server</h2>
-        <p class="metric"><span id="system-managed-running">{{ summary.managed_running }}</span>/<span id="system-managed-total">{{ summary.managed_total }}</span></p>
-    </article>
-    <article class="card">
-        <h2>Generiert</h2>
-        <p class="metric" id="system-generated-at" style="font-size: 1rem;">{{ summary.generated_at }}</p>
-    </article>
+    class="card kennzahlen">
+    <div>
+        <span class="muted">CPU des PCs</span>
+        <strong id="system-host-cpu">{{ "%.1f"|format(summary.host.cpu_percent or 0.0) }}%</strong>
+    </div>
+    <div>
+        <span class="muted">RAM des PCs</span>
+        <strong id="system-host-ram">{{ "%.1f"|format(summary.host.memory_percent or 0.0) }}%</strong>
+    </div>
+    <div>
+        <span class="muted">Server laufend</span>
+        <strong><span id="system-managed-running">{{ summary.managed_running }}</span>/<span id="system-managed-total">{{ summary.managed_total }}</span></strong>
+    </div>
+    <div>
+        <span class="muted">Stand</span>
+        <strong id="system-generated-at">{{ summary.generated_at }}</strong>
+    </div>
 </section>
 
 <section class="card">
-    <h2>Datentraeger</h2>
+    <h2>Server</h2>
     <table>
         <thead>
             <tr>
-                <th>Device</th>
-                <th>Mount</th>
-                <th>FS</th>
-                <th>Total</th>
-                <th>Used</th>
-                <th>Free</th>
+                <th>Server</th>
+                <th>Zustand</th>
+                <th>Prozess-Nr.</th>
+                <th>CPU</th>
+                <th>RAM</th>
+                <th>Läuft seit</th>
+            </tr>
+        </thead>
+        <tbody id="system-managed-body">
+            {% for row in managed %}
+            <tr>
+                <td><a href="/servers/{{ row.server_id }}">{{ row.server_name }}</a></td>
+                <td>{{ zustaende.get(row.status, row.status) }}</td>
+                <td>{{ row.pid or "-" }}</td>
+                <td>{{ "%.1f"|format(row.cpu_percent or 0.0) }}%</td>
+                <td>{{ "%.1f"|format(row.memory_mb or 0.0) }} MB</td>
+                <td>
+                    {% if row.uptime_seconds is not none %}
+                    {{ (row.uptime_seconds // 60)|int }} min
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6">Noch keine Server.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="card">
+    <h2>Laufwerke</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Laufwerk</th>
+                <th>Pfad</th>
+                <th>Format</th>
+                <th>Gesamt</th>
+                <th>Belegt</th>
+                <th>Frei</th>
                 <th>Auslastung</th>
             </tr>
         </thead>
@@ -53,56 +92,20 @@
                 <td>{{ "%.1f"|format(disk.percent) }}%</td>
             </tr>
             {% else %}
-            <tr><td colspan="7">Keine Datentraegerinfos verfuegbar.</td></tr>
+            <tr><td colspan="7">Keine Angaben zu Laufwerken.</td></tr>
             {% endfor %}
         </tbody>
     </table>
 </section>
 
-<section class="card">
-    <h2>Managed Prozesse</h2>
+<details class="card aufklapp">
+    <summary>Programme auf dem PC (die {{ process_limit }} größten)</summary>
     <table>
         <thead>
             <tr>
-                <th>Server</th>
-                <th>Status</th>
-                <th>PID</th>
-                <th>CPU</th>
-                <th>RAM</th>
-                <th>Uptime</th>
-            </tr>
-        </thead>
-        <tbody id="system-managed-body">
-            {% for row in managed %}
-            <tr>
-                <td><a href="/servers/{{ row.server_id }}">{{ row.server_name }}</a></td>
-                <td>{{ row.status }}</td>
-                <td>{{ row.pid or "-" }}</td>
-                <td>{{ "%.1f"|format(row.cpu_percent or 0.0) }}%</td>
-                <td>{{ "%.1f"|format(row.memory_mb or 0.0) }} MB</td>
-                <td>
-                    {% if row.uptime_seconds is not none %}
-                    {{ (row.uptime_seconds // 60)|int }} min
-                    {% else %}
-                    -
-                    {% endif %}
-                </td>
-            </tr>
-            {% else %}
-            <tr><td colspan="6">Keine managed Prozesse.</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</section>
-
-<section class="card">
-    <h2>Host Prozesse (Top {{ process_limit }})</h2>
-    <table>
-        <thead>
-            <tr>
-                <th>PID</th>
+                <th>Prozess-Nr.</th>
                 <th>Name</th>
-                <th>User</th>
+                <th>Konto</th>
                 <th>CPU</th>
                 <th>RAM</th>
             </tr>
@@ -117,9 +120,33 @@
                 <td>{{ "%.1f"|format(proc.memory_mb or 0.0) }} MB</td>
             </tr>
             {% else %}
-            <tr><td colspan="5">Keine Prozessdaten verfuegbar.</td></tr>
+            <tr><td colspan="5">Keine Angaben zu Programmen.</td></tr>
             {% endfor %}
         </tbody>
     </table>
-</section>
+</details>
+
+<script>
+// app.js baut die Zeilen alle paar Sekunden mit Rohwerten neu; hier werden sie uebersetzt.
+(function () {
+    const zustaende = {{ zustaende|tojson }};
+    const server = document.getElementById("system-managed-body");
+    const stand = document.getElementById("system-generated-at");
+    function uebersetze() {
+        server.querySelectorAll("tr > td:nth-child(2)").forEach(function (zelle) {
+            const wort = zustaende[zelle.textContent.trim()];
+            if (wort) zelle.textContent = wort;
+        });
+    }
+    function zeit() {
+        const roh = stand.textContent.trim();
+        const wann = new Date(roh);
+        if (!/^\d{4}-\d\d-\d\dT/.test(roh) || Number.isNaN(wann.getTime())) return;
+        stand.textContent = wann.toLocaleTimeString("de-DE");
+    }
+    new MutationObserver(uebersetze).observe(server, { childList: true });
+    new MutationObserver(zeit).observe(stand, { childList: true });
+    zeit();
+})();
+</script>
 {% endblock %}

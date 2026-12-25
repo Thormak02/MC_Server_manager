@@ -1,0 +1,33 @@
+{#
+  START, STOPP, NEUSTART, SCHLAF: eine Stelle fuer Dashboard und Serverkopf.
+  Es stehen immer alle Knoepfe im HTML; sichtbar ist nur, was server_status_view(...).kann
+  erlaubt. app.js (setzeAktionen) stellt sie bei jeder Abfrage nach. Gibt es Spieler, fragt
+  app.js vorher nach und nennt die Folge - data-frage-spieler sagt, welche Aktion das ist.
+#}
+{% macro knopf(server, sicht, art, wort, klasse="") %}
+<form method="post" action="/servers/{{ server.id }}/{{ art }}" class="aktion" data-aktion="{{ art }}"
+      {% if art != "start" %}data-frage-spieler="{{ art }}"{% endif %} {% if art not in sicht.kann %}hidden{% endif %}>
+    <button type="submit" class="{{ klasse }}">{{ wort }}</button>
+</form>
+{% endmacro %}
+
+{% macro aktionen(server, sicht, spieler=None, mit_seiten=True) %}
+<div class="aktionen" data-server-aktionen="{{ server.id }}" data-server-name="{{ server.name }}"
+     data-spieler="{{ spieler if spieler is not none else '' }}">
+    {{ knopf(server, sicht, "start", "Starten") }}
+    {{ knopf(server, sicht, "stop", "Stoppen", "ghost gefahr") }}
+    <details class="mehr"{% if not mit_seiten and "restart" not in sicht.kann %} hidden{% endif %}>
+        <summary aria-label="Weitere Aktionen für {{ server.name }}">Mehr</summary>
+        <div class="mehr-liste">
+            {{ knopf(server, sicht, "restart", "Neu starten", "ghost") }}
+            {% if server.sleep_enabled %}{{ knopf(server, sicht, "sleep", "Schlafen legen", "ghost") }}{% endif %}
+            {% if mit_seiten %}
+            <a href="/servers/{{ server.id }}/console">Konsole</a>
+            <a href="/servers/{{ server.id }}/logs">Logs</a>
+            <a href="/servers/{{ server.id }}/backups">Backups</a>
+            <a href="/servers/{{ server.id }}/files">Dateien</a>
+            {% endif %}
+        </div>
+    </details>
+</div>
+{% endmacro %}

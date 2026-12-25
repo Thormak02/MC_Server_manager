@@ -307,7 +307,7 @@ def felder_der_seite(server: Server, schluessel: str) -> dict[str, Any]:
     except (yaml.YAMLError, RecursionError) as fehler:
         kurz = str(fehler).splitlines()[0] if str(fehler) else "unbekannt"
         raise FreimarkenFehler(
-            "Die config.yml des Servers ist zurzeit kein gueltiges YAML (" + kurz
+            "Die config.yml des Servers ist zurzeit kein gültiges YAML (" + kurz
             + "). Solange das so ist, zeigt das Dashboard sie nicht an - zu berichtigen "
             "ist sie im Dateieditor.") from fehler
 
@@ -598,7 +598,7 @@ def protokollzeilen(db: Any, server_id: int, *, grenze: int = 200) -> list[dict[
             "zeit": eintrag.created_at,
             # Der Nutzer kann geloescht sein - die Spalte wird dann auf NULL gesetzt. Dass
             # jemand es getan hat, bleibt trotzdem wahr und wird nicht verschwiegen.
-            "nutzer": eintrag.user.username if eintrag.user else "(geloeschter Nutzer)",
+            "nutzer": eintrag.user.username if eintrag.user else "(gelöschter Nutzer)",
             "aktion": eintrag.action,
             **zerlegt,
         })
@@ -636,7 +636,7 @@ def _wirksame_saetze(server: Server) -> tuple[dict[str, dict], dict[str, dict], 
     except (yaml.YAMLError, RecursionError) as fehler:
         kurz = str(fehler).splitlines()[0] if str(fehler) else "unbekannt"
         raise FreimarkenFehler(
-            "Die " + PFAD_SPRACHE + " dieses Servers ist zurzeit kein gueltiges YAML ("
+            "Die " + PFAD_SPRACHE + " dieses Servers ist zurzeit kein gültiges YAML ("
             + kurz + "). Solange das so ist, wird hier nichts angezeigt und nichts "
             "geschrieben - zu berichtigen ist sie im Dateieditor.") from fehler
 
@@ -713,7 +713,7 @@ def pruefe_satz(alt: str, neu: str, rollen: list[str]) -> list[str]:
         hinweise.append(
             "Im bisherigen Wortlaut standen " + ", ".join(
                 "{" + name + "}" for name in sorted(verloren))
-            + " und im neuen nicht mehr. Wenn das Programm diese Werte fuer diesen Satz"
+            + " und im neuen nicht mehr. Wenn das Programm diese Werte für diesen Satz"
             " einsetzt, lehnt es den neuen Wortlaut beim Laden ab und benutzt weiter den"
             " alten.")
 
@@ -727,7 +727,7 @@ def pruefe_satz(alt: str, neu: str, rollen: list[str]) -> list[str]:
         hinweise.append(
             "Diese Farbrollen sind nicht paarig: " + ", ".join(
                 "<" + name + ">" for name in schief)
-            + ". Jede geoeffnete Rolle braucht ihr </" + schief[0] + ">; sonst faerbt sie"
+            + ". Jede geöffnete Rolle braucht ihr </" + schief[0] + ">; sonst färbt sie"
             " den Rest der Zeile mit.")
 
     return hinweise
@@ -816,8 +816,8 @@ def speichere_saetze(server: Server, werte: dict[str, str]) -> dict[str, Any]:
                    for v, ist_map in vorhanden.items()):
                 hinweise.append(pfad + ": steht in deiner " + PFAD_SPRACHE
                                 + " schon in anderer Form (Blockschreibweise, Liste "
-                                "oder mehrfach) - nicht angehaengt; bitte im Dateieditor "
-                                "aendern.")
+                                "oder mehrfach) - nicht angehängt; bitte im Dateieditor "
+                                "ändern.")
                 geaendert[:] = [g for g in geaendert if g["pfad"] != pfad]
                 abgelehnt.append(pfad)
             else:
@@ -871,19 +871,19 @@ def nimm_satz_zurueck(server: Server, pfad: str) -> dict[str, Any]:
             "ausgelieferte Wortlaut.")
     if not _ist_flach(feld):
         raise FreimarkenFehler(
-            "Dieser Satz steht in " + PFAD_SPRACHE + " als eingerueckter Block (Zeile "
+            "Dieser Satz steht in " + PFAD_SPRACHE + " als eingerückter Block (Zeile "
             + str(feld["zeile"] + 1) + "). Ihn hier herauszunehmen liesse einen leeren "
-            "Block zurueck, und ein Schluessel ohne Wert ist fuer das Plugin ein Satz, "
+            "Block zurück, und ein Schlüssel ohne Wert ist für das Plugin ein Satz, "
             "der kein Text ist. Entferne die Zeile im Dateieditor.")
 
     zeilen = text.splitlines(keepends=True)
     stelle = feld["zeile"]
     if stelle >= len(zeilen):
-        raise FreimarkenFehler("Die Datei hat sich inzwischen geaendert - bitte neu laden.")
+        raise FreimarkenFehler("Die Datei hat sich inzwischen geändert - bitte neu laden.")
     # Gegenprobe: In der Zeile, die entfernt wird, muss der Schluessel auch stehen.
     if not zeilen[stelle].lstrip().startswith(pfad):
         raise FreimarkenFehler(
-            "Die Zeile zu " + pfad + " steht nicht mehr dort, wo sie beim Oeffnen stand "
+            "Die Zeile zu " + pfad + " steht nicht mehr dort, wo sie beim Öffnen stand "
             "- bitte neu laden, damit nichts Falsches entfernt wird.")
 
     del zeilen[stelle]

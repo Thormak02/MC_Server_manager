@@ -199,7 +199,7 @@ def test_running_servers_are_skipped_on_bulk_apply(client, tmp_path, monkeypatch
         erledigt, warnungen = global_access_service.auf_alle_server_anwenden(db)
 
     assert erledigt == 0
-    assert any("laeuft" in w for w in warnungen)
+    assert any("läuft" in w for w in warnungen)
     assert _json_liste(basis, "ops.json") == []
 
 

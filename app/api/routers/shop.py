@@ -97,6 +97,7 @@ def shop_seite(request: Request, db: Session = Depends(get_db)):
             fassungen=shop_service.fassungen(),
             fassung_gilt=shop_service.fassung_gilt((einstellungen or {}).get("fassung")),
             meldeweg=meldung_service.einstellungen(db),
+            mailname=meldung_service.absender_manager(db),
             server_liste=shop_service.freimarken_server(db),
             shop_server=shop_service.shop_server(db), takt_an=shop_service.takt_an(db),
             bericht=shop_takt_service.letzter_bericht(),
@@ -176,7 +177,7 @@ async def shop_artikel_speichern(request: Request, db: Session = Depends(get_db)
         return _zurueck(request, str(fehler), "error")
     audit_service.log_action(
         db, action=shop_service.AKTION_SORTIMENT, user_id=current_user.id,
-        details=(("angelegt: " if neu else "geaendert: ") + gespeichert["artikel"] + " "
+        details=(("angelegt: " if neu else "geändert: ") + gespeichert["artikel"] + " "
                  + gespeichert["art"] + " " + str(gespeichert["preis_cent"]) + " Cent"
                  + (" rechte=" + gespeichert["rechte"] if gespeichert["rechte"] else "")
                  + " aktiv=" + str(gespeichert["aktiv"])))
@@ -247,7 +248,7 @@ async def shop_meldeweg_speichern(request: Request, db: Session = Depends(get_db
     if current_user is None:
         return RedirectResponse(url="/login", status_code=303)
     form = await request.form()
-    werte = {feld: str(form.get(feld) or "") for feld in meldung_service.FELDER}
+    werte = {feld: str(form.get(feld) or "") for feld in meldung_service.FELDER if feld in form}
     try:
         geaendert, satz = meldung_service.speichere(db, werte)
     except meldung_service.MeldewegFehler as fehler:
@@ -256,9 +257,9 @@ async def shop_meldeweg_speichern(request: Request, db: Session = Depends(get_db
         # Ein geaendertes Postfach ist ungeprueft - der Shop bleibt zu, bis die
         # naechste Testmail ankommt.
         ok, grund = await run_in_threadpool(shop_service.setze_postfach_bereit, False)
-        satz += (" Das Postfach hat sich geaendert: Bitte die Testmail senden, erst danach "
+        satz += (" Das Postfach hat sich geändert: Bitte die Testmail senden, erst danach "
                  "gilt es wieder als bereit.") if ok else (
-            " Postfach bereit liess sich nicht zuruecknehmen: " + grund)
+            " Postfach bereit liess sich nicht zurücknehmen: " + grund)
     audit_service.log_action(db, action=shop_service.AKTION_MELDEWEG, user_id=current_user.id,
                              details="gespeichert, postfach geaendert="
                                      + ("ja" if geaendert else "nein"))
@@ -273,22 +274,23 @@ async def shop_meldeweg_geheimnis(request: Request, db: Session = Depends(get_db
         return RedirectResponse(url="/login", status_code=303)
     form = await request.form()
     name = str(form.get("name") or "")
+    ziel = "/settings#meldungen" if form.get("zurueck") == "meldungen" else "/shop"
     loeschen = str(form.get("loeschen") or "") == "true"
     try:
         maske = meldung_service.setze_geheimnis(
             db, name, "" if loeschen else str(form.get("wert") or ""))
     except meldung_service.MeldewegFehler as fehler:
-        return _zurueck(request, str(fehler), "error")
+        return _zurueck(request, str(fehler), "error", ziel)
     satz = "Entfernt." if not maske else "Gespeichert: " + maske
     if name == "smtp_kennwort":
         # Ein neues Kennwort ist ungeprueft - wie ein geaendertes Postfach. Scheitert die
         # Ruecknahme, hielte die Seite den Shop offen; das sagt der Satz dann.
         ok, grund = await run_in_threadpool(shop_service.setze_postfach_bereit, False)
         if not ok:
-            satz += " Postfach bereit liess sich nicht zuruecknehmen: " + grund
+            satz += " Postfach bereit liess sich nicht zurücknehmen: " + grund
     audit_service.log_action(db, action=shop_service.AKTION_MELDEWEG, user_id=current_user.id,
                              details=name + (" entfernt" if not maske else " gesetzt"))
-    return _zurueck(request, satz, "success")
+    return _zurueck(request, satz, "success", ziel)
 
 
 @router.post("/shop/meldeweg/test")

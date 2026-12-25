@@ -391,7 +391,7 @@ def test_plugin_auf_fabric_wird_abgewiesen(client, tmp_path):
         person = _nutzer(db, "super_admin", "wz-fabric")
         server = _server(db, tmp_path, slug="wz-fabric", port=25851, typ="fabric")
 
-        with pytest.raises(aas.AgentFehler, match="laedt keine"):
+        with pytest.raises(aas.AgentFehler, match="lädt keine"):
             aas.fuehre_aus(db, user=person, werkzeug_name="inhalt_installieren",
                            parameter={"server_id": server.id, "anbieter": "modrinth",
                                       "projekt_id": "x", "version_id": "v1",

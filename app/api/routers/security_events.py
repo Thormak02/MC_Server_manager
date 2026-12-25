@@ -25,7 +25,7 @@ def _require_super_admin(request: Request, db: Session):
 def security_events_page(
     request: Request,
     limit: int = 200,
-    user_id: int | None = None,
+    user_id: str | None = None,
     username: str | None = None,
     event_type: str | None = None,
     ip_address: str | None = None,
@@ -34,6 +34,8 @@ def security_events_page(
     current_user = _require_super_admin(request, db)
     if current_user is None:
         return RedirectResponse(url="/login", status_code=303)
+    # Das Formular schickt leere Felder mit.
+    user_id = int(user_id) if (user_id or "").strip().isdigit() else None
 
     entries = list_security_events(
         db,
@@ -49,7 +51,7 @@ def security_events_page(
         build_context(
             request,
             current_user=current_user,
-            page_title="Security Events",
+            page_title="Sicherheitsprotokoll",
             entries=entries,
             limit=max(1, min(limit, 2000)),
             filter_user_id=user_id,
@@ -72,7 +74,7 @@ def security_events_api(
 ):
     current_user = _require_super_admin(request, db)
     if current_user is None:
-        return JSONResponse(status_code=401, content={"detail": "Not authenticated"})
+        return JSONResponse(status_code=401, content={"detail": "Bitte neu anmelden."})
 
     entries = list_security_events(
         db,

@@ -46,36 +46,36 @@ from app.services import ai_service
 # Schluessel, die der Assistent nie vorschlagen darf (Begruendung im Modul-Text oben).
 GESPERRT: dict[str, str] = {
     "level-name": "zeigt auf den Weltordner - ein anderer Wert erzeugt eine neue, leere "
-                  "Welt und laesst die bisherige liegen",
-    "level-seed": "aendert die Weltgenerierung - neu erzeugte Gebiete passen dann nicht "
+                  "Welt und lässt die bisherige liegen",
+    "level-seed": "ändert die Weltgenerierung - neu erzeugte Gebiete passen dann nicht "
                   "mehr an die bestehende Welt",
-    "level-type": "aendert die Weltgenerierung - siehe level-seed",
-    "server-port": "verwaltet der Manager (Gateway-Routing und Sleep-Proxy haengen daran)",
+    "level-type": "ändert die Weltgenerierung - siehe level-seed",
+    "server-port": "verwaltet der Manager (Gateway-Routing und Sleep-Proxy hängen daran)",
     "server-ip": "verwaltet der Manager",
     "query.port": "verwaltet der Manager",
     "rcon.port": "verwaltet der Manager",
-    "rcon.password": "ist ein Geheimnis und gehoert nicht in einen Vorschlag",
-    "online-mode": "entscheidet ueber die UUID jedes Spielers - ein Wechsel trennt alle "
-                   "Spieler von ihren Spielstaenden",
-    "enable-rcon": "haengt an der Fernsteuerung des Managers",
+    "rcon.password": "ist ein Geheimnis und gehört nicht in einen Vorschlag",
+    "online-mode": "entscheidet über die UUID jedes Spielers - ein Wechsel trennt alle "
+                   "Spieler von ihren Spielständen",
+    "enable-rcon": "hängt an der Fernsteuerung des Managers",
 }
 
 # Erlaubt, aber mit sichtbarer Folge fuer den laufenden Betrieb. Wird angezeigt, aber im
 # Formular nicht vorgehakt - diese Entscheidung soll der Mensch bewusst treffen.
 BEDENKLICH: dict[str, str] = {
-    "difficulty": "aendert den Schwierigkeitsgrad fuer alle",
-    "gamemode": "aendert den Spielmodus neuer Spieler",
-    "force-gamemode": "setzt den Spielmodus bei jedem Betreten zurueck",
-    "hardcore": "im Hardcore-Modus ist der Tod endgueltig",
+    "difficulty": "ändert den Schwierigkeitsgrad für alle",
+    "gamemode": "ändert den Spielmodus neuer Spieler",
+    "force-gamemode": "setzt den Spielmodus bei jedem Betreten zurück",
+    "hardcore": "im Hardcore-Modus ist der Tod endgültig",
     "pvp": "erlaubt oder verbietet Kampf zwischen Spielern",
-    "spawn-protection": "aendert, wo in der Naehe des Spawns gebaut werden darf",
+    "spawn-protection": "ändert, wo in der Nähe des Spawns gebaut werden darf",
     "allow-nether": "false schliesst den Nether - Gebautes bleibt, ist aber unerreichbar",
     "allow-flight": "wirkt auf die Flugerkennung gegen Cheats",
     "white-list": "schliesst alle aus, die nicht auf der Liste stehen",
     "enforce-whitelist": "wirft bereits verbundene Spieler hinaus, die nicht gelistet sind",
-    "enable-command-block": "erlaubt oder verbietet Befehlsbloecke",
-    "max-players": "aendert, wie viele gleichzeitig spielen koennen",
-    "generate-structures": "aendert, ob in neuem Gelaende Bauwerke entstehen",
+    "enable-command-block": "erlaubt oder verbietet Befehlsblöcke",
+    "max-players": "ändert, wie viele gleichzeitig spielen können",
+    "generate-structures": "ändert, ob in neuem Gelände Bauwerke entstehen",
     "spawn-monsters": "schaltet feindliche Mobs ab oder an",
     "pvp-mode": "siehe pvp",
 }
@@ -84,21 +84,21 @@ WERKZEUG_NAME = "konfigurationsvorschlag"
 
 WERKZEUG = {
     "name": WERKZEUG_NAME,
-    "description": ("Konkrete Aenderungsvorschlaege fuer die vorgelegte Konfigurationsdatei "
-                    "und, falls sinnvoll, fuer den Arbeitsspeicher des Servers. Nur "
-                    "Schluessel vorschlagen, die in der Datei vorkommen oder zu dieser "
-                    "Serversoftware gehoeren."),
+    "description": ("Konkrete Änderungsvorschläge für die vorgelegte Konfigurationsdatei "
+                    "und, falls sinnvoll, für den Arbeitsspeicher des Servers. Nur "
+                    "Schlüssel vorschlagen, die in der Datei vorkommen oder zu dieser "
+                    "Serversoftware gehören."),
     "input_schema": {
         "type": "object",
         "properties": {
             "aenderungen": {
                 "type": "array",
-                "description": "Je Eintrag ein Schluessel mit neuem Wert.",
+                "description": "Je Eintrag ein Schlüssel mit neuem Wert.",
                 "items": {
                     "type": "object",
                     "properties": {
                         "schluessel": {"type": "string",
-                                       "description": "Der Schluessel genau wie in der Datei"},
+                                       "description": "Der Schlüssel genau wie in der Datei"},
                         "wert": {"type": "string", "description": "Der vorgeschlagene Wert"},
                         "begruendung": {"type": "string",
                                         "description": "Ein Satz: warum, bezogen auf die "
@@ -109,7 +109,7 @@ WERKZEUG = {
             },
             "speicher": {
                 "type": "object",
-                "description": "Nur ausfuellen, wenn der zugewiesene Speicher nicht passt.",
+                "description": "Nur ausfüllen, wenn der zugewiesene Speicher nicht passt.",
                 "properties": {
                     "min_mb": {"type": "integer"},
                     "max_mb": {"type": "integer"},
@@ -118,8 +118,8 @@ WERKZEUG = {
             },
             "hinweise": {
                 "type": "array",
-                "description": "Was auffaellt, aber kein Einstellungswert ist (z.B. zu "
-                               "wenig RAM im Rechner fuer die Summe aller Server).",
+                "description": "Was auffällt, aber kein Einstellungswert ist (z.B. zu "
+                               "wenig RAM im Rechner für die Summe aller Server).",
                 "items": {"type": "string"},
             },
         },
@@ -229,9 +229,9 @@ def _eckdaten_text(daten: dict) -> str:
         teile.append("Installiert: " + ", ".join(f"{anzahl} {art}"
                                                  for art, anzahl in sorted(daten["inhalte"].items())))
     if daten.get("sleep_an"):
-        teile.append("Der Server nutzt den Sleep-Modus (schlaeft bei 0 Spielern).")
+        teile.append("Der Server nutzt den Sleep-Modus (schläft bei 0 Spielern).")
     if daten.get("gateway_an"):
-        teile.append("Der Server ist ueber das Gateway per Hostname erreichbar.")
+        teile.append("Der Server ist über das Gateway per Hostname erreichbar.")
     return "\n".join(f"- {t}" for t in teile)
 
 
@@ -282,7 +282,7 @@ def pruefe_vorschlaege(vorschlaege: list[dict], vorhanden: dict[str, str]) -> di
             continue
         if schluessel in gesehen:
             abgelehnt.append({"schluessel": schluessel, "wert": wert,
-                              "grund": "doppelter Vorschlag fuer denselben Schluessel"})
+                              "grund": "doppelter Vorschlag für denselben Schlüssel"})
             continue
         gesehen.add(schluessel)
 
@@ -293,8 +293,8 @@ def pruefe_vorschlaege(vorschlaege: list[dict], vorhanden: dict[str, str]) -> di
         if schluessel not in vorhanden:
             abgelehnt.append({
                 "schluessel": schluessel, "wert": wert,
-                "grund": "steht nicht in dieser Datei - ein neuer Schluessel waere "
-                         "entweder ein Tippfehler oder gehoert in eine andere Datei"})
+                "grund": "steht nicht in dieser Datei - ein neuer Schlüssel wäre "
+                         "entweder ein Tippfehler oder gehört in eine andere Datei"})
             continue
 
         alt = vorhanden.get(schluessel, "")
@@ -338,7 +338,7 @@ def _speicher_pruefen(roh: dict | None, daten: dict) -> dict | None:
     if min_mb > max_mb:
         return None
     if max_mb < 1024:
-        warnungen.append("Unter 1 GB laeuft praktisch kein Server stabil.")
+        warnungen.append("Unter 1 GB läuft praktisch kein Server stabil.")
 
     ram = daten.get("rechner_ram_mb")
     if ram:
@@ -346,8 +346,8 @@ def _speicher_pruefen(roh: dict | None, daten: dict) -> dict | None:
             daten.get("speicher_max_mb") or 0)
         if max_mb + max(0, andere) > ram - 2048:
             warnungen.append(
-                f"Mit {max_mb} MB fuer diesen Server und {max(0, andere)} MB fuer die "
-                f"uebrigen bleiben von {ram} MB weniger als 2 GB fuer Windows selbst. "
+                f"Mit {max_mb} MB für diesen Server und {max(0, andere)} MB für die "
+                f"übrigen bleiben von {ram} MB weniger als 2 GB für Windows selbst. "
                 f"Das wird der Rechner nicht aushalten.")
 
     return {"min_mb": min_mb or None, "max_mb": max_mb,
@@ -383,20 +383,20 @@ def schlage_vor(db: Session, *, user: User, server: Server, pfad: str, inhalt: s
 
     daten = eckdaten(db, server)
     anliegen = (ziel or "").strip() or (
-        "Pruefe diese Konfiguration gegen die genannten Eckdaten und schlage vor, was "
-        "besser passen wuerde.")
+        "Prüfe diese Konfiguration gegen die genannten Eckdaten und schlage vor, was "
+        "besser passen würde.")
 
     gesperrt_text = ", ".join(sorted(GESPERRT))
     ergebnis = ai_service.frage(
         db, user=user, funktion="config_assistent", nachricht=anliegen,
         kontext=_baue_kontext(pfad, inhalt, daten), server_id=server.id,
         zusatzauftrag=(
-            f"Benutze das Werkzeug '{WERKZEUG_NAME}'. Schlage nur Schluessel vor, die in "
-            f"der vorgelegten Datei vorkommen; einen neuen Schluessel kann der Manager "
-            f"nicht uebernehmen. Begruende jede Aenderung mit den genannten Eckdaten, "
+            f"Benutze das Werkzeug '{WERKZEUG_NAME}'. Schlage nur Schlüssel vor, die in "
+            f"der vorgelegten Datei vorkommen; einen neuen Schlüssel kann der Manager "
+            f"nicht übernehmen. Begründe jede Änderung mit den genannten Eckdaten, "
             f"nicht allgemein. Schlage nichts vor, was schon so eingestellt ist. Diese "
-            f"Schluessel darfst du NICHT vorschlagen, sie verwaltet der Manager oder sie "
-            f"wuerden bestehende Daten entwerten: {gesperrt_text}."),
+            f"Schlüssel darfst du NICHT vorschlagen, sie verwaltet der Manager oder sie "
+            f"würden bestehende Daten entwerten: {gesperrt_text}."),
         werkzeuge=[WERKZEUG], werkzeugzwang=WERKZEUG_NAME, max_tokens=3072)
 
     eingabe: dict = {}
@@ -416,11 +416,11 @@ def schlage_vor(db: Session, *, user: User, server: Server, pfad: str, inhalt: s
 
     if not geprueft["aenderungen"] and not geprueft["abgelehnt"] and not roh_hinweise:
         ergebnis.setdefault("hinweise", []).append(
-            "Die KI hat keinen Aenderungsbedarf gesehen.")
+            "Die KI hat keinen Änderungsbedarf gesehen.")
     if geprueft["abgelehnt"]:
         ergebnis.setdefault("hinweise", []).append(
-            f"{len(geprueft['abgelehnt'])} Vorschlag/Vorschlaege wurden nicht uebernommen - "
-            f"die Gruende stehen darunter.")
+            f"{len(geprueft['abgelehnt'])} Vorschläge wurden nicht übernommen - "
+            f"die Gründe stehen darunter.")
     return ergebnis
 
 

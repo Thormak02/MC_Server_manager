@@ -240,7 +240,7 @@ def test_zu_viele_und_zu_grosse_bilder(monkeypatch):
     from app.services import ai_anhang_service as anh
 
     eins = {"daten": base64.b64encode(PNG).decode()}
-    with pytest.raises(anh.AnhangFehler, match="Hoechstens"):
+    with pytest.raises(anh.AnhangFehler, match="Höchstens"):
         anh.pruefe_bilder([eins] * (anh.MAX_BILDER + 1))
     monkeypatch.setattr(anh, "MAX_BILD_BYTES", 10)
     with pytest.raises(anh.AnhangFehler, match="zu gross"):
@@ -450,8 +450,8 @@ def test_auftrag_route_nimmt_bild_und_speichert_nur_vermerk(client, monkeypatch)
 
     geladen = client.get(f"/api/ki/chats/{daten['chat_id']}").json()
     frage = geladen["nachrichten"][0]["inhalt"]
-    assert "[1 Bild(er) angehaengt]" in frage
-    assert "iVBOR" not in frage, "Bilddaten gehoeren nicht ins Gespraech"
+    assert "[1 Bild(er) angehängt]" in frage
+    assert "iVBOR" not in frage, "Bilddaten gehören nicht ins Gespräch"
 
     verbrauch = client.get("/api/ki/verbrauch")
     assert verbrauch.status_code == 200

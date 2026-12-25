@@ -168,7 +168,7 @@ def logs_page(
 
     if selected_file:
         if selected_file not in available_keys:
-            push_flash(request, "Logdatei nicht vorhanden.", "error")
+            push_flash(request, "Diese Logdatei ist nicht vorhanden.", "error")
             lines = get_console_lines(server.id, limit_lines=safe_limit)
             source_label = "Aktuelle Sitzung"
             selected_file = None
@@ -296,7 +296,7 @@ def audit_logs_page(
         build_context(
             request,
             current_user=current_user,
-            page_title="Audit Logs",
+            page_title="Änderungsprotokoll",
             entries=entries,
             users=users,
             servers=servers,
@@ -405,7 +405,7 @@ def _log_zeilen(server: Server, datei: str | None, *,
         return zeilen, "Aktuelle Sitzung", len(zeilen)
     vorhanden = {str(eintrag.get("key")) for eintrag in list_log_files(server)}
     if schluessel not in vorhanden:
-        raise ValueError("Logdatei nicht vorhanden.")
+        raise ValueError("Diese Logdatei ist nicht vorhanden.")
     return lies_fuer_analyse(server, schluessel, max_zeilen=KI_ANALYSE_ZEILEN,
                              archiv_erlaubt=archiv_erlaubt)
 
@@ -425,7 +425,7 @@ def _ki_server(request: Request, server_id: int, db: Session) -> tuple:
         return None, JSONResponse(status_code=401, content={"detail": "Not authenticated"})
     if (current_user.role or "") == UserRole.VIEW_ONLY.value:
         return None, JSONResponse(status_code=403, content={
-            "detail": "Fuer KI-Funktionen braucht es mindestens Moderator-Rechte."})
+            "detail": "Für KI-Funktionen braucht es mindestens Moderator-Rechte."})
     server = get_server_by_id(db, server_id)
     if server is None:
         return None, JSONResponse(status_code=404, content={"detail": "Server not found"})
@@ -459,7 +459,7 @@ def logs_ki_vorschau(
     try:
         sicht = ai_log_service.vorschau(zeilen, db, gesamt_im_log=gesamt)
     except Exception as exc:  # noqa: BLE001 - die Vorschau darf die Seite nicht zerreissen
-        return JSONResponse(status_code=500, content={"detail": f"Vorschau nicht moeglich: {exc}"})
+        return JSONResponse(status_code=500, content={"detail": f"Vorschau nicht möglich: {exc}"})
     sicht["quelle"] = quelle
     return JSONResponse(sicht)
 

@@ -102,7 +102,8 @@ def melder(client, monkeypatch):
                         lambda db: [SimpleNamespace(id=7, name="stadt")])
     monkeypatch.setattr(sp, "bundesprojekte", lambda server: list(zustand.projekte))
 
-    def melde(titel, inhalt, *, db=None):
+    def melde(titel, inhalt, *, db=None, ereignis=None):
+        assert ereignis == "betrieb"
         zustand.meldungen.append((titel, inhalt))
         return zustand.ok, "Probe"
 

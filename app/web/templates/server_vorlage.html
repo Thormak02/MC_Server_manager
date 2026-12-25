@@ -1,42 +1,42 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Vorlage anwenden: {{ server.name }}</h1>
-
+{% set typnamen = {"neoforge": "NeoForge"} %}
 {% include "server_nav.html" %}
+<h1>Vorlage</h1>
 
 <section class="card">
     <form method="get" action="/servers/{{ server.id }}/vorlage" class="inline-form">
-        <label for="template_id">Template</label>
+        <label for="template_id">Vorlage</label>
         <select id="template_id" name="template_id">
-            <option value="">-</option>
+            <option value="">Bitte wählen</option>
             {% for tpl in alle_templates %}
             <option value="{{ tpl.id }}" {% if template and template.id == tpl.id %}selected{% endif %}>
-                {{ tpl.name }} ({{ tpl.server_type }}){% if tpl.is_default %} - Standard{% endif %}
+                {{ tpl.name }} ({{ typnamen.get(tpl.server_type, tpl.server_type|capitalize) }}){% if tpl.is_default %} - Standard{% endif %}
             </option>
             {% endfor %}
         </select>
         <button type="submit">Vorschau zeigen</button>
-        <a class="button-like" href="/templates">Templates verwalten</a>
+        <a class="button-like" href="/templates">Vorlagen verwalten</a>
     </form>
     <p class="hint">
-        Nichts wird ohne Bestaetigung geschrieben. server.properties wird schluesselweise
-        zusammengefuehrt - Port, Weltname, Seed und RCON bleiben serverspezifisch. Andere
-        Dateien werden ganz durch die Vorlage ersetzt.
+        Du siehst erst eine Vorschau, geschrieben wird nur nach deiner Bestätigung. In
+        server.properties werden einzelne Werte gesetzt; Port, Weltname, Seed und RCON
+        bleiben. Andere Dateien werden ganz durch die Vorlage ersetzt.
     </p>
     {% if template and template.server_type != server.server_type %}
-    <p class="hint"><strong>Achtung:</strong> Das Template ist fuer "{{ template.server_type }}",
-        dieser Server ist "{{ server.server_type }}".</p>
+    <p class="hint"><strong>Achtung:</strong> Die Vorlage ist für {{ typnamen.get(template.server_type, template.server_type|capitalize) }},
+        dieser Server ist {{ typnamen.get(server.server_type, server.server_type|capitalize) }}.</p>
     {% endif %}
     {% if laeuft %}
-    <p class="hint"><strong>Der Server laeuft.</strong> Aenderungen wirken erst nach einem Neustart.</p>
+    <p class="hint"><strong>Der Server läuft.</strong> Änderungen wirken erst nach einem Neustart.</p>
     {% endif %}
 </section>
 
 {% if fehler %}
 <section class="card"><p class="error">{{ fehler }}</p></section>
 {% elif template and not hat_dateien %}
-<section class="card"><p class="muted">Das Template "{{ template.name }}" enthaelt keine Datei-Vorlagen.
-    <a href="/templates/{{ template.id }}">Datei-Vorlagen hinzufuegen</a></p></section>
+<section class="card"><p class="muted">Die Vorlage „{{ template.name }}“ enthält keine Dateien.
+    <a href="/templates/{{ template.id }}">Dateien zur Vorlage hinzufügen</a></p></section>
 {% elif template %}
 <form method="post" action="/servers/{{ server.id }}/vorlage">
     <input type="hidden" name="template_id" value="{{ template.id }}">
@@ -58,7 +58,7 @@
         {% if eintrag.art == "properties" %}
             {% if eintrag.aenderungen %}
             <table>
-                <thead><tr><th>Schluessel</th><th>Jetzt</th><th>Vorlage</th></tr></thead>
+                <thead><tr><th>Einstellung</th><th>Jetzt</th><th>Vorlage</th></tr></thead>
                 <tbody>
                     {% for a in eintrag.aenderungen %}
                     <tr>
@@ -71,7 +71,7 @@
             </table>
             {% endif %}
             {% if eintrag.uebersprungen %}
-            <p class="hint">Nicht uebernommen (serverspezifisch): {{ eintrag.uebersprungen | join(", ") }}</p>
+            <p class="hint">Bleibt wie beim Server: {{ eintrag.uebersprungen | join(", ") }}</p>
             {% endif %}
         {% elif eintrag.diff %}
             <pre style="white-space:pre-wrap;background:#0000000d;padding:.5rem;border-radius:6px;max-height:420px;overflow:auto;font-size:.8em">{% for zeile in eintrag.diff %}{% if zeile.startswith("+") and not zeile.startswith("+++") %}<span style="color:#1a7f37">{{ zeile }}</span>{% elif zeile.startswith("-") and not zeile.startswith("---") %}<span style="color:#cf222e">{{ zeile }}</span>{% else %}{{ zeile }}{% endif %}
@@ -82,7 +82,7 @@
     {% if hat_aenderungen %}
     <section class="card">
         <label><input type="checkbox" name="bestaetigt" value="1" required>
-            Ich habe die Vorschau geprueft - die markierten Dateien sollen geschrieben werden.</label>
+            Ich habe die Vorschau geprüft. Die angehakten Dateien sollen geschrieben werden.</label>
         <div><button type="submit">Vorlage anwenden</button></div>
     </section>
     {% else %}

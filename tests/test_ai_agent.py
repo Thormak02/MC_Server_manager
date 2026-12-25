@@ -134,7 +134,7 @@ def test_lesendes_werkzeug_laeuft_nicht_ueber_die_ausfuehrung(client, tmp_path):
         person = _nutzer(db, name="fa2")
         server = _server(db, tmp_path, slug="fa2", port=25682)
 
-        with pytest.raises(aas.AgentFehler, match="braucht keine Bestaetigung"):
+        with pytest.raises(aas.AgentFehler, match="braucht keine Bestätigung"):
             aas.fuehre_aus(db, user=person, werkzeug_name="datei_lesen",
                            parameter={"server_id": server.id,
                                       "pfad": "server.properties"})
@@ -235,7 +235,7 @@ def test_gesperrter_schluessel_wird_auch_hier_abgewiesen(client, tmp_path):
         server = _server(db, tmp_path, slug="es1", port=25691)
 
         for schluessel in ("level-name", "server-port", "online-mode", "level-seed"):
-            with pytest.raises(aas.AgentFehler, match="darf der Agent nicht aendern"):
+            with pytest.raises(aas.AgentFehler, match="darf der Agent nicht ändern"):
                 aas.fuehre_aus(db, user=person, werkzeug_name="einstellung_setzen",
                                parameter={"server_id": server.id,
                                           "schluessel": schluessel, "wert": "x"})
@@ -273,10 +273,10 @@ def test_erlaubte_einstellung_wird_gesetzt(client, tmp_path):
 
     inhalt = (tmp_path / "es3" / "server.properties").read_text(encoding="utf-8")
     assert "view-distance=6" in inhalt
-    assert "level-name=world" in inhalt, "Die uebrigen Zeilen muessen stehen bleiben"
+    assert "level-name=world" in inhalt, "Die übrigen Zeilen müssen stehen bleiben"
     assert "pvp=true" in inhalt
     assert ergebnis["alt"] == "10"
-    assert "naechsten Start" in ergebnis["meldung"]
+    assert "nächsten Start" in ergebnis["meldung"]
 
 
 def test_ausfuehrung_wird_protokolliert(client, tmp_path):
@@ -595,7 +595,7 @@ def test_seite_zeigt_den_werkzeugkatalog(client):
     assert seite.status_code == 200
     assert "KI-Assistent" in seite.text
     assert "server_stoppen" in seite.text
-    assert "Aendern tut er nichts von selbst" in seite.text
+    assert "Ändern tut er nichts von selbst" in seite.text
 
 
 def test_seite_bleibt_fuer_view_only_leer(client, tmp_path):
@@ -880,7 +880,7 @@ def test_bestaetigtes_installieren_ruft_den_dienst(client, monkeypatch, tmp_path
 
     assert gerufen == [("voxy-support", "v1", "plugin", person.id)]
     assert "Voxy Support" in ergebnis["meldung"]
-    assert "naechsten Start" in ergebnis["meldung"]
+    assert "nächsten Start" in ergebnis["meldung"]
 
 
 def test_installieren_braucht_steuerrechte(client, monkeypatch, tmp_path):
@@ -1162,7 +1162,7 @@ def test_seite_zeigt_die_gespraechsliste(client):
     seite = client.get("/ki")
     assert seite.status_code == 200
     assert 'id="ki-chatliste"' in seite.text
-    assert "Gespraeche" in seite.text
+    assert "Gespräche" in seite.text
 
 
 # ------------------------------------------------- Form der Anfrage am Anbieter

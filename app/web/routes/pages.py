@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from fastapi import APIRouter, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app.core.constants import ROLE_LABELS, UserRole
@@ -18,6 +18,23 @@ def _server_status_view(server: object) -> dict[str, str]:
     from app.services.server_service import server_status_view
 
     return server_status_view(server)
+
+
+def _darf_server_steuern(request: Request, user: object | None, server: object) -> bool:
+    """Fuer den Serverkopf auf jeder Unterseite - je Anfrage und Server einmal gerechnet."""
+    from sqlalchemy.orm import object_session
+
+    from app.services.server_service import can_control_server
+
+    if user is None or user.role == UserRole.VIEW_ONLY.value:
+        return False
+    merker = getattr(request.state, "darf_steuern", None)
+    if merker is None:
+        merker = request.state.darf_steuern = {}
+    if server.id not in merker:
+        db = object_session(server)
+        merker[server.id] = db is not None and can_control_server(db, user, server)
+    return merker[server.id]
 
 
 def _sleep_delay_parts(seconds: object) -> dict[str, object]:
@@ -63,6 +80,7 @@ def _offene_bestellungen() -> int | None:
 
 # In Templates verfuegbar: {{ server_status_view(server).color }} etc.
 templates.env.globals["server_status_view"] = _server_status_view
+templates.env.globals["darf_server_steuern"] = _darf_server_steuern
 templates.env.globals["sleep_delay_parts"] = _sleep_delay_parts
 templates.env.globals["freimarken_leiste"] = _freimarken_leiste
 templates.env.globals["freimarken_seitenname"] = _freimarken_seitenname
@@ -93,6 +111,39 @@ def _avatar_schluessel(wert: object, ersatz: object = None) -> str | None:
     return haupt or zweit
 
 
+def _zeitpunkt(wert: object, ersatz: str = "-") -> str:
+    """``25.12.2026, 10:25`` in der Zeitzone des Managers. Ohne Angabe gilt die Zeit als UTC -
+    so schreibt die Datenbank ihre Vorgaben (func.now)."""
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+
+    from app.core.config import get_settings
+
+    if isinstance(wert, str):
+        try:
+            wert = datetime.fromisoformat(wert)
+        except ValueError:
+            return wert or ersatz
+    if not isinstance(wert, datetime):
+        return ersatz
+    if wert.tzinfo is None:
+        wert = wert.replace(tzinfo=timezone.utc)
+    return wert.astimezone(ZoneInfo(get_settings().scheduler_timezone)).strftime("%d.%m.%Y, %H:%M")
+
+
+def _groesse(zahl: object) -> str:
+    """Bytes lesbar: ``812 KB``, ``5,4 MB``, ``1,2 GB``."""
+    wert = float(zahl or 0)
+    for einheit in ("Bytes", "KB", "MB", "GB"):
+        if wert < 1024 or einheit == "GB":
+            break
+        wert /= 1024
+    text = f"{wert:.0f}" if einheit in ("Bytes", "KB") else f"{wert:.1f}"
+    return text.replace(".", ",") + " " + einheit
+
+
+templates.env.filters["zeitpunkt"] = _zeitpunkt
+templates.env.filters["groesse"] = _groesse
 templates.env.globals["avatar_schluessel"] = _avatar_schluessel
 
 
@@ -119,6 +170,23 @@ def build_context(
     }
     context.update(extra)
     return context
+
+
+@router.get("/manifest.webmanifest")
+def manifest(request: Request) -> JSONResponse:
+    """Als App auf den Startbildschirm. Ohne Service Worker: Der Manager zeigt nur Live-Daten,
+    eine zwischengespeicherte Seite waere falsch."""
+    def bild(name: str, groesse: int, zweck: str) -> dict[str, str]:
+        return {"src": request.url_for("static", path=f"icons/{name}").path + "?v=1",
+                "sizes": f"{groesse}x{groesse}", "type": "image/png", "purpose": zweck}
+
+    return JSONResponse(
+        {"id": "/dashboard", "name": "MC Server Manager", "short_name": "Manager", "lang": "de",
+         "start_url": "/dashboard", "scope": "/", "display": "standalone",
+         "background_color": "#f3f6fb", "theme_color": "#0f7f70",
+         "icons": [bild("app-192.png", 192, "any"), bild("app-512.png", 512, "any"),
+                   bild("app-maske-512.png", 512, "maskable")]},
+        media_type="application/manifest+json", headers={"Cache-Control": "max-age=3600"})
 
 
 @router.get("/")

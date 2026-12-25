@@ -1,141 +1,102 @@
 {% extends "base.html" %}
+{% from "_server_aktionen.html" import aktionen %}
 {% block content %}
 <h1>Dashboard</h1>
 
-<section class="grid grid-4" id="dashboard-live" data-endpoint="/api/resources" data-interval="5000">
-    <article class="card">
-        <h2>Server gesamt</h2>
-        <p class="metric" id="dashboard-total-servers">{{ summary.total_servers }}</p>
-    </article>
-    <article class="card">
-        <h2>Server laufend</h2>
-        <p class="metric" id="dashboard-running-servers">{{ summary.running_servers }}</p>
-    </article>
-    <article class="card">
-        <h2>CPU Host</h2>
-        <p class="metric" id="dashboard-host-cpu">
-            {% if host_resources.cpu_percent is not none %}
-            {{ "%.1f"|format(host_resources.cpu_percent) }}%
-            {% else %}
-            -
-            {% endif %}
-        </p>
-    </article>
-    <article class="card">
-        <h2>RAM Host</h2>
-        <p class="metric" id="dashboard-host-ram">
-            {% if host_resources.memory_percent is not none %}
-            {{ "%.1f"|format(host_resources.memory_percent) }}%
-            {% else %}
-            -
-            {% endif %}
-        </p>
-    </article>
-</section>
-
-{% if hub and hub.enabled %}
-<section class="card">
-    <h2>Universal-Hub (Lobby)</h2>
-    <p>
-        <span class="status-dot status-dot-{{ 'online' if hub.running else 'offline' }}"></span>
-        <strong>{{ hub.name }}</strong>
-        &ndash; {{ "laeuft" if hub.running else "gestoppt" }}
-        <span class="muted">(Port {{ hub.port }}, Eingang: blanke Domain)</span>
-    </p>
-    <p class="muted">
-        Begehbarer Python-Hub: modded &amp; vanilla treffen sich hier und waehlen per Kompass
-        einen Server. Einstellungen (MOTD, Whitelist, Ports, Replays) unter
-        <a href="/settings">Einstellungen &rarr; Netzwerk &amp; Lobby</a>.
-    </p>
-    {% if hub.can_control %}
-    <div class="inline-form">
-        {% if hub.running %}
-        <form method="post" action="/hub/stop" class="inline-form">
-            <button type="submit" class="danger">Hub stoppen</button>
-        </form>
-        {% else %}
-        <form method="post" action="/hub/start" class="inline-form">
-            <button type="submit">Hub starten</button>
-        </form>
-        {% endif %}
-        <a class="button-like" href="/settings">Verwalten</a>
+<section class="card kennzahlen" id="dashboard-live" data-endpoint="/api/resources" data-interval="5000" aria-label="Auslastung">
+    <div>
+        <span class="muted">Server gesamt</span>
+        <strong id="dashboard-total-servers">{{ summary.total_servers }}</strong>
     </div>
-    {% endif %}
+    <div>
+        <span class="muted">Server laufend</span>
+        <strong id="dashboard-running-servers">{{ summary.running_servers }}</strong>
+    </div>
+    <div>
+        <span class="muted">CPU des PCs</span>
+        <strong id="dashboard-host-cpu">{% if host_resources.cpu_percent is not none %}{{ host_resources.cpu_percent|round|int }} %{% else %}-{% endif %}</strong>
+    </div>
+    <div>
+        <span class="muted">RAM des PCs</span>
+        <strong id="dashboard-host-ram">{% if host_resources.memory_percent is not none %}{{ host_resources.memory_percent|round|int }} %{% else %}-{% endif %}</strong>
+    </div>
 </section>
-{% endif %}
 
 <section class="card">
-    <h2>Sichtbare Server</h2>
+    <h2>Server</h2>
     {% if servers %}
-    <table>
+    <div class="server-filter" id="server-filter" hidden>
+        <div>
+            <label for="server-suche">Server suchen</label>
+            <input id="server-suche" type="search" autocomplete="off" placeholder="Name, Typ, Version oder Spieler">
+        </div>
+        <div class="filter-knoepfe" role="group" aria-label="Zustand">
+            {% for wert, wort in [("alle", "Alle"), ("an", "Läuft"), ("aus", "Aus"), ("fehler", "Fehler")] %}
+            <button type="button" class="ghost" data-zustand="{{ wert }}" aria-pressed="{{ 'true' if wert == 'alle' else 'false' }}">{{ wort }}</button>
+            {% endfor %}
+        </div>
+    </div>
+    <p id="server-filter-leer" class="muted" role="status" hidden></p>
+    <table class="server-tabelle">
         <thead>
             <tr>
+                <th><span class="nur-vorlesen">Angepinnt</span></th>
                 <th>Name</th>
-                <th>Typ</th>
                 <th>Version</th>
-                <th>Status</th>
+                <th>Zustand</th>
                 <th>Spieler</th>
                 <th>CPU</th>
                 <th>RAM</th>
                 <th>Aktionen</th>
             </tr>
         </thead>
-        <tbody>
+        <tbody id="server-liste">
             {% for server in servers %}
             {% set runtime = server_runtime.get(server.id, {}) %}
             {% set usage = runtime.get("usage", {}) %}
             {% set online_players = runtime.get("online_players", []) %}
-            {% set status_online = server.status == "running" %}
             {% set status_view = server_status_view(server) %}
-            <tr data-server-id="{{ server.id }}">
-                <td>
+            {% set modpack = (modpack_versionen or {}).get(server.id) %}
+            {% set current = runtime.get("players_current") %}
+            {% set max_players = runtime.get("players_max") %}
+            {% set pin = server.id in favoriten %}
+            <tr data-server-id="{{ server.id }}" data-farbe="{{ status_view.color }}"
+                data-suche="{{ server.name }} {{ server.server_type }} {{ server.mc_version }} {% if modpack %}{{ modpack.name or '' }} {{ modpack.version }}{% endif %} {{ server.gateway_hostname or '' }}">
+                <td class="zelle-pin">
+                    <form method="post" action="/servers/{{ server.id }}/favorit">
+                        <input type="hidden" name="an" value="{{ 'false' if pin else 'true' }}">
+                        <button type="submit" class="pin{% if pin %} an{% endif %}" aria-pressed="{{ 'true' if pin else 'false' }}"
+                                aria-label="{{ server.name }} oben anpinnen" title="{{ 'Nicht mehr anpinnen' if pin else 'Oben anpinnen' }}">
+                            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 3 1.1-6.1L3.2 9.6l6.1-.8z"/></svg>
+                        </button>
+                    </form>
+                </td>
+                <td class="zelle-titel">
                     <a href="/servers/{{ server.id }}">{{ server.name }}</a>
                     {% if network_mode == "gateway" and server.gateway_enabled and server.gateway_hostname %}
-                    <div class="gateway-route">&#127760; {% if '.' in server.gateway_hostname %}{{ server.gateway_hostname }}{% else %}{{ server.gateway_hostname }}{% if network_domain %}.{{ network_domain }}{% endif %}{% endif %}{% if server.gateway_is_default %} &middot; Lobby{% endif %}</div>
+                    <div class="gateway-route">{% if '.' in server.gateway_hostname %}{{ server.gateway_hostname }}{% else %}{{ server.gateway_hostname }}{% if network_domain %}.{{ network_domain }}{% endif %}{% endif %}{% if server.gateway_is_default %} &middot; Lobby{% endif %}</div>
                     {% endif %}
                 </td>
-                <td>{{ server.server_type }}</td>
-                <td>{{ server.mc_version }}
-                    {% set modpack = (modpack_versionen or {}).get(server.id) %}
+                <td>{{ server.server_type }} {{ server.mc_version }}
                     {% if modpack %}
                     <div class="muted modpack-version" {% if modpack.name %}title="Modpack: {{ modpack.name }}"{% endif %}>Modpack {{ modpack.version }}</div>
                     {% endif %}
                 </td>
-                <td id="dashboard-status-{{ server.id }}" class="dashboard-status-cell" data-online="{{ 'true' if status_online else 'false' }}">
+                <td id="dashboard-status-{{ server.id }}" class="dashboard-status-cell">
                     <span class="status-dot status-dot-{{ status_view.color }}" aria-hidden="true"></span>
-                    <span class="dashboard-status-label">{{ status_view.status }}</span>
+                    <span class="dashboard-status-label">{{ status_view.text }}</span>
                 </td>
-                <td
-                    id="dashboard-players-{{ server.id }}"
-                    class="dashboard-players-cell"
-                    {% if online_players %}
-                    title="{{ online_players|join(', ') }}"
-                    {% endif %}
-                >
-                    {% set current = runtime.get("players_current") %}
-                    {% set max_players = runtime.get("players_max") %}
-                    {{ current if current is not none else 0 }}/{{ max_players if max_players is not none else "?" }}
+                <td id="dashboard-players-{{ server.id }}" class="dashboard-players-cell"
+                    {% if online_players %}title="{{ online_players|join(', ') }}"{% endif %}>
+                    {{- current if current is not none else 0 }}/{{ max_players if max_players is not none else "?" -}}
                 </td>
-                <td id="dashboard-cpu-{{ server.id }}">{{ "%.1f"|format(usage.get("cpu_percent", 0.0) or 0.0) }}%</td>
-                <td id="dashboard-ram-{{ server.id }}">{{ "%.1f"|format(usage.get("memory_mb", 0.0) or 0.0) }} MB</td>
-                <td>
-                    {% if current_user.role != "view_only" %}
-                    <form method="post" action="/servers/{{ server.id }}/start" class="inline-form">
-                        <button type="submit">Start</button>
-                    </form>
-                    <form method="post" action="/servers/{{ server.id }}/stop" class="inline-form">
-                        <button type="submit" class="danger">Stop</button>
-                    </form>
-                    <form method="post" action="/servers/{{ server.id }}/restart" class="inline-form">
-                        <button type="submit">Neustart</button>
-                    </form>
-                    {% if server.sleep_enabled %}
-                    <form method="post" action="/servers/{{ server.id }}/sleep" class="inline-form">
-                        <button type="submit" class="sleep-btn">Schlafen</button>
-                    </form>
-                    {% endif %}
+                <td id="dashboard-cpu-{{ server.id }}">{{ (usage.get("cpu_percent", 0.0) or 0.0)|round|int }} %</td>
+                <td id="dashboard-ram-{{ server.id }}">{{ ("%.1f"|format((usage.get("memory_mb", 0.0) or 0.0) / 1024))|replace(".", ",") }} GB</td>
+                <td class="zelle-aktionen">
+                    {% if darf_server_steuern(request, current_user, server) %}
+                    {{ aktionen(server, status_view, current) }}
                     {% else %}
-                    -
+                    <a class="button-like" href="/servers/{{ server.id }}">Ansehen</a>
                     {% endif %}
                 </td>
             </tr>
@@ -153,4 +114,29 @@
     </p>
     {% endif %}
 </section>
+
+{% if hub and hub.enabled %}
+<section class="card fm-stand" aria-label="Lobby">
+    <div>
+        <h2>{{ hub.name }}</h2>
+        <p><span class="status-dot status-dot-{{ 'online' if hub.running else 'offline' }}" aria-hidden="true"></span>
+            {{ "läuft" if hub.running else "gestoppt" }}
+            <span class="muted">&middot; Lobby für alle Versionen, Port {{ hub.port }}</span></p>
+    </div>
+    {% if hub.can_control %}
+    <div class="aktionen">
+        {% if hub.running %}
+        <form method="post" action="/hub/stop" data-frage="Lobby stoppen? Wer gerade darin steht, wird getrennt, und über die Hauptadresse kommt niemand mehr herein.">
+            <button type="submit" class="ghost gefahr">Stoppen</button>
+        </form>
+        {% else %}
+        <form method="post" action="/hub/start">
+            <button type="submit">Starten</button>
+        </form>
+        {% endif %}
+        <a class="button-like" href="/settings#netzwerk">Einstellungen</a>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
 {% endblock %}

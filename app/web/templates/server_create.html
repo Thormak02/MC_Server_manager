@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
+{% set typnamen = {"vanilla": "Vanilla", "paper": "Paper", "spigot": "Spigot", "bukkit": "Bukkit", "fabric": "Fabric", "forge": "Forge", "neoforge": "NeoForge", "velocity": "Velocity", "purpur": "Purpur"} %}
 <h1>Server erstellen</h1>
 
 <section class="card">
@@ -9,10 +10,10 @@
             <input id="name" name="name" type="text" required>
         </div>
         <div>
-            <label for="template_id">Template (optional)</label>
+            <label for="template_id">Vorlage</label>
             <select id="template_id" name="template_id">
-                <option value="">Automatisch: Standard des Servertyps</option>
-                <option value="none">Kein Template</option>
+                <option value="">Automatisch (Standard)</option>
+                <option value="none">Keine Vorlage</option>
                 {% for tpl in templates %}
                 <option value="{{ tpl.id }}"
                         data-is-default="{{ '1' if tpl.is_default else '' }}"
@@ -35,12 +36,12 @@
             <label for="server_type">Servertyp</label>
             <select id="server_type" name="server_type" required>
                 {% for type_name in server_types %}
-                <option value="{{ type_name }}" {% if selected_type == type_name %}selected{% endif %}>{{ type_name }}</option>
+                <option value="{{ type_name }}" {% if selected_type == type_name %}selected{% endif %}>{{ typnamen.get(type_name, type_name) }}</option>
                 {% endfor %}
             </select>
         </div>
         <div>
-            <label for="mc_version">Minecraft Version</label>
+            <label for="mc_version">Minecraft-Version</label>
             <select id="mc_version" name="mc_version" required>
                 {% for version in versions %}
                 <option value="{{ version.id }}">{{ version.label }}</option>
@@ -48,20 +49,20 @@
             </select>
         </div>
         <div>
-            <label for="version_channel">Versionen Filter</label>
+            <label for="version_channel">Welche Versionen zeigen</label>
             <select id="version_channel">
-                <option value="release">Release</option>
-                <option value="beta">Beta/Snapshot</option>
+                <option value="release">Nur fertige</option>
+                <option value="beta">Beta und Snapshot</option>
                 <option value="alpha">Alpha</option>
                 <option value="all">Alle</option>
             </select>
         </div>
         <div id="loader_version_wrap" style="display: none;">
-            <label for="loader_version">Loader/Build (optional)</label>
+            <label for="loader_version">Loader-Version (optional)</label>
             <select id="loader_version" name="loader_version"></select>
         </div>
         <div id="loader_channel_wrap" style="display: none;">
-            <label for="loader_channel">Loader Filter</label>
+            <label for="loader_channel">Welche Loader-Versionen zeigen</label>
             <select id="loader_channel">
                 <option value="all">Alle</option>
                 <option value="release">Release</option>
@@ -75,11 +76,12 @@
                 id="target_path"
                 name="target_path"
                 type="text"
-                placeholder="Leer lassen fuer Standard: {{ default_server_storage_root }}\\<servername>"
+                aria-describedby="ziel-hilfe"
             >
+            <p class="muted" id="ziel-hilfe">Leer: {{ default_server_storage_root }}\&lt;Servername&gt;</p>
         </div>
         <div>
-            <label for="java_profile_id">Java Profil</label>
+            <label for="java_profile_id">Java</label>
             <select id="java_profile_id" name="java_profile_id">
                 <option value="">Automatisch (kompatibel)</option>
                 {% for profile in java_profiles %}
@@ -88,10 +90,10 @@
             </select>
         </div>
         <div>
-            <label for="memory_min_mb">RAM min (MB)</label>
+            <label for="memory_min_mb">RAM mindestens</label>
             <div class="ram-slider-field">
                 <div class="ram-slider-head">
-                    <strong>Min</strong>
+                    <strong>Min.</strong>
                     <span id="memory_min_label" class="muted"></span>
                 </div>
                 <input
@@ -107,10 +109,10 @@
             </div>
         </div>
         <div>
-            <label for="memory_max_mb">RAM max (MB)</label>
+            <label for="memory_max_mb">RAM höchstens</label>
             <div class="ram-slider-field">
                 <div class="ram-slider-head">
-                    <strong>Max</strong>
+                    <strong>Max.</strong>
                     <span id="memory_max_label" class="muted"></span>
                 </div>
                 <input
@@ -128,7 +130,7 @@
         <div>
             <label for="port">Port (optional)</label>
             <input id="port" name="port" type="number" min="1" max="65535">
-            <p class="muted">Leer lassen &rarr; der Manager vergibt automatisch einen freien Port (Host-weit gepr&uuml;ft).</p>
+            <p class="muted">Leer: Der Manager nimmt einen freien Port.</p>
         </div>
         <div>
             <label for="start_parameters">Startparameter (optional)</label>
@@ -321,7 +323,7 @@
             if (selected && !hasSelected) {
                 const option = document.createElement("option");
                 option.value = selected;
-                option.textContent = selected + " (custom)";
+                option.textContent = selected + " (aus der Vorlage)";
                 option.selected = true;
                 loaderSelect.appendChild(option);
             }

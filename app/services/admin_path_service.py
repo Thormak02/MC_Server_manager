@@ -73,8 +73,8 @@ _VERBOTENE_ZEICHEN = '*?"<>|'
 # Ordnernamen, die ueberall ein Geheimnis bedeuten - unabhaengig vom Nutzerprofil, vom
 # Laufwerk und davon, ob der Manager lokal oder auf einem NAS liegt.
 _GEHEIME_ORDNER = {
-    ".ssh": "Dort liegen private SSH-Schluessel.",
-    ".gnupg": "Dort liegen private GPG-Schluessel.",
+    ".ssh": "Dort liegen private SSH-Schlüssel.",
+    ".gnupg": "Dort liegen private GPG-Schlüssel.",
     ".aws": "Dort liegen AWS-Zugangsdaten.",
     ".azure": "Dort liegen Azure-Zugangsdaten.",
     ".kube": "Dort liegen Cluster-Zugangsdaten.",
@@ -88,32 +88,32 @@ _GEHEIME_ORDNER = {
 _GEHEIME_NAMEN = {
     ".netrc": "Darin stehen Zugangsdaten im Klartext.",
     "_netrc": "Darin stehen Zugangsdaten im Klartext.",
-    ".pgpass": "Darin stehen Datenbank-Passwoerter im Klartext.",
+    ".pgpass": "Darin stehen Datenbank-Passwörter im Klartext.",
     "credentials": "Der Name sagt es.",
     "credentials.json": "Der Name sagt es.",
     ".credentials.json": "Der Name sagt es.",
-    "id_rsa": "Das ist ein privater Schluessel.",
-    "id_dsa": "Das ist ein privater Schluessel.",
-    "id_ecdsa": "Das ist ein privater Schluessel.",
-    "id_ed25519": "Das ist ein privater Schluessel.",
+    "id_rsa": "Das ist ein privater Schlüssel.",
+    "id_dsa": "Das ist ein privater Schlüssel.",
+    "id_ecdsa": "Das ist ein privater Schlüssel.",
+    "id_ed25519": "Das ist ein privater Schlüssel.",
     # [S48] Das gemeinsame Geheimnis der Codes (code_geheimnis_service.DATEINAME) - in
     # data/freimarken/ und in plugins/Freimarken/ jedes Freimarken-Servers.
-    "code.geheimnis": "Das ist das Geheimnis der Verknuepf- und Gutscheincodes.",
+    "code.geheimnis": "Das ist das Geheimnis der Verknüpf- und Gutscheincodes.",
     # Zugangsdateien der Datenbanken: Kennwort im Klartext (und code.geheimnis der Seite).
     "zugang.properties": "Darin stehen Zugangsdaten der Spielerseite im Klartext.",
     "manager_zugang.properties": "Darin stehen Zugangsdaten des Managers im Klartext.",
     "datenbank.properties": "Darin stehen Zugangsdaten der Datenbank im Klartext.",
 }
 _GEHEIME_ENDUNGEN = {
-    ".pem": "Das ist ein privater Schluessel.",
-    ".key": "Das ist ein privater Schluessel.",
-    ".pfx": "Das ist ein Zertifikat samt privatem Schluessel.",
-    ".p12": "Das ist ein Zertifikat samt privatem Schluessel.",
-    ".ppk": "Das ist ein privater Schluessel.",
+    ".pem": "Das ist ein privater Schlüssel.",
+    ".key": "Das ist ein privater Schlüssel.",
+    ".pfx": "Das ist ein Zertifikat samt privatem Schlüssel.",
+    ".p12": "Das ist ein Zertifikat samt privatem Schlüssel.",
+    ".ppk": "Das ist ein privater Schlüssel.",
     ".kdbx": "Das ist ein Passwortspeicher.",
-    ".db": "Darin kann die Manager-Datenbank stehen (Passwort-Hashes, Schluessel).",
-    ".db-wal": "Das gehoert zur Datenbank.",
-    ".db-shm": "Das gehoert zur Datenbank.",
+    ".db": "Darin kann die Manager-Datenbank stehen (Passwort-Hashes, Schlüssel).",
+    ".db-wal": "Das gehört zur Datenbank.",
+    ".db-shm": "Das gehört zur Datenbank.",
     ".sqlite": "Darin kann die Manager-Datenbank stehen.",
     ".sqlite3": "Darin kann die Manager-Datenbank stehen.",
 }
@@ -156,7 +156,7 @@ def _geheimnisgrund(ziel: Path) -> str | None:
     # ersten Super-Admins. Auch .env.example bleibt zu: die Unterscheidung lohnt den
     # Sonderfall nicht, und im Repository steht die Datei ohnehin oeffentlich.
     if name == ".env" or name.startswith(".env."):
-        return "In .env stehen Sitzungsschluessel und Zugangsdaten des Managers."
+        return "In .env stehen Sitzungsschlüssel und Zugangsdaten des Managers."
 
     if name in _GEHEIME_NAMEN:
         return _GEHEIME_NAMEN[name]
@@ -174,15 +174,15 @@ def _geheimnisgrund(ziel: Path) -> str | None:
     windows = _umgebungspfad("SystemRoot") or Path("C:/Windows")
     for ordner, grund in (
         (heim / "AppData/Roaming/Microsoft/Protect",
-         "Das sind die DPAPI-Hauptschluessel - damit liesse sich jedes verschluesselte "
-         "Geheimnis des Managers oeffnen."),
-        (heim / "AppData/Local/Microsoft/Protect", "Das sind DPAPI-Hauptschluessel."),
+         "Das sind die DPAPI-Hauptschlüssel - damit liesse sich jedes verschlüsselte "
+         "Geheimnis des Managers öffnen."),
+        (heim / "AppData/Local/Microsoft/Protect", "Das sind DPAPI-Hauptschlüssel."),
         (heim / "AppData/Local/Microsoft/Credentials", "Das ist der Windows-Anmeldespeicher."),
         (heim / "AppData/Roaming/Microsoft/Credentials", "Das ist der Windows-Anmeldespeicher."),
         (heim / "AppData/Local/Microsoft/Vault", "Das ist der Windows-Anmeldespeicher."),
         (windows / "System32/config",
          "Dort liegen die Registry-Stoecke samt Kontodaten."),
-        (windows / "System32/Microsoft/Protect", "Das sind DPAPI-Hauptschluessel."),
+        (windows / "System32/Microsoft/Protect", "Das sind DPAPI-Hauptschlüssel."),
         (windows / "repair", "Dort liegen Kopien der Kontodatenbank."),
     ):
         if _ist_unter(ziel, ordner):
@@ -224,8 +224,8 @@ def _nurlesegrund(ziel: Path, db: Session | None) -> str | None:
     wurzel = _wurzel()
     if _ist_unter(ziel, wurzel) and not any(
             _ist_unter(ziel, bereich) for bereich in _schreibbare_bereiche(db)):
-        return ("Das ist der Programmordner des Managers. Wer hier schreibt, aendert die "
-                "Software selbst - einschliesslich der Rechtepruefung, die diesen Zugriff "
+        return ("Das ist der Programmordner des Managers. Wer hier schreibt, ändert die "
+                "Software selbst - einschliesslich der Rechteprüfung, die diesen Zugriff "
                 "gerade begrenzt. Daten liegen unter data/ und in den Serverordnern.")
 
     windows = _umgebungspfad("SystemRoot") or Path("C:/Windows")
@@ -242,7 +242,7 @@ def _nurlesegrund(ziel: Path, db: Session | None) -> str | None:
         (windows / "System32/Tasks", "Das sind die geplanten Aufgaben des Systems."),
     ):
         if _ist_unter(ziel, ordner):
-            return grund + " Dort aendert der Manager nichts."
+            return grund + " Dort ändert der Manager nichts."
     return None
 
 
@@ -268,11 +268,11 @@ def _serverordner(db: Session, ziel: Path) -> str | None:
         # seit immer. Gesperrt ist das, was den Server als Ganzes verschwinden laesst.
         if ziel == aufgeloest:
             return (f"Das ist der Ordner des Servers '{server.name}'. Einen Server "
-                    f"loescht man ueber den Server selbst - der beendet vorher den "
+                    f"löscht man über den Server selbst - der beendet vorher den "
                     f"Prozess.")
         if ziel in aufgeloest.parents:
-            return (f"Darunter liegt der Ordner des Servers '{server.name}'. Loeschen "
-                    f"wuerde ihn mitnehmen.")
+            return (f"Darunter liegt der Ordner des Servers '{server.name}'. Löschen "
+                    f"würde ihn mitnehmen.")
     return None
 
 
@@ -288,8 +288,8 @@ def _enthaelt_geheimes(ziel: Path) -> str | None:
     for pfad in ziel.rglob("*"):
         gezaehlt += 1
         if gezaehlt > MAX_LOESCH_EINTRAEGE:
-            return (f"Darunter liegen mehr als {MAX_LOESCH_EINTRAEGE} Eintraege - zu "
-                    f"viele, um sie hier zu pruefen und zu loeschen.")
+            return (f"Darunter liegen mehr als {MAX_LOESCH_EINTRAEGE} Einträge - zu "
+                    f"viele, um sie hier zu prüfen und zu löschen.")
         grund = _geheimnisgrund(pfad)
         if grund:
             return f"Darunter liegt {pfad.name}: {grund}"
@@ -307,14 +307,14 @@ def pruefe(pfad: str, *, db: Session | None = None, zweck: str = "lesen",
     if not roh:
         raise PfadFehler("Es wurde kein Pfad angegeben.")
     if "\x00" in roh:
-        raise PfadFehler("Der Pfad enthaelt ein Nullzeichen.")
+        raise PfadFehler("Der Pfad enthält ein Nullzeichen.")
     if len(roh) > 4096:
         raise PfadFehler("Der Pfad ist zu lang.")
     for zeichen in _VERBOTENE_ZEICHEN:
         if zeichen in roh:
             raise PfadFehler(
                 f"'{zeichen}' kommt in einem Windows-Pfad nicht vor. Dieses Werkzeug "
-                f"loest keine Suchmuster auf - bitte einen vollstaendigen Pfad angeben.")
+                f"löst keine Suchmuster auf - bitte einen vollständigen Pfad angeben.")
 
     kandidat = Path(os.path.expanduser(roh))
     if not kandidat.is_absolute():
@@ -324,7 +324,7 @@ def pruefe(pfad: str, *, db: Session | None = None, zweck: str = "lesen",
 
     for teil in kandidat.parts[1:]:
         if teil.split(".")[0].upper() in _GERAETE:
-            raise PfadFehler(f"'{teil}' ist unter Windows ein Geraet, keine Datei.")
+            raise PfadFehler(f"'{teil}' ist unter Windows ein Gerät, keine Datei.")
         if ":" in teil:
             raise PfadFehler(
                 "Ein Doppelpunkt im Pfad bezeichnet einen Datenstrom in der Datei, "
@@ -336,7 +336,7 @@ def pruefe(pfad: str, *, db: Session | None = None, zweck: str = "lesen",
         # ein Weg in jeden Ordner des Systems.
         ziel = kandidat.resolve()
     except (OSError, RuntimeError) as exc:
-        raise PfadFehler(f"Der Pfad liess sich nicht aufloesen: {exc}") from exc
+        raise PfadFehler(f"Der Pfad liess sich nicht auflösen: {exc}") from exc
 
     if muss_existieren and not ziel.exists():
         raise PfadFehler(f"'{ziel}' gibt es nicht.")
@@ -347,7 +347,7 @@ def pruefe(pfad: str, *, db: Session | None = None, zweck: str = "lesen",
 
     grund = _geheimnisgrund(ziel)
     if grund:
-        raise PfadFehler(f"Dieser Pfad bleibt auch fuer Super-Admins zu. {grund}")
+        raise PfadFehler(f"Dieser Pfad bleibt auch für Super-Admins zu. {grund}")
 
     if zweck == "lesen":
         return ziel
@@ -362,14 +362,14 @@ def pruefe(pfad: str, *, db: Session | None = None, zweck: str = "lesen",
     if _tiefe_unter_wurzel(ziel) < MIN_TIEFE_LOESCHEN:
         raise PfadFehler(
             f"'{ziel}' liegt direkt unter der Laufwerks- oder Freigabewurzel. So dicht "
-            f"am Anfang wird hier nichts geloescht.")
+            f"am Anfang wird hier nichts gelöscht.")
     if db is not None:
         grund = _serverordner(db, ziel)
         if grund:
             raise PfadFehler(grund)
     grund = _enthaelt_geheimes(ziel)
     if grund:
-        raise PfadFehler(f"Dieser Ordner wird nicht geloescht. {grund}")
+        raise PfadFehler(f"Dieser Ordner wird nicht gelöscht. {grund}")
     return ziel
 
 
@@ -441,8 +441,8 @@ def lesen(ziel: Path) -> dict:
 
     if b"\x00" in rohdaten[:8192]:
         raise PfadFehler(
-            "Das ist keine Textdatei. Ein Archiv laesst sich mit 'archiv_ansehen' "
-            "oeffnen; alles andere ergibt als Text nur Muell.")
+            "Das ist keine Textdatei. Ein Archiv lässt sich mit 'archiv_ansehen' "
+            "öffnen; alles andere ergibt als Text nur Müll.")
 
     text, kodierung = _dekodiere_angeschnitten(rohdaten[:MAX_LESE_BYTES])
     gekuerzt = groesse > MAX_LESE_BYTES or len(text) > MAX_LESE_ZEICHEN
@@ -450,7 +450,7 @@ def lesen(ziel: Path) -> dict:
                 "kodierung": kodierung, "bytes": groesse, "gekuerzt": gekuerzt}
     if gekuerzt:
         ergebnis["hinweis"] = (f"Nur der Anfang: die Datei hat {groesse} Bytes, gelesen "
-                               f"werden hoechstens {MAX_LESE_BYTES}.")
+                               f"werden höchstens {MAX_LESE_BYTES}.")
     return ergebnis
 
 
@@ -487,9 +487,9 @@ def schreiben(ziel: Path, inhalt: str) -> dict:
         rohdaten = text.encode(kodierung, errors="strict")
     except UnicodeEncodeError as exc:
         raise PfadFehler(
-            f"Der Text enthaelt Zeichen, die in der bisherigen Kodierung dieser Datei "
+            f"Der Text enthält Zeichen, die in der bisherigen Kodierung dieser Datei "
             f"({kodierung}) nicht darstellbar sind: "
-            f"{str(exc.object)[exc.start:exc.end]!r}. Die Datei bleibt unveraendert. "
+            f"{str(exc.object)[exc.start:exc.end]!r}. Die Datei bleibt unverändert. "
             f"Wenn sie UTF-8 werden soll, muss sie vorher weg.") from exc
     try:
         ziel.parent.mkdir(parents=True, exist_ok=True)
@@ -499,7 +499,7 @@ def schreiben(ziel: Path, inhalt: str) -> dict:
 
     return {"pfad": str(ziel), "zeichen": len(text), "bytes": len(rohdaten),
             "kodierung": kodierung, "bytes_vorher": vorher,
-            "meldung": ("Datei angelegt." if vorher is None else "Datei ueberschrieben.")}
+            "meldung": ("Datei angelegt." if vorher is None else "Datei überschrieben.")}
 
 
 def zaehle(ziel: Path) -> int:
@@ -525,26 +525,26 @@ def loeschen(ziel: Path, *, rekursiv: bool = False) -> dict:
         try:
             ziel.unlink()
         except OSError as exc:
-            raise PfadFehler(f"Die Datei liess sich nicht loeschen: {exc}") from exc
-        return {"pfad": str(ziel), "art": "datei", "meldung": "Datei geloescht."}
+            raise PfadFehler(f"Die Datei liess sich nicht löschen: {exc}") from exc
+        return {"pfad": str(ziel), "art": "datei", "meldung": "Datei gelöscht."}
 
     if not ziel.is_dir():
         raise PfadFehler(f"'{ziel}' ist weder Datei noch Ordner.")
 
     anzahl = zaehle(ziel)
     if anzahl > MAX_LOESCH_EINTRAEGE:
-        raise PfadFehler(f"Darunter liegen mehr als {MAX_LOESCH_EINTRAEGE} Eintraege. So "
-                         f"viel loescht der Assistent nicht.")
+        raise PfadFehler(f"Darunter liegen mehr als {MAX_LOESCH_EINTRAEGE} Einträge. So "
+                         f"viel löscht der Assistent nicht.")
     if anzahl and not rekursiv:
         raise PfadFehler(
-            f"'{ziel}' ist nicht leer ({anzahl} Eintraege). Mit rekursiv=true loeschen, "
+            f"'{ziel}' ist nicht leer ({anzahl} Einträge). Mit rekursiv=true löschen, "
             f"wenn das so gewollt ist.")
     try:
         shutil.rmtree(ziel) if anzahl else ziel.rmdir()
     except OSError as exc:
-        raise PfadFehler(f"Der Ordner liess sich nicht loeschen: {exc}") from exc
+        raise PfadFehler(f"Der Ordner liess sich nicht löschen: {exc}") from exc
     return {"pfad": str(ziel), "art": "ordner", "eintraege": anzahl,
-            "meldung": f"Ordner geloescht ({anzahl} Eintraege)."}
+            "meldung": f"Ordner gelöscht ({anzahl} Einträge)."}
 
 
 def verschieben(quelle: Path, ziel: Path) -> dict:
@@ -552,7 +552,7 @@ def verschieben(quelle: Path, ziel: Path) -> dict:
     import shutil
 
     if ziel.exists():
-        raise PfadFehler(f"'{ziel}' gibt es schon. Verschieben ueberschreibt hier nichts - "
+        raise PfadFehler(f"'{ziel}' gibt es schon. Verschieben überschreibt hier nichts - "
                          f"das Ziel muss frei sein oder vorher weg.")
     try:
         ziel.parent.mkdir(parents=True, exist_ok=True)

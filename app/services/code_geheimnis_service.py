@@ -181,18 +181,18 @@ def sichere(server=None) -> tuple[bytes | None, list[str]]:
         wert = lies()
         if wert is None:
             return None, ["Codegeheimnis: data/freimarken/" + DATEINAME + " ist unbrauchbar "
-                          "(nicht ersetzt) - Codes bleiben SHA-256, bis das geklaert ist."]
+                          "(nicht ersetzt) - Codes bleiben SHA-256, bis das geklärt ist."]
         return wert, []
     herkunft = "neu erzeugt"
     # Roh, nicht fuer_server: Auch unter einem alten Jar (Rueckweg) haengen Gutscheine des
     # S48-Jars davor an dieser Abschrift.
     wert = _abschrift(server) if server is not None else None
     if wert is not None:
-        herkunft = "aus der Abschrift dieses Servers uebernommen"
+        herkunft = "aus der Abschrift dieses Servers übernommen"
     else:
         wert, _lage = _seitenwert()
         if wert is not None:
-            herkunft = "aus der Zugangsdatei der Spielerseite uebernommen"
+            herkunft = "aus der Zugangsdatei der Spielerseite übernommen"
         else:
             wert = secrets.token_bytes(BYTES_NEU)
     if not _schreibe_neu(datei, wert):
@@ -213,14 +213,14 @@ def _an_seite(wert: bytes) -> tuple[bool, list[str]]:
     if lage == "fehlt":
         return True, []
     if lage == "gesperrt":
-        return False, ["Codegeheimnis: Die Zugangsdatei der Spielerseite ist fuer den Manager "
-                       "nicht lesbar - datenbank_einrichten.ps1 (als Administrator) traegt es "
+        return False, ["Codegeheimnis: Die Zugangsdatei der Spielerseite ist für den Manager "
+                       "nicht lesbar - datenbank_einrichten.ps1 (als Administrator) trägt es "
                        "dort ein."]
     if lage == "da":
         if gleich(vorhanden.hex(), wert.hex()):
             return True, []
         return False, ["WARNUNG Codegeheimnis: Die Zugangsdatei der Spielerseite hat ein "
-                       "ANDERES " + SCHLUESSEL_SEITE + " (nicht ersetzt) - den Schluessel dort "
+                       "ANDERES " + SCHLUESSEL_SEITE + " (nicht ersetzt) - den Schlüssel dort "
                        "von Hand angleichen."]
     datei = seiten_zugang()
     try:
@@ -232,11 +232,11 @@ def _an_seite(wert: bytes) -> tuple[bool, list[str]]:
             aus.write("# Gemeinsames Geheimnis der Codes mit Plugin und Manager [S48].\n")
             aus.write(SCHLUESSEL_SEITE + "=" + wert.hex() + "\n")
     except OSError:
-        return False, ["Codegeheimnis: Die Zugangsdatei der Spielerseite ist fuer den Manager "
-                       "nicht schreibbar - datenbank_einrichten.ps1 (als Administrator) traegt "
+        return False, ["Codegeheimnis: Die Zugangsdatei der Spielerseite ist für den Manager "
+                       "nicht schreibbar - datenbank_einrichten.ps1 (als Administrator) trägt "
                        "es dort ein."]
     return True, ["Codegeheimnis in die Zugangsdatei der Spielerseite eingetragen - die Seite "
-                  "liest es beim naechsten Verknuepfversuch."]
+                  "liest es beim nächsten Verknüpfversuch."]
 
 
 def _an_plugin(server, wert: bytes, *, neu_erlaubt: bool = True) -> list[str]:
@@ -247,27 +247,27 @@ def _an_plugin(server, wert: bytes, *, neu_erlaubt: bool = True) -> list[str]:
     if not jar_kennt_es(server):
         # Rueckweg oder gescheiterter Bau: Eine liegende Abschrift bleibt (Gutscheine des
         # S48-Jars davor haengen an ihr), aber gesendet wird SHA-256 (``fuer_server``).
-        return ["Codegeheimnis fuer das Plugin noch NICHT abgelegt bzw. nicht genutzt: Das "
-                "Jar unter plugins/ kennt es nicht (aelterer Stand, etwa nach einem "
-                "Rueckweg). Gutscheine dieses Servers gehen als SHA-256, bis wieder ein Jar "
+        return ["Codegeheimnis für das Plugin noch NICHT abgelegt bzw. nicht genutzt: Das "
+                "Jar unter plugins/ kennt es nicht (älterer Stand, etwa nach einem "
+                "Rückweg). Gutscheine dieses Servers gehen als SHA-256, bis wieder ein Jar "
                 "mit Codegeheimnis liegt."]
     if datei.exists():
         vorhanden = _lies(datei)
         if vorhanden is not None and gleich(vorhanden.hex(), wert.hex()):
             return []
         return ["WARNUNG Codegeheimnis: " + PLUGIN_DATEI + " weicht von der Quelle ab "
-                "(nicht ersetzt - Gutscheine dieses Servers haengen daran). Der Manager "
+                "(nicht ersetzt - Gutscheine dieses Servers hängen daran). Der Manager "
                 "schickt diesem Server Gutscheine in der Form, die sein Plugin kennt."]
     if not neu_erlaubt:
-        return ["Codegeheimnis fuer das Plugin noch NICHT abgelegt: Erst muss die Spielerseite "
-                "denselben Wert haben (sonst faende sie keinen Verknuepfcode). Codes dieses "
+        return ["Codegeheimnis für das Plugin noch NICHT abgelegt: Erst muss die Spielerseite "
+                "denselben Wert haben (sonst fände sie keinen Verknüpfcode). Codes dieses "
                 "Servers bleiben bis dahin SHA-256."]
     try:
         _schreibe_neu(datei, wert)
     except OSError as fehler:
-        return ["Codegeheimnis fuer das Plugin nicht abgelegt (" + type(fehler).__name__
+        return ["Codegeheimnis für das Plugin nicht abgelegt (" + type(fehler).__name__
                 + ") - Codes dieses Servers bleiben SHA-256."]
-    return ["Codegeheimnis fuer das Plugin abgelegt (" + PLUGIN_DATEI + ")."]
+    return ["Codegeheimnis für das Plugin abgelegt (" + PLUGIN_DATEI + ")."]
 
 
 def vor_dem_start(server) -> list[str]:
@@ -285,12 +285,12 @@ def vor_dem_start(server) -> list[str]:
 def stand(server) -> str:
     """Fuer den Startcheck - nur lesen, ohne Wert."""
     if lies() is None:
-        return "wird vor dem naechsten Start angelegt"
+        return "wird vor dem nächsten Start angelegt"
     if not jar_kennt_es(server):
-        return "Jar unter plugins/ kennt es nicht (aelterer Stand) - Gutscheine als SHA-256"
+        return "Jar unter plugins/ kennt es nicht (älterer Stand) - Gutscheine als SHA-256"
     eigen = fuer_server(server)
     if eigen is None:
-        return "wird vor dem naechsten Start fuer das Plugin abgelegt"
+        return "wird vor dem nächsten Start für das Plugin abgelegt"
     if gleich(eigen.hex(), lies().hex()):
-        return "Plugin hat es (HMAC fuer Verknuepf- und Gutscheincodes)"
+        return "Plugin hat es (HMAC für Verknüpf- und Gutscheincodes)"
     return "Abschrift des Plugins weicht ab - siehe live-start.log"

@@ -194,7 +194,7 @@ def auf_server_anwenden(db: Session, server: Server) -> list[str]:
             datei_eintrag = _als_dateieintrag(schluessel, eintrag)
             if datei_eintrag is None:
                 warnungen.append(
-                    f"Managerweit: '{eintrag['identity']}' ohne UUID uebersprungen."
+                    f"Managerweit: '{eintrag['identity']}' ohne UUID übersprungen."
                 )
                 continue
             try:
@@ -219,7 +219,7 @@ def auf_alle_server_anwenden(db: Session) -> tuple[int, list[str]]:
     for server in db.scalars(select(Server).order_by(Server.name.asc())).all():
         if is_running(server.id):
             warnungen.append(
-                f"'{server.name}' laeuft - wird beim naechsten Start uebernommen."
+                f"'{server.name}' läuft - wird beim nächsten Start übernommen."
             )
             continue
         warnungen.extend(auf_server_anwenden(db, server))
@@ -310,7 +310,7 @@ def erzwinge_op(server_id: int, name: str, *, grund: str = "deop") -> bool:
             server_id,
             f"[MCSM] '{name}' wird wiederholt deopt ({_MAX_VERSUCHE}x in "
             f"{int(_VERSUCHSFENSTER)}s) - vermutlich ein Rechte-Plugin. "
-            "Automatisches Zurueck-Oppen fuer diesen Server pausiert.",
+            "Automatisches Zurück-Oppen für diesen Server pausiert.",
         )
         return False
 
@@ -327,13 +327,13 @@ def erzwinge_op(server_id: int, name: str, *, grund: str = "deop") -> bool:
             )
         else:
             console_service.append_output(
-                server_id, f"[MCSM] Zurueck-Oppen von '{name}' fehlgeschlagen: {meldung}"
+                server_id, f"[MCSM] Zurück-Oppen von '{name}' fehlgeschlagen: {meldung}"
             )
         return ok
     except Exception as exc:  # noqa: BLE001 - darf die Konsolenauswertung nie kippen
         try:
             console_service.append_output(
-                server_id, f"[MCSM] Zurueck-Oppen von '{name}' fehlgeschlagen: {exc}"
+                server_id, f"[MCSM] Zurück-Oppen von '{name}' fehlgeschlagen: {exc}"
             )
         except Exception:  # noqa: BLE001
             pass

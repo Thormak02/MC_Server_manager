@@ -112,7 +112,7 @@ def raeume_haengende_auf(db: Session, *, jetzt: datetime | None = None) -> int:
         for zeile in zeilen:
             zeile.status = "fehler"
             zeile.kosten_cent = 0.0
-            zeile.hinweis = ("Abgebrochen - der Vorgang hat sich nicht zurueckgemeldet "
+            zeile.hinweis = ("Abgebrochen - der Vorgang hat sich nicht zurückgemeldet "
                              "(Dienst neu gestartet?).")
             db.add(zeile)
         if zeilen:
@@ -211,7 +211,7 @@ def pruefe_erlaubt(db: Session, *, user: User, funktion: str,
     erlaubte_rollen = {UserRole.SUPER_ADMIN.value, UserRole.ADMIN.value,
                        UserRole.MODERATOR.value}
     if rolle not in erlaubte_rollen:
-        raise BudgetGesperrt("Fuer KI-Funktionen braucht es mindestens Moderator-Rechte.")
+        raise BudgetGesperrt("Für KI-Funktionen braucht es mindestens Moderator-Rechte.")
 
     # ``nur_deckel``: die Folgerunde eines Auftrags, der das Kontingent schon passiert
     # hat. Abschaltung, Rolle und Monatsdeckel gelten trotzdem.
@@ -225,7 +225,7 @@ def pruefe_erlaubt(db: Session, *, user: User, funktion: str,
         if in_stunde >= grenze_stunde:
             raise BudgetGesperrt(
                 f"Dein Stundenkontingent ist aufgebraucht ({in_stunde} von "
-                f"{grenze_stunde} Anfragen). Das schuetzt das Guthaben vor "
+                f"{grenze_stunde} Anfragen). Das schützt das Guthaben vor "
                 f"Dauerschleifen - in einer Stunde geht es weiter.")
         in_tag = aufrufe_seit(db, user.id, jetzt - timedelta(days=1))
         if in_tag >= grenze_tag:
@@ -236,10 +236,10 @@ def pruefe_erlaubt(db: Session, *, user: User, funktion: str,
     stand = budget_stand(db, werte)
     if stand["gesperrt"]:
         raise BudgetGesperrt(
-            f"Das Monatsbudget ist ausgeschoepft "
+            f"Das Monatsbudget ist ausgeschöpft "
             f"({stand['verbraucht_cent'] / 100:.2f} von "
             f"{stand['deckel_cent'] / 100:.2f} US-Dollar). Bis zum Monatswechsel sind "
-            f"keine KI-Aufrufe mehr moeglich. Der Deckel steht in den Einstellungen.")
+            f"keine KI-Aufrufe mehr möglich. Der Deckel steht in den Einstellungen.")
 
 
 def protokolliere(db: Session, *, user_id: int | None, server_id: int | None,
@@ -312,7 +312,7 @@ def reserviere(db: Session, *, user_id: int | None, server_id: int | None, funkt
                         modell=modell or "-", tokens_ein=0, tokens_aus=0,
                         kosten_cent=max(0.0, float(geschaetzt_cent)),
                         status=STATUS_LAEUFT,
-                        hinweis="laeuft - vorgebuchte Schaetzung")
+                        hinweis="läuft - vorgebuchte Schätzung")
         db.add(zeile)
         db.commit()
         db.refresh(zeile)
@@ -324,7 +324,7 @@ def reserviere(db: Session, *, user_id: int | None, server_id: int | None, funkt
             pass
         raise BudgetGesperrt(
             f"Der Aufruf konnte nicht vorgebucht werden ({exc}). Er wurde deshalb nicht "
-            f"gestellt - ein nicht gezaehlter Aufruf wuerde den Monatsdeckel aushoehlen."
+            f"gestellt - ein nicht gezählter Aufruf würde den Monatsdeckel aushöhlen."
         ) from exc
 
 
@@ -388,7 +388,7 @@ def pruefe_deckel_und_reserviere(db: Session, *, funktion: str, einstellungen: d
         stand = budget_stand(db, werte)
         if stand["gesperrt"]:
             raise DeckelErreicht(
-                f"Das Monatsbudget ist ausgeschoepft ({stand['verbraucht_cent'] / 100:.2f} "
+                f"Das Monatsbudget ist ausgeschöpft ({stand['verbraucht_cent'] / 100:.2f} "
                 f"von {stand['deckel_cent'] / 100:.2f} US-Dollar).")
         return reserviere(db, user_id=None, server_id=None, funktion=funktion,
                           modell=modell, geschaetzt_cent=geschaetzt_cent)

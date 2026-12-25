@@ -113,7 +113,7 @@ def test_die_liste_zeigt_ob_die_stornomail_hinaus_ist(client):
         db.execute(text("UPDATE shop_bestellungen SET storno_mail_am = storniert_am "
                         "WHERE storniert_am IS NOT NULL"))
         db.commit()
-    assert zeile() == ", Stornomail: keine (vor ihrer Einfuehrung storniert)"
+    assert zeile() == ", Stornomail: keine (vor ihrer Einführung storniert)"
 
 
 def test_der_super_admin_bestaetigt_und_wird_vermerkt(client):
@@ -338,7 +338,7 @@ def test_ohne_lesbare_welten_wird_kein_weltrecht_gespeichert(client, seite, tmp_
 
     _foerderer_mit(client, "freimarken.extra.parzellen.3 freimarken.welt.vogtei")
     assert _rechte(seite) == vorher
-    assert "wenn ein Shop-Server gewaehlt ist" in client.get("/shop").text
+    assert "wenn ein Shop-Server gewählt ist" in client.get("/shop").text
 
     _shop_server(tmp_path, None)
     _foerderer_mit(client, "freimarken.extra.parzellen.3 freimarken.welt.vogtei")
@@ -636,7 +636,7 @@ def test_ein_neues_smtp_kennwort_meldet_eine_gescheiterte_ruecknahme(client, sei
                 data={"name": "smtp_kennwort", "wert": "erstes-kennwort-1234"},
                 follow_redirects=False)
     gut = client.get("/shop").text
-    assert "Gespeichert:" in gut and "liess sich nicht zuruecknehmen" not in gut
+    assert "Gespeichert:" in gut and "liess sich nicht zurücknehmen" not in gut
 
     def weg():
         raise sdb.SpielerseiteDbFehler("Probe: die Seiten-DB ist weg.")
@@ -646,7 +646,7 @@ def test_ein_neues_smtp_kennwort_meldet_eine_gescheiterte_ruecknahme(client, sei
                 data={"name": "smtp_kennwort", "wert": "zweites-kennwort-1234"},
                 follow_redirects=False)
     seite_text = client.get("/shop").text
-    assert ("Postfach bereit liess sich nicht zuruecknehmen: Probe: die Seiten-DB ist weg."
+    assert ("Postfach bereit liess sich nicht zurücknehmen: Probe: die Seiten-DB ist weg."
             in seite_text)
 
 
@@ -810,13 +810,13 @@ def test_die_bestellseite_zeigt_widerrufe_und_kuendigungen(client):
     from app.models.shop_erklaerung import ShopErklaerung
 
     _anmelden(client, "super_admin", "chef")
-    assert "Widerrufe und Kuendigungen" not in client.get("/bestellungen").text
+    assert "Widerrufe und Kündigungen" not in client.get("/bestellungen").text
     with SessionLocal() as db:
         db.add(ShopErklaerung(nummer="FM-ABCDEFGH", art="widerruf", name="Anna Probe",
                               eingegangen_am=datetime(2026, 12, 4, 9, 0, tzinfo=timezone.utc)))
         db.commit()
     seite = client.get("/bestellungen").text
-    assert "Widerrufe und Kuendigungen" in seite and "Anna Probe" in seite
+    assert "Widerrufe und Kündigungen" in seite and "Anna Probe" in seite
 
 
 def test_das_impressum_kommt_in_die_tabelle_der_seite(client, monkeypatch):

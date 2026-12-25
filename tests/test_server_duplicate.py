@@ -128,7 +128,7 @@ def test_der_freimarken_server_laesst_sich_nicht_duplizieren(client, tmp_path, _
     antwort = client.post(f"/servers/{server_id}/duplicate", follow_redirects=False)
     assert antwort.status_code == 303 and antwort.headers["location"] == f"/servers/{server_id}"
     seite = client.get(f"/servers/{server_id}").text
-    assert "laesst sich nicht duplizieren" in seite
+    assert "lässt sich nicht duplizieren" in seite
     assert f"/servers/{server_id}/duplicate" not in seite, "der Knopf fehlt beim Freimarken-Server"
 
 

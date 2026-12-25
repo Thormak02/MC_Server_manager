@@ -69,17 +69,17 @@ def test_die_zahlen_stehen_da(client, tmp_path, spiel, monkeypatch):
     _anmelden(client, "super_admin")
     seite = client.get("/freimarken").text
     werte = _werte(seite)
-    assert werte["Offene Bestellungen"] == "6" and werte["Entbannungsantraege"] == "4"
-    assert werte["Meldungen von Spielern"] == "3" and werte["Streitfaelle"] == "2"
-    assert werte["Gedenk-Antraege"] == "0", "eine echte 0 bleibt eine 0"
+    assert werte["Offene Bestellungen"] == "6" and werte["Entbannungsanträge"] == "4"
+    assert werte["Meldungen von Spielern"] == "3" and werte["Streitfälle"] == "2"
+    assert werte["Gedenk-Anträge"] == "0", "eine echte 0 bleibt eine 0"
     assert werte["Spieler"] == "1.234"
-    assert werte["Belegte Parzellen"] == "40", "das Grundstueck zaehlt seine Felder nicht doppelt"
+    assert werte["Belegte Parzellen"] == "40", "das Grundstück zählt seine Felder nicht doppelt"
     assert werte["Geld im Umlauf"] == "1.500.000 Mark"
     assert werte["Probephase"] == "aus" and werte["Wartungspause"] == "nein"
     assert werte["Letztes Backup"] == "noch keins"
-    assert werte["Offene Punkte vor der Eroeffnung"] == "noch nicht geprueft"
+    assert werte["Offene Punkte vor der Eröffnung"] == "noch nicht geprüft"
     assert f'action="/servers/{server_id}/start"' in seite
-    assert "Steht" in seite and "/stop" not in seite
+    assert "Gestoppt" in seite and "/stop" not in seite
 
 
 def test_tote_spieldatenbank_heisst_nicht_erreichbar(client, tmp_path, monkeypatch):
@@ -98,8 +98,8 @@ def test_tote_spieldatenbank_heisst_nicht_erreichbar(client, tmp_path, monkeypat
     antwort = client.get("/freimarken")
     assert antwort.status_code == 200
     werte = _werte(antwort.text)
-    for name in ("Meldungen von Spielern", "Streitfaelle", "Gedenk-Antraege", "Spieler",
-                 "Belegte Parzellen", "Geld im Umlauf", "Entbannungsantraege"):
+    for name in ("Meldungen von Spielern", "Streitfälle", "Gedenk-Anträge", "Spieler",
+                 "Belegte Parzellen", "Geld im Umlauf", "Entbannungsanträge"):
         assert werte[name] == "nicht erreichbar", name
     assert werte["Offene Bestellungen"] == "unbekannt (Shop-Takt aus)"
     assert werte["Probephase"] == "aus", "der Rest bleibt"
@@ -117,7 +117,7 @@ def test_eine_fehlende_tabelle_kostet_nur_ihre_zahl(client, tmp_path, spiel, mon
     _einer(tmp_path)
     _anmelden(client, "super_admin")
     werte = _werte(client.get("/freimarken").text)
-    assert werte["Streitfaelle"] == "nicht erreichbar" and werte["Spieler"] == "1.234"
+    assert werte["Streitfälle"] == "nicht erreichbar" and werte["Spieler"] == "1.234"
 
 
 def test_haengende_datenbanken_addieren_sich_nicht(client, tmp_path, monkeypatch):
@@ -221,7 +221,7 @@ def test_ein_laufender_server_zeigt_stoppen_und_neustarten(client, tmp_path, spi
         db.commit()
     _anmelden(client, "super_admin")
     seite = client.get("/freimarken").text
-    assert "Laeuft</p>" in seite and "5 von 60 Spielern online" in seite
+    assert "Läuft</p>" in seite and "5 von 60 Spielern online" in seite
     assert f"/servers/{server_id}/stop" in seite and f"/servers/{server_id}/restart" in seite
     assert f"/servers/{server_id}/start" not in seite
 
@@ -234,7 +234,7 @@ def test_fremder_prozess_ergibt_keine_erfundene_null(client, tmp_path, spiel, mo
     server_id = _einer(tmp_path)
     _anmelden(client, "super_admin")
     seite = client.get("/freimarken").text
-    assert "Laeuft</p>" in seite and f"/servers/{server_id}/stop" in seite
+    assert "Läuft</p>" in seite and f"/servers/{server_id}/stop" in seite
     assert "Spielerzahl unbekannt" in seite and "Spielern online" not in seite, "nie 0 von N"
 
 
@@ -271,11 +271,11 @@ def test_backup_probephase_und_startcheck(client, tmp_path, spiel, monkeypatch):
             db.add(AppSetting(key=betrieb_service.PRAEFIX + name, value=wert))
         db.commit()
     vorher = _werte(client.get("/freimarken").text)
-    assert vorher["Offene Punkte vor der Eroeffnung"] == "noch nicht geprueft", \
-        "die Uebersicht rechnet den teuren Startcheck nie selbst"
+    assert vorher["Offene Punkte vor der Eröffnung"] == "noch nicht geprüft", \
+        "die Übersicht rechnet den teuren Startcheck nie selbst"
     client.get("/freimarken/betrieb?pruefen=1")
     werte = _werte(client.get("/freimarken").text)
-    assert werte["Offene Punkte vor der Eroeffnung"].startswith("2 (Stand ")
+    assert werte["Offene Punkte vor der Eröffnung"].startswith("2 (Stand ")
     assert werte["Probephase"] == "an - 2 Namen auf der Liste"
     erwartet = (jetzt - timedelta(days=3)).astimezone().strftime("%d.%m.%Y %H:%M")
     assert werte["Letztes Backup"] == erwartet + " - das letzte ist gescheitert"

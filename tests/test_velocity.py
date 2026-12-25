@@ -594,7 +594,7 @@ def test_halb_uebernommene_lobby_sagt_es(tmp_path, monkeypatch):
 
     assert ok is False, "eine halb uebernommene Lobby darf nicht gruen gemeldet werden"
     assert "nicht schreibbar (Probe)" in meldung, "die Warnung muss durchkommen"
-    assert "uebernommen" in meldung, "dass die Welt getauscht IST, muss dastehen"
+    assert "übernommen" in meldung, "dass die Welt getauscht IST, muss dastehen"
     assert "Survival" in meldung
     assert (base / "lobby" / "level.dat").is_file()
 

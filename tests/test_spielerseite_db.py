@@ -168,7 +168,7 @@ def test_ein_deadlock_hat_einen_eigenen_satz(ursprung):
     satz = sdb._satz_zum_fehler(fehler, zugang)
 
     assert satz == ("Die Datenbank 127.0.0.1:3306/spielerseite hat den Satz wegen einer "
-                    "gleichzeitigen Aenderung zurueckgerollt - geschrieben ist nichts, und "
+                    "gleichzeitigen Änderung zurückgerollt - geschrieben ist nichts, und "
                     "ein neuer Versuch ist sicher.")
 
 

@@ -1,15 +1,14 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Logs: {{ server.name }}</h1>
-
 {% include "server_nav.html" %}
+<h1>Logs</h1>
 
 <section class="card">
     <form method="get" action="/servers/{{ server.id }}/logs" class="grid grid-4">
         <div>
             <label for="file">Datei</label>
             <select id="file" name="file">
-                <option value="">Aktuelle Sitzung (RAM)</option>
+                <option value="">Aktuelle Sitzung</option>
                 {% for entry in available_files %}
                 <option value="{{ entry.key }}" {% if selected_file == entry.key %}selected{% endif %}>
                     {{ entry.label }}
@@ -18,11 +17,11 @@
             </select>
         </div>
         <div>
-            <label for="q">Filter</label>
-            <input id="q" name="q" type="text" value="{{ query }}" placeholder="z.B. warn, error, player">
+            <label for="q">Nur Zeilen mit</label>
+            <input id="q" name="q" type="text" value="{{ query }}" placeholder="z.B. error oder ein Spielername">
         </div>
         <div>
-            <label for="level">Level</label>
+            <label for="level">Welche Zeilen</label>
             <select id="level" name="level">
                 <option value="all" {% if log_level == "all" %}selected{% endif %}>Alle</option>
                 <option value="warning" {% if log_level == "warning" %}selected{% endif %}>Warnungen</option>
@@ -30,7 +29,7 @@
             </select>
         </div>
         <div>
-            <label for="lines_limit">Zeilenlimit</label>
+            <label for="lines_limit">Höchstens so viele Zeilen</label>
             <input id="lines_limit" name="lines_limit" type="number" min="100" max="10000" value="{{ lines_limit }}">
         </div>
         <div class="align-end">
@@ -38,19 +37,19 @@
         </div>
         {% if selected_file %}
         <div class="align-end">
-            <a class="button-like" href="/servers/{{ server.id }}/logs/download?file={{ selected_file|urlencode }}">Download Logdatei</a>
+            <a class="button-like" href="/servers/{{ server.id }}/logs/download?file={{ selected_file|urlencode }}">Logdatei herunterladen</a>
         </div>
         {% endif %}
     </form>
 </section>
 
 <section class="card">
-    <p class="muted">Quelle: {{ source_label }} | Zeilen: {{ lines|length }}</p>
+    <p class="muted">{{ source_label }}, {{ lines|length }} Zeilen</p>
     <div class="console-output scroll-pane scroll-pane-console">
         {% for line in lines %}
         <div>{{ line }}</div>
         {% else %}
-        <div class="muted">Keine Logeintraege vorhanden.</div>
+        <div class="muted">Keine passenden Zeilen. Ändere oben den Filter oder wähle eine andere Datei.</div>
         {% endfor %}
     </div>
 </section>
@@ -62,19 +61,18 @@
 <section class="card">
     <h2>KI-Analyse</h2>
     <p class="muted">
-        Statt den Log selbst zu durchsuchen: die KI nennt die Ursache und was zu tun ist.
-        Analysiert wird die oben gewaehlte Datei - nach einem Absturz ist ein
-        <strong>Crash-Report</strong> dort die beste Wahl, er enthaelt den vollstaendigen
-        Stacktrace. Gesendet wird nicht die ganze Datei, sondern Kopf, Fehlerstellen und
-        Ende; das spart Guthaben. Vor dem Senden kannst du sehen, was genau hinausgeht.
+        Die KI nennt die Ursache und was zu tun ist. Sie liest die oben gewählte Datei; nach
+        einem Absturz ist ein <strong>Crash-Report</strong> die beste Wahl. Gesendet werden
+        nur Anfang, Fehlerstellen und Ende. Jede Analyse kostet Guthaben; vorher kannst du
+        sehen, was hinausgeht.
     </p>
 
     <label for="ki-frage">Deine Frage (optional)</label>
     <input id="ki-frage" type="text"
-           placeholder="z.B. warum startet der Server nicht? - leer lassen fuer eine allgemeine Ursachenanalyse">
+           placeholder="z.B. warum startet der Server nicht? - leer lassen für eine allgemeine Ursachenanalyse">
 
     <div class="ki-analyse-aktionen">
-        <button type="button" id="ki-vorschau-knopf" class="secondary">Was wird gesendet?</button>
+        <button type="button" id="ki-vorschau-knopf" class="ghost">Was wird gesendet?</button>
         <button type="button" id="ki-senden-knopf">Analysieren</button>
         <span class="muted" id="ki-status"></span>
     </div>
@@ -168,11 +166,11 @@
             // haette die KI versagt. Was zu tun ist, soll dastehen.
             if (antwort.status === 401) {
                 throw new Error("Deine Anmeldung ist abgelaufen. Bitte neu anmelden - die "
-                                + "Seite laedt gleich neu.");
+                                + "Seite lädt gleich neu.");
             }
             if (antwort.status === 403) {
                 throw new Error(daten.detail
-                    || "Dafuer fehlen dir die Rechte (KI-Funktionen ab Moderator).");
+                    || "Dafür fehlen dir die Rechte (KI-Funktionen ab Moderator).");
             }
             throw new Error(daten.detail || ("Unerwarteter Fehler " + antwort.status));
         }
@@ -192,7 +190,7 @@
             const a = d.auswahl || {};
             inhalt.appendChild(textAbsatz(
                 a.vollstaendig
-                    ? ("Der Log hat " + a.gesamt + " Zeilen und wird vollstaendig gesendet.")
+                    ? ("Der Log hat " + a.gesamt + " Zeilen und wird vollständig gesendet.")
                     : ("Vom Log mit " + a.gesamt + " Zeilen werden " + a.gesendet
                        + " gesendet: Kopf, " + a.fehlerstellen
                        + " Fehlerstellen mit Umfeld und das Ende."),
@@ -227,7 +225,7 @@
                       + "Einstellungen \u2192 KI."], "ki-hinweise");
             } else if (!d.namen_ersetzt) {
                 listeAnhaengen(inhalt, ["In diesem Ausschnitt steht kein bekannter "
-                    + "Spielername. Namen wuerden im Klartext mitgehen - so ist es "
+                    + "Spielername. Namen würden im Klartext mitgehen - so ist es "
                     + "eingestellt."], "ki-hinweise");
             }
 
@@ -239,7 +237,7 @@
             inhalt.appendChild(auszug);
             kasten("Das wird gesendet \u2013 " + gewaehlteBezeichnung(), inhalt, false);
         } catch (fehler) {
-            kasten("Vorschau nicht moeglich", textAbsatz(fehler.message), true);
+            kasten("Vorschau nicht möglich", textAbsatz(fehler.message), true);
         } finally {
             sperren(false, "");
         }

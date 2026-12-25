@@ -1,6 +1,49 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Audit Logs</h1>
+{# Kennung -> Worte. Unbekannte Kennungen erscheinen, wie sie sind. #}
+{% set aktionen = {
+    "server.start": "Server gestartet", "server.stop": "Server gestoppt", "server.stop_external": "Server von außen gestoppt",
+    "server.restart_requested": "Neustart angefordert", "server.sleep": "Server schlafen gelegt", "server.process_exit": "Server hat sich beendet",
+    "server.create": "Server erstellt", "server.import": "Server importiert", "server.delete": "Server gelöscht",
+    "server.rename": "Server umbenannt", "server.duplicate": "Server kopiert", "server.duplicate_failed": "Kopieren fehlgeschlagen",
+    "server.transfer": "Server übertragen", "server.transfer_failed": "Übertragen fehlgeschlagen",
+    "server.settings_update": "Servereinstellungen geändert", "server.monitoring_settings": "Überwachung geändert",
+    "server.autostart_on_manager_start": "Autostart geändert", "server.template_files_apply": "Vorlage angewendet",
+    "server.console_command": "Konsolenbefehl gesendet", "server.console_command_denied": "Konsolenbefehl abgelehnt",
+    "server.ingame_restart_ignored": "Neustart aus dem Spiel ignoriert",
+    "server.whitelist_toggle": "Whitelist umgeschaltet", "server.op_level_update": "OP-Stufe geändert",
+    "server.access_entry_add": "Zugang hinzugefügt", "server.access_entry_remove": "Zugang entfernt", "server.access_change_denied": "Zugangsänderung abgelehnt",
+    "global_access.add": "Zugang für alle Server hinzugefügt", "global_access.remove": "Zugang für alle Server entfernt",
+    "server.file_upload": "Datei hochgeladen", "server.file_download": "Datei heruntergeladen", "server.file_create": "Datei angelegt",
+    "server.file_edit": "Datei bearbeitet", "server.file_delete": "Datei gelöscht", "server.directory_create": "Ordner angelegt",
+    "backup.create": "Backup erstellt", "backup.restore": "Backup eingespielt", "backup.delete": "Backup gelöscht",
+    "backup.cancel": "Backup abgebrochen", "backup.aufbewahrung_update": "Backup-Aufbewahrung geändert",
+    "schedule.create": "Zeitplan angelegt", "scheduled_job.execute": "Zeitplan ausgeführt",
+    "content.install": "Inhalt installiert", "content.delete": "Inhalt gelöscht", "content.adopt": "Datei einem Projekt zugeordnet",
+    "content.set_resource_pack": "Texturepack gesetzt", "vanillatweaks.install": "Vanilla Tweaks installiert", "vanillatweaks.update": "Vanilla Tweaks aktualisiert",
+    "modpack.import_preview": "Modpack geprüft", "modpack.import_execute": "Modpack importiert",
+    "modpack.install_queued": "Modpack-Installation gestartet", "modpack.import_rollback": "Modpack-Import rückgängig gemacht",
+    "users.create": "Benutzer angelegt", "users.delete": "Benutzer gelöscht", "users.deactivate": "Benutzer deaktiviert",
+    "users.update_role": "Rolle geändert", "users.update_mail": "Mailadresse geändert", "users.reset_password": "Passwort gesetzt",
+    "auth.login_success": "Angemeldet", "auth.logout": "Abgemeldet", "auth.login_failed": "Anmeldung fehlgeschlagen",
+    "auth.login_blocked_rate_limit": "Anmeldung gesperrt (zu viele Versuche)", "auth.login_blocked_inactive": "Anmeldung abgelehnt (Konto inaktiv)",
+    "auth.mail_hinterlegt": "Mailadresse hinterlegt",
+    "konto.passwort_geaendert": "Eigenes Passwort geändert", "konto.notfallcodes_erstellt": "Notfallcodes erstellt",
+    "konto.mail_geaendert": "Eigene Mailadresse geändert", "konto.geraet_entfernt": "Gerät abgemeldet", "konto.andere_abgemeldet": "Andere Geräte abgemeldet",
+    "settings.ai_update": "KI-Einstellungen geändert", "settings.ai_key_set": "KI-Schlüssel hinterlegt", "settings.ai_key_removed": "KI-Schlüssel entfernt",
+    "settings.meldungen": "Meldungen geändert", "settings.network_update": "Netzwerk geändert", "settings.platform_update": "Plattform-Einstellungen geändert",
+    "settings.handy": "Handy-Meldungen geändert", "settings.abmelden_nach": "Automatisches Abmelden geändert",
+    "settings.backup_storage_update": "Backup-Ordner geändert", "settings.server_storage_update": "Serverordner geändert",
+    "settings.manager_restart": "Manager neu gestartet", "settings.manager_update_apply": "Manager aktualisiert",
+    "java_profile.create": "Java-Profil angelegt", "java_profile.delete": "Java-Profil gelöscht", "java_profile.install": "Java installiert",
+    "freimarken.wartung_beginn": "Freimarken-Wartung begonnen", "freimarken.wartung_ende": "Freimarken-Wartung beendet",
+    "ai.log_analysis": "KI hat ein Log ausgewertet", "ai.config_suggest": "KI hat Einstellungen vorgeschlagen", "ai.changelog": "KI hat Änderungen zusammengefasst"
+} %}
+<h1>Änderungsprotokoll</h1>
+
+<style>
+.protokoll-kennung { display: block; font-size: 0.8rem; }
+</style>
 
 <section class="card">
     <form method="get" action="/audit-logs" class="grid grid-4" style="margin-bottom: 1rem;">
@@ -9,7 +52,7 @@
             <select id="user_id" name="user_id">
                 <option value="">Alle</option>
                 {% for user in users %}
-                <option value="{{ user.id }}" {% if filter_user_id == user.id %}selected{% endif %}>{{ user.username }} ({{ user.id }})</option>
+                <option value="{{ user.id }}" {% if filter_user_id == user.id %}selected{% endif %}>{{ user.username }}</option>
                 {% endfor %}
             </select>
         </div>
@@ -18,28 +61,33 @@
             <select id="server_id" name="server_id">
                 <option value="">Alle</option>
                 {% for server in servers %}
-                <option value="{{ server.id }}" {% if filter_server_id == server.id %}selected{% endif %}>{{ server.name }} ({{ server.id }})</option>
+                <option value="{{ server.id }}" {% if filter_server_id == server.id %}selected{% endif %}>{{ server.name }}</option>
                 {% endfor %}
             </select>
         </div>
         <div>
-            <label for="action">Action</label>
-            <input id="action" name="action" type="text" value="{{ filter_action }}" placeholder="z.B. server.start">
+            <label for="action">Aktion</label>
+            <input id="action" name="action" type="text" list="aktionsliste" value="{{ filter_action }}" placeholder="z.B. server.start">
+            <datalist id="aktionsliste">
+                {% for kennung, wort in aktionen.items() %}
+                <option value="{{ kennung }}">{{ wort }}</option>
+                {% endfor %}
+            </datalist>
         </div>
         <div>
-            <label for="q">Volltext</label>
-            <input id="q" name="q" type="text" value="{{ filter_query }}" placeholder="Suche in action/details">
+            <label for="q">Suche in den Details</label>
+            <input id="q" name="q" type="text" value="{{ filter_query }}">
         </div>
         <div>
-            <label for="date_from">Von (ISO)</label>
-            <input id="date_from" name="date_from" type="text" value="{{ filter_date_from }}" placeholder="YYYY-MM-DD">
+            <label for="date_from">Von</label>
+            <input id="date_from" name="date_from" type="date" value="{{ filter_date_from }}">
         </div>
         <div>
-            <label for="date_to">Bis (ISO)</label>
-            <input id="date_to" name="date_to" type="text" value="{{ filter_date_to }}" placeholder="YYYY-MM-DD">
+            <label for="date_to">Bis</label>
+            <input id="date_to" name="date_to" type="date" value="{{ filter_date_to }}">
         </div>
         <div>
-            <label for="limit">Limit</label>
+            <label for="limit">Höchstens so viele Einträge</label>
             <input id="limit" name="limit" type="number" min="1" max="2000" value="{{ limit }}">
         </div>
         <div class="align-end">
@@ -47,12 +95,12 @@
         </div>
     </form>
 
-    <p class="muted">Letzte {{ entries|length }} Eintraege</p>
+    <p class="muted">{{ entries|length }} Einträge, die neuesten zuerst</p>
     <table>
         <thead>
             <tr>
                 <th>Zeit</th>
-                <th>Action</th>
+                <th>Aktion</th>
                 <th>Benutzer</th>
                 <th>Server</th>
                 <th>Details</th>
@@ -61,15 +109,15 @@
         <tbody>
             {% for entry in entries %}
             <tr>
-                <td>{{ entry.created_at }}</td>
-                <td>{{ entry.action }}</td>
-                <td>{% if entry.user %}{{ entry.user.username }} ({{ entry.user_id }}){% else %}{{ entry.user_id or "-" }}{% endif %}</td>
-                <td>{% if entry.server_id %}{{ server_map.get(entry.server_id, "ID " ~ entry.server_id) }} ({{ entry.server_id }}){% else %}-{% endif %}</td>
+                <td>{{ entry.created_at|zeitpunkt }}</td>
+                <td>{% if entry.action in aktionen %}{{ aktionen[entry.action] }} <code class="muted protokoll-kennung">{{ entry.action }}</code>{% else %}{{ entry.action }}{% endif %}</td>
+                <td>{% if entry.user %}{{ entry.user.username }}{% else %}{{ entry.user_id or "-" }}{% endif %}</td>
+                <td>{% if entry.server_id %}{{ server_map.get(entry.server_id, "Server " ~ entry.server_id) }}{% else %}-{% endif %}</td>
                 <td>{{ entry.details or "-" }}</td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="5">Noch keine Eintraege.</td>
+                <td colspan="5">Keine Einträge. Lockere den Filter, um mehr zu sehen.</td>
             </tr>
             {% endfor %}
         </tbody>

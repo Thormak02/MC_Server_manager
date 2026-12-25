@@ -60,7 +60,7 @@ def entbannungen_seite(request: Request, db: Session = Depends(get_db)):
         fehler = str(f)
     return templates.TemplateResponse(
         "entbannungen.html",
-        build_context(request, current_user=current_user, page_title="Entbannungsantraege",
+        build_context(request, current_user=current_user, page_title="Entbannungsanträge",
                       antraege=antraege, fehler=fehler,
                       befehl_server=_befehl_server(db, current_user)),
     )

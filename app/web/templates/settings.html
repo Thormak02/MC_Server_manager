@@ -5,16 +5,29 @@
 
 <style>
   .settings-tab { display: none; }
-  .settings-tab.active { display: block; }
+  .ampel-an { color: color-mix(in srgb, var(--success, #3fb950) 70%, var(--text)); }
+  .ampel-aus { color: color-mix(in srgb, var(--danger) 80%, var(--text)); }
+  .ampel-warten { color: color-mix(in srgb, var(--warning, #d29922) 70%, var(--text)); }
+  .protokoll { overflow: auto; max-height: 20rem; padding: 0.5rem; border: 1px solid var(--border); border-radius: 0.4rem; background: var(--panel-soft); font-size: 0.85rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .settings-tab .aufklapp .aufklapp > summary { font-size: 1rem; }
+  .zugriff-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin: 0; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+  .zugriff-neu { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; }
+  .settings-tab .card code { overflow-wrap: anywhere; }
+  .settings-tab .toggle-field label { flex-wrap: wrap; }
+  .settings-tab .toggle-field label .muted { flex-basis: 100%; }
+  .settings-tab .card > form + form, .settings-tab .card > form + details, .settings-tab .card > .grid + details, .settings-tab .card > div + form { margin-top: 0.7rem; }
 </style>
 
-<section class="card">
-    <div class="inline-form server-nav" id="settings-nav">
+<section class="card reiter" data-reiter>
+    <button type="button" class="ghost reiter-knopf" aria-expanded="false" aria-controls="settings-nav">Bereiche</button>
+    <div class="server-nav" id="settings-nav">
         <button type="button" class="button-like" data-settings-tab="netzwerk">Netzwerk &amp; Lobby</button>
         <button type="button" class="button-like" data-settings-tab="speicher">Speicher &amp; Domain</button>
         <button type="button" class="button-like" data-settings-tab="java">Java</button>
         <button type="button" class="button-like" data-settings-tab="plattformen">Plattformen</button>
         <button type="button" class="button-like" data-settings-tab="zugriff">Spieler &amp; Zugriff</button>
+        <button type="button" class="button-like" data-settings-tab="sicherheit">Sicherheit</button>
+        <button type="button" class="button-like" data-settings-tab="meldungen">Meldungen</button>
         <button type="button" class="button-like" data-settings-tab="ki">KI</button>
         <button type="button" class="button-like" data-settings-tab="system">System</button>
     </div>
@@ -22,297 +35,180 @@
 
 {# ===================== Netzwerk & Lobby ===================== #}
 <div class="settings-tab" data-settings-panel="netzwerk">
+{% set ja = '<strong class="ampel-an">an</strong>'|safe %}
+{% set nein = '<strong class="ampel-aus">aus</strong>'|safe %}
 <section class="card">
     <h2>Universal-Netzwerk</h2>
-    <p class="muted">
-        <strong>Ein Eingang, eine Lobby.</strong> Alle Spieler &ndash; jede Version, jeder Loader
-        (NeoForge/Forge/Fabric/Quilt/Vanilla) &ndash; verbinden sich mit
-        <code>{{ network_domain or "&lt;deine-domain&gt;" }}</code>, treffen sich im begehbaren
-        <strong>Universal-Hub</strong> und waehlen per Kompass ihren Zielserver. Das <em>Gateway</em>
-        ist die unsichtbare Transportschicht darunter (leitet transparent an die echten Server,
-        weckt schlafende, Direktverbindung bleibt).
-    </p>
-    <p class="muted">Schnellstart: <strong>„Universal-Hub automatisch einrichten"</strong> (Abschnitt 2) &ndash; ein Klick.</p>
+    <p class="muted">Alle Spieler verbinden sich mit <code>{{ network_domain or "<deine-domain>" }}</code>,
+        egal mit welcher Version. Sie landen in einer Lobby und wählen dort ihren Server.</p>
+    <dl class="angaben">
+        <div><dt>Eingang (Gateway)</dt><dd>{{ ja if gateway_status.mode in ['gateway','velocity'] else nein }}</dd></div>
+        <div><dt>Lobby für Mods (Hub)</dt><dd>{{ ja if universal_lobby.hub_running else nein }}</dd></div>
+        <div><dt>Lobby ohne Mods (Velocity)</dt><dd>{{ ja if velocity_running else nein }}</dd></div>
+        <div><dt>Avatar-Brücke</dt><dd>{{ ja if universal_lobby.presence_bridge_enabled else nein }}</dd></div>
+    </dl>
+    <p class="muted">Bei "Alles zusammen" sollen alle vier an sein.</p>
 </section>
 
 <section class="card">
     <h2>1 &middot; Netzwerk-Eingang</h2>
-    <p class="muted">
-        Modus: <strong>{{ network_mode }}</strong> (Quelle: {{ "UI" if network_mode_source == "ui" else "Standard" }}).
-        &nbsp;<strong>off</strong> = kein gemeinsamer Eingang (jeder Server eigener Port).
-        &nbsp;<strong>gateway</strong> = <code>&lt;alias&gt;.&lt;domain&gt;</code> geht direkt zum Server,
-        die blanke Domain (mit Dispatcher) in die Lobby. Direktverbindung &amp; eigene Ports bleiben.
-        &nbsp;<strong>velocity</strong> = <em>Universal (alles zusammen)</em>: Gateway + Python-Hub (modded)
-        + Velocity-Lobby (vanilla, jede Version 1.7.10&hellip;26.x) laufen <strong>gleichzeitig</strong>.
-        Modded &rarr; Hub, Vanilla &rarr; Paper-Lobby &ndash; beide hinter <em>einer</em> Adresse.
-    </p>
-    <p class="muted" style="font-size:1.05em">
-        <strong>Aktiv jetzt:</strong>&nbsp;
-        Eingang (Gateway)
-        {% if gateway_status.mode in ['gateway','velocity'] %}<strong style="color:#2e7d32">✓</strong>{% else %}<strong style="color:#c62828">–</strong>{% endif %}
-        &nbsp;&middot;&nbsp; Hub (modded)
-        {% if universal_lobby.hub_running %}<strong style="color:#2e7d32">✓</strong>{% else %}<strong style="color:#c62828">–</strong>{% endif %}
-        &nbsp;&middot;&nbsp; Velocity-Lobby (vanilla)
-        {% if velocity_running %}<strong style="color:#2e7d32">✓</strong>{% else %}<strong style="color:#c62828">–</strong>{% endif %}
-        &nbsp;&middot;&nbsp; Avatar-Bridge
-        {% if universal_lobby.presence_bridge_enabled %}<strong style="color:#2e7d32">✓</strong>{% else %}<strong style="color:#c62828">–</strong>{% endif %}
-        <br><span style="opacity:.8">Im <strong>velocity</strong>-Modus sollen alle vier ✓ sein &ndash; sie ergänzen sich, sie schließen sich nicht aus.</span>
-    </p>
     <form method="post" action="/settings/network" class="grid grid-4">
         <div>
             <label for="network_mode">Modus</label>
             <select id="network_mode" name="network_mode">
-                <option value="off" {% if network_mode == "off" %}selected{% endif %}>off</option>
-                <option value="gateway" {% if network_mode == "gateway" %}selected{% endif %}>gateway</option>
-                <option value="velocity" {% if network_mode == "velocity" %}selected{% endif %}>velocity (Universal &ndash; Gateway + Hub + Velocity zusammen)</option>
+                <option value="off" {% if network_mode == "off" %}selected{% endif %}>Aus (jeder Server eigener Port)</option>
+                <option value="gateway" {% if network_mode == "gateway" %}selected{% endif %}>Nur Gateway (ein Eingang)</option>
+                <option value="velocity" {% if network_mode == "velocity" %}selected{% endif %}>Alles zusammen (velocity)</option>
             </select>
         </div>
         <div>
             <label for="network_port">Netzwerk-Port</label>
             <input id="network_port" name="network_port" type="number" min="1" max="65535" value="{{ network_port }}">
-            <p class="muted">Oeffentlicher Eingang. Nur diesen freigeben.</p>
+            <p class="muted">Nur diesen Port im Router freigeben.</p>
         </div>
         <div>
             <label for="network_domain">Netzwerk-Domain</label>
-            <input id="network_domain" name="network_domain" type="text" placeholder="z.B. deine-domain.de" value="{{ network_domain }}">
-            <p class="muted">Fuer <code>&lt;alias&gt;.&lt;domain&gt;</code>. Noetig, damit die Lobby erreichbar ist.</p>
+            <input id="network_domain" name="network_domain" type="text" placeholder="z. B. deine-domain.de" value="{{ network_domain }}">
+            <p class="muted">Nötig, damit die Lobby erreichbar ist.</p>
         </div>
-        <div class="align-end">
-            <button type="submit">Netzwerk speichern</button>
-        </div>
-        <div class="field-span-2">
+        <div class="field-span-4">
             <label>
                 <input type="checkbox" name="dispatcher_enabled" value="true" {% if dispatcher_enabled %}checked{% endif %}>
-                <strong>Modpack-Dispatcher</strong> an der blanken Domain
+                <strong>Modpack-Weiche</strong>: Wer die Domain ohne Vorsatz eingibt, kommt in die passende Lobby.
             </label>
-            <p class="muted">
-                Noetig, damit die blanke Domain in die Lobby fuehrt: erkennt den Client (Version/Loader/Mods)
-                und leitet ins passende Lobby-Profil. Alias-Adressen (<code>&lt;alias&gt;.&lt;domain&gt;</code>) bleiben unveraendert.
-            </p>
+        </div>
+        <div>
+            <button type="submit">Netzwerk speichern</button>
         </div>
     </form>
+    <details class="aufklapp">
+        <summary>Was die Modi machen</summary>
+        <p class="muted"><strong>Nur Gateway:</strong> <code>&lt;alias&gt;.&lt;domain&gt;</code> führt direkt zum
+            Server, die Domain allein in die Lobby. Direkte Verbindungen über die Ports bleiben.</p>
+        <p class="muted"><strong>Alles zusammen:</strong> Gateway, Hub (mit Mods) und Velocity-Lobby (ohne Mods)
+            laufen gleichzeitig hinter einer Adresse. Das Gateway leitet weiter und weckt schlafende Server.</p>
+    </details>
 </section>
 
 <section class="card">
     <h2>1b &middot; Velocity-Netzwerk (alle Versionen, empfohlen)</h2>
-    <p class="muted">
-        Ein echter <strong>Velocity</strong>-Proxy als einziger Eingang + eine Lobby auf der
-        <strong>neuesten</strong> Version. Mit <strong>ViaVersion/ViaBackwards/ViaRewind</strong> auf dem Proxy
-        landet <strong>jede</strong> Client-Version (1.7.10 &hellip; 26.x, modded wie vanilla) in EINER Lobby;
-        Serverwechsel im Spiel per <code>/server</code>. Modded-Zielserver werden per nativem Transfer direkt
-        angesprungen (kein Via, kein Forge-Forwarding-Problem).
+    <p class="muted">Ein Proxy als einziger Eingang und eine Lobby auf der neuesten Version. Jede Client-Version
+        kommt herein; im Spiel wechselt man mit <code>/server</code>.</p>
+    <p>Velocity:
+        {% if velocity_running %}<strong class="ampel-an">läuft</strong>
+        {% else %}<strong class="ampel-aus">aus</strong>{% endif %}
+        {% if velocity_installed_version %}<span class="muted">installiert: {{ velocity_installed_version }}</span>{% endif %}
+        {% if velocity_version %}<span class="muted">angefordert: {{ velocity_version }}</span>{% endif %}
     </p>
-    <p class="muted">
-        Status: Velocity
-        {% if velocity_running %}<strong style="color:#2e7d32">laeuft</strong>
-        {% else %}<strong style="color:#c62828">aus</strong>{% endif %}
-        {% if velocity_installed_version %}&nbsp;|&nbsp; installiert: {{ velocity_installed_version }}{% endif %}
-        {% if velocity_version %}&nbsp;|&nbsp; angefordert: {{ velocity_version }}{% endif %}
-    </p>
-    <div class="inline-form">
-        <form method="post" action="/settings/velocity/auto-create" class="inline-form">
-            <button type="submit">Velocity-Netzwerk automatisch einrichten</button>
-        </form>
-        <form method="post" action="/settings/velocity/restart" class="inline-form">
-            <button type="submit">Velocity neu starten (neueste Via laden)</button>
-        </form>
-        <form method="post" action="/settings/lobby/build-plugin" class="inline-form">
-            <button type="submit">Lobby-Plugin bauen (Manager kompiliert)</button>
-        </form>
-        <form method="post" action="/settings/lobby/deploy-world" class="inline-form"
-              onsubmit="return confirm('Ersetzt die aktuelle Lobby-Welt durch die Welt aus app/assets/lobby_world. Die Lobby muss GESTOPPT sein. Fortfahren?');">
-            <button type="submit">Lobby-Welt aus Asset laden</button>
-        </form>
-        <form method="post" action="/settings/hub/rebake" class="inline-form">
-            <button type="submit">Hub-Welt neu backen (modded)</button>
-        </form>
-    </div>
-    <div class="muted" style="margin-top:.4rem">
-        <strong>Modded-Hub-Welt:</strong>
-        {% if not hub_world_status or not hub_world_status.running %}
-            <span style="color:#b26a00">Hub laeuft nicht</span> (nur im UNIVERSAL-Modus aktiv).
-        {% elif hub_world_status.baked %}
-            <strong style="color:#2e7d32">✓ gebackene Lobby-Welt</strong>
-            &ndash; {{ hub_world_status.chunk_packets }} Chunks, Spawn <code>{{ hub_world_status.origin }}</code>.
-        {% else %}
-            <strong style="color:#c62828">✗ Plattform (Steinplatte)</strong>
-            &ndash; kein Bake. In der Lobby <code>/setworldspawn</code> setzen, <code>/save-all</code>,
-            dann „Hub-Welt neu backen" klicken.
+    <form method="post" action="/settings/velocity/auto-create">
+        <button type="submit">Velocity-Netzwerk automatisch einrichten</button>
+    </form>
+    <p class="muted">Legt die Lobby an, stellt auf "Alles zusammen" und lädt beim ersten Start Java, Paper,
+        Velocity und die Via-Plugins. Danach die Lobby einmal starten.</p>
+
+    <details class="aufklapp">
+        <summary>Wartung: Proxy, Lobby-Plugin und Lobby-Welt</summary>
+        <div class="stack">
+            <form method="post" action="/settings/velocity/restart"
+                  data-frage="Velocity neu starten? Alle Spieler im Netzwerk werden getrennt.">
+                <button type="submit" class="ghost gefahr">Velocity neu starten</button>
+                <p class="muted">Lädt die neuesten Via-Plugins. Ein Neustart der Lobby allein tut das nicht.</p>
+            </form>
+            <form method="post" action="/settings/lobby/build-plugin">
+                <button type="submit" class="ghost">Lobby-Plugin bauen</button>
+                <p class="muted">Nötig nach einer neuen Version des Plugins.</p>
+            </form>
+            <form method="post" action="/settings/lobby/deploy-world"
+                  data-frage="Lobby-Welt ersetzen? Die aktuelle Welt wird durch die mitgelieferte aus app/assets/lobby_world ersetzt. Die Lobby muss gestoppt sein.">
+                <button type="submit" class="ghost gefahr">Mitgelieferte Lobby-Welt laden</button>
+            </form>
+            <form method="post" action="/settings/hub/rebake">
+                <button type="submit" class="ghost">Hub-Welt neu backen</button>
+                <p class="muted">Übernimmt die aktuelle Lobby-Welt für Spieler mit Mods (1.21.1). Nötig nach
+                    Umbauten oder <code>/setworldspawn</code>.</p>
+            </form>
+        </div>
+        <p><strong>Hub-Welt:</strong>
+            {% if not hub_world_status or not hub_world_status.running %}
+                <span class="ampel-warten">Hub läuft nicht</span> (nur bei "Alles zusammen").
+            {% elif hub_world_status.baked %}
+                <strong class="ampel-an">gebackene Lobby-Welt</strong>,
+                {{ hub_world_status.chunk_packets }} Chunks, Spawn <code>{{ hub_world_status.origin }}</code>.
+            {% else %}
+                <strong class="ampel-aus">nur Steinplatte</strong>. In der Lobby <code>/setworldspawn</code> und
+                <code>/save-all</code> ausführen, dann neu backen.
+            {% endif %}
+        </p>
+        <p><strong>Letzter Plugin-Bau:</strong>
+            {% if plugin_building %}
+                <strong class="ampel-warten">läuft gerade</strong> (Seite in etwa einer Minute neu laden)
+            {% elif plugin_build_status and plugin_build_status.at %}
+                {% if plugin_build_status.ok %}<strong class="ampel-an">erfolgreich</strong>
+                {% else %}<strong class="ampel-aus">fehlgeschlagen</strong>{% endif %}
+            {% else %}
+                noch nie (das mitgelieferte Plugin wird genutzt).
+            {% endif %}
+        </p>
+        {% if plugin_build_status and plugin_build_status.at %}
+        <pre class="protokoll">{{ plugin_build_status.msg }}</pre>
         {% endif %}
-    </div>
-    <p class="muted">
-        „Hub-Welt neu backen": liest die <em>live</em> Lobby-Welt (Blöcke + Spawn) und serviert sie
-        modded 1.21.1-Clients nativ statt der Plattform. Nötig nach <code>/setworldspawn</code> oder
-        Umbauten. Ohne gesetzten Welt-Spawn bleibt die Plattform (mit Erklärung als Meldung).
-    </p>
-    <p class="muted">
-        „Velocity neu starten": startet den <em>Proxy</em> zwingend neu und laedt die neuesten
-        Via-Plugins. <strong>Wichtig:</strong> ein Neustart der Lobby (Server&nbsp;#7) startet den
-        Proxy NICHT mit neu &ndash; nach einem Via-Update also hier klicken.
-    </p>
-    <p class="muted">
-        „Lobby-Plugin bauen": der Manager kompiliert das Lobby-Plugin selbst aus dem Quelltext
-        (nutzt ein installiertes JDK) und verteilt es. Noetig, wenn eine neue Plugin-Version
-        (z.B. das Avatar-Modul) hinzukommt.
-    </p>
-    <div class="muted" style="margin-top:.4rem">
-        <strong>Letzter Plugin-Build:</strong>
-        {% if plugin_building %}
-            <strong style="color:#b26a00">laeuft gerade &hellip;</strong> (Seite in ~1 Min neu laden)
-        {% elif plugin_build_status and plugin_build_status.at %}
-            {% if plugin_build_status.ok %}<strong style="color:#2e7d32">✓ Erfolg</strong>
-            {% else %}<strong style="color:#c62828">✗ Fehler</strong>{% endif %}
-            <pre style="white-space:pre-wrap;background:#0000000d;padding:.5rem;border-radius:6px;max-height:220px;overflow:auto;font-size:.85em">{{ plugin_build_status.msg }}</pre>
-        {% else %}
-            noch nie gebaut (nutzt das mitgelieferte Jar).
-        {% endif %}
-    </div>
-    <details class="muted" style="margin-top:.6rem">
-        <summary style="cursor:pointer"><strong>Velocity-Diagnose</strong> &ndash; geladene Via-Versionen &amp; Proxy-Log
-            (bei „Network Protocol Error" der neuesten Clients hier zuerst schauen)</summary>
-        <div style="margin-top:.4rem">
-            <strong>Geladene Via-Plugins (Proxy):</strong>
+        <details class="aufklapp">
+            <summary>Velocity-Diagnose</summary>
+            <p class="muted">Hier zuerst schauen, wenn neue Clients mit "Network Protocol Error" scheitern.</p>
+            <strong>Geladene Via-Plugins:</strong>
             {% if velocity_via_plugins %}
-                <ul style="margin:.2rem 0 .4rem 1.2rem">
+                <ul>
                     {% for jar in velocity_via_plugins %}<li><code>{{ jar }}</code></li>{% endfor %}
                 </ul>
-                <p style="margin:.2rem 0">
-                    Fuer MC&nbsp;26.2/1.21.11 muss ViaVersion &ge; 5.10.0 sein (26.2-Support). Steht hier eine
-                    aeltere/keine Version oder passt ViaBackwards nicht dazu &rarr; „Velocity neu starten" klicken.
-                </p>
+                <p>Für Minecraft 26.2 und 1.21.11 braucht es ViaVersion 5.10.0 oder neuer. Ist sie älter
+                    oder passt ViaBackwards nicht dazu, starte Velocity neu.</p>
             {% else %}
-                <em>keine Via-Jars gefunden</em> &ndash; der Proxy uebersetzt dann NICHTS.
-                „Velocity neu starten" laedt sie.
+                <p>Keine gefunden. Der Proxy übersetzt dann nichts. "Velocity neu starten" lädt sie.</p>
             {% endif %}
-            <strong>Proxy-Log (Ende):</strong>
+            <strong>Proxy-Protokoll (Ende):</strong>
             {% if velocity_log_tail %}
-                <pre style="white-space:pre-wrap;background:#0000000d;padding:.5rem;border-radius:6px;max-height:320px;overflow:auto;font-size:.8em">{{ velocity_log_tail }}</pre>
-                <p style="margin:.2rem 0">
-                    Suche nach der ViaVersion-Ladezeile und einer evtl. „Incompatible client"/Fehlermeldung,
-                    wenn ein neuer Client abgewiesen wird.
-                </p>
+                <pre class="protokoll">{{ velocity_log_tail }}</pre>
             {% else %}
-                <em>noch kein Log</em> (Proxy lief in diesem Datenordner noch nicht).
+                <p>Noch keins (der Proxy lief hier noch nicht).</p>
             {% endif %}
-        </div>
+        </details>
     </details>
-    <p class="muted">
-        Ein Klick: legt die Neueste-Version-Lobby an, stellt den Modus auf <strong>velocity</strong> und laedt beim
-        ersten Start Java&nbsp;25, Paper, Velocity und die Via-Plugins automatisch. Danach die Lobby einmal starten.
-    </p>
 </section>
 
 <section class="card">
     <h2>2 &middot; Universal-Hub (die Lobby)</h2>
-    <p class="muted">
-        Der begehbare <strong>Python-Hub</strong>: NeoForge/Forge, Fabric/Quilt und Vanilla landen in
-        <strong>einer</strong> Welt und begegnen sich, dann per Kompass zum Zielserver. Modpacks werden
-        automatisch erkannt und gespooft (pro Pack ein Config-Replay, Aufnahme automatisch beim Erstverbinden
-        oder per Knopf am Modpack-Server); Vanilla &amp; Fabric teilen sich das Vanilla-Replay; andere Versionen
-        kommen ueber <strong>ViaProxy</strong> herein.
+    <p class="muted">Eine gemeinsame Welt für Spieler mit und ohne Mods. Von dort geht es per Kompass zum
+        Zielserver.</p>
+    <p>Hub:
+        {% if universal_lobby.hub_running %}<strong class="ampel-an">läuft</strong>
+        {% else %}<strong class="ampel-aus">aus</strong>{% endif %}
+        &middot; ViaProxy:
+        {% if universal_lobby.viaproxy_running %}<strong class="ampel-an">läuft</strong>
+        {% else %}<strong class="ampel-aus">aus</strong>{% endif %}
     </p>
-    <p class="muted">
-        Status: Hub
-        {% if universal_lobby.hub_running %}<strong style="color:#2e7d32">laeuft</strong>
-        {% else %}<strong style="color:#c62828">aus</strong>{% endif %}
-        &nbsp;|&nbsp; ViaProxy
-        {% if universal_lobby.viaproxy_running %}<strong style="color:#2e7d32">laeuft</strong>
-        {% else %}<strong style="color:#c62828">aus</strong>{% endif %}
-    </p>
-    <div class="inline-form">
-        <form method="post" action="/settings/hub/auto-create" class="inline-form">
-            <button type="submit">Universal-Hub automatisch einrichten</button>
-        </form>
-    </div>
-    <p class="muted">Ein Klick: schaltet <strong>Gateway + Dispatcher + Hub</strong> an und macht den Hub zum Standard-Eingang.</p>
+    <form method="post" action="/settings/hub/auto-create">
+        <button type="submit" class="ghost">Universal-Hub automatisch einrichten</button>
+    </form>
+    <p class="muted">Schaltet Gateway, Modpack-Weiche und Hub an und macht den Hub zum Eingang.</p>
     <form method="post" action="/settings/universal-lobby" class="grid grid-4">
         <div class="field-span-2">
             <label>
                 <input type="checkbox" name="hub_lobby_enabled" value="true" {% if universal_lobby.hub_enabled %}checked{% endif %}>
-                <strong>Universal-Lobby aktivieren</strong> (Python-Hub)
+                <strong>Universal-Lobby aktivieren</strong> (Hub)
             </label>
         </div>
         <div class="field-span-2">
             <label>
                 <input type="checkbox" name="viaproxy_enabled" value="true" {% if universal_lobby.viaproxy_enabled %}checked{% endif %}>
-                <strong>Cross-Version (ViaProxy)</strong> &ndash; andere Versionen (Jar laedt automatisch)
+                <strong>Andere Versionen zulassen</strong> (ViaProxy, lädt von allein)
             </label>
-        </div>
-        <div class="field-span-2">
-            <strong>Zweite Anmeldung desselben Spielers</strong>
-            <label>
-                <input type="radio" name="velocity_kick_existing" value="ersetzen"
-                       {% if universal_lobby.velocity_kick_existing %}checked{% endif %}>
-                <strong>Alte Sitzung ersetzen</strong> &ndash; empfohlen
-            </label>
-            <label>
-                <input type="radio" name="velocity_kick_existing" value="abweisen"
-                       {% if not universal_lobby.velocity_kick_existing %}checked{% endif %}>
-                <strong>Neue Anmeldung abweisen</strong>
-            </label>
-            <p class="muted">
-                <em>Ersetzen</em> ist noetig, damit der Rueckweg aus der Lobby verlaesslich
-                funktioniert: ein Wechsel fuehrt den Client zum selben Proxy zurueck, und die
-                alte Sitzung ist dabei noch einen Moment registriert &ndash; sonst scheitert er
-                an &bdquo;Du bist bereits mit diesem Proxy verbunden!&ldquo;. Es raeumt
-                ausserdem haengende Verbindungen weg, die sonst bis zum Proxy-Neustart stehen
-                bleiben. <em>Abweisen</em> ist die bessere Wahl, wenn du oft mit zwei Instanzen
-                arbeitest &ndash; dann wirft der zweite Start den ersten nicht still hinaus.
-                Beides ist unbedenklich, weil der Proxy die Anmeldung prueft: wer sich neu
-                anmeldet, ist nachweislich derselbe Spieler.
-            </p>
-        </div>
-
-        <div class="field-span-2">
-            <label>
-                <input type="checkbox" name="presence_bridge_enabled" value="true" {% if universal_lobby.presence_bridge_enabled %}checked{% endif %}>
-                <strong>Presence-Bridge (Projektion)</strong> &ndash; spiegelt Avatare in <em>beide</em> Richtungen
-                (modded &harr; vanilla)
-            </label>
-            <p class="muted">
-                Bei aktiver Bridge laufen zwei Test-Avatare als Beweis: <strong>„Vanilla-Test"</strong> bewegt sich
-                im <em>Hub</em> (modded Clients sehen ihn), <strong>„Modded-Test"</strong> bewegt sich in der
-                <em>Vanilla-Lobby</em> (Vanilla/26.2-Clients sehen ihn). Siehst du „Modded-Test" in der Vanilla-Lobby,
-                funktioniert die Projektion Hub&rarr;Vanilla. Echte Spieler erscheinen zusaetzlich, sobald beide
-                Seiten gleichzeitig besetzt sind.
-            </p>
-            {% if bridge_status %}
-            <details class="muted" style="margin-top:.2rem">
-                <summary style="cursor:pointer"><strong>Bridge-Diagnose</strong> &ndash; verbundene Plugins &amp; Avatare im Bus</summary>
-                <div style="margin-top:.3rem">
-                    <p style="margin:.2rem 0">
-                        TCP-Endpoint (Manager):
-                        {% if bridge_status.server_running %}<strong style="color:#2e7d32">laeuft</strong>
-                        {% else %}<strong style="color:#c62828">aus</strong>{% endif %}
-                        &nbsp;|&nbsp; verbundene Paper-Plugins:
-                        <strong{% if bridge_status.plugins_connected < 1 %} style="color:#c62828"{% else %} style="color:#2e7d32"{% endif %}>{{ bridge_status.plugins_connected }}</strong>
-                        &nbsp;|&nbsp; Avatare im Bus: <strong>{{ bridge_status.presence_count }}</strong>
-                    </p>
-                    {% if bridge_status.plugins_connected < 1 %}
-                    <p style="margin:.2rem 0;color:#c62828">
-                        Kein Paper-Plugin verbunden &rarr; in der Vanilla-Lobby erscheinen KEINE gespiegelten
-                        Avatare. Pruefen: Plugin gebaut &amp; verteilt (oben „Lobby-Plugin bauen"), Lobby neu
-                        gestartet, packetevents geladen, Token stimmt.
-                    </p>
-                    {% endif %}
-                    {% if bridge_status.presences %}
-                    <ul style="margin:.2rem 0 .2rem 1.2rem">
-                        {% for pr in bridge_status.presences %}<li><code>{{ pr.origin }}</code> &ndash; {{ pr.name }}
-                            {% if pr.has_skin %}<span style="color:#2e7d32">· Skin ✓</span>{% else %}<span style="color:#c62828">· Skin ✗ (Default)</span>{% endif %}</li>{% endfor %}
-                    </ul>
-                    {% else %}
-                    <p style="margin:.2rem 0"><em>keine Praesenzen im Bus</em> (Bridge aus oder niemand online).</p>
-                    {% endif %}
-                </div>
-            </details>
-            {% endif %}
         </div>
         <div>
-            <label for="hub_name">Hub-Name (Serverliste)</label>
+            <label for="hub_name">Name in der Serverliste</label>
             <input id="hub_name" name="hub_name" type="text" value="{{ universal_lobby.hub_name }}">
         </div>
         <div>
-            <label for="hub_max_players">Max. Spieler (Anzeige)</label>
+            <label for="hub_max_players">Höchstzahl Spieler (Anzeige)</label>
             <input id="hub_max_players" name="hub_max_players" type="number" min="1" max="100000" value="{{ universal_lobby.hub_max_players }}">
         </div>
         <div class="field-span-4">
@@ -321,123 +217,160 @@
         <div class="field-span-2">
             <label>
                 <input type="checkbox" name="hub_whitelist_enabled" value="true" {% if universal_lobby.hub_whitelist_enabled %}checked{% endif %}>
-                <strong>Whitelist</strong> aktiv (nur gelistete Namen)
+                <strong>Whitelist</strong> (nur Namen aus der Liste)
             </label>
         </div>
         <div class="field-span-2">
-            <label for="hub_whitelist">Whitelist-Namen</label>
-            <textarea id="hub_whitelist" name="hub_whitelist" rows="2" placeholder="ein Name pro Zeile oder mit Komma">{{ universal_lobby.hub_whitelist }}</textarea>
+            <label for="hub_whitelist">Namen auf der Whitelist</label>
+            <textarea id="hub_whitelist" name="hub_whitelist" rows="2" placeholder="ein Name je Zeile oder mit Komma">{{ universal_lobby.hub_whitelist }}</textarea>
         </div>
+
         <div class="field-span-4">
-            <details class="muted">
-                <summary>Erweitert: Ports &amp; Replays (nur bei Bedarf)</summary>
-                <div class="grid grid-4" style="margin-top:.6rem">
+            <details class="aufklapp">
+                <summary>Selten gebraucht: zweite Anmeldung, Avatare, Ports</summary>
+                <div class="stack">
                     <div>
-                        <label for="hub_lobby_port">Hub-Port (modded)</label>
-                        <input id="hub_lobby_port" name="hub_lobby_port" type="number" min="1" max="65535" value="{{ universal_lobby.hub_port }}">
+                        <strong>Wenn sich ein Spieler ein zweites Mal anmeldet</strong>
+                        <label>
+                            <input type="radio" name="velocity_kick_existing" value="ersetzen"
+                                   {% if universal_lobby.velocity_kick_existing %}checked{% endif %}>
+                            Alte Sitzung ersetzen (empfohlen)
+                        </label>
+                        <label>
+                            <input type="radio" name="velocity_kick_existing" value="abweisen"
+                                   {% if not universal_lobby.velocity_kick_existing %}checked{% endif %}>
+                            Neue Anmeldung abweisen
+                        </label>
+                        <p class="muted">Ersetzen hält den Rückweg aus der Lobby zuverlässig und räumt hängende
+                            Verbindungen weg. Abweisen passt, wenn du oft mit zwei Spielfenstern arbeitest.</p>
                     </div>
                     <div>
-                        <label for="hub_lobby_vanilla_port">Hub-Port (vanilla)</label>
-                        <input id="hub_lobby_vanilla_port" name="hub_lobby_vanilla_port" type="number" min="1" max="65535" value="{{ universal_lobby.hub_vanilla_port }}">
+                        <label>
+                            <input type="checkbox" name="presence_bridge_enabled" value="true" {% if universal_lobby.presence_bridge_enabled %}checked{% endif %}>
+                            <strong>Avatar-Brücke</strong>: Spieler mit und ohne Mods sehen einander.
+                        </label>
+                        <p class="muted">Ist sie an, laufen zur Probe die Figuren "Vanilla-Test" (im Hub) und
+                            "Modded-Test" (in der Lobby ohne Mods).</p>
+                        {% if bridge_status %}
+                        <details>
+                            <summary>Diagnose der Brücke</summary>
+                            <p>Verbindung im Manager:
+                                {% if bridge_status.server_running %}<strong class="ampel-an">läuft</strong>
+                                {% else %}<strong class="ampel-aus">aus</strong>{% endif %}
+                                &middot; verbundene Plugins:
+                                <strong class="{{ 'ampel-aus' if bridge_status.plugins_connected < 1 else 'ampel-an' }}">{{ bridge_status.plugins_connected }}</strong>
+                                &middot; Figuren: <strong>{{ bridge_status.presence_count }}</strong>
+                            </p>
+                            {% if bridge_status.plugins_connected < 1 %}
+                            <p class="ampel-aus">Kein Plugin verbunden, darum erscheint in der Lobby ohne Mods niemand.
+                                Prüfe: Lobby-Plugin gebaut, Lobby neu gestartet, packetevents geladen, Token stimmt.</p>
+                            {% endif %}
+                            {% if bridge_status.presences %}
+                            <ul>
+                                {% for pr in bridge_status.presences %}<li><code>{{ pr.origin }}</code> {{ pr.name }}
+                                    {% if pr.has_skin %}<span class="ampel-an">mit Skin</span>{% else %}<span class="ampel-aus">ohne Skin</span>{% endif %}</li>{% endfor %}
+                            </ul>
+                            {% else %}
+                            <p>Niemand da (Brücke aus oder niemand online).</p>
+                            {% endif %}
+                        </details>
+                        {% endif %}
                     </div>
-                    <div>
-                        <label for="viaproxy_port">ViaProxy-Port</label>
-                        <input id="viaproxy_port" name="viaproxy_port" type="number" min="1" max="65535" value="{{ universal_lobby.viaproxy_port }}">
+                    <div class="grid grid-4">
+                        <div>
+                            <label for="hub_lobby_port">Hub-Port (mit Mods)</label>
+                            <input id="hub_lobby_port" name="hub_lobby_port" type="number" min="1" max="65535" value="{{ universal_lobby.hub_port }}">
+                        </div>
+                        <div>
+                            <label for="hub_lobby_vanilla_port">Hub-Port (ohne Mods)</label>
+                            <input id="hub_lobby_vanilla_port" name="hub_lobby_vanilla_port" type="number" min="1" max="65535" value="{{ universal_lobby.hub_vanilla_port }}">
+                        </div>
+                        <div>
+                            <label for="viaproxy_port">ViaProxy-Port</label>
+                            <input id="viaproxy_port" name="viaproxy_port" type="number" min="1" max="65535" value="{{ universal_lobby.viaproxy_port }}">
+                        </div>
+                        <div></div>
+                        <div class="field-span-2">
+                            <label for="hub_lobby_replay">Modpack-Replay (Ersatz)</label>
+                            <input id="hub_lobby_replay" name="hub_lobby_replay" type="text" value="{{ universal_lobby.hub_replay }}">
+                            <p class="muted">Greift, wenn ein Modpack noch keine eigene Aufnahme hat.</p>
+                        </div>
+                        <div class="field-span-2">
+                            <label for="hub_lobby_vanilla_replay">Vanilla-Replay</label>
+                            <input id="hub_lobby_vanilla_replay" name="hub_lobby_vanilla_replay" type="text" placeholder="leer = kein Vanilla-Weg" value="{{ universal_lobby.hub_vanilla_replay }}">
+                            <p class="muted">Für 1.21.1 ohne Mods, auch Fabric und Quilt. Leer: Sie bleiben in der Java-Lobby.</p>
+                        </div>
                     </div>
-                    <div></div>
-                    <div class="field-span-2">
-                        <label for="hub_lobby_replay">Modpack-Replay (Default/Fallback)</label>
-                        <input id="hub_lobby_replay" name="hub_lobby_replay" type="text" value="{{ universal_lobby.hub_replay }}">
-                        <p class="muted">Fallback-Spoof. Pro Pack nimmt der Manager automatisch beim Erstverbinden auf (oder Server &rarr; „Kompatibilitaet aufnehmen").</p>
-                    </div>
-                    <div class="field-span-2">
-                        <label for="hub_lobby_vanilla_replay">Vanilla-Replay</label>
-                        <input id="hub_lobby_vanilla_replay" name="hub_lobby_vanilla_replay" type="text" placeholder="leer = kein Vanilla-Pfad" value="{{ universal_lobby.hub_vanilla_replay }}">
-                        <p class="muted">1.21.1-Vanilla-Config (auch fuer Fabric/Quilt). Leer = Vanilla bleibt auf der klassischen Java-Lobby.</p>
-                    </div>
+                    <p class="muted">Diese Ports bleiben auf dem PC. Nur der Netzwerk-Port muss öffentlich sein.</p>
                 </div>
             </details>
         </div>
-        <div class="field-span-2 align-end">
+        <div class="field-span-4">
             <button type="submit">Universal-Lobby speichern</button>
         </div>
     </form>
-    <p class="muted">Ports sind lokal (nur der Netzwerk-Port oben muss oeffentlich sein). Speichern greift sofort.</p>
 </section>
 
 {% if gateway_status and gateway_status.mode == "gateway" %}
 <section class="card">
-    <h2>Status &amp; Routing</h2>
-    <p class="muted">
-        Listener:
+    <h2>Adressen</h2>
+    <p>Eingang:
         {% if gateway_status.running %}
-            <strong style="color:#2e7d32">laeuft</strong> auf Port {{ gateway_status.port }}
+            <strong class="ampel-an">läuft</strong> auf Port {{ gateway_status.port }}
         {% else %}
-            <strong style="color:#c62828">nicht gebunden</strong> (Port {{ gateway_status.port }} belegt? &ndash; anderen Prozess auf dem Port beenden)
+            <strong class="ampel-aus">nicht gestartet</strong> (vermutlich nutzt ein anderes Programm den Port {{ gateway_status.port }})
         {% endif %}
-        &nbsp;|&nbsp; Modpack-Dispatcher:
+        &middot; Modpack-Weiche:
         {% if gateway_status.dispatcher_enabled %}
-            <strong style="color:#2e7d32">aktiv</strong>
+            <strong class="ampel-an">an</strong>
         {% else %}
-            <strong style="color:#c62828">aus</strong> (blanke Domain geht direkt zur Lobby)
+            <strong class="ampel-aus">aus</strong> (die Domain führt direkt zur Lobby)
         {% endif %}
     </p>
     {% if gateway_status.routes %}
     <table class="table">
         <thead>
-            <tr><th>Adresse</th><th>&rarr; Server</th><th>Port</th><th>Rolle</th></tr>
+            <tr><th>Adresse</th><th>Server</th><th>Port</th><th>Rolle</th></tr>
         </thead>
         <tbody>
             {% for r in gateway_status.routes %}
-            <tr{% if not r.valid %} style="opacity:.6"{% endif %}>
+            <tr{% if not r.valid %} class="muted"{% endif %}>
                 <td>
                     {% if r.alias %}<code>{{ r.alias }}{% if gateway_status.domain %}.{{ gateway_status.domain }}{% endif %}</code>
-                    {% else %}<span class="muted">(kein Alias &ndash; nicht erreichbar)</span>{% endif %}
+                    {% else %}<span class="muted">kein Alias, nicht erreichbar</span>{% endif %}
                 </td>
                 <td>{{ r.server }}</td>
                 <td>{{ r.port or "?" }}</td>
-                <td>{% if r.is_default %}<strong>Default/Lobby</strong> (blanke Domain landet hier){% else %}Alias{% endif %}</td>
+                <td>{% if r.is_default %}<strong>Lobby</strong> (die Domain allein führt hierher){% else %}Alias{% endif %}</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
-    <p class="muted">
-        Fehlt hier ein Server (z.B. <code>david</code>), ist er <strong>nicht</strong> im Gateway registriert &ndash;
-        dann landen seine Adressen auf dem Default/Lobby. Fix: Server &rarr; Einstellungen &rarr;
-        <em>Gateway-Routing</em> aktivieren + Alias vergeben + speichern.
-    </p>
+    <p class="muted">Fehlt ein Server, aktiviere bei ihm unter Einstellungen das Gateway-Routing und gib ihm
+        einen Alias. Sonst landen seine Adressen in der Lobby.</p>
     {% else %}
-    <p class="muted">Noch kein Server im Gateway registriert. Pro Server unter
-        <em>Einstellungen &rarr; Gateway-Routing</em> einen Alias vergeben.</p>
+    <p class="muted">Noch kein Server dabei. Gib je Server unter Einstellungen, Gateway-Routing einen Alias an.</p>
     {% endif %}
 </section>
 {% endif %}
 
 <section class="card">
-    <details class="muted">
-        <summary><strong>Klassische Java-Lobby (optional)</strong> &ndash; Paper-Lobby zum Selbstbauen / Legacy</summary>
-        <p class="muted" style="margin-top:.6rem">
-            Nur noetig, wenn du eine <strong>begehbare Paper-Lobby</strong> willst (zum Bauen, mit Plugins) &ndash;
-            z.B. um spaeter eine Welt fuer den Universal-Hub vorzubereiten. Fuer den normalen Betrieb reicht der
-            Universal-Hub (Abschnitt 2).
-        </p>
+    <details class="aufklapp">
+        <summary>Klassische Java-Lobby (wahlweise)</summary>
+        <p class="muted">Nur nötig, wenn du eine begehbare Paper-Lobby zum Bauen oder mit Plugins willst.</p>
         <div class="inline-form">
             <form method="post" action="/settings/lobby/auto-create" class="inline-form">
-                <button type="submit">Paper-Lobby anlegen</button>
+                <button type="submit" class="ghost">Paper-Lobby anlegen</button>
             </form>
             <form method="post" action="/settings/lobby/sync-plugin" class="inline-form">
-                <button type="submit" class="secondary">Transfer-Menue neu erzeugen</button>
+                <button type="submit" class="ghost">Server-Menü neu erzeugen</button>
             </form>
             <form method="post" action="/settings/lobby/install-multiversion" class="inline-form">
-                <button type="submit" class="secondary">Multi-Version (ViaVersion) installieren</button>
+                <button type="submit" class="ghost">ViaVersion installieren</button>
             </form>
         </div>
-        <p class="muted">
-            „Paper-Lobby anlegen" erstellt einen Paper-Server als Gateway-Default (Plugin <code>MCSMLobby</code>:
-            Kompass-Menue, <code>/server</code>, <code>/hub</code>). „Transfer-Menue neu erzeugen" schreibt die
-            Server-Liste auf allen Gateway-Servern neu. „Multi-Version" laedt ViaVersion/ViaBackwards/ViaRewind in
-            die Paper-Lobby. Danach die betroffenen Server neu starten.
-        </p>
+        <p class="muted">Die Lobby hat ein Kompass-Menü, <code>/server</code> und <code>/hub</code>. Danach die
+            betroffenen Server neu starten.</p>
     </details>
 </section>
 
@@ -445,124 +378,105 @@
 
 {# ===================== Speicher & Domain ===================== #}
 <div class="settings-tab" data-settings-panel="speicher">
+{% set quelle_wort = {"ui": "hier eingestellt", "env": "aus der Datei .env"} %}
 <section class="card">
-    <h2>Server Speicherpfad</h2>
-    <p class="muted">
-        Aktuell: <strong>{{ server_storage_root }}</strong>
-        (Quelle: {{ "UI" if server_storage_source == "ui" else ("ENV" if server_storage_source == "env" else "Standard") }})
-    </p>
+    <h2>Ordner für neue Server</h2>
+    <p>Aktuell: <code>{{ server_storage_root }}</code>
+        <span class="muted">({{ quelle_wort.get(server_storage_source, "Standard") }})</span></p>
     <form method="post" action="/settings/server-storage" class="grid grid-4">
-        <div>
-            <label for="server_storage_root">Basisordner fuer neue Server</label>
+        <div class="field-span-2">
+            <label for="server_storage_root">Ordner</label>
             <input id="server_storage_root" name="server_storage_root" type="text" value="{{ server_storage_root }}">
         </div>
         <div class="align-end">
             <button type="submit">Speichern</button>
         </div>
     </form>
-    <form method="post" action="/settings/server-storage" class="inline-form" style="margin-top: 0.75rem;">
+    <form method="post" action="/settings/server-storage" class="inline-form">
         <input type="hidden" name="reset_to_default" value="true">
-        <button type="submit" class="ghost">Auf ENV/Desktop zuruecksetzen</button>
+        <button type="submit" class="ghost">Auf Standard zurücksetzen</button>
     </form>
 </section>
 
 <section class="card">
-    <h2>Backup Speicherpfad</h2>
-    <p class="muted">
-        Aktuell: <strong>{{ backup_storage_root }}</strong>
-        (Quelle: {{ "UI" if backup_storage_source == "ui" else ("ENV" if backup_storage_source == "env" else "Standard data/backups") }})
-    </p>
+    <h2>Ordner für Backups</h2>
+    <p>Aktuell: <code>{{ backup_storage_root }}</code>
+        <span class="muted">({{ quelle_wort.get(backup_storage_source, "Standard: data/backups") }})</span></p>
     <form method="post" action="/settings/backup-storage" class="grid grid-4">
-        <div>
-            <label for="backup_storage_root">Basisordner fuer Backups</label>
+        <div class="field-span-2">
+            <label for="backup_storage_root">Ordner</label>
             <input id="backup_storage_root" name="backup_storage_root" type="text" value="{{ backup_storage_root }}">
         </div>
         <div class="align-end">
             <button type="submit">Speichern</button>
         </div>
     </form>
-    <form method="post" action="/settings/backup-storage" class="inline-form" style="margin-top: 0.75rem;">
+    <form method="post" action="/settings/backup-storage" class="inline-form">
         <input type="hidden" name="reset_to_default" value="true">
-        <button type="submit" class="ghost">Auf ENV/Standard zuruecksetzen</button>
+        <button type="submit" class="ghost">Auf Standard zurücksetzen</button>
     </form>
 </section>
 
 <section class="card">
-    <h2>Zentrales NAS-Verzeichnis (Logs, Backups, DB-Snapshots)</h2>
-    <p class="muted">
-        Optional: legt <strong>Server-/Manager-Logs</strong>, <strong>Backups</strong> und
-        konsistente <strong>DB-Snapshots</strong> auf ein zentrales Verzeichnis (z.B. NAS),
-        damit sie ausgelagert + einsehbar sind. Leer = alles lokal unter <code>data/</code>.
-        Die <strong>Live-DB bleibt lokal</strong> (nur Snapshots wandern, per SQLite-Backup-API).
-    </p>
-    <p class="muted">
-        Aktuell: <strong>{{ central_storage_root or "(lokal - data/)" }}</strong>.
-        <strong>UNC-Pfad bevorzugen</strong> (ein SYSTEM-Dienst sieht Laufwerksbuchstaben wie
-        <code>Z:</code> meist nicht), z.B. <code>\\FriedrichNAS\FriedrichNAS\MC-manager-Logs</code>.
-        Bei Nicht-Erreichbarkeit faellt der Manager automatisch auf lokal zurueck.
-    </p>
+    <h2>Zentrales Verzeichnis (NAS)</h2>
+    <p class="muted">Wahlweise: Logs, Backups und Kopien der Datenbank auf einem zweiten Speicher.
+        Leer heißt: alles bleibt auf diesem PC unter <code>data/</code>.</p>
+    <p>Aktuell: <strong>{{ central_storage_root or "nur auf diesem PC (data/)" }}</strong></p>
     <form method="post" action="/settings/central-storage" class="grid grid-4">
         <div class="field-span-2">
-            <label for="central_storage_root">NAS-Basisverzeichnis (UNC)</label>
+            <label for="central_storage_root">Netzwerkpfad</label>
             <input id="central_storage_root" name="central_storage_root" type="text"
-                   placeholder="\\Host\Freigabe\MC-manager-Logs" value="{{ central_storage_root }}">
-            <p class="muted">Unterordner werden automatisch angelegt: <code>logs</code>, <code>backups</code>, <code>db-snapshots</code>.</p>
+                   placeholder="\\NAS\Freigabe\MC-manager-Logs" value="{{ central_storage_root }}">
         </div>
         <div>
-            <label for="nas_user">NAS-Benutzer (optional)</label>
-            <input id="nas_user" name="nas_user" type="text" value="{{ nas_user }}" placeholder="fuer SYSTEM-Dienst noetig">
+            <label for="nas_user">NAS-Benutzer (wahlweise)</label>
+            <input id="nas_user" name="nas_user" type="text" value="{{ nas_user }}">
         </div>
         <div>
             <label for="nas_password">NAS-Passwort</label>
             <input id="nas_password" name="nas_password" type="password" autocomplete="new-password"
-                   placeholder="{{ '(gesetzt - leer lassen zum Behalten)' if nas_password_set else 'leer = ohne Anmeldung' }}">
+                   placeholder="{{ '(gesetzt, leer lassen zum Behalten)' if nas_password_set else 'leer = ohne Anmeldung' }}">
         </div>
-        <div class="field-span-4">
-            <p class="muted">
-                <strong>Läuft der Manager als SYSTEM-Dienst</strong> und die Freigabe verlangt eine Anmeldung
-                (WinError 1326/1312 beim Testen): hier <strong>NAS-Benutzer + Passwort</strong> eintragen &ndash; der
-                Manager meldet sich dann <strong>selbst</strong> an der Freigabe an (wie <code>net use</code>),
-                unabhängig von cmdkey/Benutzerprofil. Nimm <strong>dieselben Daten wie fürs <code>Z:</code>-Laufwerk</strong>
-                (bei Synology o. ä. der NAS-eigene SMB-Benutzer, nicht zwingend „Friedrich").
-            </p>
-        </div>
-        <div class="align-end">
+        <div class="field-span-4 inline-form">
             <button type="submit" name="action" value="save">Speichern</button>
-        </div>
-        <div class="align-end">
-            <button type="submit" name="action" value="test" class="secondary">Schreibzugriff testen</button>
+            <button type="submit" name="action" value="test" class="ghost">Schreibzugriff testen</button>
         </div>
     </form>
-    <form method="post" action="/settings/central-storage" class="inline-form" style="margin-top:.75rem">
+    <form method="post" action="/settings/central-storage" class="inline-form"
+          data-frage="Zentrales Verzeichnis entfernen? Logs und Backups bleiben dann auf diesem PC, die NAS-Anmeldung wird gelöscht.">
         <input type="hidden" name="action" value="clear">
-        <button type="submit" class="ghost">Leeren (alles lokal)</button>
+        <button type="submit" class="ghost gefahr">Entfernen</button>
     </form>
+    <details class="aufklapp">
+        <summary>Hilfe zum Netzwerkpfad</summary>
+        <p class="muted">Nimm den Pfad mit Servernamen (<code>\\NAS\Freigabe</code>), keinen Laufwerksbuchstaben:
+            Als Windows-Dienst sieht der Manager <code>Z:</code> meist nicht.</p>
+        <p class="muted">Verlangt die Freigabe eine Anmeldung (Fehler 1326 oder 1312 beim Testen), trage
+            Benutzer und Passwort ein, dieselben wie beim Netzlaufwerk.</p>
+        <p class="muted">Die Unterordner <code>logs</code>, <code>backups</code> und <code>db-snapshots</code>
+            entstehen von allein. Die laufende Datenbank bleibt auf diesem PC. Ist das NAS nicht erreichbar,
+            schreibt der Manager die Logs hier.</p>
+    </details>
 </section>
 
 <section class="card">
-    <h2>Oeffentliche URL / Zieldomain</h2>
-    <p class="muted">
-        Aktuell: <strong>{{ public_base_url or "(nicht gesetzt)" }}</strong>
-        (Quelle: {{ "UI" if public_base_url_source == "ui" else ("ENV" if public_base_url_source == "env" else "Standard/leer") }})
-    </p>
-    <p class="muted">
-        Oeffentliche Adresse, unter der der Manager erreichbar ist (z.B.
-        <code>http://thormakmc.ddns.net:8000</code>). Wird u.a. zum Selbst-Hosten von
-        Resource Packs (z.B. Vanilla Tweaks) benoetigt. Spaeter bei Domain-Wechsel nur
-        hier aendern.
-    </p>
+    <h2>Öffentliche Adresse</h2>
+    <p>Aktuell: <strong>{{ public_base_url or "nicht gesetzt" }}</strong>
+        <span class="muted">({{ quelle_wort.get(public_base_url_source, "Standard") }})</span></p>
+    <p class="muted">Unter dieser Adresse ist der Manager von außen erreichbar. Er braucht sie, um
+        Resource Packs selbst bereitzustellen.</p>
     <form method="post" action="/settings/public-url" class="grid grid-4">
         <div class="field-span-2">
-            <label for="public_base_url">Basis-URL (mit http:// oder https://)</label>
-            <input id="public_base_url" name="public_base_url" type="text" placeholder="http://thormakmc.ddns.net:8000" value="{{ public_base_url }}">
+            <label for="public_base_url">Adresse mit http:// oder https://</label>
+            <input id="public_base_url" name="public_base_url" type="text" placeholder="https://deine-domain.de:8000" value="{{ public_base_url }}">
         </div>
         <div class="align-end">
             <button type="submit">Speichern</button>
         </div>
     </form>
-    <form method="post" action="/settings/public-url" class="inline-form" style="margin-top: 0.75rem;">
+    <form method="post" action="/settings/public-url" class="inline-form">
         <input type="hidden" name="reset_to_default" value="true">
-        <button type="submit" class="ghost">Auf ENV/leer zuruecksetzen</button>
+        <button type="submit" class="ghost">Auf Standard zurücksetzen</button>
     </form>
 </section>
 </div>
@@ -570,79 +484,12 @@
 {# ===================== Java ===================== #}
 <div class="settings-tab" data-settings-panel="java">
 <section class="card">
-    <h2>Java automatisch erkennen</h2>
-    <p class="muted">
-        Der Manager scannt den Host nach vorhandenen Java-Installationen und legt/aktualisiert passende Java-Profile.
-    </p>
-    <form method="post" action="/settings/java-profiles/discover" class="inline-form">
-        <button type="submit">Java auf Host erkennen</button>
-    </form>
-</section>
-
-<section class="card">
-    <h2>Java ueber Manager installieren (winget)</h2>
-    <p class="muted">
-        Optional: Installiert Temurin JDK ueber `winget` (erfordert winget und ggf. Adminrechte).
-    </p>
-    <form method="post" action="/settings/java-profiles/install" class="grid grid-4">
-        <div>
-            <label for="major_version">Java Version</label>
-            <select id="major_version" name="major_version">
-                <option value="8">8</option>
-                <option value="11">11</option>
-                <option value="17">17</option>
-                <option value="21" selected>21</option>
-                <option value="23">23</option>
-                <option value="25">25</option>
-            </select>
-        </div>
-        <div>
-            <label for="distribution">Distribution</label>
-            <select id="distribution" name="distribution">
-                <option value="temurin" selected>Temurin</option>
-            </select>
-        </div>
-        <div class="align-end">
-            <button type="submit">Java installieren</button>
-        </div>
-    </form>
-</section>
-
-<section class="card">
-    <h2>Java-Profil anlegen</h2>
-    <form method="post" action="/settings/java-profiles" class="grid grid-4">
-        <div>
-            <label for="name">Name</label>
-            <input id="name" name="name" type="text" required>
-        </div>
-        <div>
-            <label for="java_path">Java Pfad</label>
-            <input id="java_path" name="java_path" type="text" required placeholder="C:\Program Files\Java\...\bin\java.exe">
-        </div>
-        <div>
-            <label for="version_label">Version Label</label>
-            <input id="version_label" name="version_label" type="text" placeholder="Java 17">
-        </div>
-        <div>
-            <label for="description">Beschreibung</label>
-            <input id="description" name="description" type="text">
-        </div>
-        <div>
-            <label><input name="is_default" type="checkbox" value="true"> Als Standard setzen</label>
-        </div>
-        <div class="align-end">
-            <button type="submit">Anlegen</button>
-        </div>
-    </form>
-</section>
-
-<section class="card">
     <h2>Java-Profile</h2>
     <table>
         <thead>
             <tr>
                 <th>Name</th>
-                <th>Java Pfad</th>
+                <th>Pfad</th>
                 <th>Version</th>
                 <th>Standard</th>
                 <th>Aktionen</th>
@@ -651,60 +498,130 @@
         <tbody>
             {% for profile in profiles %}
             <tr>
-                <td>{{ profile.name }}</td>
-                <td>{{ profile.java_path }}</td>
+                <td class="zelle-titel">{{ profile.name }}</td>
+                <td><code>{{ profile.java_path }}</code></td>
                 <td>{{ profile.version_label or "-" }}</td>
-                <td>{{ "Ja" if profile.is_default else "Nein" }}</td>
-                <td>
+                <td>{{ "ja" if profile.is_default else "nein" }}</td>
+                <td class="zelle-aktionen">
+                    <div class="aktionen">
                     {% if not profile.is_default %}
-                    <form method="post" action="/settings/java-profiles/{{ profile.id }}/default" class="inline-form">
-                        <button type="submit">Als Standard</button>
+                    <form method="post" action="/settings/java-profiles/{{ profile.id }}/default">
+                        <button type="submit" class="ghost">Als Standard</button>
                     </form>
                     {% endif %}
-                    <form method="post" action="/settings/java-profiles/{{ profile.id }}/delete" class="inline-form">
-                        <button type="submit" class="danger">Loeschen</button>
+                    <form method="post" action="/settings/java-profiles/{{ profile.id }}/delete"
+                          data-frage="Java-Profil löschen? Java selbst bleibt installiert.">
+                        <button type="submit" class="danger">Löschen</button>
                     </form>
+                    </div>
                 </td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="5">Noch keine Java-Profile angelegt.</td>
+                <td colspan="5">Noch kein Java-Profil. Lass Java unten suchen oder installieren.</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
+    <form method="post" action="/settings/java-profiles/discover">
+        <button type="submit">Java auf diesem PC suchen</button>
+    </form>
+</section>
+
+<section class="card">
+    <details class="aufklapp">
+        <summary>Java installieren</summary>
+        <p class="muted">Lädt Temurin Java herunter und richtet das Profil ein.</p>
+        <form method="post" action="/settings/java-profiles/install" class="grid grid-4">
+            <div>
+                <label for="major_version">Java-Version</label>
+                <select id="major_version" name="major_version">
+                    <option value="8">8</option>
+                    <option value="11">11</option>
+                    <option value="17">17</option>
+                    <option value="21" selected>21</option>
+                    <option value="23">23</option>
+                    <option value="25">25</option>
+                </select>
+            </div>
+            <div>
+                <label for="distribution">Anbieter</label>
+                <select id="distribution" name="distribution">
+                    <option value="temurin" selected>Temurin</option>
+                </select>
+            </div>
+            <div class="align-end">
+                <button type="submit">Java installieren</button>
+            </div>
+        </form>
+    </details>
+</section>
+
+<section class="card">
+    <details class="aufklapp">
+        <summary>Java-Profil von Hand anlegen</summary>
+        <form method="post" action="/settings/java-profiles" class="grid grid-4">
+            <div>
+                <label for="name">Name</label>
+                <input id="name" name="name" type="text" required>
+            </div>
+            <div>
+                <label for="java_path">Pfad zu java.exe</label>
+                <input id="java_path" name="java_path" type="text" required placeholder="C:\Program Files\Java\...\bin\java.exe">
+            </div>
+            <div>
+                <label for="version_label">Bezeichnung der Version</label>
+                <input id="version_label" name="version_label" type="text" placeholder="Java 17">
+            </div>
+            <div>
+                <label for="description">Beschreibung</label>
+                <input id="description" name="description" type="text">
+            </div>
+            <div>
+                <label><input name="is_default" type="checkbox" value="true"> Als Standard setzen</label>
+            </div>
+            <div class="align-end">
+                <button type="submit">Anlegen</button>
+            </div>
+        </form>
+    </details>
 </section>
 </div>
 
 {# ===================== Plattformen ===================== #}
 <div class="settings-tab" data-settings-panel="plattformen">
 <section class="card">
-    <h2>Plattform Einstellungen</h2>
+    <h2>Quellen für Mods und Plugins</h2>
     <div class="grid grid-4">
         <form method="post" action="/settings/platform/modrinth" class="stack">
             <h3>Modrinth</h3>
             <label>
                 <input type="checkbox" name="enabled" value="true" {% if platform_settings.modrinth.enabled == "true" %}checked{% endif %}>
-                Provider aktiv
+                Modrinth nutzen
             </label>
-            <label for="modrinth_user_agent">User-Agent</label>
-            <input id="modrinth_user_agent" name="user_agent" type="text" value="{{ platform_settings.modrinth.user_agent }}">
-            <button type="submit">Modrinth speichern</button>
+            <details>
+                <summary>Kennung bei Anfragen (User-Agent)</summary>
+                <label for="modrinth_user_agent">User-Agent</label>
+                <input id="modrinth_user_agent" name="user_agent" type="text" value="{{ platform_settings.modrinth.user_agent }}">
+            </details>
+            <div><button type="submit">Modrinth speichern</button></div>
         </form>
 
         <form method="post" action="/settings/platform/curseforge" class="stack">
             <h3>CurseForge</h3>
             <label>
                 <input type="checkbox" name="enabled" value="true" {% if platform_settings.curseforge.enabled == "true" %}checked{% endif %}>
-                Provider aktiv
+                CurseForge nutzen
             </label>
-            <label for="curseforge_api_key">API Key (optional neu setzen)</label>
-            <input id="curseforge_api_key" name="api_key" type="text" placeholder="{% if platform_settings.curseforge.api_key %}Gesetzt{% else %}Leer{% endif %}">
+            <div>
+                <label for="curseforge_api_key">Neuer API-Schlüssel</label>
+                <input id="curseforge_api_key" name="api_key" type="text" autocomplete="off" placeholder="{% if platform_settings.curseforge.api_key %}gespeichert, leer lassen zum Behalten{% else %}noch keiner{% endif %}">
+            </div>
             <label>
                 <input type="checkbox" name="clear_api_key" value="true">
-                API Key zuruecksetzen (ENV/leer)
+                Gespeicherten Schlüssel entfernen
             </label>
-            <button type="submit">CurseForge speichern</button>
+            <div><button type="submit">CurseForge speichern</button></div>
         </form>
     </div>
 </section>
@@ -714,143 +631,87 @@
 <div class="settings-tab" data-settings-panel="zugriff">
 <section class="card">
     <h2>Managerweite Zugriffslisten</h2>
-    <p class="muted">Gilt f&uuml;r <strong>alle</strong> Server. Die Eintr&auml;ge werden bei
-    <strong>jedem Serverstart</strong> erneut in <code>ops.json</code>, <code>whitelist.json</code>,
-    <code>banned-players.json</code> und <code>banned-ips.json</code> geschrieben &ndash; wer lokal
-    entfernt wird, ist nach dem n&auml;chsten Start wieder drin.</p>
-    <p class="muted">Geschrieben wird bewusst nur beim Start: Minecraft liest diese Dateien beim
-    Hochfahren und schreibt sie danach selbst. W&auml;hrend des Betriebs eingetragene &Auml;nderungen
-    w&uuml;rde der Server beim n&auml;chsten eigenen Schreibvorgang wieder verwerfen.</p>
+    <p class="muted">OPs, Whitelist und Banns gelten für alle Server. Sie werden bei jedem Start eines
+        Servers eingetragen: Wer nur dort entfernt wird, ist beim nächsten Start wieder da.</p>
     <form method="post" action="/settings/global-access/apply" class="inline-form">
-        <button type="submit">Jetzt auf alle gestoppten Server schreiben</button>
+        <button type="submit" class="ghost">Jetzt auf alle gestoppten Server schreiben</button>
     </form>
+    <details class="aufklapp">
+        <summary>Warum erst beim Start?</summary>
+        <p class="muted">Minecraft liest die Dateien (<code>ops.json</code>, <code>whitelist.json</code>,
+            <code>banned-players.json</code>, <code>banned-ips.json</code>) beim Start und schreibt sie danach
+            selbst. Änderungen während des Betriebs gingen verloren.</p>
+    </details>
 </section>
 
+{% set listen = [
+    ("ops", "OPs (managerweit)", "Spielername", "Kein OP eingetragen."),
+    ("whitelist", "Whitelist (managerweit)", "Spielername", "Niemand auf der Whitelist."),
+    ("banned_players", "Banns, Spieler (managerweit)", "Spielername", "Niemand gebannt."),
+    ("banned_ips", "Banns, IP (managerweit)", "IP-Adresse", "Keine IP gebannt."),
+] %}
+{% for schluessel, titel, feldname, leer in listen %}
 <section class="card">
-    <h2>OPs (managerweit)</h2>
-    <form method="post" action="/settings/global-access/add" class="inline-form">
-        <input type="hidden" name="list_key" value="ops">
-        <input type="text" name="identity" placeholder="Spielername" required>
-        <select name="op_level">
-            {% for stufe in [1, 2, 3, 4] %}
-            <option value="{{ stufe }}" {% if stufe == 4 %}selected{% endif %}>Level {{ stufe }}</option>
-            {% endfor %}
-        </select>
-        <button type="submit">Hinzuf&uuml;gen</button>
+    <h2>{{ titel }}</h2>
+    <form method="post" action="/settings/global-access/add" class="zugriff-neu">
+        <input type="hidden" name="list_key" value="{{ schluessel }}">
+        <div>
+            <label for="neu-{{ schluessel }}">{{ feldname }}</label>
+            <input id="neu-{{ schluessel }}" type="text" name="identity" required>
+        </div>
+        {% if schluessel == "ops" %}
+        <div>
+            <label for="op-level">Stufe</label>
+            <select id="op-level" name="op_level">
+                {% for stufe in [1, 2, 3, 4] %}
+                <option value="{{ stufe }}" {% if stufe == 4 %}selected{% endif %}>Level {{ stufe }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% elif schluessel != "whitelist" %}
+        <div>
+            <label for="grund-{{ schluessel }}">Grund (wahlweise)</label>
+            <input id="grund-{{ schluessel }}" type="text" name="reason">
+        </div>
+        {% endif %}
+        <button type="submit">Hinzufügen</button>
     </form>
 
-    <div class="stack">
-        {% for eintrag in globale_listen["ops"] %}
-        <form method="post" action="/settings/global-access/remove" class="inline-form">
-            <input type="hidden" name="list_key" value="ops">
+    <div>
+        {% for eintrag in globale_listen[schluessel] %}
+        <form method="post" action="/settings/global-access/remove" class="zugriff-zeile"
+              data-frage="{{ eintrag.identity }} entfernen? Auf den Servern bleibt der Eintrag, bis du ihn dort entfernst.">
+            <input type="hidden" name="list_key" value="{{ schluessel }}">
             <input type="hidden" name="identity" value="{{ eintrag.identity }}">
+            {% if schluessel == "banned_ips" %}
             <span>{{ name_mit_kopf(eintrag.identity, eintrag.player_uuid) }}</span>
-            <span class="muted">Level {{ eintrag.op_level or 4 }}</span>
-            <span class="muted">{{ eintrag.player_uuid or "-" }}</span>
-            {% if eintrag.fest %}
-            <span class="muted">fest hinterlegt &ndash; nicht entfernbar</span>
             {% else %}
-            <button type="submit" class="danger">Entfernen</button>
+            <span title="{{ eintrag.player_uuid or '' }}">{{ name_mit_kopf(eintrag.identity, eintrag.player_uuid) }}</span>
+            {% endif %}
+            {% if schluessel == "ops" %}<span class="muted">Level {{ eintrag.op_level or 4 }}</span>{% endif %}
+            {% if schluessel.startswith("banned") %}<span class="muted">Grund: {{ eintrag.reason or "-" }}</span>{% endif %}
+            {% if eintrag.fest %}
+            <span class="muted">fest hinterlegt, nicht entfernbar</span>
+            {% else %}
+            <button type="submit" class="ghost gefahr">Entfernen</button>
             {% endif %}
         </form>
         {% else %}
-        <p class="muted">Keine Eintr&auml;ge.</p>
+        <p class="muted">{{ leer }}</p>
         {% endfor %}
     </div>
 </section>
-
-<section class="card">
-    <h2>Whitelist (managerweit)</h2>
-    <form method="post" action="/settings/global-access/add" class="inline-form">
-        <input type="hidden" name="list_key" value="whitelist">
-        <input type="text" name="identity" placeholder="Spielername" required>
-        <button type="submit">Hinzuf&uuml;gen</button>
-    </form>
-
-    <div class="stack">
-        {% for eintrag in globale_listen["whitelist"] %}
-        <form method="post" action="/settings/global-access/remove" class="inline-form">
-            <input type="hidden" name="list_key" value="whitelist">
-            <input type="hidden" name="identity" value="{{ eintrag.identity }}">
-            <span>{{ name_mit_kopf(eintrag.identity, eintrag.player_uuid) }}</span>
-            <span class="muted">{{ eintrag.player_uuid or "-" }}</span>
-            {% if eintrag.fest %}
-            <span class="muted">fest hinterlegt &ndash; nicht entfernbar</span>
-            {% else %}
-            <button type="submit" class="danger">Entfernen</button>
-            {% endif %}
-        </form>
-        {% else %}
-        <p class="muted">Keine Eintr&auml;ge.</p>
-        {% endfor %}
-    </div>
-</section>
-
-<section class="card">
-    <h2>Banns, Spieler (managerweit)</h2>
-    <form method="post" action="/settings/global-access/add" class="inline-form">
-        <input type="hidden" name="list_key" value="banned_players">
-        <input type="text" name="identity" placeholder="Spielername" required>
-        <input type="text" name="reason" placeholder="Grund (optional)">
-        <button type="submit">Hinzuf&uuml;gen</button>
-    </form>
-
-    <div class="stack">
-        {% for eintrag in globale_listen["banned_players"] %}
-        <form method="post" action="/settings/global-access/remove" class="inline-form">
-            <input type="hidden" name="list_key" value="banned_players">
-            <input type="hidden" name="identity" value="{{ eintrag.identity }}">
-            <span>{{ name_mit_kopf(eintrag.identity, eintrag.player_uuid) }}</span>
-            <span class="muted">Grund: {{ eintrag.reason or "-" }}</span>
-            {% if eintrag.fest %}
-            <span class="muted">fest hinterlegt &ndash; nicht entfernbar</span>
-            {% else %}
-            <button type="submit" class="danger">Entfernen</button>
-            {% endif %}
-        </form>
-        {% else %}
-        <p class="muted">Keine Eintr&auml;ge.</p>
-        {% endfor %}
-    </div>
-</section>
-
-<section class="card">
-    <h2>Banns, IP (managerweit)</h2>
-    <form method="post" action="/settings/global-access/add" class="inline-form">
-        <input type="hidden" name="list_key" value="banned_ips">
-        <input type="text" name="identity" placeholder="IP-Adresse" required>
-        <input type="text" name="reason" placeholder="Grund (optional)">
-        <button type="submit">Hinzuf&uuml;gen</button>
-    </form>
-
-    <div class="stack">
-        {% for eintrag in globale_listen["banned_ips"] %}
-        <form method="post" action="/settings/global-access/remove" class="inline-form">
-            <input type="hidden" name="list_key" value="banned_ips">
-            <input type="hidden" name="identity" value="{{ eintrag.identity }}">
-            <span>{{ name_mit_kopf(eintrag.identity, eintrag.player_uuid) }}</span>
-            <span class="muted">Grund: {{ eintrag.reason or "-" }}</span>
-            {% if eintrag.fest %}
-            <span class="muted">fest hinterlegt &ndash; nicht entfernbar</span>
-            {% else %}
-            <button type="submit" class="danger">Entfernen</button>
-            {% endif %}
-        </form>
-        {% else %}
-        <p class="muted">Keine Eintr&auml;ge.</p>
-        {% endfor %}
-    </div>
-</section>
+{% endfor %}
 </div>
 
 <div class="settings-tab" data-settings-panel="ki">
     <article class="card">
         <h2>KI-Funktionen</h2>
-        <p class="muted">Die KI-Funktionen rufen einen externen Dienst auf und kosten Guthaben.
-            Jeder Aufruf wird protokolliert, laeuft nur auf Anforderung und ist abschaltbar.</p>
+        <p class="muted">Die KI-Funktionen nutzen einen externen Dienst und kosten Guthaben. Sie laufen
+            nur auf Anforderung, jeder Aufruf wird protokolliert.</p>
 
         {% if not ki.schluessel_hinterlegt %}
-        <p class="muted">Noch kein Schluessel hinterlegt &ndash; die Funktionen bleiben aus,
+        <p class="muted">Noch kein Schlüssel hinterlegt &ndash; die Funktionen bleiben aus,
             bis einer eingetragen ist.</p>
         {% endif %}
 
@@ -866,8 +727,8 @@
                 ({{ (ki_budget.anteil * 100)|round|int }} %)
             </p>
             {% if ki_budget.gesperrt %}
-            <p class="transfer-warnung">Das Monatsbudget ist ausgeschoepft. Bis zum
-                Monatswechsel sind keine Aufrufe mehr moeglich.</p>
+            <p class="transfer-warnung">Das Monatsbudget ist ausgeschöpft. Bis zum
+                Monatswechsel sind keine Aufrufe mehr möglich.</p>
             {% elif ki_budget.warnt %}
             <p class="transfer-hinweis">Die Warnschwelle ist erreicht.</p>
             {% endif %}
@@ -894,28 +755,28 @@
     </article>
 
     <article class="card">
-        <h3>Zugangsschluessel</h3>
-        <p class="muted">Der Schluessel wird von Windows verschluesselt abgelegt (an diesen
-            Rechner gebunden) und danach nur noch verkuerzt angezeigt &ndash; auch dir. Eine
-            Datenbank-Sicherung auf der NAS enthaelt damit keinen nutzbaren Schluessel.</p>
+        <h3>Zugangsschlüssel</h3>
+        <p class="muted">Windows verschlüsselt den Schlüssel für diesen Rechner. Du siehst ihn danach nur
+            verkürzt, und in Backups der Datenbank ist er nicht nutzbar.</p>
 
         <form method="post" action="/settings/ki/schluessel" class="stack">
             <div>
-                <label for="ki-schluessel">API-Schluessel</label>
+                <label for="ki-schluessel">API-Schlüssel</label>
                 <input id="ki-schluessel" name="api_key" type="password" autocomplete="off"
                        placeholder="{{ ki.schluessel_maskiert or 'sk-ant-...' }}">
                 <p class="muted">{{ ki_anbieter_hinweis }}</p>
             </div>
             <div class="inline-form">
-                <button type="submit">Schluessel speichern</button>
+                <button type="submit">Schlüssel speichern</button>
                 {% if ki.schluessel_hinterlegt %}
-                <button type="submit" name="pruefen" value="true" class="ghost">Verbindung pruefen</button>
-                <button type="submit" name="loeschen" value="true" class="danger">Schluessel entfernen</button>
+                <button type="submit" name="pruefen" value="true" class="ghost">Verbindung prüfen</button>
+                <button type="submit" name="loeschen" value="true" class="ghost gefahr"
+                        data-frage="Schlüssel entfernen? Die KI-Funktionen sind dann aus.">Schlüssel entfernen</button>
                 {% endif %}
             </div>
         </form>
         {% if ki.schluessel_hinterlegt and not ki.schluessel_verschluesselt %}
-        <p class="transfer-warnung">Der hinterlegte Wert ist NICHT verschluesselt. Bitte neu
+        <p class="transfer-warnung">Der hinterlegte Wert ist NICHT verschlüsselt. Bitte neu
             eintragen.</p>
         {% endif %}
     </article>
@@ -927,7 +788,7 @@
                 <label><input type="checkbox" name="aktiv" value="true"
                               {% if ki.aktiv %}checked{% endif %}>
                     <strong>KI-Funktionen aktiv</strong> <span class="muted">&ndash; der
-                    Hauptschalter; ist er aus, laeuft kein Aufruf</span></label>
+                    Hauptschalter; ist er aus, läuft kein Aufruf</span></label>
             </div>
 
             <h4>Je Funktion</h4>
@@ -976,56 +837,56 @@
                     <label for="ki-limit-tag">Anfragen je Tag und Nutzer</label>
                     <input id="ki-limit-tag" name="limit_tag" type="number" min="1"
                            value="{{ ki.limit_tag }}">
-                    <p class="muted">Moderatoren erhalten jeweils die Haelfte. Beim
-                    KI-Assistenten zaehlt nur die erste Runde eines Auftrags.</p>
+                    <p class="muted">Moderatoren haben die Hälfte. Beim Assistenten zählt
+                    nur die erste Runde eines Auftrags.</p>
                 </div>
             </div>
 
-            <h4>KI-Assistent</h4>
+            <details class="aufklapp">
+            <summary>Feineinstellungen des KI-Assistenten</summary>
             <div class="grid settings-grid">
                 <div>
                     <label for="ki-agent-schritte">Runden je Auftrag</label>
                     <input id="ki-agent-schritte" name="agent_max_schritte" type="number"
                            min="1" max="30" value="{{ ki.agent_max_schritte }}">
-                    <p class="muted">Wie oft der Assistent fuer einen Auftrag nachsehen
-                    darf (1&ndash;30). Jede Runde ist eine bezahlte Anfrage.</p>
+                    <p class="muted">1 bis 30. Jede Runde ist eine bezahlte Anfrage.</p>
                 </div>
                 <div>
-                    <label for="ki-agent-tokens">Antwortlaenge in Token</label>
+                    <label for="ki-agent-tokens">Antwortlänge in Token</label>
                     <input id="ki-agent-tokens" name="agent_max_tokens" type="number"
                            min="1024" max="32000" step="1024"
                            value="{{ ki.agent_max_tokens }}">
-                    <p class="muted">Obergrenze je Antwort, das Nachdenken zaehlt mit.
-                    Bezahlt wird nur, was wirklich erzeugt wird.</p>
+                    <p class="muted">Obergrenze je Antwort. Bezahlt wird nur, was erzeugt wird.</p>
                 </div>
                 <div>
                     <label for="ki-agent-auto">Automatische Weiterrunden</label>
                     <input id="ki-agent-auto" name="agent_auto_runden" type="number"
                            min="0" max="20" value="{{ ki.agent_auto_runden }}">
-                    <p class="muted">Nach einer bestaetigten Aktion meldet die Seite das
-                    Ergebnis selbst zurueck &ndash; hoechstens so oft hintereinander
-                    (0 = aus).</p>
+                    <p class="muted">So oft meldet die Seite nach einer Aktion das Ergebnis selbst
+                    zurück (0 = aus).</p>
                 </div>
             </div>
+
+            </details>
 
             <h4>Was hinausgeht</h4>
             <div class="toggle-field">
                 <label><input type="checkbox" name="themensperre" value="true"
                               {% if ki.themensperre %}checked{% endif %}>
-                    Themen-Sperre <span class="muted">&ndash; weist Anfragen ohne
+                    Themen-Sperre <span class="muted">weist Fragen ohne
                     Serverbezug ab, bevor sie Geld kosten</span></label>
             </div>
             <div class="toggle-field">
                 <label><input type="checkbox" name="namen_ersetzen" value="true"
                               {% if ki.namen_ersetzen %}checked{% endif %}>
                     Spielernamen durch Platzhalter ersetzen
-                    <span class="muted">&ndash; IP-Adressen und Zugangsdaten werden immer
-                    entfernt. Namen gehen standardmaessig im Klartext hinaus, weil sie zur
-                    Diagnose gehoeren; dieser Schalter ersetzt sie durch &bdquo;Spieler1&ldquo;
-                    usw. und uebersetzt die Antwort zurueck.</span></label>
+                    <span class="muted">IP-Adressen und Zugangsdaten werden immer entfernt.
+                    Namen gehen sonst im Klartext hinaus; mit Haken heißen sie dort
+                    &bdquo;Spieler1&ldquo; usw.</span></label>
             </div>
 
-            <button type="submit">Einstellungen speichern</button>
+
+            <div><button type="submit">Einstellungen speichern</button></div>
         </form>
     </article>
 
@@ -1039,7 +900,7 @@
             Einstellwerten. Ab Werk aus.</p>
         <p class="transfer-warnung"><strong>Vor dem Einschalten:</strong> den
             Auftragsverarbeitungsvertrag (DPA) in der Anthropic Console annehmen und die
-            Rechtstexte pruefen lassen. Die Datenschutz-Abschnitte der Spielerseite erscheinen
+            Rechtstexte prüfen lassen. Die Datenschutz-Abschnitte der Spielerseite erscheinen
             von selbst, sobald ein Kanal an ist oder Fragen gespeichert sind.</p>
         <p class="transfer-hinweis"><strong>Der Chat braucht zwei Schalter:</strong> hier
             &bdquo;Kanal Chat&ldquo; UND im Plugin <code>ki_assistent.an</code> (Freimarken
@@ -1047,7 +908,7 @@
             <code>/freimarken neuladen</code>). Der Manager schreibt den Plugin-Schalter nicht.</p>
         {% if not ki.aktiv %}
         <p class="muted">Der Hauptschalter &bdquo;KI-Funktionen aktiv&ldquo; ist aus &ndash;
-            solange laeuft auch die Auskunft nicht.</p>
+            solange läuft auch die Auskunft nicht.</p>
         {% endif %}
 
         <h4>Schalter und Modell</h4>
@@ -1064,7 +925,7 @@
                                   name="spieler_assistent_kanal_seite" value="true"
                                   {% if auskunft.werte.kanal_seite %}checked{% endif %}>
                         Kanal Seite <span class="muted">&ndash; Fragen auf der Spielerseite
-                        (nur verknuepfte Spieler)</span></label>
+                        (nur verknüpfte Spieler)</span></label>
                 </div>
                 <div class="toggle-field">
                     <label><input type="checkbox" form="ki-einstellungen"
@@ -1083,7 +944,7 @@
                             {% if auskunft.modell == name %}selected{% endif %}>{{ angabe.anzeige }}</option>
                     {% endfor %}
                 </select>
-                <p class="muted">Haiku ab Werk, Sonnet zum Vergleich. Opus ist fuer die
+                <p class="muted">Haiku ab Werk, Sonnet zum Vergleich. Opus ist für die
                     Auskunft gesperrt.</p>
             </div>
         </div>
@@ -1102,14 +963,14 @@
                 <input id="ki-auskunft-mitglied" form="ki-einstellungen"
                        name="spieler_assistent_tagesgrenze_mitglied" type="number" min="1"
                        max="2000" value="{{ auskunft.werte.tagesgrenze_mitglied }}">
-                <p class="muted">Mit laufender Mitgliedsstufe (Foerderer, Stifter). Vorgabe 40.</p>
+                <p class="muted">Mit laufender Mitgliedsstufe (Förderer, Stifter). Vorgabe 40.</p>
             </div>
             <div>
-                <label for="ki-auskunft-alle">Fragen am Tag fuer alle zusammen</label>
+                <label for="ki-auskunft-alle">Fragen am Tag für alle zusammen</label>
                 <input id="ki-auskunft-alle" form="ki-einstellungen"
                        name="spieler_assistent_tagesdeckel_alle" type="number" min="1"
                        value="{{ auskunft.werte.tagesdeckel_alle }}">
-                <p class="muted">Tagesdeckel ueber alle Spieler. Vorgabe 1000.</p>
+                <p class="muted">Tagesdeckel über alle Spieler. Vorgabe 1000.</p>
             </div>
             <div>
                 <label for="ki-auskunft-deckel">Monatsdeckel der Auskunft in US-Dollar</label>
@@ -1118,7 +979,7 @@
                        value="{{ (auskunft.werte.deckel_cent / 100)|round|int }}">
                 <p class="muted">Vorgabe 25. 0 = Pause: die Auskunft antwortet nicht. Anders als
                     beim Monatsbudget oben heisst 0 hier NICHT &bdquo;kein Deckel&ldquo;. Das
-                    Monatsbudget gilt zusaetzlich.</p>
+                    Monatsbudget gilt zusätzlich.</p>
             </div>
         </div>
         <button type="submit" form="ki-einstellungen">Einstellungen speichern</button>
@@ -1139,7 +1000,7 @@
                     <th>Fragen heute</th>
                     <td>{% if auskunft.heute is none %}nicht lesbar{% else %}
                         {{ auskunft.heute.gesamt }} (Seite {{ auskunft.heute.seite }},
-                        Chat {{ auskunft.heute.chat }}), davon zaehlen
+                        Chat {{ auskunft.heute.chat }}), davon zählen
                         {{ auskunft.heute.zaehlend }} gegen die Grenzen{% endif %}</td>
                 </tr>
                 <tr>
@@ -1183,7 +1044,7 @@
         {% endfor %}
 
         <h4>Mitgliedschaft: Plugin und Manager</h4>
-        <p class="muted">Fuer die Grenze der Mitglieder zaehlt der Manager. Sieht das Plugin
+        <p class="muted">Für die Grenze der Mitglieder zählt der Manager. Sieht das Plugin
             einen Spieler anders (etwa eine von Hand gesetzte Stufe), gilt der Manager; die
             Abweichung steht hier.</p>
         {% if auskunft.abweichungen is none %}
@@ -1207,7 +1068,7 @@
 
         {% if auskunft.darf_fragen %}
         <h4>Letzte Fragen (nur Admins)</h4>
-        <p class="muted">Die letzten 20 aus 30 Tagen; danach werden sie geloescht.</p>
+        <p class="muted">Die letzten 20 aus 30 Tagen; danach werden sie gelöscht.</p>
         {% if auskunft.fragen is none %}
         <p>nicht lesbar</p>
         {% elif not auskunft.fragen %}
@@ -1233,27 +1094,29 @@
 
     {% if ki_aufrufe %}
     <article class="card">
-        <h3>Letzte Aufrufe</h3>
+        <details class="aufklapp">
+        <summary>Letzte Aufrufe</summary>
         <table class="ki-tabelle">
             <thead><tr><th>Zeitpunkt</th><th>Funktion</th><th>Modell</th><th>Token</th><th>Kosten</th><th>Status</th></tr></thead>
             <tbody>
                 {% for eintrag in ki_aufrufe %}
                 <tr>
-                    <td>{{ eintrag.created_at.strftime('%d.%m. %H:%M') if eintrag.created_at else '-' }}</td>
+                    <td>{{ eintrag.created_at|zeitpunkt if eintrag.created_at else '-' }}</td>
                     <td>{{ ki_funktionen.get(eintrag.funktion, eintrag.funktion) }}</td>
                     <td>{{ eintrag.modell }}</td>
                     <td>{{ eintrag.tokens_ein }} / {{ eintrag.tokens_aus }}</td>
                     <td>{{ '%.3f'|format(eintrag.kosten_cent / 100) }} $</td>
-                    <td>{% if eintrag.status == 'ok' %}ok{% else %}<span class="ki-status-{{ eintrag.status }}" title="{{ eintrag.hinweis or '' }}">{{ eintrag.status }}</span>{% endif %}</td>
+                    <td>{% if eintrag.status == 'ok' %}ok{% else %}<span class="ki-status-{{ eintrag.status }}" title="{{ eintrag.hinweis or '' }}">{{ {'fehler': 'Fehler', 'abgelehnt': 'abgelehnt'}.get(eintrag.status, eintrag.status) }}</span>{% endif %}</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
+        </details>
     </article>
     {% endif %}
 </div>
 
-<div class="settings-tab" data-settings-panel="system">
+<div class="settings-tab" data-settings-panel="sicherheit">
 <section class="card">
     <h2>Automatisch abmelden</h2>
     <form method="post" action="/settings/abmelden" class="grid grid-4">
@@ -1273,52 +1136,155 @@
 </section>
 
 <section class="card">
-    <h2>Manager Update</h2>
-    <p class="muted">
-        Branch: <strong>{{ manager_update_status.branch }}</strong>,
-        lokal: <code>{{ manager_update_status.local_commit_short }}</code>,
-        remote: <code>{{ manager_update_status.remote_commit_short }}</code>,
-        ahead: {{ manager_update_status.ahead_count }},
-        behind: {{ manager_update_status.behind_count }},
-        Working Tree: {{ "dirty" if manager_update_status.dirty else "clean" }}
+    <h2>Mails des Managers</h2>
+    <p>So heißt der Absender bei Anmeldecodes und Meldungen. Mails an Spieler und Käufer kommen weiter von „Die Freimarken“.</p>
+    <form method="post" action="/settings/mailname" class="grid grid-4">
+        <div>
+            <label for="mailname">Absendername</label>
+            <input id="mailname" name="name" type="text" maxlength="60" value="{{ mailname }}">
+        </div>
+        <div class="align-end">
+            <button type="submit">Speichern</button>
+        </div>
+    </form>
+    <p>
+        {% if meldeweg.postfach_eingerichtet %}
+        Postfach: <strong>{{ meldeweg.smtp_absender }}</strong>, dasselbe wie beim Shop.
+        <a href="/shop#postfach">Ändern</a>
+        {% else %}
+        Es ist noch kein Postfach eingerichtet. Solange fragt der Manager auf neuen Geräten nur nach dem Passwort.
+        <a href="/shop#postfach">Postfach einrichten</a>
+        {% endif %}
     </p>
-    <p class="muted">{{ manager_update_status.message }}</p>
-    {% if manager_update_status.dirty_files %}
-    <details class="muted">
-        <summary>Lokale Aenderungen ({{ manager_update_status.dirty_files|length }}{% if manager_update_status.dirty_files|length >= 15 %}+{% endif %})</summary>
+    {% if meldeweg.postfach_eingerichtet %}
+    <form method="post" action="/settings/mailtest">
+        <button type="submit" class="ghost">Testmail an mich senden</button>
+    </form>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>Dein eigener Zugang</h2>
+    <p>Passwort, Mailadresse, angemeldete Geräte und Notfallcodes stehen unter <a href="/konto">Mein Konto</a>, die Adressen der anderen unter <a href="/users">Benutzer</a>. Fehlgeschlagene Anmeldungen zeigt das <a href="/security-events">Sicherheitsprotokoll</a>.</p>
+</section>
+</div>
+
+<div class="settings-tab" data-settings-panel="meldungen">
+<section class="card">
+    <h2>Was der Manager dir meldet</h2>
+    <form method="post" action="/settings/meldungen" class="stack">
+        <table class="meldungen-tabelle kein-umbau">
+            <thead><tr><th>Ereignis</th><th>Mail</th><th>Handy</th></tr></thead>
+            <tbody>
+                {% for m in meldungen %}
+                <tr>
+                    <td><strong>{{ m.name }}</strong><br><span class="muted">{{ m.satz }}</span></td>
+                    <td><input type="checkbox" name="an_bei" value="{{ m.schluessel }}.mail" aria-label="{{ m.name }} per Mail" {% if m.mail %}checked{% endif %}></td>
+                    <td><input type="checkbox" name="an_bei" value="{{ m.schluessel }}.handy" aria-label="{{ m.name }} aufs Handy" {% if m.handy %}checked{% endif %}></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="grid grid-4">
+            <div>
+                <label for="an">Mails gehen an</label>
+                <input id="an" name="an" type="email" value="{{ meldeweg.an }}" autocomplete="email">
+            </div>
+            <div>
+                <label for="ntfy_server">Dienst fürs Handy</label>
+                <input id="ntfy_server" name="ntfy_server" type="url" value="{{ meldeweg.ntfy_server }}">
+            </div>
+        </div>
+        <div><button type="submit">Speichern</button></div>
+    </form>
+</section>
+
+<section class="card">
+    <h2>Handy</h2>
+    {% if meldeweg.ntfy_kanal_hinterlegt %}
+    <p>Ein Handy ist verbunden (Kanal {{ meldeweg.ntfy_kanal_maske }}).</p>
+    {% else %}
+    <p>Noch kein Handy verbunden. Die Meldungen kommen über die kostenlose App ntfy.</p>
+    {% endif %}
+    <p class="muted">Der Dienst ntfy.sh gehört nicht dir. Darum stehen in den Meldungen nur Servername und Ereignis, bei Bestellungen Nummer, Art und Betrag.</p>
+    <div class="inline-form">
+        <form method="post" action="/settings/handy" {% if meldeweg.ntfy_kanal_hinterlegt %}data-frage="Neu verbinden? Das bisher verbundene Handy bekommt dann nichts mehr."{% endif %}>
+            <button type="submit" {% if meldeweg.ntfy_kanal_hinterlegt %}class="ghost"{% endif %}>{{ "Neu verbinden" if meldeweg.ntfy_kanal_hinterlegt else "Handy verbinden" }}</button>
+        </form>
+        {% if meldeweg.ntfy_kanal_hinterlegt %}
+        <form method="post" action="/settings/handy/trennen" data-frage="Handy trennen? Es bekommt dann keine Meldungen mehr.">
+            <button type="submit" class="ghost gefahr">Trennen</button>
+        </form>
+        {% endif %}
+        {% if meldeweg.ntfy_kanal_hinterlegt or meldeweg.an %}
+        <form method="post" action="/settings/meldungen/test">
+            <button type="submit" class="ghost">Testmeldung senden</button>
+        </form>
+        {% endif %}
+    </div>
+    <details>
+        <summary>Eigener ntfy-Dienst mit Zugangsschlüssel</summary>
+        <form method="post" action="/shop/meldeweg/geheimnis" class="inline-form">
+            <input type="hidden" name="name" value="ntfy_token">
+            <input type="hidden" name="zurueck" value="meldungen">
+            <label for="ntfy_token">Zugangsschlüssel (Token)</label>
+            <input id="ntfy_token" name="wert" type="password" autocomplete="off" placeholder="{{ meldeweg.ntfy_token_maske }}">
+            <button type="submit">Speichern</button>
+            {% if meldeweg.ntfy_token_hinterlegt %}
+            <button type="submit" name="loeschen" value="true" class="ghost gefahr">Entfernen</button>
+            {% endif %}
+        </form>
+    </details>
+</section>
+</div>
+
+<div class="settings-tab" data-settings-panel="system">
+<section class="card">
+    <h2>Manager aktualisieren</h2>
+    <p>{{ manager_update_status.message }}</p>
+    <dl class="angaben">
+        <div><dt>Neue Änderungen verfügbar</dt><dd>{{ manager_update_status.behind_count }}</dd></div>
+        <div><dt>Eigene Änderungen an Programmdateien</dt><dd>{{ "ja" if manager_update_status.dirty else "nein" }}</dd></div>
+    </dl>
+    <div class="inline-form">
+        <form method="post" action="/settings/manager-update/apply" class="inline-form">
+            <button type="submit" {% if not manager_update_status.can_apply %}disabled{% endif %}>Update durchführen</button>
+        </form>
+        <form method="post" action="/settings/manager-update/check" class="inline-form">
+            <button type="submit" class="ghost">Nach Updates suchen</button>
+        </form>
+        <form method="post" action="/settings/manager/restart" class="inline-form"
+              data-frage="Manager neu starten? Die Oberfläche ist kurz nicht erreichbar.">
+            <button type="submit" class="ghost gefahr">Anwendung neu starten</button>
+        </form>
+    </div>
+    {% if manager_update_status.needs_force %}
+    <p class="transfer-warnung">Das normale Update ist gesperrt, weil du Programmdateien geändert hast. Es
+        würde sie überschreiben. Sichere sie oder verwirf sie.</p>
+    <form method="post" action="/settings/manager-update/apply"
+          data-frage="Eigene Änderungen verwerfen und aktualisieren? Geänderte Programmdateien gehen verloren. Daten, Logs, .replay und .env bleiben.">
+        <input type="hidden" name="force" value="1">
+        <button type="submit" class="ghost gefahr">Änderungen verwerfen und aktualisieren</button>
+    </form>
+    {% endif %}
+    <p class="muted">Während eines Updates kann die Oberfläche kurz ausfallen.</p>
+    <details class="aufklapp">
+        <summary>Technische Angaben</summary>
+        <dl class="angaben">
+            <div><dt>Zweig</dt><dd>{{ manager_update_status.branch }}</dd></div>
+            <div><dt>Stand hier</dt><dd><code>{{ manager_update_status.local_commit_short }}</code></dd></div>
+            <div><dt>Stand im Repository</dt><dd><code>{{ manager_update_status.remote_commit_short }}</code></dd></div>
+            <div><dt>Nur hier vorhanden</dt><dd>{{ manager_update_status.ahead_count }}</dd></div>
+        </dl>
+        {% if manager_update_status.dirty_files %}
+        <p>Geänderte Dateien ({{ manager_update_status.dirty_files|length }}{% if manager_update_status.dirty_files|length >= 15 %} oder mehr{% endif %}):</p>
         <ul>
             {% for f in manager_update_status.dirty_files %}
             <li><code>{{ f }}</code></li>
             {% endfor %}
         </ul>
-    </details>
-    {% endif %}
-    <div class="inline-form">
-        <form method="post" action="/settings/manager-update/check" class="inline-form">
-            <button type="submit">Update checken</button>
-        </form>
-        <form method="post" action="/settings/manager-update/apply" class="inline-form">
-            <button type="submit" {% if not manager_update_status.can_apply %}disabled{% endif %}>Update durchfuehren</button>
-        </form>
-        {% if manager_update_status.needs_force %}
-        <form method="post" action="/settings/manager-update/apply" class="inline-form"
-              onsubmit="return confirm('Lokale Aenderungen an versionierten Dateien werden verworfen und auf den Remote-Stand gesetzt. Nicht versionierte Dateien (Daten, Logs, .replay, .env) bleiben erhalten. Fortfahren?');">
-            <input type="hidden" name="force" value="1">
-            <button type="submit" class="danger">Lokale Aenderungen verwerfen &amp; aktualisieren</button>
-        </form>
         {% endif %}
-        <form method="post" action="/settings/manager/restart" class="inline-form">
-            <button type="submit">Anwendung neu starten</button>
-        </form>
-    </div>
-    {% if manager_update_status.needs_force %}
-    <p class="muted">
-        Das normale Update ist deaktiviert, weil lokale Aenderungen an versionierten Dateien
-        vorliegen (ein <code>git pull</code> wuerde sie ueberschreiben). Committe/pushe sie am
-        Entwicklungsrechner oder nutze das rote Verwerfen-Update.
-    </p>
-    {% endif %}
-    <p class="muted">Hinweis: Beim Update kann die Weboberflaeche kurzzeitig nicht erreichbar sein.</p>
+    </details>
 </section>
 </div>
 
@@ -1333,16 +1299,25 @@
         tabs.forEach(function (t) { t.classList.toggle('active', t.dataset.settingsTab === name); });
         panels.forEach(function (p) { p.classList.toggle('active', p.dataset.settingsPanel === name); });
         try { sessionStorage.setItem(STORAGE_KEY, name); } catch (e) {}
+        // Am Handy trägt der Bereiche-Knopf den Namen, auch nach einem Link auf #bereich.
+        var knopf = document.querySelector('[data-reiter] .reiter-knopf');
+        tabs.forEach(function (t) { if (knopf && t.classList.contains('active')) { knopf.textContent = t.textContent.trim(); } });
     }
 
     tabs.forEach(function (t) {
         t.addEventListener('click', function () { show(t.dataset.settingsTab); });
     });
 
+    function gibtEs(name) { return tabs.some(function (t) { return t.dataset.settingsTab === name; }); }
+    function ausAdresse() {
+        var name = location.hash.slice(1);
+        if (gibtEs(name)) { show(name); return true; }
+        return false;
+    }
+    window.addEventListener('hashchange', ausAdresse);
     var initial = null;
     try { initial = sessionStorage.getItem(STORAGE_KEY); } catch (e) {}
-    var valid = tabs.some(function (t) { return t.dataset.settingsTab === initial; });
-    show(valid ? initial : tabs[0].dataset.settingsTab);
+    if (!ausAdresse()) { show(gibtEs(initial) ? initial : tabs[0].dataset.settingsTab); }
 })();
 </script>
 {% endblock %}

@@ -159,7 +159,7 @@ def _nicht_im_managerordner(base: Path, resolved: Path) -> None:
     teile = resolved.relative_to(base).parts
     if teile and teile[0].lower() == ORDNER_IM_ARCHIV.lower():
         raise ValueError("Der Ordner " + ORDNER_IM_ARCHIV + " ist im Dateimanager gesperrt "
-                         "(Datenbankabzuege mit Spielerdaten).")
+                         "(Datenbankabzüge mit Spielerdaten).")
     # Mitschrift und Bestandsliste der Modpack-Updates: Der Serverstart folgt ihnen und legt
     # zurueck, was dort steht - wer sie schreiben duerfte, kaeme so an ops.json vorbei.
     from app.services.modpack_update_service import LAUFEND, MANIFEST
@@ -167,7 +167,7 @@ def _nicht_im_managerordner(base: Path, resolved: Path) -> None:
     unten = "/".join(teile).lower()
     if unten == MANIFEST.lower() or unten == LAUFEND.lower() \
             or unten.startswith(LAUFEND.lower() + "/"):
-        raise ValueError("Diese Dateien gehoeren den Modpack-Updates und sind gesperrt.")
+        raise ValueError("Diese Dateien gehören den Modpack-Updates und sind gesperrt.")
     # [S48] Das Codegeheimnis des Plugins - wie .env: nicht lesen, nicht laden, nicht
     # ueberschreiben, nicht loeschen. Es legt der Live-Start hin.
     from app.services.code_geheimnis_service import DATEINAME, ist_geheimnisdatei
@@ -210,7 +210,7 @@ def validate_server_relative_path(server: Server, relative_path: str) -> Path:
         expect_file=True,
     )
     if not _is_text_file(resolved):
-        raise ValueError("Nur Textdateien koennen bearbeitet werden.")
+        raise ValueError("Nur Textdateien können bearbeitet werden.")
     return resolved
 
 
@@ -335,7 +335,7 @@ def upload_file(
     )
     safe_name = Path(original_filename or "").name.strip()
     if not safe_name or safe_name in {".", ".."}:
-        raise ValueError("Ungueltiger Dateiname.")
+        raise ValueError("Ungültiger Dateiname.")
     from app.services.code_geheimnis_service import DATEINAME, ist_geheimnisdatei
 
     if ist_geheimnisdatei(safe_name):
@@ -352,7 +352,7 @@ def upload_file(
     if target.exists() and target.is_dir():
         raise ValueError("Unter diesem Namen existiert bereits ein Ordner.")
     if target.exists() and not overwrite:
-        raise ValueError("Datei existiert bereits. Bitte erst loeschen oder ueberschreiben aktivieren.")
+        raise ValueError("Datei existiert bereits. Bitte erst löschen oder überschreiben aktivieren.")
 
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(content_bytes)
@@ -368,7 +368,7 @@ def delete_path(server: Server, relative_path: str, *, recursive: bool = False) 
     )
     base = _server_base_path(server)
     if target == base:
-        raise ValueError("Der Server-Hauptordner darf nicht geloescht werden.")
+        raise ValueError("Der Server-Hauptordner darf nicht gelöscht werden.")
 
     if target.is_dir():
         if recursive:
@@ -378,7 +378,7 @@ def delete_path(server: Server, relative_path: str, *, recursive: bool = False) 
                 target.rmdir()
             except OSError as exc:
                 raise ValueError(
-                    "Ordner ist nicht leer. Fuer nicht-leere Ordner rekursives Loeschen verwenden."
+                    "Ordner ist nicht leer. Für nicht-leere Ordner rekursives Löschen verwenden."
                 ) from exc
     else:
         target.unlink()
@@ -618,7 +618,7 @@ def _build_access_entry(schema_key: str, identity: str, *, op_level: int | str |
             "expires": "forever",
             "reason": "Banned by an operator.",
         }
-    raise ValueError("Ungueltige Zugriffsliste.")
+    raise ValueError("Ungültige Zugriffsliste.")
 
 
 def _get_access_schema(list_key: str) -> dict[str, Any]:
@@ -674,7 +674,7 @@ def upsert_access_entry(
 
     desired_identity = str(entry.get(identity_field) or "").strip()
     if not desired_identity:
-        raise ValueError("Eintrag ist ungueltig.")
+        raise ValueError("Eintrag ist ungültig.")
 
     entries = _read_json_list_file(server, file_name)
     filtered: list[dict[str, Any]] = []
@@ -699,7 +699,7 @@ def remove_access_entry(server: Server, list_key: str, identity: str) -> list[di
     file_name = str(schema["file"])
     target_identity = (identity or "").strip()
     if not target_identity:
-        raise ValueError("Zu loeschender Name/IP fehlt.")
+        raise ValueError("Zu löschender Name/IP fehlt.")
 
     entries = _read_json_list_file(server, file_name)
     filtered: list[dict[str, Any]] = []
@@ -904,7 +904,7 @@ def _set_json_pointer_value(root: Any, pointer: str, value: Any) -> None:
                 return
             cursor = cursor[key]
             continue
-        raise ValueError("Ungueltiger JSON-Pfad.")
+        raise ValueError("Ungültiger JSON-Pfad.")
 
 
 
@@ -1029,10 +1029,10 @@ def assistent_hinweis(relative_path: str, content: str) -> str:
         if get_assistant_payload(relative_path, content) is not None:
             return ""
     except Exception:  # noqa: BLE001 - ein kaputter Assistent darf die Seite nicht killen
-        return ("Diese Datei konnte der Assistent nicht lesen. Aenderungen gehen hier ueber "
+        return ("Diese Datei konnte der Assistent nicht lesen. Änderungen gehen hier über "
                 "den Freitext.")
-    return ("Fuer diese Dateiart gibt es keinen Assistenten - der Manager kennt "
-            ".properties, .yml, .yaml, .json und eula.txt. Aenderungen gehen hier ueber "
+    return ("Für diese Dateiart gibt es keinen Assistenten - der Manager kennt "
+            ".properties, .yml, .yaml, .json und eula.txt. Änderungen gehen hier über "
             "den Freitext.")
 
 
@@ -1098,7 +1098,7 @@ def build_content_from_assistant(relative_path: str, form_data: dict[str, str],
             meta = json.loads(meta_raw)
             base_obj = json.loads(base_raw)
             if not isinstance(meta, list):
-                raise ValueError("JSON Assistent-Metadaten sind ungueltig.")
+                raise ValueError("JSON Assistent-Metadaten sind ungültig.")
             for item in meta:
                 if not isinstance(item, dict):
                     continue
@@ -1135,7 +1135,7 @@ def build_content_from_assistant(relative_path: str, form_data: dict[str, str],
             aktueller_inhalt, form_data,
             form_data.get("__assistant_yaml_meta") or "")
 
-    raise ValueError("Assistent fuer diese Datei nicht verfuegbar.")
+    raise ValueError("Assistent für diese Datei nicht verfügbar.")
 
 
 # -------------------------------------------------- Sortieren, Suchen, Nutzung zaehlen
@@ -1146,10 +1146,10 @@ def build_content_from_assistant(relative_path: str, form_data: dict[str, str],
 SORTIERUNGEN: dict[str, tuple[str, str]] = {
     "empfohlen": ("Empfohlen", "auf"),
     "name": ("Name", "auf"),
-    "haeufigkeit": ("Nutzungshaeufigkeit", "ab"),
+    "haeufigkeit": ("Nutzungshäufigkeit", "ab"),
     "zuletzt": ("Zuletzt genutzt", "ab"),
-    "geaendert": ("Zuletzt geaendert", "ab"),
-    "groesse": ("Groesse", "ab"),
+    "geaendert": ("Zuletzt geändert", "ab"),
+    "groesse": ("Größe", "ab"),
 }
 
 RICHTUNGEN = ("auf", "ab")

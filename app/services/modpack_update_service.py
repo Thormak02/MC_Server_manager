@@ -374,7 +374,7 @@ def baue_manifest_nach(db: Session, server: Server, state: ServerModpackState | 
         schreibe_manifest(basis, dateien, version_id=installiert, nachgebaut=True)
         return True
     except Exception as fehler:  # noqa: BLE001 - kein Netz, Datei zurueckgezogen ...
-        LOG.warning("Bestandsliste fuer Server %s nicht nachgebaut: %s", server.id, fehler)
+        LOG.warning("Bestandsliste für Server %s nicht nachgebaut: %s", server.id, fehler)
         return False
     finally:
         if token:
@@ -739,7 +739,7 @@ class Lauf:
             _ersetze(pfad, ablage)
         if geaendert or entfallen:
             zeilen = ["Ablage eines Modpack-Updates. Nichts hier wird vom Server geladen.", "",
-                      "Von dir oder vom Server geaendert, im Weg oder nicht mehr im Pack:",
+                      "Von dir oder vom Server geändert, im Weg oder nicht mehr im Pack:",
                       *("  " + r for r in sorted(geaendert)), "",
                       "Vom alten Pack, im neuen nicht mehr enthalten:",
                       *("  " + r for r in sorted(entfallen)), ""]
@@ -869,10 +869,10 @@ def raeume_beim_managerstart() -> None:
                         or process_service.find_process_ids_for_server_path(_basis(server)):
                     continue
                 if raeume_vor_dem_start(db, server):
-                    LOG.warning("Abgebrochenes Modpack-Update auf %s zurueckgenommen.", server.name)
+                    LOG.warning("Abgebrochenes Modpack-Update auf %s zurückgenommen.", server.name)
             except Exception:  # noqa: BLE001 - der naechste Serverstart versucht es wieder
                 db.rollback()
-                LOG.exception("Modpack-Update auf Server %s nicht zurueckgenommen", server.id)
+                LOG.exception("Modpack-Update auf Server %s nicht zurückgenommen", server.id)
 
 
 def _wechsle_laufzeit(server: Server, lauf: Lauf) -> list[str]:

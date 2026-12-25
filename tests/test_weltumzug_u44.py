@@ -280,7 +280,7 @@ def test_44u_p11_raster_zaehlt_parzellen_unter_dem_alten_namen(tmp_path, monkeyp
     neu = alt.with_name(NEU)
     assert not alt.exists() and (neu / "region").is_dir(), zeilen
     assert not list(basis.glob("raster-alt-*")), zeilen
-    assert any("1 Grundstuecke/Parzellen vergeben" in z for z in zeilen), zeilen
+    assert any("1 Grundstücke/Parzellen vergeben" in z for z in zeilen), zeilen
     assert len(fragen) == len(L.VERGEBEN_TABELLEN), fragen
     for gebunden, alle, namen in fragen:
         assert gebunden == alle, "jeder Wert muss binden"

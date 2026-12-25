@@ -85,7 +85,7 @@ def test_sleep_stops_and_binds_proxy(client, tmp_path, monkeypatch):
         ok, msg = sleep_proxy_service.sleep_server(db, srv, None)
 
     assert ok is True
-    assert "schlaeft jetzt" in msg
+    assert "schläft jetzt" in msg
     assert counters.get("stop", 0) == 1
     assert counters.get("reconcile", 0) >= 1
 

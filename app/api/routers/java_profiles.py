@@ -15,7 +15,7 @@ from app.services import (
     ai_settings_service,
     audit_service,
 )
-from app.services import anmeldung_service
+from app.services import anmeldung_service, benachrichtigung_service, meldung_service
 from app.services.auth_service import get_current_user_from_session
 from app.services.app_setting_service import (
     clear_backup_storage_override,
@@ -290,6 +290,9 @@ def settings_page(
             current_user=current_user,
             page_title="Einstellungen",
             abmelde_fristen=anmeldung_service.FRISTEN,
+            meldeweg=meldung_service.einstellungen(db),
+            mailname=meldung_service.absender_manager(db),
+            meldungen=benachrichtigung_service.tabelle(db),
             abmelde_frist=anmeldung_service.frist_minuten(db),
             profiles=profiles,
             server_storage_root=server_storage_root,
@@ -385,9 +388,11 @@ def update_network_settings_action(
         db,
         action="settings.network_update",
         user_id=current_user.id,
-        details=f"mode={mode} port={raw_port or '(unveraendert)'}",
+        details=f"mode={mode} port={raw_port or '(unverändert)'}",
     )
-    push_flash(request, f"Netzwerk-Einstellungen gespeichert (Modus: {mode}).", "success")
+    push_flash(request, "Netzwerk gespeichert (Modus: "
+               + {"off": "Aus", "gateway": "Nur Gateway", "velocity": "Alles zusammen"}.get(mode, mode)
+               + ").", "success")
     return RedirectResponse(url="/settings", status_code=303)
 
 
@@ -404,7 +409,7 @@ def auto_create_lobby_action(request: Request, db: Session = Depends(get_db)):
             db, initiated_by_user_id=current_user.id
         )
     except Exception as exc:  # noqa: BLE001
-        push_flash(request, f"Auto-Lobby fehlgeschlagen: {exc}", "error")
+        push_flash(request, f"Die Lobby konnte nicht angelegt werden: {exc}", "error")
         return RedirectResponse(url="/settings", status_code=303)
 
     push_flash(request, message, "success" if ok else "error")
@@ -444,16 +449,14 @@ def restart_velocity_action(request: Request, db: Session = Depends(get_db)):
     from app.services import app_setting_service, proxy_service
 
     if app_setting_service.get_network_mode(db) != "velocity":
-        push_flash(request, "Velocity laeuft nur im UNIVERSAL-Modus (velocity). Erst Modus setzen.", "error")
+        push_flash(request, "Velocity läuft nur im Modus \"Alles zusammen\". Stelle zuerst den Modus um.", "error")
         return RedirectResponse(url="/settings", status_code=303)
 
     proxy_service.restart_velocity_async()
     push_flash(
         request,
-        "Velocity wird neu gestartet und laedt dabei die NEUESTEN Via-Plugins "
-        "(ViaVersion/ViaBackwards/ViaRewind). Das dauert ~15-30 s. Danach Seite neu laden - "
-        "unten unter 'Velocity-Diagnose' siehst du die geladenen Via-Versionen und das Log "
-        "(inkl. bis zu welcher MC-Version der Proxy Clients akzeptiert).",
+        "Velocity wird neu gestartet und lädt die neuesten Via-Plugins. Das dauert bis zu "
+        "30 Sekunden. Lade die Seite dann neu; die Versionen stehen unter Velocity-Diagnose.",
         "success",
     )
     return RedirectResponse(url="/settings", status_code=303)
@@ -471,13 +474,12 @@ def build_lobby_plugin_action(request: Request, db: Session = Depends(get_db)):
     if started:
         push_flash(
             request,
-            "Plugin-Build laeuft im Hintergrund (~1 Min: Bibliotheken laden + kompilieren). "
-            "Das Ergebnis erscheint gleich unter 'Letzter Plugin-Build' (Seite neu laden) und "
-            "im Audit-Log. Bei Erfolg wird es automatisch verteilt - Lobby danach neu starten.",
+            "Das Lobby-Plugin wird gebaut, das dauert etwa eine Minute. Lade die Seite dann neu. "
+            "Klappt es, wird es verteilt; starte danach die Lobby neu.",
             "success",
         )
     else:
-        push_flash(request, "Es laeuft bereits ein Build. Bitte auf das Ergebnis warten.", "error")
+        push_flash(request, "Das Plugin wird schon gebaut. Bitte auf das Ergebnis warten.", "error")
     return RedirectResponse(url="/settings", status_code=303)
 
 
@@ -505,7 +507,7 @@ def rebake_hub_world_action(request: Request, db: Session = Depends(get_db)):
     from app.services import app_setting_service, hub_lobby_service, lobby_service, world_bake_service
 
     if not app_setting_service.get_hub_lobby_enabled(db):
-        push_flash(request, "Der modded Hub ist nicht aktiv (nur im UNIVERSAL-Modus).", "error")
+        push_flash(request, "Der Hub ist aus. Er läuft nur im Modus \"Alles zusammen\".", "error")
         return RedirectResponse(url="/settings", status_code=303)
 
     hub_lobby_service.restart_hub_lobby()
@@ -513,14 +515,14 @@ def rebake_hub_world_action(request: Request, db: Session = Depends(get_db)):
     if st.get("baked"):
         push_flash(
             request,
-            f"Hub neu gebacken: {st['chunk_packets']} Chunks um Spawn {st.get('origin')}. "
-            f"Mit modded Client neu verbinden - du solltest die Lobby-Welt statt der Plattform sehen.",
+            f"Hub-Welt neu gebaut ({st['chunk_packets']} Chunks um Spawn {st.get('origin')}). "
+            f"Verbinde dich mit Mods neu, dann siehst du die Lobby-Welt statt der Steinplatte.",
             "success",
         )
     else:
         lwd = lobby_service.default_lobby_world_dir()
         if not lwd:
-            why = ("keine Lobby-Welt gefunden - erst 'Lobby-Welt aus Asset laden', dann Lobby starten.")
+            why = ("keine Lobby-Welt gefunden. Lade erst die mitgelieferte Lobby-Welt und starte die Lobby.")
         else:
             from app.services import audit_service, hub_service
 
@@ -541,18 +543,18 @@ def rebake_hub_world_action(request: Request, db: Session = Depends(get_db)):
             except Exception:  # noqa: BLE001 - Diagnose-Log darf den Request nie kippen
                 pass
             if not diag.get("level_dat"):
-                why = "keine level.dat gefunden (Welt-Ordner falsch?) - erneut 'Lobby-Welt aus Asset laden'."
+                why = "keine level.dat gefunden. Lade die mitgelieferte Lobby-Welt noch einmal."
             elif not diag.get("spawn_explicit"):
                 why = (f"KEIN Welt-Spawn in level.dat (DataVersion {diag.get('data_version')}). In der Lobby "
-                       "/setworldspawn + /save-all ausfuehren, dann erneut backen.")
+                       "/setworldspawn + /save-all ausführen, dann erneut backen.")
             elif diag.get("chunks_baked", 0) == 0:
                 why = (f"Spawn {diag.get('spawn')} gesetzt, aber 0 Chunks um Chunk {diag.get('center_chunk')} "
                        f"(Region {diag.get('region_file')} vorhanden={diag.get('region_exists')}) - "
-                       "leerer Bereich oder Region gesperrt (Lobby laeuft).")
+                       "leerer Bereich oder Region gesperrt (Lobby läuft).")
             else:
                 why = (f"Spawn + {diag.get('chunks_baked')} Chunks lesbar - aber Hub-Bake dennoch "
                        "fehlgeschlagen. Bitte melden.")
-        push_flash(request, f"Hub laeuft auf der Plattform (kein Bake): {why}", "error")
+        push_flash(request, f"Der Hub zeigt nur die Steinplatte: {why}", "error")
     return RedirectResponse(url="/settings", status_code=303)
 
 
@@ -612,7 +614,7 @@ def _set_hub_running(request: Request, db: Session, *, enabled: bool):
     )
     if enabled:
         msg = "Universal-Hub gestartet." if running else (
-            "Universal-Hub aktiviert, Listener laeuft aber (noch) nicht - meist fehlt ein Replay.")
+            "Universal-Hub aktiviert, Listener läuft aber (noch) nicht - meist fehlt ein Replay.")
     else:
         msg = "Universal-Hub gestoppt."
     push_flash(request, msg, "success" if (running or not enabled) else "error")
@@ -630,7 +632,7 @@ def sync_lobby_plugin_action(request: Request, db: Session = Depends(get_db)):
     try:
         ok, message = lobby_service.sync_lobby_plugin(db)
     except Exception as exc:  # noqa: BLE001
-        push_flash(request, f"Transfer-Plugin-Sync fehlgeschlagen: {exc}", "error")
+        push_flash(request, f"Das Server-Menü konnte nicht erzeugt werden: {exc}", "error")
         return RedirectResponse(url="/settings", status_code=303)
 
     push_flash(request, message, "success" if ok else "error")
@@ -650,13 +652,13 @@ def install_multiversion_action(request: Request, db: Session = Depends(get_db))
 
     lobby = db.scalar(select(Server).where(Server.gateway_is_default.is_(True)))
     if lobby is None:
-        push_flash(request, "Keine Gateway-Lobby vorhanden.", "error")
+        push_flash(request, "Es gibt noch keine Lobby. Lege zuerst die Paper-Lobby an.", "error")
         return RedirectResponse(url="/settings", status_code=303)
 
     try:
         ok, message = viaversion_service.install_multiversion(lobby.base_path, lobby.mc_version)
     except Exception as exc:  # noqa: BLE001
-        push_flash(request, f"Multi-Version-Installation fehlgeschlagen: {exc}", "error")
+        push_flash(request, f"ViaVersion konnte nicht installiert werden: {exc}", "error")
         return RedirectResponse(url="/settings", status_code=303)
 
     if ok:
@@ -777,7 +779,7 @@ def update_server_storage_action(
             source = get_server_storage_source(db)
             push_flash(
                 request,
-                f"Server-Standardpfad zurueckgesetzt: {new_path} (Quelle: {source})",
+                f"Ordner für neue Server zurückgesetzt: {new_path}",
                 "success",
             )
             audit_service.log_action(
@@ -790,7 +792,7 @@ def update_server_storage_action(
 
         raw = (server_storage_root or "").strip()
         if not raw:
-            raise ValueError("Bitte einen gueltigen Pfad angeben oder Zuruecksetzen nutzen.")
+            raise ValueError("Bitte einen gültigen Pfad angeben oder Zurücksetzen nutzen.")
         new_path = set_server_storage_root(db, raw)
     except ValueError as exc:
         push_flash(request, str(exc), "error")
@@ -802,7 +804,7 @@ def update_server_storage_action(
         user_id=current_user.id,
         details=f"path={new_path}",
     )
-    push_flash(request, f"Server-Standardpfad gespeichert: {new_path}", "success")
+    push_flash(request, f"Ordner für neue Server gespeichert: {new_path}", "success")
     return RedirectResponse(url="/settings", status_code=303)
 
 
@@ -823,7 +825,7 @@ def update_backup_storage_action(
             source = get_backup_storage_source(db)
             push_flash(
                 request,
-                f"Backup-Pfad zurueckgesetzt: {new_path} (Quelle: {source})",
+                f"Backup-Ordner zurückgesetzt: {new_path}",
                 "success",
             )
             audit_service.log_action(
@@ -836,7 +838,7 @@ def update_backup_storage_action(
 
         raw = (backup_storage_root or "").strip()
         if not raw:
-            raise ValueError("Bitte einen gueltigen Pfad angeben oder Zuruecksetzen nutzen.")
+            raise ValueError("Bitte einen gültigen Pfad angeben oder Zurücksetzen nutzen.")
         new_path = set_backup_storage_root(db, raw)
     except ValueError as exc:
         push_flash(request, str(exc), "error")
@@ -848,7 +850,7 @@ def update_backup_storage_action(
         user_id=current_user.id,
         details=f"path={new_path}",
     )
-    push_flash(request, f"Backup-Pfad gespeichert: {new_path}", "success")
+    push_flash(request, f"Backup-Ordner gespeichert: {new_path}", "success")
     return RedirectResponse(url="/settings", status_code=303)
 
 
@@ -882,7 +884,7 @@ def update_central_storage_action(
             pass
         audit_service.log_action(db, action="settings.central_storage_clear",
                                  user_id=current_user.id, details="cleared")
-        push_flash(request, "Zentrales NAS-Verzeichnis geleert - Logs + Backups wieder lokal, NAS-Anmeldung entfernt.", "success")
+        push_flash(request, "Zentrales Verzeichnis entfernt. Logs und Backups bleiben wieder auf diesem PC.", "success")
         return RedirectResponse(url="/settings", status_code=303)
 
     # NAS-Anmeldung fuer test + save speichern (Passwort leer = beibehalten), damit die
@@ -902,7 +904,7 @@ def update_central_storage_action(
             A.clear_backup_storage_override(db)
         except Exception:  # noqa: BLE001
             pass
-        push_flash(request, "Kein Pfad angegeben - alles bleibt lokal (data/).", "success")
+        push_flash(request, "Kein Pfad angegeben. Alles bleibt auf diesem PC (data/).", "success")
         return RedirectResponse(url="/settings", status_code=303)
 
     ok, msg = central_storage_service.probe_now(raw)
@@ -923,9 +925,9 @@ def update_central_storage_action(
         push_flash(request, (f"NAS-Verzeichnis aktiv. Logs -> {raw}\\logs, "
                              f"Backups -> {backups_path}, DB-Snapshots -> {raw}\\db-snapshots."), "success")
     else:
-        push_flash(request, (f"Pfad gespeichert, aber KEIN Schreibzugriff aus Manager-Sicht: {msg}. "
-                             "Logs bleiben lokal (automatischer Fallback), Backups NICHT umgestellt. "
-                             "Ursache meist: Dienst laeuft als SYSTEM ohne NAS-Zugang - siehe Anleitung."), "error")
+        push_flash(request, (f"Pfad gespeichert, aber der Manager kann dort nicht schreiben: {msg}. "
+                             "Logs bleiben auf diesem PC, der Backup-Ordner wurde nicht umgestellt. "
+                             "Meist fehlt dem Windows-Dienst die Anmeldung am NAS."), "error")
     return RedirectResponse(url="/settings", status_code=303)
 
 
@@ -946,7 +948,7 @@ def update_public_url_action(
             source = get_public_base_url_source(db)
             push_flash(
                 request,
-                f"Oeffentliche URL zurueckgesetzt: {new_url or '(leer)'} (Quelle: {source})",
+                f"Öffentliche Adresse zurückgesetzt: {new_url or 'leer'}",
                 "success",
             )
             audit_service.log_action(
@@ -968,7 +970,7 @@ def update_public_url_action(
         user_id=current_user.id,
         details=f"url={new_url}",
     )
-    push_flash(request, f"Oeffentliche URL gespeichert: {new_url}", "success")
+    push_flash(request, f"Öffentliche Adresse gespeichert: {new_url}", "success")
     return RedirectResponse(url="/settings", status_code=303)
 
 
@@ -1012,7 +1014,7 @@ def update_platform_settings_action(
         user_id=current_user.id,
         details=f"provider={provider}",
     )
-    push_flash(request, f"Plattform-Einstellungen gespeichert ({provider}).", "success")
+    push_flash(request, f"{ {'modrinth': 'Modrinth', 'curseforge': 'CurseForge'}.get(provider, provider)} gespeichert.", "success")
     return RedirectResponse(url="/settings", status_code=303)
 
 
@@ -1196,7 +1198,7 @@ def discover_java_profiles_action(
     )
     push_flash(
         request,
-        f"Java-Erkennung abgeschlossen: gefunden={detected}, neu={created}, aktualisiert={updated}",
+        f"Java-Suche fertig: {detected} gefunden, {created} neu, {updated} aktualisiert.",
         "success",
     )
     return RedirectResponse(url="/settings", status_code=303)
@@ -1216,7 +1218,7 @@ def install_java_action(
     try:
         major = int((major_version or "").strip())
     except ValueError:
-        push_flash(request, "Ungueltige Java-Version.", "error")
+        push_flash(request, "Ungültige Java-Version.", "error")
         return RedirectResponse(url="/settings", status_code=303)
 
     distro = (distribution or "temurin").strip().lower()
@@ -1252,7 +1254,7 @@ def install_java_action(
     )
     push_flash(
         request,
-        f"{message} Erkennung: gefunden={detected}, neu={created}, aktualisiert={updated}",
+        f"{message} Java-Suche: {detected} gefunden, {created} neu, {updated} aktualisiert.",
         "success",
     )
     return RedirectResponse(url="/settings", status_code=303)
@@ -1306,7 +1308,7 @@ def delete_java_profile_action(
         user_id=current_user.id,
         details=f"profile_id={profile_id}",
     )
-    push_flash(request, "Java-Profil geloescht.", "success")
+    push_flash(request, "Java-Profil gelöscht.", "success")
     return RedirectResponse(url="/settings", status_code=303)
 
 
@@ -1340,7 +1342,7 @@ def global_access_add(
     push_flash(
         request,
         f"'{eintrag.identity}' managerweit eingetragen. Wirkt auf jedem Server "
-        "beim naechsten Start.",
+        "beim nächsten Start.",
         "success",
     )
     return RedirectResponse(url="/settings", status_code=303)
@@ -1456,9 +1458,9 @@ def settings_ki_speichern(
     if auskunft_modell is not None and auskunft_modell not in auskunft_modelle:
         bekannt = ai_provider_service.MODELLE.get(auskunft_modell)
         vorab.append(
-            "Spieler-Auskunft: " + (bekannt["anzeige"] + " ist fuer diese Funktion gesperrt"
+            "Spieler-Auskunft: " + (bekannt["anzeige"] + " ist für diese Funktion gesperrt"
                                     if bekannt else "unbekanntes Modell abgewiesen")
-            + " (waehlbar: " + ", ".join(a["anzeige"] for a in auskunft_modelle.values())
+            + " (wählbar: " + ", ".join(a["anzeige"] for a in auskunft_modelle.values())
             + ") - das bisherige Modell bleibt.")
         auskunft_modell = None
     deckel_dollar = _ganz(spieler_assistent_deckel_dollar)
@@ -1508,7 +1510,7 @@ def settings_ki_speichern(
     push_flash(request, "KI-Einstellungen gespeichert." + (" " + " ".join(meldungen)
                                                            if meldungen else ""),
                "warning" if meldungen else "success")
-    return RedirectResponse(url="/settings?tab=ki", status_code=303)
+    return RedirectResponse(url="/settings#ki", status_code=303)
 
 
 @router.post("/settings/ki/schluessel")
@@ -1531,32 +1533,32 @@ def settings_ki_schluessel(
         ai_settings_service.loesche_schluessel(db)
         audit_service.log_action(db, action="settings.ai_key_removed",
                                  user_id=current_user.id)
-        push_flash(request, "Der API-Schluessel wurde entfernt.", "success")
-        return RedirectResponse(url="/settings?tab=ki", status_code=303)
+        push_flash(request, "Der API-Schlüssel wurde entfernt.", "success")
+        return RedirectResponse(url="/settings#ki", status_code=303)
 
     if _to_bool(pruefen) and not (api_key or "").strip():
         ok, meldung = ai_service.pruefe_verbindung(db, user=current_user)
         push_flash(request, meldung, "success" if ok else "error")
-        return RedirectResponse(url="/settings?tab=ki", status_code=303)
+        return RedirectResponse(url="/settings#ki", status_code=303)
 
     roh = (api_key or "").strip()
     if not roh:
-        push_flash(request, "Es wurde kein Schluessel eingegeben.", "error")
-        return RedirectResponse(url="/settings?tab=ki", status_code=303)
+        push_flash(request, "Es wurde kein Schlüssel eingegeben.", "error")
+        return RedirectResponse(url="/settings#ki", status_code=303)
 
     try:
         maske = ai_settings_service.setze_schluessel(db, roh)
     except Exception as exc:  # noqa: BLE001 - z.B. DPAPI nicht verfuegbar
-        push_flash(request, f"Der Schluessel konnte nicht sicher gespeichert werden: {exc}",
+        push_flash(request, f"Der Schlüssel konnte nicht sicher gespeichert werden: {exc}",
                    "error")
-        return RedirectResponse(url="/settings?tab=ki", status_code=303)
+        return RedirectResponse(url="/settings#ki", status_code=303)
 
     audit_service.log_action(db, action="settings.ai_key_set", user_id=current_user.id,
                              details=f"maske={maske}")
-    meldung = f"Schluessel verschluesselt gespeichert ({maske})."
+    meldung = f"Schlüssel verschlüsselt gespeichert ({maske})."
     if _to_bool(pruefen):
         ok, pruefmeldung = ai_service.pruefe_verbindung(db, user=current_user)
         push_flash(request, f"{meldung} {pruefmeldung}", "success" if ok else "error")
     else:
         push_flash(request, meldung, "success")
-    return RedirectResponse(url="/settings?tab=ki", status_code=303)
+    return RedirectResponse(url="/settings#ki", status_code=303)

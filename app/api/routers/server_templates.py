@@ -110,7 +110,7 @@ def list_templates_page(
         build_context(
             request,
             current_user=current_user,
-            page_title="Templates",
+            page_title="Vorlagen",
             templates=template_service.list_templates(db),
             server_types=server_types,
             versions=versions,
@@ -171,10 +171,10 @@ def create_template_action(
         if dateien is not None:
             datei_vorlage_service.speichere_dateien(db, neu, dateien)
     except Exception as exc:
-        push_flash(request, f"Template konnte nicht erstellt werden: {exc}", "error")
+        push_flash(request, f"Vorlage konnte nicht angelegt werden: {exc}", "error")
         return RedirectResponse(url="/templates", status_code=303)
 
-    push_flash(request, "Template gespeichert.", "success")
+    push_flash(request, "Vorlage gespeichert.", "success")
     return RedirectResponse(url="/templates", status_code=303)
 
 
@@ -190,7 +190,7 @@ def edit_template_page(
 
     template = template_service.get_template(db, template_id)
     if template is None:
-        push_flash(request, "Template nicht gefunden.", "error")
+        push_flash(request, "Vorlage nicht gefunden.", "error")
         return RedirectResponse(url="/templates", status_code=303)
 
     server_types = provisioning_service.list_available_server_types()
@@ -204,7 +204,7 @@ def edit_template_page(
         build_context(
             request,
             current_user=current_user,
-            page_title="Template bearbeiten",
+            page_title="Vorlage bearbeiten",
             template=template,
             server_types=server_types,
             versions=versions,
@@ -247,7 +247,7 @@ def update_template_action(
 
     template = template_service.get_template(db, template_id)
     if template is None:
-        push_flash(request, "Template nicht gefunden.", "error")
+        push_flash(request, "Vorlage nicht gefunden.", "error")
         return RedirectResponse(url="/templates", status_code=303)
 
     try:
@@ -274,10 +274,10 @@ def update_template_action(
         if dateien is not None:
             datei_vorlage_service.speichere_dateien(db, template, dateien)
     except Exception as exc:
-        push_flash(request, f"Template konnte nicht gespeichert werden: {exc}", "error")
+        push_flash(request, f"Vorlage konnte nicht gespeichert werden: {exc}", "error")
         return RedirectResponse(url=f"/templates/{template_id}", status_code=303)
 
-    push_flash(request, "Template aktualisiert.", "success")
+    push_flash(request, "Vorlage gespeichert.", "success")
     return RedirectResponse(url="/templates", status_code=303)
 
 
@@ -293,9 +293,9 @@ def delete_template_action(
 
     template = template_service.get_template(db, template_id)
     if template is None:
-        push_flash(request, "Template nicht gefunden.", "error")
+        push_flash(request, "Vorlage nicht gefunden.", "error")
         return RedirectResponse(url="/templates", status_code=303)
 
     template_service.delete_template(db, template)
-    push_flash(request, "Template geloescht.", "success")
+    push_flash(request, "Vorlage gelöscht.", "success")
     return RedirectResponse(url="/templates", status_code=303)

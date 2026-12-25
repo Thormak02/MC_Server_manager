@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Handy verbinden</h1>
+<section class="card anleitung">
+    <p>Der Kanal ist angelegt. <strong>Du siehst seinen Namen nur jetzt.</strong> Gib ihn nicht weiter:
+        Wer ihn kennt, liest mit. Ein früher verbundenes Handy bekommt ab jetzt nichts mehr.</p>
+    <ol>
+        <li>Installiere auf dem Handy die App <strong>ntfy</strong> (kostenlos, für Android und iPhone).</li>
+        <li>Öffne diese Seite am Handy und tippe auf <a class="button-like" href="{{ link }}">In ntfy öffnen</a>
+            (nur Android). Sonst tippe in ntfy auf das Plus und gib den Kanal ein:</li>
+    </ol>
+    <div class="kopierfeld">
+        <label for="kanal">Kanal</label>
+        <input id="kanal" type="text" readonly value="{{ kanal }}">
+        <button type="button" class="ghost" id="kanal-kopieren">Kopieren</button>
+    </div>
+    {% if eigener_server %}<p>Als Server trägst du dort <code>{{ server }}</code> ein.</p>{% endif %}
+    <p>Danach schick dir unter Einstellungen eine Testmeldung.</p>
+    <p><a class="button-like" href="/settings#meldungen">Weiter zu den Meldungen</a></p>
+</section>
+<script>
+document.getElementById("kanal-kopieren").addEventListener("click", async function () {
+    const feld = document.getElementById("kanal");
+    feld.select();
+    try { await navigator.clipboard.writeText(feld.value); } catch (_) { document.execCommand("copy"); }
+    this.textContent = "Kopiert";
+});
+</script>
+{% endblock %}

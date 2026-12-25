@@ -74,8 +74,8 @@ def verschluessele(wert: str) -> str:
     """
     if not verfuegbar():
         raise GeheimnisFehler(
-            "Verschluesselte Ablage braucht Windows (DPAPI). Auf diesem System kann der "
-            "Schluessel nicht sicher gespeichert werden.")
+            "Verschlüsselte Ablage braucht Windows (DPAPI). Auf diesem System kann der "
+            "Schlüssel nicht sicher gespeichert werden.")
     roh = (wert or "").encode("utf-8")
     if not roh:
         raise GeheimnisFehler("Es wurde kein Wert angegeben.")
@@ -85,7 +85,7 @@ def verschluessele(wert: str) -> str:
         CRYPTPROTECT_LOCAL_MACHINE, ctypes.byref(aus))
     if not ok:
         raise GeheimnisFehler(
-            f"Windows konnte den Schluessel nicht verschluesseln "
+            f"Windows konnte den Schlüssel nicht verschlüsseln "
             f"(Fehler {ctypes.get_last_error()}).")
     return PRAEFIX + base64.b64encode(_inhalt(aus)).decode("ascii")
 
@@ -99,14 +99,14 @@ def entschluessele(abgelegt: str) -> str:
         # Kein DPAPI-Wert. Nicht einfach durchreichen: ein Klartext-Schluessel in der
         # Datenbank ist genau der Zustand, den diese Ablage verhindern soll.
         raise GeheimnisFehler(
-            "Der abgelegte Wert ist nicht verschluesselt. Bitte den Schluessel in den "
+            "Der abgelegte Wert ist nicht verschlüsselt. Bitte den Schlüssel in den "
             "Einstellungen neu eintragen.")
     if not verfuegbar():
-        raise GeheimnisFehler("Entschluesseln braucht Windows (DPAPI).")
+        raise GeheimnisFehler("Entschlüsseln braucht Windows (DPAPI).")
     try:
         roh = base64.b64decode(text[len(PRAEFIX):].encode("ascii"))
     except Exception as exc:  # noqa: BLE001
-        raise GeheimnisFehler("Der abgelegte Wert ist beschaedigt.") from exc
+        raise GeheimnisFehler("Der abgelegte Wert ist beschädigt.") from exc
 
     ein, aus = _blob(roh), _BLOB()
     ok = ctypes.windll.crypt32.CryptUnprotectData(
@@ -114,7 +114,7 @@ def entschluessele(abgelegt: str) -> str:
         CRYPTPROTECT_LOCAL_MACHINE, ctypes.byref(aus))
     if not ok:
         raise GeheimnisFehler(
-            "Windows konnte den Schluessel nicht entschluesseln. Das passiert, wenn er auf "
+            "Windows konnte den Schlüssel nicht entschlüsseln. Das passiert, wenn er auf "
             "einem ANDEREN Rechner eingetragen wurde - etwa weil eine Datenbank-Sicherung "
             "hierher kopiert wurde. Bitte neu eintragen.")
     return _inhalt(aus).decode("utf-8", "replace")

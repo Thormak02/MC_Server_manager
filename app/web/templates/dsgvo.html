@@ -9,34 +9,38 @@
 #}
 
 <section class="card">
-    <form method="post" action="/dsgvo/auskunft">
-        <label>Spielerkennung (UUID) oder Spielername
-            <input type="text" name="eingabe" maxlength="64" value="{{ eingabe }}" required>
-        </label>
+    <p class="muted">Zeigt, was über einen Spieler gespeichert ist. Gelöscht wird hier nichts.
+        Ablauf und Fristen: Team-Wiki, Seite <a href="/wiki/seite/datenschutz-auskunft">Datenschutz-Auskunft</a>.</p>
+    <form method="post" action="/dsgvo/auskunft" class="stack">
+        <div>
+            <label for="eingabe">Spielerkennung (UUID) oder Spielername</label>
+            <input id="eingabe" type="text" name="eingabe" maxlength="64" value="{{ eingabe }}" required>
+        </div>
         {% if server_liste|length == 1 %}
         <input type="hidden" name="server_id" value="{{ server_liste[0].id }}">
         {% else %}
-        <label>Freimarken-Server (dessen Plugin-Datenbank)
-            <select name="server_id" required>
+        <div>
+            <label for="server_id">Freimarken-Server (dessen Plugin-Datenbank)</label>
+            <select id="server_id" name="server_id" required>
                 {% for s in server_liste %}
                 <option value="{{ s.id }}" {% if s.id == server_id %}selected{% endif %}>{{ s.name }}</option>
                 {% endfor %}
             </select>
-        </label>
+        </div>
         {% endif %}
         <label><input type="checkbox" name="bestaetigt" value="ja" required>
-            Die Identitaet des Antragstellers ist geprueft (z. B. Nachricht aus dem Spiel oder
-            Einmalcode). Die Auskunft wird im Audit-Log vermerkt.</label>
+            Die Identität des Antragstellers ist geprüft (z. B. Nachricht aus dem Spiel oder
+            Einmalcode). Die Auskunft wird im Änderungsprotokoll vermerkt.</label>
         <div class="inline-form">
             <button type="submit" name="format" value="seite">Anzeigen</button>
-            <button type="submit" name="format" value="json">Als Datei (JSON)</button>
+            <button type="submit" name="format" value="json" class="ghost" data-mehrfach>Als Datei (JSON)</button>
         </div>
     </form>
 </section>
 
 {% if ergebnis %}
 <section class="card">
-    <h2>Fundstellen und Loeschplan (Trockenlauf)</h2>
+    <h2>Fundstellen und Löschplan (nur zur Ansicht)</h2>
     <p class="muted">Kennungen: {% for k in ergebnis.kennungen %}<code>{{ k }}</code> {% else %}keine gefunden{% endfor %}</p>
     {% for s in ergebnis.stoerungen %}<p class="error">{{ s }}</p>{% endfor %}
     {% if ergebnis.plan %}

@@ -488,7 +488,7 @@ def _generate_legacy_forge_run_bat(
     )
     console_service.append_output(
         server.id,
-        f"Legacy-Forge erkannt – Startdatei run.bat fuer {forge_jar.name} erzeugt.",
+        f"Legacy-Forge erkannt – Startdatei run.bat für {forge_jar.name} erzeugt.",
     )
     return True
 
@@ -525,7 +525,7 @@ def _prepare_buildtools_if_needed(
         # BuildTools klont die Spigot-Repos und laedt Maven -> ohne Netz unmoeglich.
         return False, (
             f"{display} kann im Offline-Modus nicht gebaut werden: {jar_name} fehlt "
-            "und BuildTools benoetigt Internetzugang."
+            "und BuildTools benötigt Internetzugang."
         )
 
     _set_start_progress(
@@ -539,7 +539,7 @@ def _prepare_buildtools_if_needed(
     console_service.append_output(
         server.id,
         f"{display} wird mit BuildTools gebaut (--rev {mc}). Das dauert einige Minuten "
-        "und benoetigt ein JDK ...",
+        "und benötigt ein JDK ...",
     )
 
     buildtools_dir = (base_path / "buildtools").resolve()
@@ -600,7 +600,7 @@ def _prepare_buildtools_if_needed(
                 server.id,
                 active=True,
                 stage="buildtools",
-                message=f"{display} wird mit BuildTools gebaut (laeuft) ...",
+                message=f"{display} wird mit BuildTools gebaut (läuft) ...",
                 percent=percent,
             )
 
@@ -645,9 +645,9 @@ def _prepare_buildtools_if_needed(
         return True, ""
 
     return False, (
-        f"{display} BuildTools ist durchgelaufen, aber {jar_name} fehlt. Moeglich: "
-        f"BuildTools unterstuetzt {mc} noch nicht, oder es fehlt ein passendes JDK "
-        "(BuildTools braucht javac; fuer sehr neue Versionen ggf. ein neueres JDK)."
+        f"{display} BuildTools ist durchgelaufen, aber {jar_name} fehlt. Möglich: "
+        f"BuildTools unterstützt {mc} noch nicht, oder es fehlt ein passendes JDK "
+        "(BuildTools braucht javac; für sehr neue Versionen ggf. ein neueres JDK)."
     )
 
 
@@ -915,7 +915,7 @@ def _mark_server_running(server_id: int) -> None:
         server_id,
         active=False,
         stage="running",
-        message="Server laeuft.",
+        message="Server läuft.",
         percent=100,
     )
 
@@ -1349,7 +1349,7 @@ def start_server(
     Wartungspause [R58]."""
     with _START_LOCK:
         if server.id in _START_SLOTS:
-            return False, "Startvorgang laeuft bereits."
+            return False, "Startvorgang läuft bereits."
         _START_SLOTS.add(server.id)
     try:
         _set_start_progress(
@@ -1374,10 +1374,10 @@ def start_server(
                 server.id,
                 active=False,
                 stage="running",
-                message="Server laeuft bereits.",
+                message="Server läuft bereits.",
                 percent=100,
             )
-            return False, "Server laeuft bereits."
+            return False, "Server läuft bereits."
         blocked_statuses = {"starting", "provisioning", "backup_running"}
         if server.status in blocked_statuses or (
             server.status == "restarting" and not allow_restarting
@@ -1427,7 +1427,7 @@ def start_server(
             if len(external_pids) > 3:
                 pid_preview = f"{pid_preview}, +{len(external_pids) - 3} weitere"
             message = (
-                "Serverprozess laeuft bereits ausserhalb des Managers "
+                "Serverprozess läuft bereits ausserhalb des Managers "
                 f"(PID: {pid_preview})."
             )
             console_service.append_output(server.id, message)
@@ -1456,13 +1456,13 @@ def start_server(
                                                        + satz])
             else:
                 _set_start_progress(server.id, active=True, stage="starting",
-                                    message="Wartungspause: Ruecklieferung wird geprueft ...",
+                                    message="Wartungspause: Rücklieferung wird geprüft ...",
                                     percent=8)
                 try:
                     darf, zeilen, satz = wartung_service.vor_dem_start(server)
                 except Exception as exc:  # noqa: BLE001 - im Zweifel NICHT starten
                     darf, zeilen = False, []
-                    satz = ("Wartungspause: Pruefung gescheitert (" + type(exc).__name__
+                    satz = ("Wartungspause: Prüfung gescheitert (" + type(exc).__name__
                             + ") - nicht gestartet.")
                     wartung_service.protokolliere(server, [satz])
             for zeile in zeilen:
@@ -1493,13 +1493,13 @@ def start_server(
         try:
             if modpack_update_service.raeume_vor_dem_start(db, server):
                 console_service.append_output(
-                    server.id, "Ein abgebrochenes Modpack-Update wurde zurueckgenommen - "
+                    server.id, "Ein abgebrochenes Modpack-Update wurde zurückgenommen - "
                                "der vorige Stand ist wieder da.")
         except Exception as exc:
             server.status = "error"
             db.add(server)
             db.commit()
-            message = f"Abgebrochenes Modpack-Update nicht zurueckgenommen: {exc}"
+            message = f"Abgebrochenes Modpack-Update nicht zurückgenommen: {exc}"
             console_service.append_output(server.id, message)
             _set_start_progress(server.id, active=False, stage="error", message=message)
             return False, message
@@ -1515,7 +1515,7 @@ def start_server(
             )
             console_service.append_output(
                 server.id,
-                f"Modpack-Installation wird vor dem Start ausgefuehrt: {pending_install.pack_name}",
+                f"Modpack-Installation wird vor dem Start ausgeführt: {pending_install.pack_name}",
             )
             try:
                 install_result = modpack_service.run_pending_install_for_server(
@@ -1650,7 +1650,7 @@ def start_server(
                 if note:
                     console_service.append_output(server.id, note)
         except Exception as exc:  # noqa: BLE001 - Start nicht am Port-Abgleich scheitern lassen
-            console_service.append_output(server.id, f"Port-Abgleich uebersprungen: {exc}")
+            console_service.append_output(server.id, f"Port-Abgleich übersprungen: {exc}")
 
         # Velocity-Backend? Dann Modern Forwarding SCHREIBEN (online-mode=false,
         # loopback, paper-global velocity+secret). Sonst Alt-Reste aus der Velocity-Zeit
@@ -1673,7 +1673,7 @@ def start_server(
                     if note:
                         console_service.append_output(server.id, note)
         except Exception as exc:  # noqa: BLE001
-            console_service.append_output(server.id, f"Velocity-Forwarding uebersprungen: {exc}")
+            console_service.append_output(server.id, f"Velocity-Forwarding übersprungen: {exc}")
 
         # Transfer-Plugin (MCSMLobby) auf den frischesten Stand bringen - jetzt ist der
         # Server aus, das Jar also nicht gesperrt. So zieht ein Deploy per Neustart
@@ -1705,7 +1705,7 @@ def start_server(
                 console_service.append_output(server.id, zeile)
         except Exception as exc:  # noqa: BLE001 - darf den Start nie verhindern
             console_service.append_output(
-                server.id, f"Live-Start-Automatik uebersprungen: {type(exc).__name__}")
+                server.id, f"Live-Start-Automatik übersprungen: {type(exc).__name__}")
 
         # Die Karte (BlueMap) eines Freimarken-Servers: fehlt sie, kommt sie jetzt von
         # Modrinth (geheftete Fassung), und ihre Dateien werden gesetzt - der Server ist aus.
@@ -1737,7 +1737,7 @@ def start_server(
             ):
                 server_service.enable_accept_transfers(server)
         except Exception as exc:  # noqa: BLE001
-            console_service.append_output(server.id, f"Transfer-Bereitschaft uebersprungen: {exc}")
+            console_service.append_output(server.id, f"Transfer-Bereitschaft übersprungen: {exc}")
 
         # Minecrafts eigenes Pausieren abschalten - der Manager hat seinen eigenen
         # Schlafmodus. Eine Pause laesst den Port offen: der Server gilt ueberall als
@@ -1749,10 +1749,10 @@ def start_server(
                 console_service.append_output(
                     server.id,
                     "Minecrafts 'pause-when-empty' abgeschaltet - der Schlafmodus des "
-                    "Managers uebernimmt das (eine Pause laesst den Port offen und "
+                    "Managers übernimmt das (eine Pause lässt den Port offen und "
                     "blockiert stattdessen den Beitritt).")
         except Exception as exc:  # noqa: BLE001 - darf den Start nie verhindern
-            console_service.append_output(server.id, f"Pause-Einstellung uebersprungen: {exc}")
+            console_service.append_output(server.id, f"Pause-Einstellung übersprungen: {exc}")
 
         # Managerweite Zugriffslisten durchsetzen. GENAU HIER, weil der Server noch
         # aus ist: Minecraft liest ops.json/whitelist.json/banned-*.json beim
@@ -1765,7 +1765,7 @@ def start_server(
                 console_service.append_output(server.id, hinweis)
         except Exception as exc:  # noqa: BLE001 - darf den Start nie verhindern
             console_service.append_output(
-                server.id, f"Managerweite Zugriffslisten uebersprungen: {exc}"
+                server.id, f"Managerweite Zugriffslisten übersprungen: {exc}"
             )
 
         _set_start_progress(
@@ -1843,7 +1843,7 @@ def start_server(
             details=f"pid={process.pid}",
         )
         console_service.append_output(server.id, "Serverprozess gestartet, warte auf Initialisierung ...")
-        message = "Serverprozess gestartet, Initialisierung laeuft."
+        message = "Serverprozess gestartet, Initialisierung läuft."
         if java_message_clean:
             message = f"{message} {java_message_clean}"
         _set_start_progress(
@@ -1976,7 +1976,7 @@ def queue_restart(
 
     if safe_delay > 0:
         return True, f"Neustart geplant in {safe_delay} Sekunden."
-    return True, "Neustart wird ausgefuehrt."
+    return True, "Neustart wird ausgeführt."
 
 
 def request_restart_by_server_id(
@@ -2065,13 +2065,13 @@ STUFE_SUPER_ADMIN = "super_admin"
 # JE ZWEIG SEIN EIGENER GRUND: Der Grund stand bis zum 26.11.2026 fest formuliert als
 # "aendert Geld oder Besitz eines Spielers". Fuer team ist das falsch, und eine Absage
 # mit dem falschen Grund schickt den Betreiber an die falsche Stelle.
-_GRUND_TEAM = ("vergibt Teamrollen und damit Rechte - ueber eine Verwalterrolle"
+_GRUND_TEAM = ("vergibt Teamrollen und damit Rechte - über eine Verwalterrolle"
                " auch freimarken.besitz")
 SUPER_ADMIN_ZWEIGE: dict[str, dict[str, str]] = {
     "team": {"gib": _GRUND_TEAM, "nimm": _GRUND_TEAM},
     "freimarken": {
-        "geld": "aendert das Guthaben eines Spielers",
-        "goldgeld": ("aendert das Goldguthaben eines Spielers - eine Goldmark"
+        "geld": "ändert das Guthaben eines Spielers",
+        "goldgeld": ("ändert das Goldguthaben eines Spielers - eine Goldmark"
                      " ist 800 Mark"),
         "besitz": "verschiebt fremdes Eigentum",
         # FREISCHALTUNG [29.11.2026]: der Weg des Shops. "gold" bucht Goldmark auf ein
@@ -2079,7 +2079,7 @@ SUPER_ADMIN_ZWEIGE: dict[str, dict[str, str]] = {
         # Gegenbuchung im Spiel. Das Plugin laesst den Zweig zwar nur von der Konsole
         # zu, aber an die Konsole kommt ueber den Manager jeder mit Konsolenrecht.
         "freischaltung": ("schaltet eine Shop-Bestellung frei - bucht Goldmark auf ein"
-                          " Konto oder legt einen einloesbaren Gutschein an"),
+                          " Konto oder legt einen einlösbaren Gutschein an"),
         # GESCHENK [24.12.2026]: die Nachricht an den Empfaenger eines Shop-Kaufs. Name und
         # Text kommen aus der Zeile - offen koennte jeder mit Konsolenrecht einem Spieler
         # etwas im Namen eines anderen schreiben.
@@ -2088,7 +2088,7 @@ SUPER_ADMIN_ZWEIGE: dict[str, dict[str, str]] = {
         # MITGLIEDSRECHTE [09.12.2026, Teil 8 P1]: der Weg des Shops, des Handeintrags und
         # der Ruecknahme. Er setzt Zuschlaege, Premiumwelten und die Mitgliedsstufe -
         # bezahlte Leistung, also Sache des Super-Admins wie die Freischaltung.
-        "mitglied": ("setzt Mitgliedsrechte eines Spielers - Zuschlaege, Mitgliederwelt"
+        "mitglied": ("setzt Mitgliedsrechte eines Spielers - Zuschläge, Mitgliederwelt"
                      " und Stufe, also bezahlte Leistung"),
     },
 }
@@ -2117,7 +2117,7 @@ SUPER_ADMIN_ZWEIGE["fm"] = SUPER_ADMIN_ZWEIGE["freimarken"]
 # Der Manager selbst sendet KEINE lp-Zeilen mehr [09.12.2026, Teil 8 P1]: Das Plugin
 # fuehrt die Mitgliedsrechte selbst (Zweig "freimarken mitglied" oben). Die Sperre bleibt,
 # denn ein installiertes LuckPerms vergaebe weiter beliebige Rechte.
-_GRUND_LUCKPERMS = "vergibt ueber LuckPerms beliebige Rechte - auch freimarken.besitz -"
+_GRUND_LUCKPERMS = "vergibt über LuckPerms beliebige Rechte - auch freimarken.besitz -"
 SUPER_ADMIN_WURZELN: dict[str, str] = {
     name: _GRUND_LUCKPERMS
     for name in ("luckperms", "lp", "perm", "perms", "permission", "permissions")}
@@ -2134,8 +2134,8 @@ SUPER_ADMIN_WURZELN: dict[str, str] = {
 # erst "blockbuch zurueck" greift ein. SUPER_ADMIN_ZWEIGE ist die falsche Stufe, und ihre
 # Schluessel liest test_die_tafel_sitzt_an_den_echten_wurzeln als Wurzeln nach.
 ADMIN_UNTERZWEIGE: dict[str, dict[str, dict[str, str]]] = {
-    "freimarken": {"blockbuch": {"zurueck": ("rollt Bloecke und Truheninhalte in einem"
-                                             " Bereich zurueck")}},
+    "freimarken": {"blockbuch": {"zurueck": ("rollt Blöcke und Truheninhalte in einem"
+                                             " Bereich zurück")}},
 }
 ADMIN_UNTERZWEIGE["fm"] = ADMIN_UNTERZWEIGE["freimarken"]
 
@@ -2297,7 +2297,7 @@ def stufe_fuer_befehl(command: str) -> tuple[str, str]:
                 f"Admin-Sache.")
         if wort == "whitelist" and (danach or "") in WHITELIST_GESPERRT:
             return STUFE_ADMIN, (
-                "'whitelist off' oeffnet den Server fuer alle und ist Admin-Sache.")
+                "'whitelist off' öffnet den Server für alle und ist Admin-Sache.")
         return "", ""
 
     # Wo ein Befehl beginnt: am Anfang; hinter jedem "run", sobald davor ein
@@ -2390,7 +2390,7 @@ def _darf_befehl(db: Session, user_id: int | None, command: str,
     # Lauf schneidet ihn ab, und die Vorpruefung darf nicht abweisen, was er sendet.
     zeile = (command or "").strip()
     if "\n" in zeile or "\r" in zeile:
-        return ("Ein Befehl ist eine Zeile: Diese Eingabe enthaelt einen Zeilenumbruch "
+        return ("Ein Befehl ist eine Zeile: Diese Eingabe enthält einen Zeilenumbruch "
                 "und damit einen zweiten Befehl. Bitte jeden Befehl einzeln eingeben.")
     stufe, grund = stufe_fuer_befehl(command)
     if not stufe:
@@ -2399,7 +2399,7 @@ def _darf_befehl(db: Session, user_id: int | None, command: str,
     if user_id is None:
         if system_fallback:
             return ""
-        return (f"Dafuer braucht es {wort}: {grund} Bei diesem Zeitplan-Job ist "
+        return (f"Dafür braucht es {wort}: {grund} Bei diesem Zeitplan-Job ist "
                 f"nicht hinterlegt, wer ihn angelegt hat - bitte neu anlegen.")
     from app.core.constants import UserRole
     from app.models.user import User
@@ -2410,7 +2410,7 @@ def _darf_befehl(db: Session, user_id: int | None, command: str,
                else {UserRole.SUPER_ADMIN.value, UserRole.ADMIN.value})
     if rolle in erlaubt:
         return ""
-    return f"Dafuer braucht es {wort}: {grund}"
+    return f"Dafür braucht es {wort}: {grund}"
 
 
 def send_console_command(

@@ -41,6 +41,7 @@ from app.models.shop_bestellung import ShopBestellung  # noqa: F401
 from app.models.shop_erklaerung import ShopErklaerung  # noqa: F401
 from app.models.wiki_seite import WikiSeite, WikiVersion  # noqa: F401
 from app.models.user import User
+from app.models.user_favorit import UserFavorit
 from app.services.app_setting_service import (
     ensure_backup_storage_initialized,
     ensure_server_storage_initialized,
@@ -395,6 +396,8 @@ def _normalize_runtime_states() -> None:
 def _cleanup_orphaned_server_relations() -> None:
     with SessionLocal() as db:
         server_ids = select(Server.id)
+        db.execute(delete(UserFavorit).where(~UserFavorit.server_id.in_(server_ids)))
+        db.execute(delete(UserFavorit).where(~UserFavorit.user_id.in_(select(User.id))))
         job_ids = select(ScheduledJob.id)
         backup_ids = select(Backup.id)
         db.execute(delete(InstalledContent).where(~InstalledContent.server_id.in_(server_ids)))

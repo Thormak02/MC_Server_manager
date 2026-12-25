@@ -25,20 +25,20 @@ seiten:
   - schluessel: wirtschaft
     name: Wirtschaft
     hinweis: >-
-      Preise, Gebuehren und das Startguthaben. Grundpreis und Zusammenlegung gelten fuer
-      NEUE Kaeufe; was schon gekauft ist, behaelt seinen Preis. Die Spezialwerkzeuge
+      Preise, Gebühren und das Startguthaben. Grundpreis und Zusammenlegung gelten für
+      NEUE Käufe; was schon gekauft ist, behält seinen Preis. Die Spezialwerkzeuge
       (spezialwerkzeuge mit laterne, vermesserstab und sammelbeutel) werden NUR BEIM START
-      gelesen - /freimarken neuladen aendert dort nichts. Das Auftragsbrett (auftraege,
-      Menue am Kontorschreiber): gebuehr-prozent unter spielerhandel.marktgebuehr-prozent
-      wirkt nicht - es gilt die hoehere Gebuehr. 0 bei hoechstens-offen-je-spieler = kein
-      Deckel. an: false nimmt keine neuen Auftraege an; Liefern, Zurueckziehen und Ablauf
+      gelesen - /freimarken neuladen ändert dort nichts. Das Auftragsbrett (auftraege,
+      Menü am Kontorschreiber): gebuehr-prozent unter spielerhandel.marktgebuehr-prozent
+      wirkt nicht - es gilt die höhere Gebühr. 0 bei hoechstens-offen-je-spieler = kein
+      Deckel. an: false nimmt keine neuen Aufträge an; Liefern, Zurückziehen und Ablauf
       laufen weiter. abnahme-tage (1 bis 60, ab Werk 3): so viele Tage nach "fertig" darf
-      der Geber einen Dienstauftrag pruefen, danach zahlt das Brett selbst aus.
-      Dienstauftraege sind am Kontorschreiber spielbar. hoechstens-angenommen-je-spieler
+      der Geber einen Dienstauftrag prüfen, danach zahlt das Brett selbst aus.
+      Dienstaufträge sind am Kontorschreiber spielbar. hoechstens-angenommen-je-spieler
       (ab Werk 3, 0 = keine Grenze): so viele angenommene, noch nicht fertig gemeldete
       Dienste darf ein Spieler halten. fertig-frist-tage (ab Werk 7, 0 = aus): so viele
-      Tage nach der Annahme muss ein Dienst fertig gemeldet sein, nie laenger als die
-      Laufzeit; sonst geht die Belohnung an den Geber zurueck. Gebaut ist der
+      Tage nach der Annahme muss ein Dienst fertig gemeldet sein, nie länger als die
+      Laufzeit; sonst geht die Belohnung an den Geber zurück. Gebaut ist der
       Streit: Der Geber kann eine fertige Arbeit ablehnen (die Abnahmefrist steht still),
       das Team entscheidet ganz oder anteilig mit /auftrag streitfaelle und /auftrag
       entscheiden (Recht freimarken.auftrag.schlichten; ab Werk haben es moderator und
@@ -47,28 +47,28 @@ seiten:
       Geber und Nehmer erfahren beim
       Beitritt, was mit ihrem Dienst geschah (fertig, abgenommen, Streit, entschieden).
       Streit in eigener Sache entscheidet ein anderes Teammitglied. Ein abgelaufener
-      Dienst meldet dem Geber beim Beitritt nur die Rueckgabe der Belohnung.
-      Das Team kann anstoessige Auftraege mit /auftrag entfernen vom Brett nehmen; der
-      Geber bekommt den offenen Rest zurueck.
-      Auktion (auktionen, Menue am Auktionator, /auktion): einstellgebuehr ist eine Senke
-      (bleibt auch beim Zurueckziehen bezahlt), mindest-startgebot, laufzeiten-stunden
+      Dienst meldet dem Geber beim Beitritt nur die Rückgabe der Belohnung.
+      Das Team kann anstößige Aufträge mit /auftrag entfernen vom Brett nehmen; der
+      Geber bekommt den offenen Rest zurück.
+      Auktion (auktionen, Menü am Auktionator, /auktion): einstellgebuehr ist eine Senke
+      (bleibt auch beim Zurückziehen bezahlt), mindest-startgebot, laufzeiten-stunden
       (1 bis 9 Werte, je 1 bis 168), mindestschritt-prozent und -mark (es gilt der
-      groessere), hoechstens-je-spieler, sofortkauf und verbotene-gegenstaende
-      (Materialnamen). Die Gebuehr auf den Erloes ist spielerhandel.marktgebuehr-prozent.
+      größere), hoechstens-je-spieler, sofortkauf und verbotene-gegenstaende
+      (Materialnamen). Die Gebühr auf den Erlös ist spielerhandel.marktgebuehr-prozent.
       an: false nimmt nichts Neues an; laufende Auktionen werden weiter abgerechnet.
-      Angenommene Dienstauftraege kann das Team ebenfalls entfernen; der Nehmer
-      erfaehrt es. tafel-zeilen (0 bis 10, ab Werk 5, 0 = keine Tafel): so viele der
-      neuesten offenen Auftraege stehen auf der Auftragstafel am Kontorschreiber (Ort
+      Angenommene Dienstaufträge kann das Team ebenfalls entfernen; der Nehmer
+      erfährt es. tafel-zeilen (0 bis 10, ab Werk 5, 0 = keine Tafel): so viele der
+      neuesten offenen Aufträge stehen auf der Auftragstafel am Kontorschreiber (Ort
       auftraege.tafel aus der Bauseite).
       Heirat (heirat, /heirat): an, antrag-minuten und verlobung-minuten (so lange gilt
       ein Antrag bzw. eine Verlobung), trauung-gebuehr und scheidung-gebuehr (Senken in
-      Mark; ueber Faktor 2 nur mit Bestaetigung), trauung-zahlt (teilen, antragsteller
+      Mark; über Faktor 2 nur mit Bestätigung), trauung-zahlt (teilen, antragsteller
       oder annehmender), anwesend-bloecke (so nah muss der Partner bei der Trauung
       stehen, 0 = egal wo), bedenkzeit-stunden (Wartezeit vor dem Vollzug einer
       Scheidung), partner-beitritt (Hinweis, wenn der Partner beitritt), ansage
       (Ansage an alle nach einer Trauung, ab Werk an) und pfarrer-bloecke (so nah am
-      Pfarrer, Figur mit menue trauung, bestaetigt man die Trauung; 0 bis 64, ab Werk
-      8, 0 = ueberall). Die Scheidungsgebuehr ist erst beim Vollzug faellig;
+      Pfarrer, Figur mit menue trauung, bestätigt man die Trauung; 0 bis 64, ab Werk
+      8, 0 = überall). Die Scheidungsgebühr ist erst beim Vollzug fällig;
       Steuerschuld sperrt Trauung und Vollzug der Scheidung.
     bloecke:
       - wirtschaft
@@ -102,15 +102,15 @@ seiten:
       # BAHN-V45: neue Eintraege direkt UEBER dieser Zeile
 
   - schluessel: waehrung
-    name: Waehrung
+    name: Währung
     hinweis: >-
-      Die Goldmark, ihr Wechsel und was es dafuer im Muenzhaus gibt - Gegenstaende und
-      die Kosmetik. Beide Kurse und der Tagesdeckel sind Geldwerte: eine Aenderung um mehr
-      als Faktor 2 braucht eine zweite Bestaetigung. Jeder geaenderte Wappenwert steht beim
-      Neuladen in der Antwort. Bedienung: Menue am Wappenmeister (Figur mit menue:
-      wappenrolle) - Entwurf frei, Eintragen und Banner in Goldmark ueber eine
-      Bestaetigungsseite. Recht freimarken.wappen hat jeder. Wappen auf den Schild beim
-      Ruestungsschmied: wappen.schildwappen (Goldmark, wie banner-stueck, 0 bis 10000, ab
+      Die Goldmark, ihr Wechsel und was es dafür im Münzhaus gibt - Gegenstände und
+      die Kosmetik. Beide Kurse und der Tagesdeckel sind Geldwerte: eine Änderung um mehr
+      als Faktor 2 braucht eine zweite Bestätigung. Jeder geänderte Wappenwert steht beim
+      Neuladen in der Antwort. Bedienung: Menü am Wappenmeister (Figur mit menue:
+      wappenrolle) - Entwurf frei, Eintragen und Banner in Goldmark über eine
+      Bestätigungsseite. Recht freimarken.wappen hat jeder. Wappen auf den Schild beim
+      Rüstungsschmied: wappen.schildwappen (Goldmark, wie banner-stueck, 0 bis 10000, ab
       Werk 1).
     bloecke:
       - wechsel
@@ -125,10 +125,10 @@ seiten:
       # BAHN-E: neue Eintraege direkt UEBER dieser Zeile
 
   - schluessel: raenge
-    name: Raenge
+    name: Ränge
     hinweis: >-
       Die Rangleiter, ihre Bedingungen und was jede Stufe freischaltet. Dazu die Anmeldung
-      im Buergeramt und der Rundgang.
+      im Bürgeramt und der Rundgang.
     bloecke:
       - raenge
       - anmeldung
@@ -142,13 +142,13 @@ seiten:
   - schluessel: berufe
     name: Berufe
     hinweis: >-
-      Berufe, Loehne und Deckel. Die Lohntafel unter verdienst ist die laengste Liste des
+      Berufe, Löhne und Deckel. Die Lohntafel unter verdienst ist die längste Liste des
       Plugins - sie steht nach Beruf gruppiert. Unter berufsstufen stehen auch die
-      Faehigkeiten: Zuordnung je Beruf und Stufe, Werkzeug der Geste und je Faehigkeit Dauer,
-      Abklingzeit und ihre Zahlen (gelten ab der naechsten Aktivierung), optional welten je
-      Faehigkeit (ein Weltname, der nicht unter welten steht, sperrt die Faehigkeit ganz);
+      Fähigkeiten: Zuordnung je Beruf und Stufe, Werkzeug der Geste und je Fähigkeit Dauer,
+      Abklingzeit und ihre Zahlen (gelten ab der nächsten Aktivierung), optional welten je
+      Fähigkeit (ein Weltname, der nicht unter welten steht, sperrt die Fähigkeit ganz);
       beim Massenabbau auch je-tick und ketten-lohn-prozent. Giesskanne und Erntesegen
-      wirken sofort (keine dauer), ihre pflanzen nur aus den sechs Feldfruechten des
+      wirken sofort (keine dauer), ihre pflanzen nur aus den sechs Feldfrüchten des
       Kommentars; Nachpflanzen braucht die boden-Liste, Saubere Beute chance-prozent,
       erfahrung-prozent und materialien. Grubenlicht nachtsicht und eile (Stufen; nie ein
       Trank weg), Kraftschlag eile und holz (Muster mit *), Tiefseefang chance-prozent und
@@ -156,24 +156,24 @@ seiten:
       Messband nur dauer und abklingzeit. Lockruf reichweite, radius, hoechstens,
       tempo-prozent und tiere (nur Nutztiere des Kommentars; Absage ohne Abklingzeit),
       Feldwerkbank dauer, abklingzeit und arten (werkbank, steinsaege, webstuhl).
-      Geruest stapel, lebenszeit (Sekunden je gesetztem Block), rueckgabe-beim-abbau
+      Gerüst stapel, lebenszeit (Sekunden je gesetztem Block), rueckgabe-beim-abbau
       (0 oder 1) und sanfter-fall (Sekunden, 0 = aus); seine welten eng halten (nie Farmwelten oder Wolkenwerder) - leer gilt
-      dort als Vorgabe, nicht als ueberall.
+      dort als Vorgabe, nicht als überall.
       Netherwarze steht bewusst nicht in der Vorgabe von Giesskanne und Erntesegen. kauf-radius (Kauf nur beim Zunftmeister) gilt erst
-      nach einem Neustart. Unter fertigkeiten [C39]: Erfahrung je Taetigkeit, die Kurve
-      (basis, zuwachs, hoechststufe) und je Grundberuf die Liste der Faehigkeiten (art,
-      an, ab-stufe, Chancen in Promille, materialien; bei reiche-beute des Jaegers
-      zusaetzlich die Pflichtliste beute - Drops, die +1 bekommen duerfen). abklingzeit
+      nach einem Neustart. Unter fertigkeiten [C39]: Erfahrung je Tätigkeit, die Kurve
+      (basis, zuwachs, hoechststufe) und je Grundberuf die Liste der Fähigkeiten (art,
+      an, ab-stufe, Chancen in Promille, materialien; bei reiche-beute des Jägers
+      zusätzlich die Pflichtliste beute - Drops, die +1 bekommen dürfen). abklingzeit
       (je-stufe-promille, hoechstens-promille, 0 bis 1000): die Abklingzeit jeder aktiven
-      Faehigkeit sinkt mit der Fertigkeitsstufe ihres Berufs, gedeckelt.
-      Verdienst-Ereignisse [J44]: unter verdienst.loehne je Beruf die Taetigkeit ereignis
+      Fähigkeit sinkt mit der Fertigkeitsstufe ihres Berufs, gedeckelt.
+      Verdienst-Ereignisse [J44]: unter verdienst.loehne je Beruf die Tätigkeit ereignis
       mit seehandel, bootsrennen, auftragsbau oder vorratshaltung (Pfennige), ihre
       Stundenmenge unter verdienst.minderung.stundenmenge.ereignis. verdienst.generator
       nennt, was ein Lava-Wasser-Generator formt und darum nichts zahlt (leer = Regel aus).
-      verdienst.vorrat nennt die Waren, deren erfuellter Lieferauftrag als Vorratshaltung
-      zaehlt (leer = Ereignis aus). Unter
-      seehandel: an, mindest-ladung, mindest-abstand, abklingzeit-minuten und die Haefen
-      (je Name welt, x, z, radius) - unter zwei Haefen gibt es keinen Seehandel.
+      verdienst.vorrat nennt die Waren, deren erfüllter Lieferauftrag als Vorratshaltung
+      zählt (leer = Ereignis aus). Unter
+      seehandel: an, mindest-ladung, mindest-abstand, abklingzeit-minuten und die Häfen
+      (je Name welt, x, z, radius) - unter zwei Häfen gibt es keinen Seehandel.
     bloecke:
       - berufe
       - verdienst
@@ -189,33 +189,33 @@ seiten:
       - seehandel
 
   - schluessel: laeden
-    name: Laeden
+    name: Läden
     hinweis: >-
       Markthalle und Ladeneinheiten. Miete und Kaution haben Bestandsschutz: eine
-      Erhoehung gilt fuer neue Vertraege, laufende behalten ihren Satz bis zur
-      Verlaengerung. Die Bankfaecher im Muenzhaus (bankfach) ebenso: ein Fach behaelt die
+      Erhöhung gilt für neue Verträge, laufende behalten ihren Satz bis zur
+      Verlängerung. Die Bankfächer im Münzhaus (bankfach) ebenso: ein Fach behält die
       Miete, zu der es gemietet wurde. Hausmiete: Steuerschuld stoppt das Weiterzahlen im
-      Wochenlauf (wie fehlendes Geld), Nachzahlen bleibt frei. Tueren: Mieter, Gaeste,
-      Team; Truhen: Mieter. Bedienung am Tuerschild und beim Hausverwalter (Figur mit
-      menue: haus); Hausschuld auch beim Kaemmerer; Namensschild am Tuerschild-Menue; Heim
-      am Tuerschild oder /haus heim; /haus bleibt Rueckfall. Innenausbau
+      Wochenlauf (wie fehlendes Geld), Nachzahlen bleibt frei. Türen: Mieter, Gäste,
+      Team; Truhen: Mieter. Bedienung am Türschild und beim Hausverwalter (Figur mit
+      menue: haus); Hausschuld auch beim Kämmerer; Namensschild am Türschild-Menue; Heim
+      am Türschild oder /haus heim; /haus bleibt Rückfall. Innenausbau
       (hausmiete.innenausbau): an = der Mieter darf im Bauraum seines Hauses bauen, beim
-      Auszug wird zurueckgebaut und der Hausrat geht ins Abholfach (Kaemmerer); aus = Bauen
-      im Haus aus, ein laufender Rueckbau geht weiter. Wirkt nur mit Datenbank. Erst
+      Auszug wird zurückgebaut und der Hausrat geht ins Abholfach (Kämmerer); aus = Bauen
+      im Haus aus, ein laufender Rückbau geht weiter. Wirkt nur mit Datenbank. Erst
       einschalten nach dem Probeserver-Test (alle Wege gebaut, Gegenproben nur teilweise).
       Seit B12 gilt an jedem Haus, auch bei aus: ein fallender Block, der im Haus landet,
       wird an der Landestelle als Gegenstand abgeworfen (am Probeserver noch nicht
       gemessen), und Setzen im Haus bringt keinen Lohn. Vor an steht noch die Messung am
       Probeserver.
-      Der Rueckbau gibt dann Gegenstaende samt Stueckzahl, Topfpflanze, Mustern und Inhalt
-      ins Kaemmerer-Abholfach.
-      hausmiete.rueckbau-je-tick (1 bis 1024, ab Werk 64): Orte je Rueckbau-Schlag (einmal
-      je Sekunde); zu hoch = Ruckler, zu niedrig = langer Rueckbau. Wirkt beim Neuladen.
-      Mit eingetragenem Wappen haengt das Wappen des Mieters am Haus (den Ort
+      Der Rückbau gibt dann Gegenstände samt Stückzahl, Topfpflanze, Mustern und Inhalt
+      ins Kämmerer-Abholfach.
+      hausmiete.rueckbau-je-tick (1 bis 1024, ab Werk 64): Orte je Rückbau-Schlag (einmal
+      je Sekunde); zu hoch = Ruckler, zu niedrig = langer Rückbau. Wirkt beim Neuladen.
+      Mit eingetragenem Wappen hängt das Wappen des Mieters am Haus (den Ort
       hausmiete.haeuser.<haus>.wappen setzt der Installer). Ein neu eingetragenes Wappen
-      haengt sofort an den Haeusern des Mieters. Gaeste laedt der Mieter am Tuerschild ein
-      (Name eingeben); jeder Kopf laedt aus.
-      Am Tuerschild klingt eine gelungene Tat anders als eine abgelehnte (ortsmenue.klang).
+      hängt sofort an den Häusern des Mieters. Gäste lädt der Mieter am Türschild ein
+      (Name eingeben); jeder Kopf lädt aus.
+      Am Türschild klingt eine gelungene Tat anders als eine abgelehnte (ortsmenue.klang).
     bloecke:
       - laeden
       - bankfach
@@ -230,79 +230,79 @@ seiten:
   - schluessel: welten
     name: Welten
     hinweis: >-
-      Weltgrenzen, Freistaedte, Inseln und Wolkeninseln. Der ganze Abschnitt welten wird
+      Weltgrenzen, Freistädte, Inseln und Wolkeninseln. Der ganze Abschnitt welten wird
       NUR BEIM START gelesen, und eine Weltgrenze wird nie nach innen geschoben.
       Markstadt-Raster [43d] (welten.markstadt.raster: parzelle-breite und parzelle-tiefe
-      1 bis 256, weg 2 bis 32; Vorgabe 24 x 32 x 7): Eine erzeugte Welt behaelt ihr Raster
-      (Rasterstempel, ohne Stempel 64x64x7). Ein anderer Wert hier gilt erst fuer eine
+      1 bis 256, weg 2 bis 32; Vorgabe 24 x 32 x 7): Eine erzeugte Welt behält ihr Raster
+      (Rasterstempel, ohne Stempel 64x64x7). Ein anderer Wert hier gilt erst für eine
       NEU erzeugte Welt - der Manager legt die alte vor dem Start nur beiseite, wenn dort
       nichts vergeben ist. Die
-      Weltregeln dagegen uebernimmt /freimarken neuladen sofort - sie stehen hier, weil
+      Weltregeln dagegen übernimmt /freimarken neuladen sofort - sie stehen hier, weil
       sie je Welt gelten und nicht je Spieler. Der Ratsherr (ratsherr) steht neben dem
-      Landepunkt jeder Freistadt; sein Rechtsklick oeffnet das Stadtmenue dieser Stadt.
-      an: false stellt keinen, /freistadt in der Stadt oeffnet das Menue weiter. Friedrich,
+      Landepunkt jeder Freistadt; sein Rechtsklick öffnet das Stadtmenü dieser Stadt.
+      an: false stellt keinen, /freistadt in der Stadt öffnet das Menü weiter. Friedrich,
       Wilhelm und Johann sind den Statuen vorbehalten - dann gilt die Vorgabe. Der Ratsherr
       wirkt beim Neuladen, die Figuren werden sofort neu gestellt. Das Stadtwappen entwirft
-      der Besitzer an der Wappenrolle und traegt es im Stadtmenue ein (Goldmark, ab der
-      Stufe fuer das Stadtbanner); es endet mit der Stadt (Aufgeben, Raeumen, Verfall).
+      der Besitzer an der Wappenrolle und trägt es im Stadtmenü ein (Goldmark, ab der
+      Stufe für das Stadtbanner); es endet mit der Stadt (Aufgeben, Räumen, Verfall).
       Die Stadtkarte zeigt das Stadtwappen vor dem gekauften Stadtbanner.
-      Der Besitzer kann den Ratsherrn im Stadtmenue versetzen oder abschalten; ein
-      abgeschalteter Ratsherr laesst sich erst nach dem Zeigen versetzen;
+      Der Besitzer kann den Ratsherrn im Stadtmenü versetzen oder abschalten; ein
+      abgeschalteter Ratsherr lässt sich erst nach dem Zeigen versetzen;
       ratsherr.versatz ist nur die Vorgabe. Sind Fuss- oder Kopfblock am Ort belegt, steht
       kein Ratsherr (eine Klage je Stadt und Start). Das Stadtfest (stadtfest) bezahlt der
       Besitzer aus der Stadtkasse: an (aus = keine neuen Buchungen, Absage und laufende
       Feste gehen weiter), abstand-minuten (0 bis 1440, serverweit, Spamschutz),
       absage-erstattung-prozent (0 bis 100), absage-bis-minuten (0 bis 10080),
-      pakete.*.preis (0 bis 100.000.000 Mark; ueber Faktor 2 nur mit "alt -> neu" unter
+      pakete.*.preis (0 bis 100.000.000 Mark; über Faktor 2 nur mit "alt -> neu" unter
       wirtschaft.sprung-bestaetigt.stadtfest-<paket>; eigene Pakete von Hand)
-      und pakete.*.minuten (1 bis 240). Das Stadtfest bucht der Besitzer im Stadtmenue
+      und pakete.*.minuten (1 bis 240). Das Stadtfest bucht der Besitzer im Stadtmenü
       (Seite Stadtfest, beim Ratsherrn oder /freistadt); Festplatz ist sein Standort in
-      seiner Stadt. Je Stadt hoechstens EIN offenes Fest. Beginn und Ende hoeren alle
+      seiner Stadt. Je Stadt höchstens EIN offenes Fest. Beginn und Ende hören alle
       (Beginn mit Klicktext zum Hinreisen). vorlauf-stunden (0 bis 168, ab Werk 48, 0 =
-      keine Grenze): so viele Stunden darf der Beginn hoechstens voraus liegen.
+      keine Grenze): so viele Stunden darf der Beginn höchstens voraus liegen.
       pakete.*.mindest-vorlauf-stunden (0 bis 168; gross ab Werk 24): so viele Stunden muss
-      der Beginn mindestens voraus liegen; dann hoeren alle die Buchung. Endet eine
-      Stadt (Aufgeben, Raeumung, Verfall), sind ihre Feste abgesagt; geplante werden wie
-      bei der Absage erstattet. Das Stadtmenue zeigt hoechstens 16 Pakete; weitere klagen
-      beim Laden. Waehrend des Festes reist man frei per /warp freistadt hin; eine
+      der Beginn mindestens voraus liegen; dann hören alle die Buchung. Endet eine
+      Stadt (Aufgeben, Räumung, Verfall), sind ihre Feste abgesagt; geplante werden wie
+      bei der Absage erstattet. Das Stadtmenü zeigt höchstens 16 Pakete; weitere klagen
+      beim Laden. Während des Festes reist man frei per /warp freistadt hin; eine
       Leiste zeigt die Restzeit. Gebuchte Feste stehen im Kalender (/termine); eine
-      Absage hoeren alle, wenn das Fest angesagt war. ansage-abstand-stunden (0 bis 168,
-      ab Werk 6, 0 = keine Drossel): je Stadt hoechstens eine Ansage an alle in so vielen
+      Absage hören alle, wenn das Fest angesagt war. ansage-abstand-stunden (0 bis 168,
+      ab Werk 6, 0 = keine Drossel): je Stadt höchstens eine Ansage an alle in so vielen
       Stunden; eine gedrosselte Buchung bleibt gebucht, nur still (eine Protokollzeile;
-      der Bucher hoert einen Hinweis). nachhol-versuche (0 bis 720, ab Werk 12, 0 = bis
+      der Bucher hört einen Hinweis). nachhol-versuche (0 bis 720, ab Werk 12, 0 = bis
       zum Beginn): so oft holt der Takt eine Ansage nach, die niemanden erreichte; danach
-      ist sie aufgegeben (eine Protokollzeile). besitzer-hinweis (ab Werk true): haelt
+      ist sie aufgegeben (eine Protokollzeile). besitzer-hinweis (ab Werk true): hält
       die Drossel die Erinnerung an ein Fest an, bekommt der Stadtbesitzer einen Hinweis -
-      sofort oder beim naechsten Beitritt, je Fest einmal.
+      sofort oder beim nächsten Beitritt, je Fest einmal.
       pakete.*.erinnerung-stunden (0 bis 168, 0 = keine; gross ab Werk 24): so viele
-      Stunden vor Beginn hoeren alle einmal eine Erinnerung (auch sie zaehlt fuer die
-      Drossel). beginn-stunden (Liste ganzer Stunden 0 bis 168, keine doppelt, hoechstens
+      Stunden vor Beginn hören alle einmal eine Erinnerung (auch sie zählt für die
+      Drossel). beginn-stunden (Liste ganzer Stunden 0 bis 168, keine doppelt, höchstens
       9; ab Werk 0, 1, 2, 3, 6, 12, 24, 36, 48; 0 = sofort): die Beginn-Knoepfe im
-      Stadtmenue - ueber vorlauf-stunden und unter dem Mindestvorlauf fallen sie weg.
-      Waehrend eines Stadtfests steigen am Festplatz Feuerwerkswellen auf
+      Stadtmenü - über vorlauf-stunden und unter dem Mindestvorlauf fallen sie weg.
+      Während eines Stadtfests steigen am Festplatz Feuerwerkswellen auf
       (platzfeuerwerk: an, welle-sekunden 1 bis 3600, raketen-je-welle 1 bis 20, farben
       1 bis 8 als #rrggbb, umkreis 1 bis 256, abtasten-sekunden 30 bis 3600 = wie oft die
       Feste gelesen werden) - nur, wenn ein Spieler im Umkreis ist und der Festplatz
       geladen ist; die Raketen richten keinen Schaden an. Mit stadtfarben: true leuchten
       die Wellen in der Farbe der feiernden Stadt (ihre kartenfarbe, sonst der Grund ihres
-      stadtbanners), sonst in farben. Wer im Umkreis steht, hoert musik.klang - gespielt
-      am Festplatz und so laut, dass er bis zum Umkreis traegt ("" = keine Musik, neu alle
+      stadtbanners), sonst in farben. Wer im Umkreis steht, hört musik.klang - gespielt
+      am Festplatz und so laut, dass er bis zum Umkreis trägt ("" = keine Musik, neu alle
       musik.wiederholen-sekunden); beim Ende oder einer Absage verstummt er. Eine Absage
-      wirkt ab dem naechsten Lesen.
-      Buendnisse (buendnisse): Freistaedte schliessen sich zusammen (/buendnis); an,
-      gruendung und umbenennen (Gebuehren in Mark, Senke; ueber Faktor 2 nur mit
-      Bestaetigung), hoechstens (Staedte je Buendnis), name-min/name-max und
+      wirkt ab dem nächsten Lesen.
+      Bündnisse (buendnisse): Freistädte schliessen sich zusammen (/buendnis); an,
+      gruendung und umbenennen (Gebühren in Mark, Senke; über Faktor 2 nur mit
+      Bestätigung), hoechstens (Städte je Bündnis), name-min/name-max und
       einladung-tage (so lange gilt eine Einladung, 1 bis 365 Tage; sie steht in der
       Datenbank und erreicht einen abwesenden Stadtbesitzer beim Beitritt).
       Grenzen je Chunk (chunkgrenzen) gegen Redstone- und Trichterlawinen: an, welten
       (Weltnamen aus welten:), gruppen (je Gruppe anzeige, hoechstens 1 bis 4096 und die
-      Blockarten; der hoechstens-te Block geht noch, der naechste wird mit einer Zeile an
+      Blockarten; der hoechstens-te Block geht noch, der nächste wird mit einer Zeile an
       den Spieler abgewiesen), wesen-hoechstens (lebende Wesen je Chunk, 0 = keine Grenze)
       und wesen-gruende (Zucht, Spawn-Ei, Spawner ...; was das Plugin setzt, nie).
-      Neuladbar; eine stehende Anlage bleibt stehen. Vorher ankuendigen.
-      Ankunftshaeuser (ankunft): In jeder Welt ausser Altfurt steht am Erscheinungspunkt ein
-      geschuetztes Haus. an schaltet alle, welten je Welt eines; false heisst nicht bauen,
-      nicht schuetzen und Parzelle 0/0 der Markstadt nicht reservieren - ein stehendes Haus
+      Neuladbar; eine stehende Anlage bleibt stehen. Vorher ankündigen.
+      Ankunftshäuser (ankunft): In jeder Welt ausser Altfurt steht am Erscheinungspunkt ein
+      geschütztes Haus. an schaltet alle, welten je Welt eines; false heisst nicht bauen,
+      nicht schützen und Parzelle 0/0 der Markstadt nicht reservieren - ein stehendes Haus
       bleibt stehen. Nur beim Start gelesen.
     bloecke:
       - welten
@@ -336,23 +336,23 @@ seiten:
     name: Farmschutz
     hinweis: >-
       Farmen umgehen das Spielprinzip [Nutzerentscheide 13.12.2026]: Ertrag gibt es nur
-      von Spielerhand, und was Farmen speist, entsteht nicht. regeln ist die Vorgabe fuer
-      jede Welt, je Regel ein NAME (die Namen stehen in der Erklaerung am Feld); welten
+      von Spielerhand, und was Farmen speist, entsteht nicht. regeln ist die Vorgabe für
+      jede Welt, je Regel ein NAME (die Namen stehen in der Erklärung am Feld); welten
       gibt einer Welt eine eigene Liste STATT der Vorgabe, eine leere Liste schaltet den
       Farmschutz dort ab. Ab Werk aus und per Name einschaltbar: herkunft, spawner-ertrag
       und beim Dorf alles ausser rabatt (zucht, nachschub, neuwurf, handel, heilen,
-      handels-xp, wanderhaendler). spawner.vorrat: so viele Wesen gibt ein natuerlicher
-      Spawner, dann ist er erschoepft; Server-Spawner in den farmgebieten (ab Werk keine)
-      erschoepfen nie. hinweis: wie eine Sperre am Ort zu sehen ist. Neuladbar - eine
-      neue Regel vorher den Spielern ankuendigen.
+      handels-xp, wanderhaendler). spawner.vorrat: so viele Wesen gibt ein natürlicher
+      Spawner, dann ist er erschöpft; Server-Spawner in den farmgebieten (ab Werk keine)
+      erschöpfen nie. hinweis: wie eine Sperre am Ort zu sehen ist. Neuladbar - eine
+      neue Regel vorher den Spielern ankündigen.
 
       Oben auf der Seite stehen die SCHALTER JE REGEL (ein Haken schreibt den Namen in die
-      Liste regeln, ohne Haken faellt er heraus - die Reihenfolge der Liste gibt die Tafel
-      vor) und die Liste der FARMGEBIETE (Name, Welt, zwei Ecken); beide speichern eigenstaendig
-      und bewahren den Rest der Datei Byte fuer Byte. Eigene Listen je Welt (welten) pflegt der
-      Dateieditor. pflanzen: die geschuetzten Arten, was ein Spender nicht ausgeben darf, die
+      Liste regeln, ohne Haken fällt er heraus - die Reihenfolge der Liste gibt die Tafel
+      vor) und die Liste der FARMGEBIETE (Name, Welt, zwei Ecken); beide speichern eigenständig
+      und bewahren den Rest der Datei Byte für Byte. Eigene Listen je Welt (welten) pflegt der
+      Dateieditor. pflanzen: die geschützten Arten, was ein Spender nicht ausgeben darf, die
       Handspur (wie lange und wie weit der Nachbruch nach einer Spielerhandlung als Spielerhand
-      zaehlt - mehr Weite oeffnet mehr der Umgebung) und der Bauhinweis.
+      zählt - mehr Weite öffnet mehr der Umgebung) und der Bauhinweis.
     bloecke:
       - farmschutz
       #
@@ -372,18 +372,18 @@ seiten:
     name: Betrieb
     hinweis: >-
       Spielzeit, Messstelle und die Hinweise im Chat. Hier steht nichts, was Geld bewegt.
-      Dazu /verknuepfen: wie lange ein Code fuer die Spielerseite gilt und unter welcher
-      Adresse er eingegeben wird - beides uebernimmt /freimarken neuladen sofort.
+      Dazu /verknuepfen: wie lange ein Code für die Spielerseite gilt und unter welcher
+      Adresse er eingegeben wird - beides übernimmt /freimarken neuladen sofort.
       Dazu /hilfe und /wiki (hilfe): die Adresse des Spieler-Wikis, ob /help auf /hilfe
       umgelenkt wird, und die Themen des Mini-Wikis - je Thema der Name einer Wiki-Seite
       und bis zu vier Befehle; Name und Text eines Themas stehen in der Sprachdatei.
       Dazu /frage, die Auskunft im Chat (ki_assistent): an (ab Werk aus - erst nach
-      angenommenem Auftragsverarbeitungsvertrag und gepruefter Datenschutzerklaerung),
+      angenommenem Auftragsverarbeitungsvertrag und geprüfter Datenschutzerklärung),
       laenge (1 bis 200 Zeichen je Frage), abklingzeit-sekunden, tagesgrenze und
       tagesgrenze-mitglied (Fragen je Spieler und Tag, mit laufender Mitgliedsstufe) und
       zustellung-stunden (so lange wird eine Antwort beim Betreten noch zugestellt). Das ist
-      nur die Vorabpruefung im Spiel; massgeblich sind die Grenzen unter Einstellungen -> KI.
-      /freimarken neuladen uebernimmt alles sofort.
+      nur die Vorabprüfung im Spiel; massgeblich sind die Grenzen unter Einstellungen -> KI.
+      /freimarken neuladen übernimmt alles sofort.
     bloecke:
       - zeit
       - messstelle
@@ -407,59 +407,59 @@ seiten:
     name: Spiele
     hinweis: >-
       Die kleinen Spiele in Altfurt. Die Lotterie ist eine SENKE und keine Quelle: Der
-      Startbericht des Plugins nennt dafuer die eine Zahl, die zaehlt - "im Mittel <n>
-      Mark je Los". Liegt sie ueber dem Grundpreis, zahlt die Lotterie mehr aus, als sie
+      Startbericht des Plugins nennt dafür die eine Zahl, die zählt - "im Mittel <n>
+      Mark je Los". Liegt sie über dem Grundpreis, zahlt die Lotterie mehr aus, als sie
       einnimmt. Das erste Los am Tag ist gratis; wie viele jemand heute gezogen hat,
       steht in der Datenbank und nicht im Buchungsbuch.
 
-      Der Angelwettbewerb laeuft taeglich zur eingestellten Uhrzeit (ab Werk 18:00 fuer
-      eine Stunde). Die Uhrzeit MUSS in Anfuehrungszeichen stehen - ohne sie liest YAML
+      Der Angelwettbewerb läuft täglich zur eingestellten Uhrzeit (ab Werk 18:00 für
+      eine Stunde). Die Uhrzeit MUSS in Anführungszeichen stehen - ohne sie liest YAML
       den Doppelpunkt als Trenner. Startgelder plus Zuschuss bilden den Topf; ab Werk
       ist der Zuschuss 0, dann ist der Wettbewerb eine Umverteilung und keine Quelle.
 
       Der Kalender sind die Termine des Teams (/termine). Das Preisgeld je Tag ist neues
       Geld und darum ab Werk 0.
 
-      Die Fundstuecke sind Eier, Glocken und Turmspitzen in Altfurt: Jedes zahlt einmal je
+      Die Fundstücke sind Eier, Glocken und Turmspitzen in Altfurt: Jedes zahlt einmal je
       Spieler die Mark seiner Stufe, wer alle findet, bekommt die Belohnung unter alle.
-      Die Stellen traegt die Bauseite ein. Der ganze Abschnitt wird NUR BEIM START gelesen.
+      Die Stellen trägt die Bauseite ein. Der ganze Abschnitt wird NUR BEIM START gelesen.
 
       Die Rennen sind die Regatta im Hafen und das Jump and Run vor dem Osttor: Das erste
       Ziel je Strecke zahlt einmal, der Wochenbeste je Strecke bekommt am Montag Preis und
       Titel. Die geplanten Bootsrennen laufen wie der Angelwettbewerb mit Startgeld und Topf.
-      Am Start waehlt jeder: Training (gratis, zaehlt nicht) oder Wertungslauf - der kostet
-      startgeld (je Strecke abweichend unter startgeld-je-strecke, 0 = gratis) und zaehlt.
-      Die Strecken traegt die Bauseite ein. Der ganze Abschnitt wird NUR BEIM START gelesen.
+      Am Start wählt jeder: Training (gratis, zählt nicht) oder Wertungslauf - der kostet
+      startgeld (je Strecke abweichend unter startgeld-je-strecke, 0 = gratis) und zählt.
+      Die Strecken trägt die Bauseite ein. Der ganze Abschnitt wird NUR BEIM START gelesen.
       Wer ein eigenes Pferd im Stall hat, reitet im Rennen ein Leihpferd mit Fell und
       Abzeichen seines Pferdes und etwas mehr Tempo: eigen-bonus-je-stufe je Tempostufe
-      (0 bis 0.05), zusammen hoechstens eigen-bonus-hoechstens (0 bis 0.1); ab Werk +0.005
-      je Stufe, hoechstens +0.025 (0.225 -> 0.25, rund +11 %). 0 schaltet den Bonus ab.
+      (0 bis 0.05), zusammen höchstens eigen-bonus-hoechstens (0 bis 0.1); ab Werk +0.005
+      je Stufe, höchstens +0.025 (0.225 -> 0.25, rund +11 %). 0 schaltet den Bonus ab.
       Sprung und Leben bleiben die des Leihpferds; ein verletztes Pferd gibt keinen Bonus.
 
-      Die Schnitzeljagd zieht jede Woche zufaellig einige Stationen aus dem Vorrat: Wer alle
+      Die Schnitzeljagd zieht jede Woche zufällig einige Stationen aus dem Vorrat: Wer alle
       stempelt, bekommt einmal je Woche die Belohnung geschafft, der Schnellste der Woche am
-      Montag die Belohnung wochenbester. Stationen, Aushang und Startschild traegt die
+      Montag die Belohnung wochenbester. Stationen, Aushang und Startschild trägt die
       Bauseite ein. Der ganze Abschnitt wird NUR BEIM START gelesen.
 
       Der Stall verkauft beim Stallmeister (Figur mit menue: gestuet) ein Pferd, seine
-      Stufen und die Ruestung. Gerufen wird es mit /pferd rufen, heim geht es mit /pferd heim
+      Stufen und die Rüstung. Gerufen wird es mit /pferd rufen, heim geht es mit /pferd heim
       (Preis und Abklingzeit unter stall.rufen, 0 = frei; nur in den Welten aus
       stall.ruf-welten). Kaufpreis und Stufenpreise sind Geldwerte (Faktor 2 braucht eine
-      zweite Bestaetigung). Stirbt das gerufene Pferd, ist es verletzt: Rufen geht erst
+      zweite Bestätigung). Stirbt das gerufene Pferd, ist es verletzt: Rufen geht erst
       wieder nach dem Tierarzt beim Stallmeister (Preis stall.tierarzt: grund + je-stufe je
       Stufe; die Steuerschuld sperrt ihn nicht). Theke, Tafel, Boxen und
-      Auslauf traegt die Bauseite ein. Der Abschnitt wird beim Start und beim Neuladen gelesen.
-      Haustiere (Kosmetikart haustier im Muenzhaus) sind Kosmetik: sie folgen, kaempfen
-      nicht und vermehren sich nicht. Ab stall.haustier-abstand Bloecken (4 bis 64, ab Werk
+      Auslauf trägt die Bauseite ein. Der Abschnitt wird beim Start und beim Neuladen gelesen.
+      Haustiere (Kosmetikart haustier im Münzhaus) sind Kosmetik: sie folgen, kämpfen
+      nicht und vermehren sich nicht. Ab stall.haustier-abstand Blöcken (4 bis 64, ab Werk
       16) steht das Haustier wieder neben dem Spieler. Das Haustier zeigt sich nur in den
       Rufwelten und nur, wenn sein Besitzer sichtbar ist. stall.leerlauf-minuten (0 bis
       60, 0 = nie, ab Werk 5), stall.abstand-bloecke (16 bis 256, ab Werk 64) und
-      stall.kampf-sekunden (0 bis 120, 0 = aus, ab Werk 15): Wer kaempft, kann sein Pferd
+      stall.kampf-sekunden (0 bis 120, 0 = aus, ab Werk 15): Wer kämpft, kann sein Pferd
       erst nach kampf-sekunden rufen; unbenutzte Pferde gehen selbst in den Stall.
       Hof-Stall: Wer einen Hof mit Stallplatz mietet (hausmiete.haeuser.<hof>.stall, setzt
-      die Bauseite) und hoechstens stall.hof-abstand Bloecke (0 bis 64, 0 = aus, ab Werk 16)
-      davon steht, ruft sein Pferd ohne Abklingzeit; Preis und Buchung bleiben, Gaeste und
-      gesperrte Mieten zaehlen nicht.
+      die Bauseite) und höchstens stall.hof-abstand Blöcke (0 bis 64, 0 = aus, ab Werk 16)
+      davon steht, ruft sein Pferd ohne Abklingzeit; Preis und Buchung bleiben, Gäste und
+      gesperrte Mieten zählen nicht.
     bloecke:
       - lotterie
       - wettbewerb
@@ -479,24 +479,24 @@ seiten:
     quelle: sprache
     hinweis: >-
       Die Sprachdatei: jedes Wort, jede Farbe und der Aufbau der Meldungen. Farben stehen
-      als Rolle da (betont, warnung, geld) und nicht als Wert - wer die Rolle aendert,
-      aendert sie ueberall.
+      als Rolle da (betont, warnung, geld) und nicht als Wert - wer die Rolle ändert,
+      ändert sie überall.
     bloecke: []
 
   - schluessel: besitz
     name: Besitz
     quelle: spieldaten
     hinweis: >-
-      Wem gehoert was: Parzellen, Grundstuecke, Hafenwerder-Inseln, Freistaedte,
-      Wolkeninseln. Gelesen aus der Datenbank des Plugins, nur zur Anzeige - geaendert
-      wird ueber /freimarken besitz an der Serverkonsole.
+      Wem gehört was: Parzellen, Grundstücke, Hafenwerder-Inseln, Freistädte,
+      Wolkeninseln. Gelesen aus der Datenbank des Plugins, nur zur Anzeige - geändert
+      wird über /freimarken besitz an der Serverkonsole.
     bloecke: []
 
   - schluessel: konten
     name: Konten
     quelle: spieldaten
     hinweis: >-
-      Mark und Goldmark je Spieler, mit dem Buchungsverlauf. Eine Korrektur laeuft als
+      Mark und Goldmark je Spieler, mit dem Buchungsverlauf. Eine Korrektur läuft als
       Befehl an den laufenden Server und ist Sache des Super-Admins.
     bloecke: []
 
@@ -505,15 +505,15 @@ seiten:
     quelle: spieldaten
     hinweis: >-
       Die Bundesprojekte und ihre Spenden, gelesen aus der Datenbank des Plugins - nur zur
-      Anzeige. Geaendert wird im Spiel mit /bundesprojekt (neu, beschreibung, schliessen,
-      gebaut). Ein Abbruch zahlt jedem Spender alles zurueck.
+      Anzeige. Geändert wird im Spiel mit /bundesprojekt (neu, beschreibung, schliessen,
+      gebaut). Ein Abbruch zahlt jedem Spender alles zurück.
     bloecke: []
 
   - schluessel: dienste
     name: Dienste
     quelle: spieldaten
     hinweis: >-
-      Bankfaecher, Schmied und Verzierungen, gelesen aus der Datenbank des Plugins - nur zur
+      Bankfächer, Schmied und Verzierungen, gelesen aus der Datenbank des Plugins - nur zur
       Anzeige. Die Bundesprojekte haben eine eigene Seite.
     bloecke: []
 
@@ -523,7 +523,7 @@ seiten:
     hinweis: >-
       Wer eine Mitgliedschaft hat, seit wann, bis wann und aus welcher Zahlung. Diese
       Zeilen stehen im Manager, nicht im Plugin: Das Plugin spricht nie mit einem
-      Zahlungsanbieter; es fuehrt die Rechte selbst (Tabelle mitgliedsrechte, mit Ablauf).
+      Zahlungsanbieter; es führt die Rechte selbst (Tabelle mitgliedsrechte, mit Ablauf).
       mitgliedschaft.stufen (je Stufe name, leihe, abzeichen): leihe = Kosmetikposten, die
       gelten, SOLANGE die Stufe gilt - ohne Kauf, je Art einer; eigener Besitz geht vor.
       Leihe ruht nach dem Ablauf, Besitz bleibt. abzeichen: Text (MiniMessage), leer =
@@ -531,42 +531,42 @@ seiten:
       mit /mitglied abzeichen aus. Ein Posten mit nur-mitglied wird ohne Stufe weder
       gekauft noch getragen; Gekauftes bleibt. Leihe nimmt nur Spielerposten (Titel bis
       Aura); Stadtschmuck wird abgewiesen. Eine Stufe ohne leihe nennt der Bericht beim
-      Laden; ein Abzeichen mit falschem oder offenem Farbtag faellt mit Klage weg.
+      Laden; ein Abzeichen mit falschem oder offenem Farbtag fällt mit Klage weg.
       Stifter mit /mitglied tafel an stehen auf der Stiftertafel in der Spendenhalle;
-      welche Stufen dazu zaehlen, sagt mitgliedschaft.stiftertafel-stufen (fehlt sie: stifter).
+      welche Stufen dazu zählen, sagt mitgliedschaft.stiftertafel-stufen (fehlt sie: stifter).
     bloecke:
       - mitgliedschaft
 
   - schluessel: moderation
     name: Moderation
     hinweis: >-
-      Die Grenzen der Moderation und die Teamrollen. Die Hoechstdauern je Strafart sind
-      die Linie aus Plan 12c.2 zwischen Moderator und Verwalter: Was darueber liegt,
+      Die Grenzen der Moderation und die Teamrollen. Die Höchstdauern je Strafart sind
+      die Linie aus Plan 12c.2 zwischen Moderator und Verwalter: Was darüber liegt,
       braucht freimarken.strafen.dauerhaft. Eine 0 sperrt die Art ganz.
 
       Die Rollen und ihre Rechte sind eine LISTE - es gibt keine festen Rollen im
-      Programm. Wer eine Rolle vergibt, braucht jedes ihrer Rechte selbst; das prueft
+      Programm. Wer eine Rolle vergibt, braucht jedes ihrer Rechte selbst; das prüft
       das Plugin bei /team gib. Der Abschnitt team wird nur beim Start gelesen.
 
-      Dazu die Gutscheinwache: Eine Chatzeile mit einem Gutscheincode faengt das Plugin
-      ab, und dieselbe Wache gilt fuer jeden Befehl in gutschein.wache-befehle - Befehle,
-      die an viele senden (ab Werk /me, /say, /teammsg, /tm). /msg an einen Empfaenger
+      Dazu die Gutscheinwache: Eine Chatzeile mit einem Gutscheincode fängt das Plugin
+      ab, und dieselbe Wache gilt für jeden Befehl in gutschein.wache-befehle - Befehle,
+      die an viele senden (ab Werk /me, /say, /teammsg, /tm). /msg an einen Empfänger
       bleibt frei, und die Liste nimmt /gutschein selbst nie an. Die Grenze: Was vor der
-      Wache liest, sieht die Zeile, bevor sie sie abfaengt - Plugins auf dem Proxy
-      (Velocity), ein frueher geladenes Plugin, das wie die Wache als erstes hoert, und
-      im Chat jedes Plugin am alten Chat-Ereignis (etwa eine Chatbruecke nach aussen).
+      Wache liest, sieht die Zeile, bevor sie sie abfängt - Plugins auf dem Proxy
+      (Velocity), ein früher geladenes Plugin, das wie die Wache als erstes hört, und
+      im Chat jedes Plugin am alten Chat-Ereignis (etwa eine Chatbrücke nach aussen).
 
       Werbebremse (moderation.werbebremse): keine fremde Serveradresse in Chat,
-      Buendnis-Chat, JEDEM Befehl ausser freie-befehle, Schildern, Buechern, Amboss-Namen
+      Bündnis-Chat, JEDEM Befehl ausser freie-befehle, Schildern, Büchern, Amboss-Namen
       und Textfenstern. Erkannt werden Name mit Endung aus endungen, IPv4 und das
-      Verschleierte (punkt, dot, (.)). Die EIGENE Adresse gehoert unter ausnahmen. Keine
+      Verschleierte (punkt, dot, (.)). Die EIGENE Adresse gehört unter ausnahmen. Keine
       Strafe von selbst: Das Team (freimarken.meldungen) liest einen Hinweis;
       amboss-ruhe-sekunden (0 bis 300) begrenzt den Satz am Amboss.
       Zweitkonten (moderation.zweitkonten): Adressen nur als gesalzener Hash, lokale nie;
-      aufbewahrung-tage ist die Loeschfrist (1 bis 365), stuendlich. Ein Gebannter, der
+      aufbewahrung-tage ist die Löschfrist (1 bis 365), stündlich. Ein Gebannter, der
       sich anzumelden versucht, frischt nur seinen schon vorhandenen Eintrag auf (neue
-      Adressen werden von ihm nicht gemerkt); wer nach einem Bann laenger als die Frist
-      nie mehr anklopft, faellt heraus. Das Team
+      Adressen werden von ihm nicht gemerkt); wer nach einem Bann länger als die Frist
+      nie mehr anklopft, fällt heraus. Das Team
       (freimarken.zweitkonten) liest beim Beitritt einen Hinweis und fragt /zweitkonten.
       Keine automatische Strafe. Das Salz liegt in zweitkonten-salz.txt im Pluginordner.
     bloecke:
@@ -585,8 +585,8 @@ seiten:
     hinweis: >-
       Dauerhafte Strafen, Meldungen in Arbeit und wer gerade eine Teamrolle hat -
       gelesen aus der Datenbank des Plugins, NUR zur Anzeige. Plan 12c.3 verlangt
-      dauerhafte Banne "zusaetzlich im Manager sichtbar"; aufgehoben wird eine Strafe
-      ueber /strafe aufheben am laufenden Server, denn dort haengen Ansage,
+      dauerhafte Banne "zusätzlich im Manager sichtbar"; aufgehoben wird eine Strafe
+      über /strafe aufheben am laufenden Server, denn dort hängen Ansage,
       Rechteriegel und Protokollzeile daran. Befristete Strafen stehen nur als ZAHL:
       Wer sie einzeln sucht, fragt /strafe verlauf im Spiel.
     bloecke: []
@@ -599,19 +599,19 @@ seiten:
       Plugins, NUR zur Anzeige. Gefragt wird wie im Spiel: nach einem ORT, nach
       einem SPIELER, oder nach einem Bereich samt Zeitfenster; ohne Angabe kommen
       die neuesten Zeilen, und das ist die Frage, die es im Spiel nicht gibt
-      (dort braucht jede einen Ort oder einen Namen). Zurueckgesetzt wird ueber
-      /freimarken blockbuch zurueck am laufenden Server - dort haengen Rueckfrage,
-      Rechteriegel und Protokollzeile daran. Kolben und Fluessigkeit stehen nur
-      als ABGEWIESENE im Buch; fuer sie ist der Haken "nur abgewiesene" die ganze
+      (dort braucht jede einen Ort oder einen Namen). Zurückgesetzt wird über
+      /freimarken blockbuch zurueck am laufenden Server - dort hängen Rückfrage,
+      Rechteriegel und Protokollzeile daran. Kolben und Flüssigkeit stehen nur
+      als ABGEWIESENE im Buch; für sie ist der Haken "nur abgewiesene" die ganze
       Liste.
     bloecke: []
 
   - schluessel: vorgaenge
-    name: Vorgaenge
+    name: Vorgänge
     quelle: vorgaenge
     hinweis: >-
-      Was im Spiel auf das Team wartet und was entschieden wurde: Streitfaelle der
-      Dienstauftraege, Gedenk-Antraege (Tafeln und Statuen) und Stadtfeste - gelesen aus
+      Was im Spiel auf das Team wartet und was entschieden wurde: Streitfälle der
+      Dienstaufträge, Gedenk-Antraege (Tafeln und Statuen) und Stadtfeste - gelesen aus
       der Datenbank des Plugins, NUR zur Anzeige. Entschieden wird im Spiel:
       /auftrag entscheiden, Freigabe am Spendenverwalter, Absage eines Festes.
     bloecke: []
@@ -620,7 +620,7 @@ seiten:
     name: Protokoll
     quelle: audit
     hinweis: >-
-      Jede Aenderung, die ueber dieses Dashboard lief: wer, wann, von was auf was, warum.
+      Jede Änderung, die über dieses Dashboard lief: wer, wann, von was auf was, warum.
     bloecke: []
   # BAHN-A: neue Eintraege direkt UEBER dieser Zeile
   # BAHN-B: neue Eintraege direkt UEBER dieser Zeile
@@ -630,28 +630,28 @@ seiten:
     hinweis: >-
       Gedenktafeln in der Spendenhalle (Teil 6, D11): Ein Spieler stiftet eine Tafel mit
       eigenem Text (4 Zeilen je 24 Zeichen); der Preis wird beim Antrag abgebucht, das Team
-      gibt frei oder lehnt ab. an: false nimmt keine neuen Antraege an; Freigeben, Ablehnen
-      und Entfernen gehen weiter. Die Plaetze (gedenken.tafeln) setzt der Installer; sie
+      gibt frei oder lehnt ab. an: false nimmt keine neuen Anträge an; Freigeben, Ablehnen
+      und Entfernen gehen weiter. Die Plätze (gedenken.tafeln) setzt der Installer; sie
       werden nur beim Start gelesen. Gestiftet wird am Spendenverwalter (Seite Stiften,
-      Text per Eingabefenster; offen, sobald gedenken.tafeln Plaetze hat). Antraege gibt
-      das Team im Spiel am Spendenverwalter frei (Seite Antraege, Recht
+      Text per Eingabefenster; offen, sobald gedenken.tafeln Plätze hat). Anträge gibt
+      das Team im Spiel am Spendenverwalter frei (Seite Anträge, Recht
       freimarken.gedenken.verwalten). Stifter erfahren Freigabe, Ablehnung und Entfernung
-      sofort oder beim naechsten Beitritt. Der Ablehnungsgrund wird gespeichert und dem
-      Stifter auch beim naechsten Beitritt gezeigt (hoechstens 256 Zeichen). Statuen-Sockel (gedenken.sockel) setzt der Installer; ein Sockel oder
-      Tafelplatz ohne lesbaren Ort faellt weg (Klage im Log). Eine Statue stiftet man am
+      sofort oder beim nächsten Beitritt. Der Ablehnungsgrund wird gespeichert und dem
+      Stifter auch beim nächsten Beitritt gezeigt (höchstens 256 Zeichen). Statuen-Sockel (gedenken.sockel) setzt der Installer; ein Sockel oder
+      Tafelplatz ohne lesbaren Ort fällt weg (Klage im Log). Eine Statue stiftet man am
       Spendenverwalter (Knopf Statue stiften; Preis gedenken.statue-preis in Mark, ab Werk
-      750.000, Faktor 2 braucht eine zweite Bestaetigung). Statuen-Vorlagen
+      750.000, Faktor 2 braucht eine zweite Bestätigung). Statuen-Vorlagen
       (gedenken.vorlagen) und Sockel setzt der Installer; fehlt eine Datei, ist die Vorlage
-      nicht waehlbar. Eine Statue laesst sich nur freigeben, wenn sie gebaut werden kann
-      (Gedenkwelt geladen, Vorlage beim Start gueltig, Sockel da); sonst ist der
+      nicht wählbar. Eine Statue lässt sich nur freigeben, wenn sie gebaut werden kann
+      (Gedenkwelt geladen, Vorlage beim Start gültig, Sockel da); sonst ist der
       Freigeben-Knopf gesperrt und nennt den Grund - dann ablehnen (Erstattung nach
       erstatten-bei-ablehnung). Ablehnen und Entfernen nennen dem Stifter Tafel bzw.
       Figur und den Grund. Steht eine Statue nicht, setzt das Team sie auf der
-      Antraege-Seite mit [neu setzen] neu (kostenlos). Findet sich neben dem Sockel kein
+      Anträge-Seite mit [neu setzen] neu (kostenlos). Findet sich neben dem Sockel kein
       sicherer Stand und stehen Spieler im Kasten, wird die Statue nicht gesetzt; das Team
-      setzt sie spaeter mit [neu setzen]. Ohne Spieler im Kasten wird sie gesetzt. Als
-      unsicher gelten auch Wither-Rosen, Blasensaeulen sowie Magma, Kaktus und Lagerfeuer
-      als Boden. Der Stifter erfaehrt erst, dass seine Statue steht, wenn sie wirklich
+      setzt sie später mit [neu setzen]. Ohne Spieler im Kasten wird sie gesetzt. Als
+      unsicher gelten auch Wither-Rosen, Blasensäulen sowie Magma, Kaktus und Lagerfeuer
+      als Boden. Der Stifter erfährt erst, dass seine Statue steht, wenn sie wirklich
       gesetzt ist - auch nach [neu setzen].
       Steht beim Setzen einer Statue ein Pferd oder Haustier am Sockel, geht es heim - ohne
       Abklingzeit und ohne Tierarzt.
@@ -666,7 +666,7 @@ seiten:
     # der config.yml. Die Katalogproben pruefen die bloecke gegen die gegner.yml des Jars.
     datei: plugins/Freimarken/gegner.yml
     hinweis: >-
-      Minibosse, besondere Mobs und Glueckstiere in den freien Welten (eigene Datei
+      Minibosse, besondere Mobs und Glückstiere in den freien Welten (eigene Datei
       gegner.yml). arten: was ein Gegner ist (Stufe, Grundwesen, Werte, Bausteine, Topf,
       Lockmittelpreis, Beute); welten: wo und wie er erscheint (wild, lockmittel,
       truhenwache, Ortsregel, Abklingzeit in Minuten); beute: die Tabellen. Ein Topf ist
@@ -675,25 +675,25 @@ seiten:
       der Art raster, flach und stadtfelder haben nie Gegner - das Plugin verwirft solche
       Zeilen beim Lesen und nennt sie im Protokoll. Der Startbericht nennt die Obergrenze
       neuen Geldes je Tag. titel: die Titelstufen je Welt nach Siegen (Posten unter
-      muenzhaus.kosmetik.posten, Vogtei zaehlt zur Kornmark); anteil.jaeger-beruf: wer als
-      Jaeger zaehlt. chronik: wie viele Siege je Gegnerart, Welt und Tag (je-tag) und je
+      muenzhaus.kosmetik.posten, Vogtei zählt zur Kornmark); anteil.jaeger-beruf: wer als
+      Jäger zählt. chronik: wie viele Siege je Gegnerart, Welt und Tag (je-tag) und je
       Tag insgesamt (je-tag-gesamt) in die Chronik kommen und mit welchem Text. Vanilla-Bosse
-      (Stufe vanilla: Wither, Waerter, Enderdrache, Grosser Waechter) werden uebernommen,
+      (Stufe vanilla: Wither, Wärter, Enderdrache, Grosser Wächter) werden übernommen,
       nie erzeugt; je Welt genau ein Takt (abklingzeit-minuten, toepfe-je-tag oder termin
-      mit wochentag und uhrzeit in Anfuehrungszeichen), dazu kampf-hoechstens-minuten und
+      mit wochentag und uhrzeit in Anführungszeichen), dazu kampf-hoechstens-minuten und
       die Schalter je Art (leine, leine-tiefe, gruppenzuschlag, leiste, bloecke,
       vanilla-beute, erfahrung, mindest-prozent). titel.arten: Titelleitern je Art (auch
-      der Dorfretter). ueberfall: wo Ueberfaelle beginnen duerfen, Pruefumkreis, Grenze (hoechstens-gleichzeitig, dazu hoechstens-minuten: so lange zaehlt ein Ueberfall gegen sie, 0 = ohne),
-      Hauptleute - kein Topf, der Jaegerlohn bleibt. leine-tiefe: wie tief ein Boss unter
+      der Dorfretter). ueberfall: wo Überfälle beginnen dürfen, Prüfumkreis, Grenze (hoechstens-gleichzeitig, dazu hoechstens-minuten: so lange zählt ein Überfall gegen sie, 0 = ohne),
+      Hauptleute - kein Topf, der Jägerlohn bleibt. leine-tiefe: wie tief ein Boss unter
       seinen Ort darf. Wirksam mit /freimarken neuladen (takt-ticks erst nach einem
       Neustart).
 
       Wie ein Kampf begann, steht in der Tabelle gegner_kampf (Spalte weg): WILD,
-      LOCKMITTEL und TRUHENWACHE bei den Minibossen, UEBERNAHME bei einem uebernommenen
-      Vanilla-Boss (Wither, Waerter, Grosser Waechter, Drache) und UEBERFALL bei einem
+      LOCKMITTEL und TRUHENWACHE bei den Minibossen, UEBERNAHME bei einem übernommenen
+      Vanilla-Boss (Wither, Wärter, Grosser Wächter, Drache) und UEBERFALL bei einem
       Raid. Die Tabelle selbst ist eine Laufzeitdatei des Plugins ohne eigene
       Managerseite; die Werte dieser beiden Wege stellen die Abschnitte der Vanilla-Bosse
-      und des Ueberfalls in gegner.yml ein.
+      und des Überfalls in gegner.yml ein.
     bloecke:
       - an
       - takt-ticks

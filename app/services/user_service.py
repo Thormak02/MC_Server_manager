@@ -91,6 +91,9 @@ def update_role(db: Session, user: User, role: str) -> User:
 
 
 def delete_user(db: Session, user: User) -> None:
+    from app.services import favorit_service
+
+    favorit_service.vergiss(db, user_id=user.id)
     db.delete(user)
     db.commit()
 

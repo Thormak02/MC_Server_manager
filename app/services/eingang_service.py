@@ -85,7 +85,7 @@ def uebernimm_bauseite() -> list[str]:
         try:
             return _uebernimm_bauseite()
         except Exception as fehler:  # noqa: BLE001 - der Start darf nie an der Lieferung haengen
-            return ["Eingang: Altfurt-Lieferung nicht uebernommen (" + type(fehler).__name__
+            return ["Eingang: Altfurt-Lieferung nicht übernommen (" + type(fehler).__name__
                     + ": " + str(fehler)[:120] + ")."]
 
 
@@ -97,9 +97,9 @@ def _uebernimm_bauseite() -> list[str]:
         return []
     marke = lies_marke(quelle)
     if marke is None:
-        return ["Eingang: Altfurt-Lieferung ohne Fertig-Marke - nicht uebernommen."]
+        return ["Eingang: Altfurt-Lieferung ohne Fertig-Marke - nicht übernommen."]
     if ordner_abdruck(quelle) != marke["abdruck"]:
-        return ["Eingang: Altfurt-Lieferung noch unvollstaendig (Spiegel laeuft) - bisherige "
+        return ["Eingang: Altfurt-Lieferung noch unvollständig (Spiegel läuft) - bisherige "
                 "Lieferung bleibt."]
     if marke["abdruck"] == L.bauseite_abdruck(L.bauseite_ordner()):
         return []
@@ -112,14 +112,14 @@ def _uebernimm_bauseite() -> list[str]:
     # Die Kopie muss genau der Marke entsprechen, bevor sie die Lieferung ersetzt.
     if ordner_abdruck(neu) != marke["abdruck"]:
         shutil.rmtree(neu, ignore_errors=True)
-        return ["Eingang: Altfurt-Lieferung beim Kopieren veraendert - bisherige Lieferung bleibt."]
+        return ["Eingang: Altfurt-Lieferung beim Kopieren verändert - bisherige Lieferung bleibt."]
     hinweis = ""
     if ziel.exists():
         if vorher.exists():
             shutil.rmtree(vorher)
-            hinweis = ", aeltere Vorfassung entfernt"
+            hinweis = ", ältere Vorfassung entfernt"
         ziel.rename(vorher)
         hinweis += ", bisherige als " + vorher.name + " behalten"
     neu.rename(ziel)
     kurz = marke["abdruck"][:12]
-    return ["Eingang: Altfurt-Lieferung uebernommen (Abdruck " + kurz + hinweis + ")."]
+    return ["Eingang: Altfurt-Lieferung übernommen (Abdruck " + kurz + hinweis + ")."]

@@ -22,7 +22,7 @@ from app.services.auth_service import (
     sitzung_von,
     touch_last_login,
 )
-from app.services.meldung_service import ist_mailadresse
+from app.services.meldung_service import absender_manager, ist_mailadresse
 from app.web.routes.pages import build_context, push_flash, templates
 
 
@@ -206,7 +206,7 @@ def code_page(request: Request, db: Session = Depends(get_db)):
         request, "login_code.html",
         build_context(request, page_title="Code eingeben", mail=anmeldung.verdecke(zeile.mail),
                       minuten=anmeldung.CODE_MINUTEN, tage=anmeldung.GERAET_TAGE,
-                      neue_adresse=zeile.zweck == "mail"))
+                      neue_adresse=zeile.zweck == "mail", absender=absender_manager(db)))
 
 
 @router.post("/login/code")

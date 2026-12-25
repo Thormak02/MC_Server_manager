@@ -311,7 +311,7 @@ def test_ohne_changelog_wird_die_ki_nicht_gefragt(client, monkeypatch, tmp_path)
         ergebnis = acl.berichte(db, user=person, server=server, eintrag=eintrag,
                                 ziel_version_id="v3")
 
-    assert attrappe.gesehen == [], "Die KI wurde fuer nichts gefragt"
+    assert attrappe.gesehen == [], "Die KI wurde für nichts gefragt"
     assert ergebnis["ohne_ki"] is True
     assert "kein Changelog" in ergebnis["meldung"]
     assert "Guthaben" in ergebnis["meldung"]
@@ -520,5 +520,5 @@ def test_inhaltsseite_zeigt_den_knopf(client, tmp_path):
     seite = client.get(f"/servers/{server_id}/content")
     assert seite.status_code == 200
     assert "ki-changelog-btn" in seite.text
-    assert "Was aendert sich?" in seite.text
+    assert "Was ändert sich?" in seite.text
     assert 'id="ki-changelog-dialog"' in seite.text

@@ -50,7 +50,7 @@ class _Reader:
                 del self.buf[:consumed]
                 return pid, fields
             if len(self.buf) > _MAX_BUFFER:
-                raise ProtocolError("Puffer-Limit ueberschritten")
+                raise ProtocolError("Puffer-Limit überschritten")
             remaining = deadline - monotonic()
             if remaining <= 0:
                 raise ConnectionError("Lese-Timeout")
@@ -219,14 +219,14 @@ def _route_auto_capture(client: socket.socket, db, sid: int, srv) -> None:
 
     if st and st.get("active"):
         client.sendall(mcd.build_config_disconnect(
-            f"Ersteinrichtung von '{name}' laeuft (Server startet neu). "
+            f"Ersteinrichtung von '{name}' läuft (Server startet neu). "
             "Bitte in ~1-2 Minuten erneut verbinden."))
         _glog("auto_capture_wait", f"server={sid} status={st.get('status')}")
         return
 
     ok, _msg = hub_capture_service.start_capture_for_server(sid, None)
     client.sendall(mcd.build_config_disconnect(
-        f"Modpack '{name}' wird erstmalig fuer die Lobby eingerichtet "
+        f"Modpack '{name}' wird erstmalig für die Lobby eingerichtet "
         "(Server startet kurz neu, ~1-2 Min). Bitte danach erneut verbinden - "
         "ab dann landest du in der gemeinsamen Lobby."))
     _glog("auto_capture_start", f"server={sid} ok={ok}")
@@ -341,7 +341,7 @@ def _no_pack_message(db) -> str:
     hosts = _modded_pack_hosts(db)
     base = "Dein Modpack ist im Universal-Netz (noch) nicht eingerichtet."
     if hosts:
-        return base + " Direkt verfuegbar: " + ", ".join(hosts)
+        return base + " Direkt verfügbar: " + ", ".join(hosts)
     return base
 
 

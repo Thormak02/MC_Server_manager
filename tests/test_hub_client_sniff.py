@@ -482,8 +482,8 @@ def test_wait_loop_gives_up_after_the_limit(monkeypatch):
     hub._wait_loop(sess, 7, _LABEL, _SRV["host"], _SRV["port"], False)
     assert len(seen) == 7
     assert hub.chat().count(f"{_LABEL} startet noch ...".encode()) == 2   # Laeufe 3 und 6
-    assert (f"{_LABEL} braucht laenger als erwartet. "
-            "Bitte spaeter noch einmal versuchen.").encode() in hub.chat()
+    assert (f"{_LABEL} braucht länger als erwartet. "
+            "Bitte später noch einmal versuchen.").encode() in hub.chat()
     assert _TRANSFER not in hub.sent
     assert sess.waiting_for is None
 

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card fehlerseite">
+    <h1>{{ page_title }}</h1>
+    <p>{{ genauer or satz }}</p>
+    <div class="inline-form">
+        <button type="button" onclick="history.length > 1 ? history.back() : location.assign('/dashboard')">Zurück</button>
+        <a class="button-like" href="/dashboard">Zum Dashboard</a>
+    </div>
+    <p class="muted">Fehler {{ code }}</p>
+</section>
+{% endblock %}

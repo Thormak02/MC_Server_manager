@@ -76,7 +76,7 @@ def bild_block(daten: bytes) -> dict:
     if not daten:
         raise AnhangFehler("Das Bild ist leer.")
     if len(daten) > MAX_BILD_BYTES:
-        raise AnhangFehler(f"Das Bild ist zu gross ({len(daten) // 1024} KB, hoechstens "
+        raise AnhangFehler(f"Das Bild ist zu gross ({len(daten) // 1024} KB, höchstens "
                            f"{MAX_BILD_BYTES // 1024} KB).")
     art = bildart(daten)
     if art is None:
@@ -96,7 +96,7 @@ def pruefe_bilder(roh) -> list[dict]:
     if not isinstance(roh, list):
         raise AnhangFehler("Die Bilder kamen in einer unbekannten Form an.")
     if len(roh) > MAX_BILDER:
-        raise AnhangFehler(f"Hoechstens {MAX_BILDER} Bilder je Nachricht.")
+        raise AnhangFehler(f"Höchstens {MAX_BILDER} Bilder je Nachricht.")
     bloecke = []
     for eintrag in roh:
         text = str((eintrag or {}).get("daten") if isinstance(eintrag, dict)
@@ -105,7 +105,7 @@ def pruefe_bilder(roh) -> list[dict]:
             text = text.split(",", 1)[-1]
         # Vor dem Dekodieren deckeln: 4/3 der Hoechstgroesse plus Rand.
         if len(text) > MAX_BILD_BYTES * 4 // 3 + 16:
-            raise AnhangFehler(f"Ein Bild ist zu gross (hoechstens "
+            raise AnhangFehler(f"Ein Bild ist zu gross (höchstens "
                                f"{MAX_BILD_BYTES // 1024} KB).")
         try:
             daten = base64.b64decode(text, validate=True)
@@ -195,7 +195,7 @@ def _pruefe_url(url: str) -> tuple[str, str, int, str]:
         teile = urlsplit(url)
         port = teile.port
     except ValueError:
-        raise AnhangFehler("Die Adresse ist ungueltig.") from None
+        raise AnhangFehler("Die Adresse ist ungültig.") from None
     schema = (teile.scheme or "").lower()
     if schema not in ERLAUBTE_PORTS:
         raise AnhangFehler("Nur http- und https-Adressen werden gelesen.")
@@ -208,7 +208,7 @@ def _pruefe_url(url: str) -> tuple[str, str, int, str]:
         # Umlaut-Domains (IDN) in ASCII-Form: so gehen Host-Kopf, SNI und DNS gleich.
         host = host.encode("idna").decode("ascii")
     except UnicodeError:
-        raise AnhangFehler("Der Rechnername ist ungueltig.") from None
+        raise AnhangFehler("Der Rechnername ist ungültig.") from None
     if port is not None and port != ERLAUBTE_PORTS[schema]:
         raise AnhangFehler("Gelesen werden nur Adressen auf den Standardports 80 und 443.")
     # http.client nimmt nur ASCII - ein Umlaut im Pfad (de.wikipedia.org/wiki/Muell mit
@@ -304,7 +304,7 @@ def _hole_einmal(schema: str, host: str, port: int, pfad: str, ip: str,
     klasse = _FesteTlsVerbindung if schema == "https" else _FesteVerbindung
     verbindung = klasse(host, port, ip, timeout=min(rest, LINK_ZEITLIMIT))
     abgelaufen = threading.Event()
-    zu_spaet = AnhangFehler(f"Die Seite hat laenger als {LINK_ZEITLIMIT:.0f} Sekunden "
+    zu_spaet = AnhangFehler(f"Die Seite hat länger als {LINK_ZEITLIMIT:.0f} Sekunden "
                             f"gebraucht.")
     waechter = threading.Timer(rest, _kappen, args=(verbindung, abgelaufen))
     waechter.daemon = True
@@ -364,7 +364,7 @@ def _hole_einmal(schema: str, host: str, port: int, pfad: str, ip: str,
         if isinstance(exc, socket.timeout):
             raise AnhangFehler("Die Seite hat nicht rechtzeitig geantwortet.") from None
         if isinstance(exc, (UnicodeError, ValueError)):
-            raise AnhangFehler("Die Adresse enthaelt Zeichen, die sich nicht senden "
+            raise AnhangFehler("Die Adresse enthält Zeichen, die sich nicht senden "
                                "lassen.") from None
         raise AnhangFehler(f"Die Seite war nicht erreichbar ({type(exc).__name__}).") \
             from None
@@ -518,7 +518,7 @@ def lies_links(text: str) -> tuple[list[dict], list[str], list[str]]:
         if gelesen["titel"]:
             kopfzeile += f" (Titel: {gelesen['titel'][:200]})"
         if gelesen["gekuerzt"]:
-            kopfzeile += " - gekuerzt"
+            kopfzeile += " - gekürzt"
         bloecke.append({"type": "text", "text": f"{kopfzeile} ---\n{sauber}"})
         hinweise.append(f"Link gelesen: {url}" + (" (gekuerzt)" if gelesen["gekuerzt"]
                                                    else ""))

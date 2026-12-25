@@ -51,7 +51,7 @@ _LESBAR = {
     "SpawnX": "Spawn X", "SpawnY": "Spawn Y", "SpawnZ": "Spawn Z",
     "BorderCenterX": "Weltgrenze Mittelpunkt X",
     "BorderCenterZ": "Weltgrenze Mittelpunkt Z",
-    "BorderSize": "Weltgrenze Groesse",
+    "BorderSize": "Weltgrenze Größe",
     "BorderDamagePerBlock": "Weltgrenze Schaden",
     "BorderSafeZone": "Weltgrenze Schutzzone",
     "BorderWarningBlocks": "Weltgrenze Warnabstand",
@@ -66,7 +66,7 @@ def _anzeige(tag: nc.Tag | None) -> str:
     if tag.typ == nc.TAG_COMPOUND:
         return f"<{len(tag.wert)} Einstellungen>"
     if tag.typ == nc.TAG_LIST:
-        return f"<{len(tag.wert)} Eintraege>"
+        return f"<{len(tag.wert)} Einträge>"
     if tag.typ in (nc.TAG_FLOAT, nc.TAG_DOUBLE) and isinstance(tag.wert, bytes):
         import struct
 
@@ -97,7 +97,7 @@ def fuehre_level_dat_zusammen(welt: Path, huellen: list[Path]) -> list[str]:
         haupt_name, haupt_wurzel, packart = nc.lies_datei(haupt_datei)
     except Exception as exc:  # noqa: BLE001 - unlesbare level.dat nicht anfassen
         return [f"level.dat der Hauptwelt nicht lesbar ({exc}) - Dimensionsdaten konnten "
-                f"nicht zusammengefuehrt werden."]
+                f"nicht zusammengeführt werden."]
     haupt_daten = nc.daten_wurzel(haupt_wurzel)
 
     meldungen: list[str] = []
@@ -112,7 +112,7 @@ def fuehre_level_dat_zusammen(welt: Path, huellen: list[Path]) -> list[str]:
             _, wurzel, _ = nc.lies_datei(datei)
         except Exception:  # noqa: BLE001
             meldungen.append(f"level.dat von '{huelle.name}' nicht lesbar - ihre "
-                             f"Einstellungen konnten nicht uebernommen werden.")
+                             f"Einstellungen konnten nicht übernommen werden.")
             continue
         daten = nc.daten_wurzel(wurzel)
         ist_end = huelle.name.endswith("_the_end")
@@ -150,18 +150,18 @@ def fuehre_level_dat_zusammen(welt: Path, huellen: list[Path]) -> list[str]:
         if abweichend:
             meldungen.append(
                 f"'{huelle.name}' hatte eigene Werte, die in einem gemeinsamen Weltordner "
-                f"kein Gegenstueck haben - ab jetzt gelten die der Hauptwelt: "
+                f"kein Gegenstück haben - ab jetzt gelten die der Hauptwelt: "
                 f"{'; '.join(abweichend[:6])}"
                 f"{' ...' if len(abweichend) > 6 else ''}.")
 
     if geaendert:
         try:
             nc.schreibe_datei(haupt_datei, haupt_name, haupt_wurzel, packart)
-            meldungen.insert(0, f"Aus den Dimensions-Welten uebernommen: "
+            meldungen.insert(0, f"Aus den Dimensions-Welten übernommen: "
                                 f"{', '.join(uebernommen)}.")
         except Exception as exc:  # noqa: BLE001
             meldungen.append(f"Dimensionsdaten konnten NICHT in die Hauptwelt geschrieben "
-                             f"werden ({exc}) - die level.dat ist unveraendert. Der "
+                             f"werden ({exc}) - die level.dat ist unverändert. Der "
                              f"Enderdrache kann dadurch erneut erscheinen.")
     return meldungen
 

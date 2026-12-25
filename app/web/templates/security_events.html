@@ -1,27 +1,42 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Security Events</h1>
+{% set ereignisse = {
+    "login_success": "Angemeldet", "login_failed": "Anmeldung fehlgeschlagen", "login_locked": "Anmeldung vorübergehend gesperrt",
+    "login_blocked": "Anmeldung abgewiesen (gesperrt)", "login_blocked_inactive": "Anmeldung abgewiesen (Konto inaktiv)",
+    "login_code_sent": "Code per Mail verschickt", "login_code_failed": "Falscher Code", "konto_password_failed": "Falsches Passwort auf Mein Konto",
+    "session_timeout": "Wegen Untätigkeit abgemeldet"
+} %}
+<h1>Sicherheitsprotokoll</h1>
+
+<style>
+.protokoll-kennung { display: block; font-size: 0.8rem; }
+</style>
 
 <section class="card">
     <form method="get" action="/security-events" class="grid grid-4">
         <div>
-            <label for="user_id">User ID</label>
-            <input id="user_id" name="user_id" type="number" value="{{ filter_user_id or '' }}">
-        </div>
-        <div>
-            <label for="username">Username</label>
+            <label for="username">Benutzername</label>
             <input id="username" name="username" type="text" value="{{ filter_username }}">
         </div>
         <div>
-            <label for="event_type">Event Type</label>
-            <input id="event_type" name="event_type" type="text" value="{{ filter_event_type }}">
+            <label for="user_id">Benutzer-Nummer</label>
+            <input id="user_id" name="user_id" type="number" value="{{ filter_user_id or '' }}">
         </div>
         <div>
-            <label for="ip_address">IP</label>
+            <label for="event_type">Ereignis</label>
+            <input id="event_type" name="event_type" type="text" list="ereignisliste" value="{{ filter_event_type }}" placeholder="z.B. login_failed">
+            <datalist id="ereignisliste">
+                {% for kennung, wort in ereignisse.items() %}
+                <option value="{{ kennung }}">{{ wort }}</option>
+                {% endfor %}
+            </datalist>
+        </div>
+        <div>
+            <label for="ip_address">IP-Adresse</label>
             <input id="ip_address" name="ip_address" type="text" value="{{ filter_ip }}">
         </div>
         <div>
-            <label for="limit">Limit</label>
+            <label for="limit">Höchstens so viele Einträge</label>
             <input id="limit" name="limit" type="number" min="1" max="2000" value="{{ limit }}">
         </div>
         <div class="align-end">
@@ -35,30 +50,27 @@
         <thead>
             <tr>
                 <th>Zeit</th>
-                <th>Typ</th>
-                <th>User ID</th>
-                <th>Username</th>
-                <th>IP</th>
+                <th>Ereignis</th>
+                <th>Benutzer</th>
+                <th>IP-Adresse</th>
                 <th>Details</th>
             </tr>
         </thead>
         <tbody>
             {% for entry in entries %}
             <tr>
-                <td>{{ entry.created_at or "-" }}</td>
-                <td>{{ entry.event_type }}</td>
-                <td>{{ entry.user_id or "-" }}</td>
-                <td>{{ entry.username or "-" }}</td>
+                <td>{{ entry.created_at|zeitpunkt }}</td>
+                <td>{% if entry.event_type in ereignisse %}{{ ereignisse[entry.event_type] }} <code class="muted protokoll-kennung">{{ entry.event_type }}</code>{% else %}{{ entry.event_type }}{% endif %}</td>
+                <td>{{ entry.username or "-" }}{% if entry.user_id %} (Nr. {{ entry.user_id }}){% endif %}</td>
                 <td>{{ entry.ip_address or "-" }}</td>
                 <td>{{ entry.details or "-" }}</td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="6">Keine Security Events vorhanden.</td>
+                <td colspan="5">Keine Einträge. Lockere den Filter, um mehr zu sehen.</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
 </section>
 {% endblock %}
-

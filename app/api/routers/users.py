@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from app.core.constants import UserRole
+from app.core.constants import ROLE_LABELS, UserRole
 from app.db.session import get_db
 from app.services import anmeldung_service, audit_service, user_service
 from app.services.auth_service import get_current_user_from_session
@@ -24,7 +24,7 @@ def _require_super_admin(
     if current_user.role != UserRole.SUPER_ADMIN.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Nur Super Admin darf Benutzer verwalten.",
+            detail="Benutzer darf nur ein Super Admin verwalten.",
         )
     return current_user
 
@@ -45,7 +45,7 @@ def users_page(
         build_context(
             request,
             current_user=current_user,
-            page_title="Benutzerverwaltung",
+            page_title="Benutzer",
             users=users,
             available_roles=[role.value for role in UserRole],
         ),
@@ -103,7 +103,7 @@ def deactivate_user_action(
         push_flash(request, "Benutzer nicht gefunden.", "error")
         return RedirectResponse(url="/users", status_code=303)
     if target_user.id == current_user.id:
-        push_flash(request, "Der eigene Benutzer kann nicht deaktiviert werden.", "error")
+        push_flash(request, "Dich selbst kannst du nicht deaktivieren.", "error")
         return RedirectResponse(url="/users", status_code=303)
     if (
         target_user.role == UserRole.SUPER_ADMIN.value
@@ -172,7 +172,7 @@ def update_role_action(
     )
     push_flash(
         request,
-        f"Rolle von '{target_user.username}' auf '{target_user.role}' gesetzt.",
+        f"{target_user.username} hat jetzt die Rolle {ROLE_LABELS.get(target_user.role, target_user.role)}.",
         "success",
     )
     return RedirectResponse(url="/users", status_code=303)
@@ -232,7 +232,7 @@ def delete_user_action(
         push_flash(request, "Benutzer nicht gefunden.", "error")
         return RedirectResponse(url="/users", status_code=303)
     if target_user.id == current_user.id:
-        push_flash(request, "Der eigene Benutzer kann nicht geloescht werden.", "error")
+        push_flash(request, "Dich selbst kannst du nicht löschen.", "error")
         return RedirectResponse(url="/users", status_code=303)
     if (
         target_user.role == UserRole.SUPER_ADMIN.value
@@ -241,7 +241,7 @@ def delete_user_action(
     ):
         push_flash(
             request,
-            "Der letzte aktive Super Admin kann nicht geloescht werden.",
+            "Der letzte aktive Super Admin kann nicht gelöscht werden.",
             "error",
         )
         return RedirectResponse(url="/users", status_code=303)
@@ -254,7 +254,7 @@ def delete_user_action(
         user_id=current_user.id,
         details=f"target_user={deleted_username}",
     )
-    push_flash(request, f"Benutzer '{deleted_username}' geloescht.", "success")
+    push_flash(request, f"Benutzer '{deleted_username}' gelöscht.", "success")
     return RedirectResponse(url="/users", status_code=303)
 
 

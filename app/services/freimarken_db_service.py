@@ -138,7 +138,7 @@ def lies_zugang(server: Server) -> Zugang:
         geladen = yaml.safe_load(roh) or {}
     except yaml.YAMLError as fehler:
         raise FreimarkenDbFehler(
-            "Die config.yml dieses Servers ist zurzeit kein gueltiges YAML. Solange das "
+            "Die config.yml dieses Servers ist zurzeit kein gültiges YAML. Solange das "
             "so ist, lassen sich die Spieldaten nicht lesen.") from fehler
 
     abschnitt = (geladen or {}).get("datenbank") or {}
@@ -152,7 +152,7 @@ def lies_zugang(server: Server) -> Zugang:
     if not url:
         raise FreimarkenDbFehler(
             "Dieser Server speichert nichts: datenbank.url in der config.yml ist leer. "
-            "Parzellen und Guthaben gelten dann nur bis zum naechsten Neustart, und es "
+            "Parzellen und Guthaben gelten dann nur bis zum nächsten Neustart, und es "
             "gibt keine Spieldaten zu zeigen.")
 
     treffer = MUSTER_URL.match(url)
@@ -274,8 +274,8 @@ def frage(server: Server, sql: str, werte: dict[str, Any] | None = None,
     gesaeubert = sql.strip()
     if not gesaeubert.lower().startswith("select"):
         raise FreimarkenDbFehler(
-            "Dieser Zugang liest nur. Eine Aenderung an den Spieldaten laeuft ueber das "
-            "Plugin und nicht ueber die Datenbank.")
+            "Dieser Zugang liest nur. Eine Änderung an den Spieldaten läuft über das "
+            "Plugin und nicht über die Datenbank.")
 
     zugang = _zugang_fuer(server)
     engine = _engine(zugang)

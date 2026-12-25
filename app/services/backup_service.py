@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.models.backup import Backup
 from app.models.restore_history import RestoreHistory
 from app.models.server import Server
-from app.services import audit_service, datenbanksicherung_service
+from app.services import audit_service, benachrichtigung_service, datenbanksicherung_service
 from app.services.app_setting_service import get_backup_storage_root
 from app.services.log_maske import geschwaerzter_dateistrom, ist_archiv, ist_protokolldatei
 from app.services.process_service import is_running, send_console_command, start_server, stop_server
@@ -48,7 +48,7 @@ def _freier_zip_pfad(db: Session, ordner: Path, name: str) -> Path:
         belegt = db.scalar(select(Backup.id).where(Backup.storage_path == str(pfad)))
         if not pfad.exists() and belegt is None:
             return pfad
-    raise ValueError("Kein freier Dateiname fuer dieses Backup - bitte anderen Namen waehlen.")
+    raise ValueError("Kein freier Dateiname für dieses Backup - bitte anderen Namen wählen.")
 
 
 def _kein_hintergrundlauf(server_id: int) -> None:
@@ -56,7 +56,7 @@ def _kein_hintergrundlauf(server_id: int) -> None:
     from app.services import backup_auftrag_service
 
     if backup_auftrag_service.laeuft(server_id):
-        raise ValueError("Es laeuft gerade eine Sicherung dieses Servers - bitte "
+        raise ValueError("Es läuft gerade eine Sicherung dieses Servers - bitte "
                          "warten, bis sie fertig ist.")
 
 
@@ -321,10 +321,10 @@ def create_backup(
     bisher."""
     scope = backup_scope.strip().lower() if backup_scope else "full"
     if scope not in _BACKUP_SCOPES:
-        raise ValueError("Ungueltiger Backup-Scope. Erlaubt: full/world/config.")
+        raise ValueError("Ungültiger Backup-Scope. Erlaubt: full/world/config.")
     action = pre_action.strip().lower() if pre_action else "none"
     if action not in _PRE_ACTIONS:
-        raise ValueError("Ungueltige Backup-Pre-Action. Erlaubt: none/save_all/stop_start.")
+        raise ValueError("Ungültige Backup-Pre-Action. Erlaubt: none/save_all/stop_start.")
 
     base = _server_base(server)
     from app.services import modpack_update_service
@@ -386,7 +386,7 @@ def create_backup(
         if target_dir.is_relative_to(base):
             files = [f for f in files if not f.is_relative_to(target_dir)]
         if not files:
-            raise ValueError("Keine Dateien fuer dieses Backup gefunden.")
+            raise ValueError("Keine Dateien für dieses Backup gefunden.")
 
         # DER ABZUG DER PLUGIN-DATENBANK [26.11.2026]. Sie liegt nicht im
         # Serverordner, und darum lag sie bis heute in keiner Sicherung.
@@ -444,7 +444,7 @@ def create_backup(
             if wegwerf is not None:
                 shutil.rmtree(wegwerf, ignore_errors=True)
         if written_files <= 0:
-            raise ValueError("Keine lesbaren Dateien fuer dieses Backup gefunden.")
+            raise ValueError("Keine lesbaren Dateien für dieses Backup gefunden.")
 
         backup.uebersprungen = skipped_files      # nur im Speicher, fuer den Aufrufer
         backup.size_bytes = size_bytes
@@ -481,6 +481,9 @@ def create_backup(
 
             logging.getLogger(__name__).exception(
                 "Aufbewahrung nach Sicherung %s fehlgeschlagen", backup.id)
+        benachrichtigung_service.melde_ereignis(
+            db, "backup_fertig", "Backup fertig: " + server.name,
+            f"{backup.backup_name}, {size_bytes / 1048576:.0f} MB.")
         return backup
     except BackupAbgebrochen:
         # Abgebrochen ist kein Fehler: Die halbe ZIP kommt weg (sie ist nach dem
@@ -515,7 +518,13 @@ def create_backup(
         backup.size_bytes = None
         db.add(backup)
         db.commit()
-        raise ValueError(f"Backup fehlgeschlagen: {exc}") from exc
+        # Ohne den Grund: Er kann Pfade nennen, und ntfy ist ein fremder Dienst.
+        benachrichtigung_service.melde_ereignis(
+            db, "backup_fehler", "Backup fehlgeschlagen: " + server.name,
+            f"{backup.backup_name} wurde nicht fertig. Der Grund steht im Manager unter Backups.")
+        fehler = ValueError(f"Backup fehlgeschlagen: {exc}")
+        fehler.gemeldet = True      # der Zeitplan meldet sonst selbst (schedule_service)
+        raise fehler from exc
     finally:
         with _SCHREIBT_SCHLOSS:
             _SCHREIBT.discard(register_id)
@@ -614,7 +623,7 @@ def restore_backup(
 
     was_running = is_running(server.id)
     if was_running and not stop_if_running:
-        raise ValueError("Server laeuft noch. Fuer Restore muss der Server gestoppt sein.")
+        raise ValueError("Server läuft noch. Für Restore muss der Server gestoppt sein.")
 
     restore_row = RestoreHistory(
         server_id=server.id,
@@ -669,7 +678,7 @@ def restore_backup(
             befehl = datenbanksicherung_service.einspielbefehl(str(liegt))
             restore_row.notes = ((notes or "")
                                  + " | Die Plugin-Datenbank wurde NICHT eingespielt"
-                                   " - sie gehoert allen Servern gemeinsam. Der"
+                                   " - sie gehört allen Servern gemeinsam. Der"
                                    " Abzug liegt in "
                                  + datenbanksicherung_service.NAME_IM_ARCHIV
                                  + (". Einspielen mit: " + befehl

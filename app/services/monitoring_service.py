@@ -199,9 +199,9 @@ def pruefe_einstellungen(tps_an: Any, tps_minuten: Any, schwelle: Any,
         try:
             zahl = typ(float(text)) if typ is int else typ(text)
         except ValueError:
-            raise ValueError(f"{name}: keine gueltige Zahl.") from None
+            raise ValueError(f"{name}: keine gültige Zahl.") from None
         if isinstance(zahl, float) and not math.isfinite(zahl):
-            raise ValueError(f"{name}: keine gueltige Zahl.")
+            raise ValueError(f"{name}: keine gültige Zahl.")
         return zahl
 
     werte = {
@@ -431,7 +431,7 @@ def bericht_text(*, dauer_s: int, schwelle: float, tps_min: float | None,
         hinweise.append("Der Rechner selbst ist ausgelastet - andere Prozesse oder Server"
                         " bremsen mit.")
     if ram_limit_mb and ram_max is not None and ram_max >= 0.9 * ram_limit_mb:
-        hinweise.append("Der RAM steht nahe am eingestellten Hoechstwert - vermutlich bremst"
+        hinweise.append("Der RAM steht nahe am eingestellten Höchstwert - vermutlich bremst"
                         " die Speicherbereinigung (Garbage Collection).")
     if host_ram is not None and host_ram >= 92:
         hinweise.append("Der Arbeitsspeicher des Rechners ist fast voll - es wird"
@@ -440,7 +440,7 @@ def bericht_text(*, dauer_s: int, schwelle: float, tps_min: float | None,
         hinweise.append("Lag ohne Spieler: eher Farmen, geladene Chunks oder ein Plugin"
                         " (Profiler wie spark zeigt die Ursache).")
     if mspt is not None and mspt > 50 and not hinweise:
-        hinweise.append("Ein Tick dauert laenger als 50 ms - die Ursache liegt im Spiel"
+        hinweise.append("Ein Tick dauert länger als 50 ms - die Ursache liegt im Spiel"
                         " (Entities, Redstone, Plugins); ein Profiler wie spark zeigt sie.")
     if hinweise:
         teile.append("Hinweis: " + " ".join(hinweise))
@@ -575,6 +575,20 @@ def _planer_lauf() -> None:
         print(f"[monitoring] Takt gescheitert: {exc}")
 
 
+def _melde_lag(server_id: int, tps: float) -> None:
+    """Eine Meldung je Lag-Phase, nicht je Messung."""
+    from app.db.session import SessionLocal
+    from app.models.server import Server
+    from app.services import benachrichtigung_service
+
+    with SessionLocal() as db:
+        server = db.get(Server, server_id)
+        name = server.name if server is not None else "Server"
+        benachrichtigung_service.melde_ereignis(
+            db, "lag", "Server ruckelt: " + name,
+            f"{name} läuft nur noch mit {tps:.0f} von 20 TPS.")
+
+
 def takt(jetzt: float | None = None) -> int:
     """Eine Messrunde. Gibt die Zahl der gespeicherten Messwerte zurueck.
 
@@ -628,8 +642,11 @@ def takt(jetzt: float | None = None) -> int:
                                tps=tps, mspt=mspt)
             gespeichert += 1
             if tps_lag is not None:
-                pruefe_lag(server_id, float(tps_lag), ts, einstellungen,
-                           ram_limit_mb=ram_limit)
+                vorher = (_LAG.get(server_id) or {}).get("bericht")
+                bericht = pruefe_lag(server_id, float(tps_lag), ts, einstellungen,
+                                     ram_limit_mb=ram_limit)
+                if bericht is not None and vorher is None:
+                    _melde_lag(server_id, float(tps_lag))
             else:
                 _schliesse_ohne_werte(server_id, ts, einstellungen,
                                       bool(tps_befehle(server_type)))

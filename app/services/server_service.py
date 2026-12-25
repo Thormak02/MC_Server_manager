@@ -6,7 +6,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.constants import DEFAULT_SERVER_STATUS, UserRole
+from app.core.constants import DEFAULT_SERVER_STATUS, SERVER_STATUS_TEXT, UserRole
 from app.models.installed_content import InstalledContent
 from app.models.scheduled_job import ScheduledJob
 from app.models.server import Server
@@ -533,7 +533,7 @@ def _perform_duplicate(db: Session, source_id: int, clone_id: int, user_id: int 
             # Erneut sicherstellen, dass die Quelle nicht (wieder) laeuft - sonst waeren die
             # Welt-Dateien gesperrt/inkonsistent (die Vorabpruefung deckt nur den Klick-Moment ab).
             if is_running(source_id):
-                raise ValueError("Quell-Server wurde waehrend des Kopierens gestartet - Abbruch.")
+                raise ValueError("Quell-Server wurde während des Kopierens gestartet - Abbruch.")
             # Gesamtgroesse einmal bestimmen: fuer Speicher-Check UND Fortschrittsanzeige.
             total_bytes = 0
             try:
@@ -541,7 +541,7 @@ def _perform_duplicate(db: Session, source_id: int, clone_id: int, user_id: int 
                 free = shutil.disk_usage(str(Path(clone_base).parent)).free
                 if total_bytes and free < total_bytes + (256 * 1024 * 1024):
                     raise ValueError(
-                        f"Nicht genug freier Speicher (benoetigt ~{total_bytes // (1024 * 1024)} MB, "
+                        f"Nicht genug freier Speicher (benötigt ~{total_bytes // (1024 * 1024)} MB, "
                         f"frei ~{free // (1024 * 1024)} MB)."
                     )
             except ValueError:
@@ -581,7 +581,7 @@ def _perform_duplicate(db: Session, source_id: int, clone_id: int, user_id: int 
             )
 
             report_progress(clone_id, active=True, stage="duplicate", percent=99,
-                            message="Inhalte, Rechte & Tasks werden uebernommen ...")
+                            message="Inhalte, Rechte & Tasks werden übernommen ...")
             _copy_server_relations(db, source_id, clone_id)
             try:
                 sync_server_settings_to_files(clone)   # schreibt server-port = neuer Port
@@ -595,7 +595,7 @@ def _perform_duplicate(db: Session, source_id: int, clone_id: int, user_id: int 
 
             done_msg = "Kopie abgeschlossen."
             if skipped:
-                done_msg += f" {len(skipped)} gesperrte Datei(en) uebersprungen."
+                done_msg += f" {len(skipped)} gesperrte Datei(en) übersprungen."
             report_progress(clone_id, active=False, stage="stopped", percent=100, message=done_msg)
             audit_service.log_action(
                 db, action="server.duplicate", user_id=user_id, server_id=clone_id,
@@ -648,7 +648,7 @@ def duplicate_server(db: Session, source: Server, user_id: int | None, *,
     # Der Klon truege plugins/Freimarken und waere ein zweiter Freimarken-Server auf
     # derselben Datenbank - den gibt es nicht (pruefe_freimarken_frei).
     if source.freimarken_enabled:
-        raise ValueError("Der Freimarken-Server laesst sich nicht duplizieren - es gibt genau "
+        raise ValueError("Der Freimarken-Server lässt sich nicht duplizieren - es gibt genau "
                          "einen. Zum Aufheben eines Standes nimm ein Backup.")
     if (source.status or "").strip().lower() == "provisioning":
         raise ValueError("Dieser Server wird gerade erstellt/kopiert - bitte warten.")
@@ -656,7 +656,7 @@ def duplicate_server(db: Session, source: Server, user_id: int | None, *,
         raise ValueError("Bitte den Server zuerst stoppen, bevor du ihn duplizierst.")
     if is_active_duplication_source(source.id):
         raise ValueError("An den Dateien dieses Servers wird gerade gearbeitet (eine Kopie "
-                         "oder eine Uebernahme laeuft) - bitte warten.")
+                         "oder eine Übernahme läuft) - bitte warten.")
     from app.services import modpack_update_service
 
     modpack_update_service.raeume_vor_dem_start(db, source)
@@ -816,7 +816,7 @@ def validate_max_players(value: str | int | None) -> int | None:
         raise ValueError("Die maximale Spielerzahl darf nicht negativ sein.")
     if value > MAX_PLAYERS_LIMIT:
         raise ValueError(
-            f"Die maximale Spielerzahl darf hoechstens {MAX_PLAYERS_LIMIT} betragen."
+            f"Die maximale Spielerzahl darf höchstens {MAX_PLAYERS_LIMIT} betragen."
         )
     return value
 
@@ -1068,22 +1068,27 @@ _PENDING_STATUSES = {
 }
 
 
-def server_status_view(server: Server) -> dict[str, str]:
-    """Anzeige-Status + Farb-Key fuer die UI.
+def server_status_view(server: Server) -> dict[str, object]:
+    """Anzeige-Status, Farb-Key, Text und moegliche Aktionen fuer die UI.
 
-    color: online (gruen), pending (orange), sleeping (lila), offline (rot).
+    color: online (gruen), pending (orange), sleeping (lila), offline (grau), fehler (rot).
     Ein Sleep-Server im Zustand 'stopped' wird als 'sleeping' angezeigt.
+    kann: was die Oberflaeche jetzt anbietet - die Routen pruefen unabhaengig davon.
     """
     status = server.status or "stopped"
+    schlaf = bool(getattr(server, "sleep_enabled", False))
     if status == "running":
-        return {"status": "running", "color": "online"}
-    if status in _PENDING_STATUSES:
-        return {"status": status, "color": "pending"}
-    if getattr(server, "sleep_enabled", False) and status == "stopped":
-        return {"status": "sleeping", "color": "sleeping"}
-    if status in {"crashed", "error"}:
-        return {"status": status, "color": "offline"}
-    return {"status": status, "color": "offline"}
+        color, kann = "online", ["stop", "restart"] + (["sleep"] if schlaf else [])
+    elif status in _PENDING_STATUSES:
+        # Aus einem haengenden Start, Neustart oder Stopp muss ein Weg hinausfuehren.
+        color = "pending"
+        kann = ["stop"] if status in {"starting", "restarting", "stopping"} else []
+    elif schlaf and status == "stopped":
+        status, color, kann = "sleeping", "sleeping", ["start"]
+    else:
+        color, kann = "fehler" if status in {"crashed", "error"} else "offline", ["start"]
+    return {"status": status, "color": color, "kann": kann,
+            "text": SERVER_STATUS_TEXT.get(status, status)}
 
 
 _SLEEP_DELAY_UNITS: list[tuple[str, int]] = [
@@ -1168,7 +1173,7 @@ def cleanup_velocity_leftovers(server: Server) -> list[str]:
             was_backend = True
             _upsert_server_property(server, "online-mode", "true")
             _upsert_server_property(server, "server-ip", "")
-            notes.append("Velocity-Rest entfernt: online-mode=true, oeffentlicher Bind.")
+            notes.append("Velocity-Rest entfernt: online-mode=true, öffentlicher Bind.")
 
     # legacy-Rest: spigot.yml bungeecord=true wieder abschalten (sonst bricht ein nun
     # eigenstaendiger Server die Auth - bungeecord=true erwartet einen Proxy davor).
@@ -1262,7 +1267,7 @@ def apply_velocity_backend_forwarding(server: Server, secret: str, *, mode: str 
     if not base_path.exists():
         return notes
     if not (secret or "").strip():
-        notes.append("Velocity-Forwarding uebersprungen: kein Secret.")
+        notes.append("Velocity-Forwarding übersprungen: kein Secret.")
         return notes
 
     # SICHERHEIT: ZUERST das Modern-Forwarding in paper-global.yml schreiben (und nur bei
@@ -1314,7 +1319,7 @@ def apply_velocity_backend_forwarding(server: Server, secret: str, *, mode: str 
         _upsert_server_property(server, "online-mode", "true")
         notes.append(
             "Velocity-Forwarding NICHT geschrieben -> online-mode=true erzwungen (Sicherheit). "
-            "Backend laeuft erst hinter dem Proxy, wenn paper-global.yml schreibbar ist."
+            "Backend läuft erst hinter dem Proxy, wenn paper-global.yml schreibbar ist."
         )
     return notes
 
@@ -1507,7 +1512,7 @@ def prepare_ports_before_start(db: Session, server: Server) -> list[str]:
         # oeffentliche Port ist spielerseitig -> nicht stillschweigend verschieben.
         warnings.append(
             f"Port {server.port} ist der {front_label} und kann nicht gebunden werden. "
-            "Bitte einen anderen Port setzen oder den Server ueber das Netzwerk erreichbar machen."
+            "Bitte einen anderen Port setzen oder den Server über das Netzwerk erreichbar machen."
         )
 
     warnings.extend(sync_server_settings_to_files(server, network_mode=mode))
@@ -1566,11 +1571,11 @@ def rename_server(
         raise ValueError("Der Servername darf nicht leer sein.")
     if len(bereinigt) > MAX_SERVER_NAME_LENGTH:
         raise ValueError(
-            f"Der Servername darf hoechstens {MAX_SERVER_NAME_LENGTH} Zeichen lang sein "
+            f"Der Servername darf höchstens {MAX_SERVER_NAME_LENGTH} Zeichen lang sein "
             f"(aktuell {len(bereinigt)})."
         )
     if bereinigt == server.name:
-        return False, "Der Name ist unveraendert."
+        return False, "Der Name ist unverändert."
 
     alter_name = server.name
 
@@ -1616,7 +1621,7 @@ def rename_server(
 
     meldung = f"Server umbenannt: '{alter_name}' -> '{bereinigt}'."
 
-    # Den neuen Namen in die Lobby-Menues tragen. Der Name steht in der config.yml
+    # Den neuen Namen in die Lobby-Menüs tragen. Der Name steht in der config.yml
     # JEDES ANDEREN Gateway-Bukkit-Servers (als Menue-Eintrag), nicht in der eigenen -
     # deshalb ein Sync ueber alle, nicht nur ueber diesen Server.
     try:
@@ -1624,16 +1629,16 @@ def rename_server(
 
         ok, detail = lobby_service.sync_lobby_plugin(db)
         if ok:
-            meldung += f" Lobby-Menues aktualisiert: {detail}"
+            meldung += f" Lobby-Menüs aktualisiert: {detail}"
         else:
             meldung += (
-                f" Hinweis: Lobby-Menues nicht vollstaendig aktualisiert ({detail}) - "
-                "der alte Name kann dort bis zum naechsten Lobby-Start stehen bleiben."
+                f" Hinweis: Lobby-Menüs nicht vollständig aktualisiert ({detail}) - "
+                "der alte Name kann dort bis zum nächsten Lobby-Start stehen bleiben."
             )
     except Exception as exc:  # noqa: BLE001 - Umbenennen selbst ist schon committet
         meldung += (
-            f" Hinweis: Lobby-Menues nicht aktualisiert ({exc}) - der alte Name kann "
-            "dort bis zum naechsten Lobby-Start stehen bleiben."
+            f" Hinweis: Lobby-Menüs nicht aktualisiert ({exc}) - der alte Name kann "
+            "dort bis zum nächsten Lobby-Start stehen bleiben."
         )
 
     return True, meldung
@@ -1715,7 +1720,7 @@ def update_server_settings(
         front_port = active_front_port(db)
         if not server.port:
             warnings.append(
-                "Sleep-Modus benoetigt einen festen Port - bitte Port setzen."
+                "Sleep-Modus benötigt einen festen Port - bitte Port setzen."
             )
             server.sleep_enabled = False
         elif (
@@ -1740,8 +1745,8 @@ def update_server_settings(
         }:
             warnings.append(
                 "Sleep-Modus aktiviert: bitte den Server neu starten, damit er "
-                "auf den internen Port wechselt und der Proxy den oeffentlichen "
-                "Port uebernehmen kann."
+                "auf den internen Port wechselt und der Proxy den öffentlichen "
+                "Port übernehmen kann."
             )
 
     # --- Gateway-Routing (Hostname-Alias, jeder Typ/jede Version) ---
@@ -1755,14 +1760,14 @@ def update_server_settings(
             server.gateway_enabled = False
         elif not is_valid_gateway_hostname(normalized_alias):
             warnings.append(
-                f"Ungueltiger Alias '{normalized_alias}' - erlaubt sind nur "
+                f"Ungültiger Alias '{normalized_alias}' - erlaubt sind nur "
                 "Kleinbuchstaben, Ziffern, '-' und '.'."
             )
             server.gateway_enabled = False
         elif gateway_hostname_taken(db, normalized_alias, exclude_server_id=server.id):
             warnings.append(
                 f"Der Alias '{normalized_alias}' ist bereits vergeben - bitte einen "
-                "anderen waehlen."
+                "anderen wählen."
             )
             server.gateway_enabled = False
         else:

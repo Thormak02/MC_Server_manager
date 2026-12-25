@@ -46,36 +46,36 @@ class KiAnfrage:
     """Systemauftrag: legt die Rolle fest und damit die Themen-Sperre."""
 
     nachrichten: list[dict]
-    """[{"rolle": "nutzer"|"assistent", "inhalt": "..."}], aelteste zuerst."""
+    """[{"rolle": "nutzer"|"assistent", "inhalt": "..."}], älteste zuerst."""
 
     modell: str
     max_tokens: int = 2048
     temperatur: float | None = None
     werkzeuge: list[dict] = field(default_factory=list)
-    """Werkzeugbeschreibungen fuer den Agenten. Leer = reine Textantwort."""
+    """Werkzeugbeschreibungen für den Agenten. Leer = reine Textantwort."""
 
     werkzeugzwang: str | None = None
     """Name eines Werkzeugs, das das Modell benutzen MUSS.
 
     Ohne Zwang entscheidet das Modell selbst und antwortet oft in Prosa. Wo die Antwort
-    weiterverarbeitet wird - etwa Konfigurationsvorschlaege, die in ein Formular wandern -
-    muss sie strukturiert sein, sonst muesste man Prosa parsen und raten."""
+    weiterverarbeitet wird - etwa Konfigurationsvorschläge, die in ein Formular wandern -
+    muss sie strukturiert sein, sonst müsste man Prosa parsen und raten."""
 
     wissen: str = ""
-    """Ein grosser, fester Wissensblock fuer ``system`` (Spieler-Auskunft). Gesetzt geht
+    """Ein grosser, fester Wissensblock für ``system`` (Spieler-Auskunft). Gesetzt geht
     ``system`` als Blockliste hinaus, mit der Cache-Marke am Wissen. Leer: wie bisher."""
 
     cache_ttl: str = "1h"
     """Lebensdauer des Cache-Eintrags am Wissen. 1 h, weil sich die Fragen auf den Abend
-    ballen und Luecken ueber fuenf Minuten haeufig sind (Entwurf Abschnitt 3)."""
+    ballen und Lücken über fünf Minuten häufig sind (Entwurf Abschnitt 3)."""
 
     effort: str | None = None
     """``output_config.effort``. None: nicht gesendet (wie bisher). Die Spieler-Auskunft
-    sendet es IMMER ausdruecklich - die Vorgabe der Modelle ist nicht ueberall dieselbe."""
+    sendet es IMMER ausdrücklich - die Vorgabe der Modelle ist nicht überall dieselbe."""
 
     ausgabeschema: dict | None = None
-    """JSON-Schema fuer ``output_config.format`` (strukturierte Ausgabe). Ersetzt die
-    Vorbefuellung des Assistenten, die die 5.5-Modelle mit einem Fehler 400 abweisen."""
+    """JSON-Schema für ``output_config.format`` (strukturierte Ausgabe). Ersetzt die
+    Vorbefüllung des Assistenten, die die 5.5-Modelle mit einem Fehler 400 abweisen."""
 
 
 @dataclass
@@ -85,29 +85,29 @@ class KiAntwort:
     tokens_ein: int
     tokens_aus: int
     werkzeug_aufrufe: list[dict] = field(default_factory=list)
-    """[{"name": ..., "eingabe": {...}, "id": ...}] - was die KI TUN will. Ausgefuehrt
-    wird erst nach Bestaetigung durch den Nutzer; siehe ai_service."""
+    """[{"name": ..., "eingabe": {...}, "id": ...}] - was die KI TUN will. Ausgeführt
+    wird erst nach Bestätigung durch den Nutzer; siehe ai_service."""
 
     abbruchgrund: str = ""
     """Warum die Antwort endete: "ende", "laenge", "werkzeug" - "laenge" heisst
     abgeschnitten, das muss der Nutzer erfahren."""
 
     bloecke: list[dict] = field(default_factory=list)
-    """Die Inhaltsbloecke der Antwort UNVERAENDERT, samt Denkbloecken.
+    """Die Inhaltsblöcke der Antwort UNVERAENDERT, samt Denkblöcken.
 
-    Gebraucht von der Agenten-Schleife: Spielt sie einen Werkzeugaufruf zurueck, muss der
-    Assistenten-Zug so zurueckgehen, wie er kam. Opus 5.5 denkt immer mit, und ein
-    Denkblock, der fehlt oder veraendert wurde, bricht die Runde."""
+    Gebraucht von der Agenten-Schleife: Spielt sie einen Werkzeugaufruf zurück, muss der
+    Assistenten-Zug so zurückgehen, wie er kam. Opus 5.5 denkt immer mit, und ein
+    Denkblock, der fehlt oder verändert wurde, bricht die Runde."""
 
     cache_lesen: int = 0
     """``usage.cache_read_input_tokens`` - aus dem Cache gelesen (billig)."""
 
     cache_schreiben: int = 0
-    """In den Cache geschrieben mit 1 h Lebensdauer (oder ohne Aufschluesselung)."""
+    """In den Cache geschrieben mit 1 h Lebensdauer (oder ohne Aufschlüsselung)."""
 
     cache_schreiben_5m: int = 0
     """In den Cache geschrieben mit 5 min Lebensdauer - nur wenn ``usage.cache_creation``
-    es so aufschluesselt."""
+    es so aufschlüsselt."""
 
 
 # Name -> Angaben. cent_ein/cent_aus sind US-Cent je 1 Million Token.
@@ -130,7 +130,7 @@ MODELLE: dict[str, dict] = {
         "faktor_cache_schreiben_5m": 1.25,
     },
     "claude-haiku-5-5": {
-        "anbieter": "anthropic", "anzeige": "Haiku 5.5 (schnell, guenstig)",
+        "anbieter": "anthropic", "anzeige": "Haiku 5.5 (schnell, günstig)",
         "cent_ein": 10.0, "cent_aus": 50.0,
         "faktor_cache_lesen": 0.1, "faktor_cache_schreiben": 2.0,
         "faktor_cache_schreiben_5m": 1.25,
@@ -231,8 +231,8 @@ class AnthropicAnbieter:
     name = "anthropic"
     anzeige = "Anthropic (Claude)"
     schluessel_hinweis = ("Zu finden unter console.anthropic.com -> API Keys. Beginnt mit "
-                          "sk-ant-. Der Schluessel wird verschluesselt abgelegt und danach "
-                          "nur noch verkuerzt angezeigt.")
+                          "sk-ant-. Der Schlüssel wird verschlüsselt abgelegt und danach "
+                          "nur noch verkürzt angezeigt.")
     url = "https://api.anthropic.com/v1/messages"
     api_version = "2023-06-01"
 
@@ -257,7 +257,7 @@ class AnthropicAnbieter:
     def frage(self, anfrage: KiAnfrage, schluessel: str, *,
               zeitlimit: float = 600.0) -> KiAntwort:
         if not (schluessel or "").strip():
-            raise KiFehler("Es ist kein API-Schluessel hinterlegt.")
+            raise KiFehler("Es ist kein API-Schlüssel hinterlegt.")
 
         # Mit Wissen: zwei Bloecke, die Cache-Marke am zweiten. Alles bis zur Marke ist der
         # gemeinsame Praefix beider Kanaele; was je Frage wechselt, steht danach in
@@ -324,18 +324,18 @@ class AnthropicAnbieter:
         except Exception:  # noqa: BLE001
             meldung = ""
         if exc.code == 401:
-            return KiFehler("Der API-Schluessel wurde abgelehnt. Bitte in den Einstellungen "
-                            "pruefen.")
+            return KiFehler("Der API-Schlüssel wurde abgelehnt. Bitte in den Einstellungen "
+                            "prüfen.")
         if exc.code == 429:
             return KiUeberlastFehler(
                 "Der Anbieter hat die Anfrage wegen zu vieler Zugriffe abgewiesen. In einem "
                 "Moment erneut versuchen.")
         if exc.code == 400 and "credit" in meldung.lower():
             return KiUeberlastFehler(
-                "Das Guthaben beim Anbieter ist erschoepft. Der Monatsdeckel des Managers "
-                "ist davon unabhaengig - hier geht es um das Konto bei Anthropic.")
+                "Das Guthaben beim Anbieter ist erschöpft. Der Monatsdeckel des Managers "
+                "ist davon unabhängig - hier geht es um das Konto bei Anthropic.")
         if exc.code >= 500:
-            return KiUeberlastFehler(f"Der Anbieter meldet eine Stoerung ({exc.code}).")
+            return KiUeberlastFehler(f"Der Anbieter meldet eine Störung ({exc.code}).")
         return KiFehler(f"Anbieter-Fehler {exc.code}: {meldung or exc.reason}")
 
     def _auswerten(self, roh: dict, modell: str) -> KiAntwort:

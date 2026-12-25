@@ -275,7 +275,7 @@ def test_opus_ist_fuer_die_auskunft_gesperrt(client):
         meldungen = s.speichere(db, {"modell_spieler_assistent": "claude-opus-5-5",
                                      "modell_agent": "claude-sonnet-5-5"})
         werte = s.hole_einstellungen(db)
-        assert any("nicht waehlbar" in m for m in meldungen)
+        assert any("nicht wählbar" in m for m in meldungen)
         assert werte["modelle"]["spieler_assistent"] == "claude-haiku-5-5"
         assert werte["modelle"]["agent"] == "claude-sonnet-5-5"
         s.speichere(db, {"spieler_assistent_kanal_seite": True,

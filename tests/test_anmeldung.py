@@ -66,7 +66,7 @@ def _ist_drin(client) -> bool:
 
 
 def _hinweis(client, pfad="/login/code") -> str:
-    treffer = re.search(r'<div class="flash[^"]*">(.*?)</div>', client.get(pfad).text, re.S)
+    treffer = re.search(r'<div class="flash[^>]*>(.*?)</div>', client.get(pfad).text, re.S)
     return treffer.group(1) if treffer else ""
 
 

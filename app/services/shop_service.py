@@ -368,7 +368,7 @@ def gutschein_geheimnis(db: Session) -> bytes:
             klartext = ai_secret_service.entschluessele(zeile.value)
         except ai_secret_service.GeheimnisFehler as fehler:
             raise ShopFehler("Das Gutscheingeheimnis ist nicht lesbar: " + str(fehler)
-                             + " Neue Gutscheincodes gibt es erst, wenn das geklaert ist."
+                             + " Neue Gutscheincodes gibt es erst, wenn das geklärt ist."
                              ) from fehler
         return bytes.fromhex(klartext)
     neu = secrets.token_bytes(32)
@@ -415,7 +415,7 @@ def zerlege_rechte(roh: Any) -> list[str]:
         if knoten not in raus:
             raus.append(knoten)
     if len(" ".join(raus)) > 300:
-        raise ShopFehler("Die Rechte sind zusammen laenger als 300 Zeichen.")
+        raise ShopFehler("Die Rechte sind zusammen länger als 300 Zeichen.")
     return raus
 
 
@@ -433,15 +433,15 @@ def premium_welten(db: Session) -> set[str]:
 
     server = shop_server(db)
     if server is None:
-        raise ShopFehler("Ein Weltrecht (freimarken.welt.<welt>) laesst sich erst speichern, "
-                         "wenn ein Shop-Server gewaehlt ist - gegen die Welten in dessen "
-                         "config.yml wird es geprueft.")
+        raise ShopFehler("Ein Weltrecht (freimarken.welt.<welt>) lässt sich erst speichern, "
+                         "wenn ein Shop-Server gewählt ist - gegen die Welten in dessen "
+                         "config.yml wird es geprüft.")
     try:
         geladen = yaml.safe_load(freimarken_service.lies_datei(
             server, freimarken_service.PFAD_CONFIG)) or {}
     except (OSError, ValueError, yaml.YAMLError) as fehler:
         raise ShopFehler("Die config.yml des Shop-Servers " + server.name + " ist nicht "
-                         "lesbar - ein Weltrecht laesst sich so nicht pruefen.") from fehler
+                         "lesbar - ein Weltrecht lässt sich so nicht prüfen.") from fehler
     welten = geladen.get("welten") if isinstance(geladen, dict) else None
     raus: set[str] = set()
     for name, eintrag in (welten.items() if isinstance(welten, dict) else []):
@@ -537,7 +537,7 @@ def _text(werte: dict[str, Any], feld: str, laenge: int, wort: str, *,
     if not mehrzeilig and any(z in inhalt for z in "\r\n"):
         raise ShopFehler(wort + " ist eine Zeile.")
     if len(inhalt) > laenge:
-        raise ShopFehler(wort + " hat hoechstens " + str(laenge) + " Zeichen.")
+        raise ShopFehler(wort + " hat höchstens " + str(laenge) + " Zeichen.")
     return inhalt
 
 
@@ -622,7 +622,7 @@ def lies_impressum() -> str:
 def speichere_impressum(text: str) -> None:
     sauber = "\n".join(zeile.rstrip() for zeile in str(text or "").splitlines()).strip()
     if len(sauber) > IMPRESSUM_HOECHSTENS:
-        raise ShopFehler("Das Impressum hat hoechstens " + str(IMPRESSUM_HOECHSTENS)
+        raise ShopFehler("Das Impressum hat höchstens " + str(IMPRESSUM_HOECHSTENS)
                          + " Zeichen.")
     schreibe_impressum("seite", sauber)
 
@@ -662,7 +662,7 @@ def setze_qr(daten: bytes) -> None:
     if not daten:
         raise ShopFehler("Es kam keine Datei an.")
     if len(daten) > QR_HOECHSTENS:
-        raise ShopFehler("Das Bild ist groesser als " + str(QR_HOECHSTENS // 1024) + " KB.")
+        raise ShopFehler("Das Bild ist größer als " + str(QR_HOECHSTENS // 1024) + " KB.")
     if not ist_png(daten):
         raise ShopFehler("Nur PNG - die Datei beginnt nicht mit der PNG-Kennung.")
     stelle_einstellungen_sicher()
@@ -750,7 +750,7 @@ def rechtstexte(fassung: str, platzhalter: dict[str, Any]) -> list[tuple[str, st
         raise ShopFehler("Die Bestellung nennt die Fassung '" + name[:32] + "' der "
                          "Rechtstexte, und die gilt nicht: nicht in spielerseite/recht/"
                          "freigaben.json, oder eine Datei weicht vom Hash der Freigabe ab. "
-                         "Ohne sie geht keine Vertragsbestaetigung hinaus.")
+                         "Ohne sie geht keine Vertragsbestätigung hinaus.")
     ordner = RECHT_ORDNER / name
     raus = []
     for datei in RECHT_DATEIEN:
@@ -759,7 +759,7 @@ def rechtstexte(fassung: str, platzhalter: dict[str, Any]) -> list[tuple[str, st
             inhalt = pfad.read_text(encoding="utf-8")
         except OSError as fehler:
             raise ShopFehler("Der Rechtstext " + name + "/" + datei + " fehlt - ohne ihn "
-                             "geht keine Vertragsbestaetigung hinaus.") from fehler
+                             "geht keine Vertragsbestätigung hinaus.") from fehler
         raus.append((datei, setze_ein(inhalt, platzhalter)))
     return raus
 
@@ -797,7 +797,7 @@ def pruefe_artikel(werte: dict[str, Any], *,
     """
     artikel = str(werte.get("artikel") or "").strip()
     if not MUSTER_ARTIKEL.match(artikel):
-        raise ShopFehler("Die Artikelkennung besteht aus a-z, 0-9 und _ (hoechstens 32).")
+        raise ShopFehler("Die Artikelkennung besteht aus a-z, 0-9 und _ (höchstens 32).")
     art = str(werte.get("art") or "").strip()
     if art not in ARTEN:
         raise ShopFehler("Die Art ist goldmark, gutschein, mitgliedschaft oder kaffeekasse.")
@@ -1020,8 +1020,8 @@ def bestaetige_zahlung(db: Session, nummer: str, user_id: int) -> tuple[bool, st
     db.commit()
     if ergebnis.rowcount != 1:
         return False, ("Diese Bestellung ist schon bezahlt, storniert oder unbekannt - "
-                       "es hat sich nichts geaendert.")
-    return True, ("Zahlung bestaetigt. Der Takt sendet zuerst die Vertragsbestaetigung "
+                       "es hat sich nichts geändert.")
+    return True, ("Zahlung bestätigt. Der Takt sendet zuerst die Vertragsbestätigung "
                   "und schaltet danach frei.")
 
 
@@ -1045,10 +1045,10 @@ def storniere(db: Session, nummer: str, user_id: int) -> tuple[bool, str]:
         ).values(storniert_am=_jetzt(), storniert_von_user_id=int(user_id)))
         db.commit()
     if ergebnis.rowcount != 1:
-        return False, ("Diese Bestellung laesst sich nicht mehr stornieren: Die "
-                       "Vertragsbestaetigung ist hinaus, oder sie ist schon storniert.")
-    return True, ("Storniert. Der naechste Takt zeigt es auf der Spielerseite und schickt "
-                  "dem Kaeufer die Mail dazu.")
+        return False, ("Diese Bestellung lässt sich nicht mehr stornieren: Die "
+                       "Vertragsbestätigung ist hinaus, oder sie ist schon storniert.")
+    return True, ("Storniert. Der nächste Takt zeigt es auf der Spielerseite und schickt "
+                  "dem Käufer die Mail dazu.")
 
 
 def erneut_versuchen(db: Session, nummer: str,
@@ -1088,7 +1088,7 @@ def erneut_versuchen(db: Session, nummer: str,
     db.commit()
     if ergebnis.rowcount != 1:
         return False, "Diese Bestellung ist nicht angehalten."
-    return True, "Freigegeben - der naechste Takt versucht es erneut."
+    return True, "Freigegeben - der nächste Takt versucht es erneut."
 
 
 def entferne_gruss(db: Session, nummer: str) -> tuple[bool, str]:
@@ -1136,4 +1136,4 @@ def stornomail_erneut(db: Session, nummer: str) -> tuple[bool, str]:
     db.commit()
     if ergebnis.rowcount != 1:
         return False, "Die Stornomail dieser Bestellung ist nicht aufgegeben."
-    return True, "Freigegeben - der naechste Takt sendet die Stornomail erneut."
+    return True, "Freigegeben - der nächste Takt sendet die Stornomail erneut."

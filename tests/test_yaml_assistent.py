@@ -249,7 +249,7 @@ def test_fremde_aenderung_wird_bemerkt_und_nichts_geschrieben():
     with pytest.raises(ya.YamlAssistentFehler) as fehler:
         ya.schreibe(inzwischen, daten, payload["assistant_yaml_meta"])
 
-    assert "geaendert" in str(fehler.value)
+    assert "geändert" in str(fehler.value)
 
 
 def test_verschwundener_schluessel_wird_bemerkt():
@@ -522,8 +522,8 @@ def test_suche_zuruecksetzen_behaelt_die_geoeffnete_datei(client, tmp_path):
     antwort = client.get(f"/servers/{server_id}/files?file=spigot.yml&mode=raw"
                          f"&sort=name&dir=auf&q=yml")
 
-    assert "title=\"Suche zuruecksetzen\"" in antwort.text
-    treffer = [z for z in antwort.text.splitlines() if "Suche zuruecksetzen" in z
+    assert "title=\"Suche zurücksetzen\"" in antwort.text
+    treffer = [z for z in antwort.text.splitlines() if "Suche zurücksetzen" in z
                or "ghost" in z and "files?sort=" in z]
     assert any("file=spigot.yml" in z and "mode=raw" in z for z in treffer), treffer[:3]
 

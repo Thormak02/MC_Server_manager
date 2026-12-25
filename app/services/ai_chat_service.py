@@ -57,7 +57,7 @@ def _titel_aus(nachricht: str) -> str:
     """
     roh = " ".join((nachricht or "").split())
     if not roh:
-        return "Neues Gespraech"
+        return "Neues Gespräch"
     if len(roh) <= 60:
         return roh
     # An einer Wortgrenze abschneiden, nicht mitten im Wort.
@@ -70,7 +70,7 @@ def _chat_holen(db: Session, user: User, chat_id: int) -> AiChat:
     if chat is None or chat.user_id != getattr(user, "id", None):
         # Dieselbe Meldung fuer "gibt es nicht" und "gehoert jemand anderem" - sonst
         # verraet die Antwort, dass es dieses Gespraech gibt.
-        raise ChatFehler("Dieses Gespraech gibt es nicht.")
+        raise ChatFehler("Dieses Gespräch gibt es nicht.")
     return chat
 
 
@@ -146,7 +146,7 @@ def haenge_an(db: Session, *, chat: AiChat, rolle: str, inhalt: str,
         tokens_aus=max(0, int(tokens_aus or 0)))
     db.add(nachricht)
     chat.updated_at = datetime.now(timezone.utc)
-    if chat.titel in ("", "Neues Gespraech") and nachricht.rolle == "nutzer":
+    if chat.titel in ("", "Neues Gespraech", "Neues Gespräch") and nachricht.rolle == "nutzer":
         chat.titel = _titel_aus(inhalt)
     db.add(chat)
     db.commit()
