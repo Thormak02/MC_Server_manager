@@ -296,7 +296,7 @@ def test_ein_geaendertes_postfach_ist_nicht_mehr_bereit(client, monkeypatch):
         _postfach(db)
         meldung_service.setze_geheimnis(db, "smtp_kennwort", "pw-probe-12345")
         assert meldung_service.pruefe_mail(db)[0]
-    antwort = client.post("/shop/meldeweg", data={
+    antwort = client.post("/settings/postfach", data={
         "smtp_host": "anderer.beispiel.invalid", "smtp_port": "465", "smtp_verfahren": "ssl",
         "smtp_benutzer": "shop", "smtp_absender": sa.mailadresse("shop"),
         "an": sa.mailadresse("betreiber"), "ntfy_server": "https://ntfy.beispiel.invalid"},

@@ -574,9 +574,9 @@ def _waehrend_es_haengt(client, pfad, daten, dateien, gehalten, frei, zurueck):
     ("/shop/artikel", {"neu": "1", "artikel": "gold_99", "art": "goldmark", "name": "G",
                        "inhalt": "x", "preis": "5", "goldmark": "25", "aktiv": "1",
                        "reihenfolge": "90"}, None),
-    ("/shop/meldeweg", {"smtp_host": "smtp.anders.invalid", "smtp_port": "465",
+    ("/settings/postfach", {"smtp_host": "smtp.anders.invalid", "smtp_port": "465",
                         "smtp_verfahren": "ssl"}, None),
-    ("/shop/meldeweg/geheimnis", {"name": "smtp_kennwort", "wert": "neues-kennwort-1234"},
+    ("/settings/geheimnis", {"name": "smtp_kennwort", "wert": "neues-kennwort-1234"},
      None),
 ])
 def test_eine_haengende_seiten_db_haelt_die_anderen_seiten_nicht_an(
@@ -628,25 +628,25 @@ def test_ein_neues_smtp_kennwort_meldet_eine_gescheiterte_ruecknahme(client, sei
                                                                      monkeypatch):
     """Punkt 7: Laesst sich postfach_bereit nach einem neuen Kennwort nicht zuruecknehmen,
     hielte die Seite den Shop mit einem ungeprueften Kennwort offen. Das sagt die Meldung
-    - wie bei /shop/meldeweg. Gelingt es, steht nur 'Gespeichert'."""
+    - wie bei /settings/postfach. Gelingt es, steht nur 'Gespeichert'."""
     from app.services import spielerseite_db_service as sdb
 
     client.get("/shop")
-    client.post("/shop/meldeweg/geheimnis",
+    client.post("/settings/geheimnis",
                 data={"name": "smtp_kennwort", "wert": "erstes-kennwort-1234"},
                 follow_redirects=False)
     gut = client.get("/shop").text
-    assert "Gespeichert:" in gut and "liess sich nicht zurücknehmen" not in gut
+    assert "Gespeichert:" in gut and "ließ sich nicht zurücknehmen" not in gut
 
     def weg():
         raise sdb.SpielerseiteDbFehler("Probe: die Seiten-DB ist weg.")
 
     monkeypatch.setattr(sdb, "_engine_holen", weg)
-    client.post("/shop/meldeweg/geheimnis",
+    client.post("/settings/geheimnis",
                 data={"name": "smtp_kennwort", "wert": "zweites-kennwort-1234"},
                 follow_redirects=False)
     seite_text = client.get("/shop").text
-    assert ("Postfach bereit liess sich nicht zurücknehmen: Probe: die Seiten-DB ist weg."
+    assert ("Postfach bereit ließ sich nicht zurücknehmen: Probe: die Seiten-DB ist weg."
             in seite_text)
 
 

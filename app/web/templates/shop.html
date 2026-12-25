@@ -22,7 +22,7 @@
 <section class="card">
     <p class="transfer-warnung">{{ db_fehler }}</p>
     <p class="muted">Ohne die Datenbank der Spielerseite lassen sich Sortiment und
-        Einstellungen nicht zeigen. Das Postfach unten geht trotzdem.</p>
+        Einstellungen nicht zeigen.</p>
 </section>
 {% endif %}
 {% if gesaet %}
@@ -253,38 +253,21 @@
 
 <section class="card" id="postfach">
     <h2>Postfach</h2>
-    <p class="muted">Von hier gehen alle Mails hinaus: an Käufer und Spieler als „Die Freimarken“, an dich und
-        für die Anmeldung am Manager als „{{ mailname }}“. Das Kennwort liegt von Windows verschlüsselt und wird
-        nur verkürzt angezeigt.</p>
-    <form method="post" action="/shop/meldeweg" class="grid grid-4">
-        <div><label for="smtp_host">Postausgang (SMTP)</label><input id="smtp_host" name="smtp_host" value="{{ meldeweg.smtp_host }}"></div>
-        <div><label for="smtp_port">Port</label><input id="smtp_port" name="smtp_port" type="number" min="1" max="65535" value="{{ meldeweg.smtp_port }}"></div>
-        <div><label for="smtp_verfahren">Verschlüsselung</label>
-            <select id="smtp_verfahren" name="smtp_verfahren">
-                <option value="ssl" {% if meldeweg.smtp_verfahren == "ssl" %}selected{% endif %}>SSL (meist Port 465)</option>
-                <option value="starttls" {% if meldeweg.smtp_verfahren == "starttls" %}selected{% endif %}>STARTTLS (meist Port 587)</option>
-            </select>
-        </div>
-        <div><label for="smtp_benutzer">Benutzer</label><input id="smtp_benutzer" name="smtp_benutzer" value="{{ meldeweg.smtp_benutzer }}" autocomplete="off"></div>
-        <div><label for="smtp_absender">Mailadresse des Absenders</label><input id="smtp_absender" name="smtp_absender" value="{{ meldeweg.smtp_absender }}"></div>
-        <div class="align-end"><button type="submit">Postfach speichern</button></div>
-    </form>
+    {% if meldeweg.postfach_eingerichtet %}
+    <p>Käufer und Spieler bekommen ihre Mails von <strong>{{ meldeweg.smtp_absender }}</strong>, Absender „Die Freimarken“.
+        <a href="/settings#sicherheit">Ändern</a></p>
+    {% else %}
+    <p>Es ist noch kein Postfach eingerichtet. Ohne Postfach öffnet der Shop nicht.
+        <a href="/settings#sicherheit">Postfach einrichten</a></p>
+    {% endif %}
 
-    <form method="post" action="/shop/meldeweg/geheimnis" class="inline-form">
-        <input type="hidden" name="name" value="smtp_kennwort">
-        <label for="smtp_kennwort">Kennwort</label>
-        <input id="smtp_kennwort" name="wert" type="password" autocomplete="off" placeholder="{{ meldeweg.smtp_kennwort_maske or '' }}">
-        <button type="submit">Speichern</button>
-        {% if meldeweg.smtp_kennwort_hinterlegt %}
-        <button type="submit" name="loeschen" value="true" class="ghost gefahr" data-frage="Kennwort entfernen? Danach geht keine Mail mehr hinaus.">Entfernen</button>
-        {% endif %}
-    </form>
-
+    {% if meldeweg.postfach_eingerichtet %}
     <form method="post" action="/shop/meldeweg/test">
         <input type="hidden" name="art" value="mail"><button type="submit" class="ghost">Testmail senden</button>
         <span class="muted">{% if meldeweg.an %}geht an {{ meldeweg.an }}{% else %}Empfänger fehlt noch{% endif %},
             einstellbar unter <a href="/settings#meldungen">Meldungen</a></span>
     </form>
+    {% endif %}
     {% if meldeweg.test_mail %}
     <p class="muted">Testmail ({{ meldeweg.test_mail.am }}): {{ "angekommen" if meldeweg.test_mail.ok else "gescheitert" }} - {{ meldeweg.test_mail.satz }}</p>
     {% endif %}

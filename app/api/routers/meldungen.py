@@ -1,7 +1,8 @@
-"""Einstellungen -> Sicherheit (Mails des Managers) und -> Meldungen (was, wohin). Super-Admin.
+"""Einstellungen -> Sicherheit (Postfach, Mails des Managers) und -> Meldungen. Super-Admin.
 
-Das Postfach selbst steht weiter auf der Shop-Seite: Daran haengt "Postfach bereit", ohne das
-der Shop nicht oeffnet.
+Ueber das eine Postfach gehen auch die Mails des Shops, und der oeffnet nur mit einem geprueften:
+Jede Aenderung hier nimmt "Postfach bereit" zurueck. Wieder bereit macht es die Testmail auf der
+Shop-Seite (/shop/meldeweg/test).
 """
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.core.constants import UserRole
 from app.db.session import get_db
-from app.services import audit_service, benachrichtigung_service, meldung_service
+from app.services import audit_service, benachrichtigung_service, meldung_service, shop_service
 from app.services.auth_service import get_current_user_from_session
 from app.web.routes.pages import build_context, push_flash, templates
 
@@ -32,6 +33,63 @@ def _super_admin(request: Request, db: Session):
 def _zurueck(request: Request, reiter: str, satz: str, art: str = "success") -> RedirectResponse:
     push_flash(request, satz, art)
     return RedirectResponse(url="/settings#" + reiter, status_code=303)
+
+
+async def _nicht_mehr_bereit() -> str:
+    """Leer = zurueckgenommen. Scheitert es, hielte die Seite den Shop mit einem ungeprueften
+    Postfach offen - das sagt der Satz dann."""
+    ok, grund = await run_in_threadpool(shop_service.setze_postfach_bereit, False)
+    return "" if ok else " Postfach bereit ließ sich nicht zurücknehmen: " + grund
+
+
+@router.post("/settings/postfach")
+async def postfach(request: Request, db: Session = Depends(get_db)):
+    user = _super_admin(request, db)
+    if user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    form = await request.form()
+    werte = {feld: str(form.get(feld) or "") for feld in meldung_service.FELDER if feld in form}
+    try:
+        geaendert, satz = meldung_service.speichere(db, werte)
+    except meldung_service.MeldewegFehler as fehler:
+        return _zurueck(request, "sicherheit", str(fehler), "error")
+    if geaendert:
+        satz += await _nicht_mehr_bereit() or (
+            " Das Postfach hat sich geändert: Der Shop braucht dafür eine neue Testmail, du "
+            "sendest sie auf der Shop-Seite.")
+    audit_service.log_action(db, action=shop_service.AKTION_MELDEWEG, user_id=user.id,
+                             details="gespeichert, postfach geaendert="
+                                     + ("ja" if geaendert else "nein"))
+    return _zurueck(request, "sicherheit", satz)
+
+
+@router.post("/settings/geheimnis")
+async def geheimnis(request: Request, db: Session = Depends(get_db)):
+    """Kennwort des Postfachs, Kanal oder Token eintragen. Der Klartext geht nur an den Dienst."""
+    user = _super_admin(request, db)
+    if user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    form = await request.form()
+    name = str(form.get("name") or "")
+    reiter = "meldungen" if name.startswith("ntfy") else "sicherheit"
+    loeschen = str(form.get("loeschen") or "") == "true"
+    if not loeschen and not str(form.get("wert") or "").strip():
+        # Leer hiesse fuer den Dienst "entfernen" - und dann ginge keine Mail mehr hinaus.
+        return _zurueck(request, reiter, "Das Feld war leer, es bleibt beim bisherigen Eintrag.",
+                        "error")
+    try:
+        maske = meldung_service.setze_geheimnis(
+            db, name, "" if loeschen else str(form.get("wert") or ""))
+    except meldung_service.MeldewegFehler as fehler:
+        return _zurueck(request, reiter, str(fehler), "error")
+    satz = "Entfernt." if not maske else "Gespeichert: " + maske
+    if name == "smtp_kennwort":
+        satz += await _nicht_mehr_bereit() or (
+            " Der Shop braucht jetzt eine neue Testmail, du sendest sie auf der Shop-Seite."
+            if maske else "")
+    audit_service.log_action(db, action=shop_service.AKTION_MELDEWEG, user_id=user.id,
+                             details=name + (" entfernt" if not maske else " gesetzt"))
+    return _zurueck(request, reiter, satz)
 
 
 @router.post("/settings/mailname")
@@ -85,7 +143,7 @@ async def meldungen(request: Request, db: Session = Depends(get_db)):
     fehlt = []
     if "mail" in gewaehlt and not (werte["an"] and werte["postfach_eingerichtet"]):
         fehlt.append("Mails kommen noch nicht an: Es fehlt "
-                     + ("das Postfach (Shop-Seite)." if werte["an"] else "die Adresse."))
+                     + ("das Postfach (Sicherheit)." if werte["an"] else "die Adresse."))
     if "handy" in gewaehlt and not werte["ntfy_eingerichtet"]:
         fehlt.append("Aufs Handy geht noch nichts: Verbinde es unten.")
     return _zurueck(request, "meldungen", " ".join(["Meldungen gespeichert.", *fehlt]),

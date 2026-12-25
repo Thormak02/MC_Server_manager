@@ -341,7 +341,7 @@ def sende_mail(db: Session, an: str, betreff: str, inhalt: str, *, antwort_an: s
 
     werte = einstellungen(db)
     if not werte["postfach_eingerichtet"]:
-        return False, "Es ist kein Postfach eingerichtet (Shop-Seite, Postfach)."
+        return False, "Es ist kein Postfach eingerichtet (Einstellungen, Sicherheit)."
     if not ist_mailadresse(an):
         return False, "Die Empfängeradresse hat keine gültige Form."
     try:

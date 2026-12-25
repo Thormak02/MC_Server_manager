@@ -53,12 +53,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File spielerseite\skripte\datenba
 
 ### 1.3 Postfach (SMTP)
 
-Manager → **Shop** → Postfach: Server, Port, Verschlüsselung, Benutzer, Kennwort,
-Absender. Am besten ein eigenes Postfach nur für den Shop, mit App-Kennwort, wenn der
-Anbieter das anbietet. Das Kennwort liegt per DPAPI verschlüsselt und ist nur auf diesem
+Manager → **Einstellungen** → Sicherheit → Postfach: Server, Port, Verschlüsselung,
+Benutzer, Kennwort, Absender. Über dieses Postfach gehen auch die Anmeldecodes und
+Meldungen des Managers. Am besten ein App-Kennwort nehmen, wenn der Anbieter das anbietet. Das Kennwort liegt per DPAPI verschlüsselt und ist nur auf diesem
 PC unter diesem Windows-Konto lesbar; nach einem Umzug neu eingeben.
 
-Dann **Testmail**. Gelingt sie, gilt das Postfach als eingerichtet (eine der fünf
+Dann auf der Seite **Shop** die **Testmail** senden. Gelingt sie, gilt das Postfach als eingerichtet (eine der fünf
 Bedingungen).
 
 Der Mailanbieter verarbeitet die Mailadressen der Käufer im Auftrag: einen

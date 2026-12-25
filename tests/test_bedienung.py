@@ -359,11 +359,49 @@ def test_meldungen_speichern_laesst_das_postfach_stehen(client):
         assert werte["an"] == ziel and werte["smtp_host"] == "smtp.beispiel.invalid"
         assert benachrichtigung_service.wege(db, "start") == {"mail"}
         # Umgekehrt: Das Postfach zu speichern laesst den Empfaenger stehen.
-        _ = client.post("/shop/meldeweg", data={"smtp_host": "smtp2.beispiel.invalid",
+        _ = client.post("/settings/postfach", data={"smtp_host": "smtp2.beispiel.invalid",
                                                 "smtp_verfahren": "ssl"})
         db.expire_all()
         werte = meldung_service.einstellungen(db)
         assert werte["an"] == ziel and werte["smtp_host"] == "smtp2.beispiel.invalid"
+
+
+def test_postfach_steht_bei_sicherheit_und_im_shop_nur_der_verweis(client):
+    from app.db.session import SessionLocal
+
+    _login(client)
+    with SessionLocal() as db:
+        _postfach(db)
+    seite = client.get("/settings").text
+    sicherheit = seite[seite.index('data-settings-panel="sicherheit"'):seite.index('data-settings-panel="meldungen"')]
+    assert 'action="/settings/postfach"' in sicherheit and 'value="smtp.beispiel.invalid"' in sicherheit
+    assert 'action="/settings/geheimnis"' in sicherheit and 'value="smtp_kennwort"' in sicherheit
+    shop = client.get("/shop").text
+    assert 'name="smtp_host"' not in shop and 'value="smtp_kennwort"' not in shop
+    assert "/settings#sicherheit" in shop and 'action="/shop/meldeweg/test"' in shop
+    # Die alten Adressen gibt es nicht mehr - sonst stuende dieselbe Tat an zwei Tueren.
+    for alt in ("/shop/meldeweg", "/shop/meldeweg/geheimnis"):
+        assert client.post(alt, data={"name": "smtp_kennwort"}).status_code in (404, 405)
+
+
+def test_ein_leeres_kennwortfeld_loescht_das_kennwort_nicht(client, monkeypatch):
+    from app.services import meldung_service
+
+    _login(client)
+    gerufen = []
+    monkeypatch.setattr(meldung_service, "setze_geheimnis", lambda *a: gerufen.append(a) or "")
+    client.post("/settings/geheimnis", data={"name": "smtp_kennwort", "wert": " "})
+    assert gerufen == []
+    client.post("/settings/geheimnis", data={"name": "smtp_kennwort", "loeschen": "true"})
+    assert len(gerufen) == 1
+
+
+def test_geheimnis_fuehrt_in_seinen_reiter_zurueck(client):
+    _login(client)
+    for name, reiter in (("ntfy_token", "meldungen"), ("smtp_kennwort", "sicherheit")):
+        a = client.post("/settings/geheimnis", data={"name": name, "loeschen": "true"},
+                        follow_redirects=False)
+        assert a.headers["location"] == "/settings#" + reiter
 
 
 def test_der_kanal_steht_genau_einmal_da(client, monkeypatch):
@@ -381,7 +419,7 @@ def test_der_kanal_steht_genau_einmal_da(client, monkeypatch):
     assert client.post("/settings/handy").text.count(kanal) == 0, "jedes Mal ein neuer"
 
 
-@pytest.mark.parametrize("pfad", ["/settings/mailname", "/settings/mailtest", "/settings/meldungen",
+@pytest.mark.parametrize("pfad", ["/settings/postfach", "/settings/geheimnis", "/settings/mailname", "/settings/mailtest", "/settings/meldungen",
                                   "/settings/handy", "/settings/handy/trennen",
                                   "/settings/meldungen/test"])
 def test_nur_der_super_admin_stellt_ein(client, pfad):

@@ -1135,6 +1135,36 @@
     <p class="muted">Gilt für alle Benutzer. Fünf Minuten vorher fragt der Manager nach. Seiten, die sich nur selbst auffrischen, zählen nicht als Bedienung.</p>
 </section>
 
+<section class="card" id="postfach">
+    <h2>Postfach</h2>
+    <p>Von hier gehen alle Mails hinaus: Anmeldecodes und Meldungen des Managers und die Mails an Spieler und Käufer.
+        {% if not meldeweg.postfach_eingerichtet %}Solange keins eingerichtet ist, fragt der Manager auf neuen Geräten nur nach dem Passwort.{% endif %}</p>
+    <form method="post" action="/settings/postfach" class="grid grid-4">
+        <div><label for="smtp_host">Postausgang (SMTP)</label><input id="smtp_host" name="smtp_host" value="{{ meldeweg.smtp_host }}"></div>
+        <div><label for="smtp_port">Port</label><input id="smtp_port" name="smtp_port" type="number" min="1" max="65535" value="{{ meldeweg.smtp_port }}"></div>
+        <div><label for="smtp_verfahren">Verschlüsselung</label>
+            <select id="smtp_verfahren" name="smtp_verfahren">
+                <option value="ssl" {% if meldeweg.smtp_verfahren == "ssl" %}selected{% endif %}>SSL (meist Port 465)</option>
+                <option value="starttls" {% if meldeweg.smtp_verfahren == "starttls" %}selected{% endif %}>STARTTLS (meist Port 587)</option>
+            </select>
+        </div>
+        <div><label for="smtp_benutzer">Benutzer</label><input id="smtp_benutzer" name="smtp_benutzer" value="{{ meldeweg.smtp_benutzer }}" autocomplete="off"></div>
+        <div><label for="smtp_absender">Mailadresse des Absenders</label><input id="smtp_absender" name="smtp_absender" value="{{ meldeweg.smtp_absender }}"></div>
+        <div class="align-end"><button type="submit">Postfach speichern</button></div>
+    </form>
+
+    <form method="post" action="/settings/geheimnis" class="grid grid-4">
+        <input type="hidden" name="name" value="smtp_kennwort">
+        <div><label for="smtp_kennwort">Kennwort</label>
+        <input id="smtp_kennwort" name="wert" type="password" required autocomplete="off" placeholder="{{ meldeweg.smtp_kennwort_maske or '' }}"></div>
+        <div class="align-end"><div class="inline-form"><button type="submit">Kennwort speichern</button>
+        {% if meldeweg.smtp_kennwort_hinterlegt %}
+        <button type="submit" name="loeschen" value="true" formnovalidate class="ghost gefahr" data-frage="Kennwort entfernen? Danach geht keine Mail mehr hinaus, auch nicht beim Shop.">Entfernen</button>
+        {% endif %}</div></div>
+    </form>
+    <p class="muted">Windows verschlüsselt das Kennwort, hier steht es nur verkürzt. Nach jeder Änderung braucht der Shop eine neue Testmail, du sendest sie <a href="/shop#postfach">auf der Shop-Seite</a>.</p>
+</section>
+
 <section class="card">
     <h2>Mails des Managers</h2>
     <p>So heißt der Absender bei Anmeldecodes und Meldungen. Mails an Spieler und Käufer kommen weiter von „Die Freimarken“.</p>
@@ -1147,15 +1177,6 @@
             <button type="submit">Speichern</button>
         </div>
     </form>
-    <p>
-        {% if meldeweg.postfach_eingerichtet %}
-        Postfach: <strong>{{ meldeweg.smtp_absender }}</strong>, dasselbe wie beim Shop.
-        <a href="/shop#postfach">Ändern</a>
-        {% else %}
-        Es ist noch kein Postfach eingerichtet. Solange fragt der Manager auf neuen Geräten nur nach dem Passwort.
-        <a href="/shop#postfach">Postfach einrichten</a>
-        {% endif %}
-    </p>
     {% if meldeweg.postfach_eingerichtet %}
     <form method="post" action="/settings/mailtest">
         <button type="submit" class="ghost">Testmail an mich senden</button>
@@ -1224,14 +1245,13 @@
     </div>
     <details>
         <summary>Eigener ntfy-Dienst mit Zugangsschlüssel</summary>
-        <form method="post" action="/shop/meldeweg/geheimnis" class="inline-form">
+        <form method="post" action="/settings/geheimnis" class="inline-form">
             <input type="hidden" name="name" value="ntfy_token">
-            <input type="hidden" name="zurueck" value="meldungen">
             <label for="ntfy_token">Zugangsschlüssel (Token)</label>
-            <input id="ntfy_token" name="wert" type="password" autocomplete="off" placeholder="{{ meldeweg.ntfy_token_maske }}">
+            <input id="ntfy_token" name="wert" type="password" required autocomplete="off" placeholder="{{ meldeweg.ntfy_token_maske }}">
             <button type="submit">Speichern</button>
             {% if meldeweg.ntfy_token_hinterlegt %}
-            <button type="submit" name="loeschen" value="true" class="ghost gefahr">Entfernen</button>
+            <button type="submit" name="loeschen" value="true" formnovalidate class="ghost gefahr">Entfernen</button>
             {% endif %}
         </form>
     </details>
