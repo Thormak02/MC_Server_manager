@@ -14,8 +14,9 @@ class Settings(BaseSettings):
         description="Secret used to sign web sessions.",
     )
     session_cookie_name: str = "mcsm_session"
-    session_max_age_seconds: int = 60 * 60 * 12
-    session_idle_timeout_seconds: int = 60 * 30
+    # So lange behaelt der Browser das Cookie. Wann jemand abgemeldet wird, steht in den
+    # Einstellungen des Managers (anmeldung_service.frist_minuten), nicht hier.
+    session_max_age_seconds: int = 60 * 60 * 24 * 7
     csrf_protection_enabled: bool = True
     security_log_ip: bool = True
     login_rate_limit_window_seconds: int = 300

@@ -182,9 +182,9 @@ def _sende_offene(db: Session, bericht: dict[str, Any]) -> None:
         dauer = sdb.als_zeit(z["gueltig_bis"]) - sdb.als_zeit(z["angelegt_am"])
         minuten = max(1, round(dauer.total_seconds() / 60))
         mail = baue(str(z["art"]), str(z["code"] or ""), minuten, einstellungen)
+        # Ohne Antwortadresse: Die des Betreibers steht am Ende der Mail (Spamfilter).
         ok, satz = (False, "unbekannte Art") if mail is None else meldung_service.sende_mail(
-            db, str(z["mail"]), mail[0], mail[1],
-            antwort_an=str(einstellungen.get("betreiber_mail") or ""))
+            db, str(z["mail"]), mail[0], mail[1])
         _GESENDET.append(_jetzt())
         versuche = int(z["versuche"] or 0) + 1
         am_ende = (mail is None or satz == meldung_service.SATZ_EMPFAENGER_ABGELEHNT

@@ -114,7 +114,7 @@ def _aufbau(client, tmp_path, *, name, port, rolle, can_view=True, can_edit_file
 def test_ohne_anmeldung_fuehrt_die_seite_auf_login(client):
     antwort = client.get("/freimarken", follow_redirects=False)
     assert antwort.status_code == 303
-    assert antwort.headers["location"] == "/login"
+    assert antwort.headers["location"].split("?")[0] == "/login"
 
 
 def test_ohne_anmeldung_gibt_der_json_zwilling_401(client):

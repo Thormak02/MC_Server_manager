@@ -153,7 +153,7 @@ def test_modpack_preview_recommends_neoforge_for_neoforge_loader(client):
 def test_modpack_import_page_requires_super_admin(client):
     response = client.get("/modpacks/import", follow_redirects=False)
     assert response.status_code == 303
-    assert response.headers["location"] == "/login"
+    assert response.headers["location"] == "/login?weiter=/modpacks/import"
 
 
 def test_modpack_import_page_renders_for_super_admin(client):

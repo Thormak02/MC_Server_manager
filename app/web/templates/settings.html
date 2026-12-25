@@ -1255,6 +1255,24 @@
 
 <div class="settings-tab" data-settings-panel="system">
 <section class="card">
+    <h2>Automatisch abmelden</h2>
+    <form method="post" action="/settings/abmelden" class="grid grid-4">
+        <div>
+            <label for="abmelden_minuten">Abmelden, wenn so lange nichts bedient wurde</label>
+            <select id="abmelden_minuten" name="minuten">
+                {% for minuten, wort in abmelde_fristen.items() %}
+                <option value="{{ minuten }}" {% if minuten == abmelde_frist %}selected{% endif %}>{{ wort }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="align-end">
+            <button type="submit">Speichern</button>
+        </div>
+    </form>
+    <p class="muted">Gilt für alle Benutzer. Fünf Minuten vorher fragt der Manager nach. Seiten, die sich nur selbst auffrischen, zählen nicht als Bedienung.</p>
+</section>
+
+<section class="card">
     <h2>Manager Update</h2>
     <p class="muted">
         Branch: <strong>{{ manager_update_status.branch }}</strong>,

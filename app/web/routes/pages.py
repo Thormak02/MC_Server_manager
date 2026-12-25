@@ -123,6 +123,6 @@ def build_context(
 
 @router.get("/")
 def home(request: Request) -> RedirectResponse:
-    if request.session.get("user_id"):
-        return RedirectResponse(url="/dashboard", status_code=303)
-    return RedirectResponse(url="/login", status_code=303)
+    # /dashboard schickt selbst zur Anmeldung, wenn die Sitzung nicht mehr gilt.
+    ziel = "/dashboard" if request.session.get("user_id") else "/login"
+    return RedirectResponse(url=ziel, status_code=303)

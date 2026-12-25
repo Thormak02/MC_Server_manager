@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{# Mein Konto. Was den Zugang aendert, verlangt das aktuelle Passwort (api/routers/konto.py). #}
+{% block content %}
+{% if neue_codes %}
+<section class="card" aria-labelledby="neue-codes">
+    <h2 id="neue-codes">Deine neuen Notfallcodes</h2>
+    <p>Druck sie aus oder schreib sie ab, <strong>sie werden nur jetzt angezeigt</strong>. Jeder
+        gilt einmal. Bewahre sie nicht auf dem Gerät auf, mit dem du dich anmeldest.</p>
+    <ol class="notfallcodes">
+        {% for code in neue_codes %}
+        <li><code>{{ code }}</code></li>
+        {% endfor %}
+    </ol>
+    <a href="/konto" class="button-like">Ich habe sie notiert</a>
+</section>
+{% endif %}
+
+<section class="card" aria-labelledby="mail">
+    <h2 id="mail">Mailadresse</h2>
+    {% if current_user.mail %}
+    <p>Codes für neue Geräte gehen an <strong>{{ current_user.mail }}</strong>.
+        {% if not current_user.mail_bestaetigt_am %}Die Adresse ist noch nicht bestätigt, das
+        passiert mit dem ersten Code.{% endif %}</p>
+    {% else %}
+    <p>Es ist noch keine Adresse hinterlegt. Ohne sie fragt der Manager beim nächsten Anmelden
+        danach.</p>
+    {% endif %}
+    {% if not postfach %}
+    <p class="muted">Der Manager hat noch kein Postfach zum Verschicken (Shop-Seite, Meldeweg).
+        Bis dahin genügt zum Anmelden das Passwort.</p>
+    {% endif %}
+    {% if wechsel %}
+    <p>An <strong>{{ wechsel }}</strong> ging ein Code. Erst damit gilt die neue Adresse.
+        <strong>Überprüfe auch deinen Spam-Ordner.</strong></p>
+    <form method="post" action="/konto/mail/code" class="stack konto-formular">
+        <label for="code">Code aus der Mail</label>
+        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
+               maxlength="12" class="codefeld" required>
+        <button type="submit">Adresse bestätigen</button>
+    </form>
+    <form method="post" action="/konto/mail/abbrechen">
+        <button type="submit" class="ghost">Abbrechen</button>
+    </form>
+    {% else %}
+    <form method="post" action="/konto/mail" class="stack konto-formular">
+        <label for="neue-mail">{{ "Neue Adresse" if current_user.mail else "Adresse" }}</label>
+        <input id="neue-mail" name="mail" type="email" autocomplete="email" maxlength="254" required>
+        <label for="mail-passwort">Aktuelles Passwort</label>
+        <input id="mail-passwort" name="passwort" type="password" autocomplete="current-password" required>
+        <button type="submit">{{ "Adresse ändern" if current_user.mail else "Adresse hinterlegen" }}</button>
+    </form>
+    {% endif %}
+</section>
+
+<section class="card" aria-labelledby="notfall">
+    <h2 id="notfall">Notfallcodes</h2>
+    <p>Damit kommst du auf einem neuen Gerät hinein, wenn keine Mail ankommt.
+        {% if notfallcodes_uebrig %}Du hast noch <strong>{{ notfallcodes_uebrig }}</strong>.
+        {% else %}<strong>Du hast noch keine.</strong>{% endif %}</p>
+    <form method="post" action="/konto/notfallcodes" class="stack konto-formular">
+        <label for="notfall-passwort">Aktuelles Passwort</label>
+        <input id="notfall-passwort" name="passwort" type="password" autocomplete="current-password" required>
+        <button type="submit">Zehn neue Codes erstellen</button>
+        {% if notfallcodes_uebrig %}<p class="muted">Die bisherigen gelten dann nicht mehr.</p>{% endif %}
+    </form>
+</section>
+
+<section class="card" aria-labelledby="geraete">
+    <h2 id="geraete">Geräte</h2>
+    <ul class="geraeteliste">
+        {% for g in geraete %}
+        <li>
+            <div>
+                <strong>{{ g.name }}</strong>{% if g.dieses %} (dieses Gerät){% endif %}
+                <div class="muted">Zuletzt {{ g.zuletzt }}{% if g.ip %}, {{ g.ip }}{% endif %}.
+                    {% if g.vertraut_bis %}Ohne Code bis {{ g.vertraut_bis }}.{% else %}Braucht beim nächsten Mal einen Code.{% endif %}</div>
+            </div>
+            <form method="post" action="/konto/geraete/{{ g.id }}/entfernen">
+                <button type="submit" class="ghost" aria-label="{{ g.name }} abmelden">Abmelden</button>
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
+    {% if geraete|length > 1 %}
+    <form method="post" action="/konto/geraete/andere">
+        <button type="submit" class="ghost">Alle anderen Geräte abmelden</button>
+    </form>
+    {% endif %}
+</section>
+
+<section class="card" aria-labelledby="passwort">
+    <h2 id="passwort">Passwort</h2>
+    <form method="post" action="/konto/passwort" class="stack konto-formular">
+        <label for="alt">Aktuelles Passwort</label>
+        <input id="alt" name="passwort" type="password" autocomplete="current-password" required>
+        <label for="neu">Neues Passwort</label>
+        <input id="neu" name="neu" type="password" autocomplete="new-password" required>
+        <label for="neu2">Neues Passwort noch einmal</label>
+        <input id="neu2" name="neu2" type="password" autocomplete="new-password" required>
+        <button type="submit">Passwort ändern</button>
+        <p class="muted">Alle anderen Geräte werden dabei abgemeldet.</p>
+    </form>
+</section>
+{% endblock %}

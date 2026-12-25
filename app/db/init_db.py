@@ -5,6 +5,12 @@ from app.core.constants import UserRole
 from app.core.security import hash_password
 from app.db.base import Base
 from app.db.session import SessionLocal, engine
+from app.models.anmeldung import (  # noqa: F401
+    UserAnmeldecode,
+    UserGeraet,
+    UserNotfallcode,
+    UserSitzung,
+)
 from app.models.audit_log import AuditLog  # noqa: F401
 from app.models.ai_chat import AiChat, AiChatMessage  # noqa: F401
 from app.models.ai_usage import AiUsage  # noqa: F401
@@ -46,6 +52,7 @@ def init_db() -> None:
     settings = get_settings()
     settings.ensure_data_dir()
     Base.metadata.create_all(bind=engine)
+    _ensure_user_schema()
     _ensure_server_schema()
     _ensure_installed_content_schema()
     _ensure_backup_schema()
@@ -94,6 +101,11 @@ def _seed_super_admin() -> None:
         )
         if existing:
             return
+        # Wer diesen Benutzer durch einen eigenen ersetzt und geloescht hat, will ihn nicht nach
+        # dem naechsten Start mit dem Passwort aus der .env wieder haben.
+        if db.scalar(select(User.id).where(User.role == UserRole.SUPER_ADMIN.value,
+                                           User.is_active.is_(True)).limit(1)):
+            return
 
         user = User(
             username=settings.initial_superadmin_username,
@@ -103,6 +115,19 @@ def _seed_super_admin() -> None:
         )
         db.add(user)
         db.commit()
+
+
+def _ensure_user_schema() -> None:
+    """Die Mailadresse der Benutzer. Ohne Rueckfall: Fehlt die Spalte, scheitert jede
+    Anmeldung - dann soll der Start den Grund nennen."""
+    with engine.begin() as conn:
+        # Erst eine Abfrage: Danach kennt die Verbindung den heutigen Stand der Tabelle.
+        conn.execute(text("SELECT id FROM users LIMIT 1"))
+        spalten = {spalte["name"] for spalte in inspect(conn).get_columns("users")}
+        if "mail" not in spalten:
+            conn.execute(text("ALTER TABLE users ADD COLUMN mail VARCHAR(254)"))
+        if "mail_bestaetigt_am" not in spalten:
+            conn.execute(text("ALTER TABLE users ADD COLUMN mail_bestaetigt_am DATETIME"))
 
 
 def _ensure_server_schema() -> None:

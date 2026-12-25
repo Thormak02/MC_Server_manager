@@ -75,6 +75,7 @@ class MeldewegFehler(Exception):
 # Der Name, der im Postfach des Empfaengers steht - bei JEDER Mail (Nutzer, 24.12.2026).
 ABSENDERNAME = "Die Freimarken"
 # Endgueltig (SMTP 5xx): Diese Adresse gibt es nicht, ein zweiter Versuch aendert nichts.
+SATZ_ZEIT_UM = "Das Postfach antwortet nicht innerhalb von " + str(FRIST) + " Sekunden."
 SATZ_EMPFAENGER_ABGELEHNT = "Das Postfach lehnt die Empfaengeradresse endgueltig ab."
 
 
@@ -291,7 +292,7 @@ def _satz_zum_smtp_fehler(fehler: Exception) -> str:
     if isinstance(fehler, smtplib.SMTPSenderRefused):
         return "Das Postfach nimmt den Absender nicht an (" + art + ")."
     if isinstance(fehler, (socket.timeout, TimeoutError)):
-        return "Das Postfach antwortet nicht innerhalb von " + str(FRIST) + " Sekunden."
+        return SATZ_ZEIT_UM
     if isinstance(fehler, ssl.SSLError):
         return ("Die verschluesselte Verbindung zum Postfach kam nicht zustande - "
                 "stimmt das Verfahren (ssl oder starttls) zum Port? (" + art + ")")
@@ -321,13 +322,19 @@ def sende_mail(db: Session, an: str, betreff: str, inhalt: str, *, antwort_an: s
     nachricht = EmailMessage()
     nachricht["From"] = formataddr((ABSENDERNAME, werte["smtp_absender"]))
     nachricht["To"] = an
-    if antwort_an and ist_mailadresse(antwort_an):
+    # Eine Antwortadresse nur, wenn sie wirklich eine andere ist: Spamfilter werten einen
+    # Absender, der auf ein fremdes Postfach verweist, als Verdacht.
+    if (antwort_an and ist_mailadresse(antwort_an)
+            and antwort_an.lower() != werte["smtp_absender"].lower()):
         nachricht["Reply-To"] = antwort_an
     # Ein Umbruch im Betreff waere eine zweite Kopfzeile.
     nachricht["Subject"] = " ".join(str(betreff or "").split())[:200]
-    nachricht["Date"] = formatdate(localtime=False)
+    nachricht["Date"] = formatdate(localtime=True)
     nachricht["Message-ID"] = make_msgid(domain=werte["smtp_absender"].rpartition("@")[2])
-    nachricht.set_content(inhalt, charset="utf-8")
+    # Von selbst verschickt (RFC 3834) - Abwesenheitsnotizen antworten darauf nicht.
+    nachricht["Auto-Submitted"] = "auto-generated"
+    # Ohne Angabe ginge der Text als 8bit hinaus, ohne dass smtplib es dem Postfach ankuendigt.
+    nachricht.set_content(inhalt, charset="utf-8", cte="quoted-printable")
     for dateiname, daten in anhaenge:
         nachricht.add_attachment(daten, maintype="application", subtype="pdf",
                                  filename=dateiname)

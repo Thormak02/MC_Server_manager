@@ -150,7 +150,6 @@ Wichtige Variablen:
 - `MCSM_SECRET_KEY` Session-Secret
 - `MCSM_INITIAL_SUPERADMIN_USERNAME` / `MCSM_INITIAL_SUPERADMIN_PASSWORD`
 - `MCSM_SQLITE_PATH` Pfad zur DB (Default: `data/mcsm.sqlite3`)
-- `MCSM_SESSION_IDLE_TIMEOUT_SECONDS` Idle-Timeout fuer Sessions
 - `MCSM_CSRF_PROTECTION_ENABLED` Same-Origin Schutz fuer Schreib-Requests
 - `MCSM_LOGIN_RATE_LIMIT_WINDOW_SECONDS` Zeitfenster fuer Login-Rate-Limit
 - `MCSM_LOGIN_RATE_LIMIT_MAX_ATTEMPTS` max. Fehlversuche pro Fenster

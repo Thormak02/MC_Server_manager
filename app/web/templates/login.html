@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="card narrow">
-    <h1>Login</h1>
-    <p class="muted">Bitte mit Benutzername und Passwort anmelden.</p>
+<section class="card anmeldung">
     <form method="post" action="/login" class="stack">
+        <input type="hidden" name="weiter" value="{{ weiter }}">
         <label for="username">Benutzername</label>
-        <input id="username" name="username" type="text" autocomplete="username" required>
+        <input id="username" name="username" type="text" autocomplete="username"
+               autocapitalize="none" spellcheck="false" required autofocus>
 
         <label for="password">Passwort</label>
         <input id="password" name="password" type="password" autocomplete="current-password" required>
@@ -13,4 +13,5 @@
         <button type="submit">Anmelden</button>
     </form>
 </section>
+<script src="{{ request.url_for('static', path='js/anmelden.js') }}?v=1" defer></script>
 {% endblock %}

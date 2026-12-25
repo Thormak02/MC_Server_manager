@@ -60,7 +60,7 @@ def _stand(engine):
 @pytest.mark.parametrize("pfad", ["/entbannungen"])
 def test_40g_ohne_anmeldung_zur_anmeldung(client, pfad):
     antwort = client.get(pfad, follow_redirects=False)
-    assert antwort.status_code == 303 and antwort.headers["location"] == "/login"
+    assert antwort.status_code == 303 and antwort.headers["location"].split("?")[0] == "/login"
 
 
 def test_40g_view_only_sieht_nichts(client, seite):

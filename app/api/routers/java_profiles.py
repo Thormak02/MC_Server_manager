@@ -15,6 +15,7 @@ from app.services import (
     ai_settings_service,
     audit_service,
 )
+from app.services import anmeldung_service
 from app.services.auth_service import get_current_user_from_session
 from app.services.app_setting_service import (
     clear_backup_storage_override,
@@ -288,6 +289,8 @@ def settings_page(
             request,
             current_user=current_user,
             page_title="Einstellungen",
+            abmelde_fristen=anmeldung_service.FRISTEN,
+            abmelde_frist=anmeldung_service.frist_minuten(db),
             profiles=profiles,
             server_storage_root=server_storage_root,
             server_storage_source=server_storage_source,

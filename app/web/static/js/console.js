@@ -155,7 +155,7 @@
             socketOffen = false;
             leerenAusstehend = false;
             if (event && event.code === 1008) {
-                systemZeile("Keine Berechtigung fuer die Live-Ausgabe - Seite neu laden oder neu anmelden.", true);
+                systemZeile("Keine Live-Ausgabe mehr: abgemeldet oder ohne Berechtigung. Lade die Seite neu.", true);
                 return;
             }
             if (warOffen) {

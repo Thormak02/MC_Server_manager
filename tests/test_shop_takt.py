@@ -1020,8 +1020,12 @@ def test_eine_aufgegebene_stornomail_haelt_kopie_und_knopf_bis_zur_frist_danach(
     beleg = _beleg()
     assert beleg is not None and beleg.storno_fehlversuche == GRENZE_VERSUCHE, (
         "aufgegeben - die Kopie bleibt im Lauf der Meldung")
-    assert client.post("/login", data={"username": "chef", "password": "Egal12345!"},
-                       follow_redirects=False).status_code == 303
+    with pytest.MonkeyPatch.context() as flicken:
+        # Mit Postfach verlangt die Anmeldung einen Code (test_anmeldung.py) - hier geht es
+        # um die Seite dahinter.
+        flicken.setattr("app.services.anmeldung_service.postfach_da", lambda db: False)
+        assert client.post("/login", data={"username": "chef", "password": "Egal12345!"},
+                           follow_redirects=False).status_code == 303
     seite = client.get("/bestellungen").text
     assert 'action="/bestellungen/stornomail"' in seite
     assert sa.mailadresse("kaeufer") in seite

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{# Zwischen Passwort und Code: Wer noch keine Adresse hinterlegt hat, tut es hier. #}
+{% block content %}
+<section class="card anmeldung">
+    <p>Für deinen Benutzer ist noch keine Mailadresse hinterlegt. Dorthin schickt der Manager
+        einen Code, wenn du dich auf einem neuen Gerät anmeldest.</p>
+    <form method="post" action="/login/mail" class="stack">
+        <label for="mail">Deine Mailadresse</label>
+        <input id="mail" name="mail" type="email" autocomplete="email" maxlength="254"
+               value="{{ mail }}" required autofocus>
+        <button type="submit">Code schicken</button>
+    </form>
+    <p><a href="/login">Zurück zur Anmeldung</a></p>
+</section>
+<script src="{{ request.url_for('static', path='js/anmelden.js') }}?v=1" defer></script>
+{% endblock %}

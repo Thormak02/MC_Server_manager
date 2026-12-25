@@ -85,6 +85,7 @@ def _melde_mit(a, client, mail=MAIL, kennwort=KENNWORT, weiter=""):
 def test_registrieren_der_ganze_weg():
     a = _aufbau()
     _registriere(a, mail="  Anna" + chr(64) + "Probe.example ", weiter="/shop")
+    assert "Überprüfe auch deinen Spam-Ordner" in a.client.get("/anmelden/code").text
     # Vor dem Code gibt es kein Konto - nur den Vorgang und den Auftrag für die Mail.
     assert a.quelle.eigen.zeilen("webkonten") == []
     [vorgang] = a.quelle.eigen.zeilen("konto_vorgaenge")

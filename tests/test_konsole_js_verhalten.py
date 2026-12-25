@@ -189,7 +189,7 @@ def test_websocket_der_nie_zustande_kommt_wird_gemeldet(tmp_path):
 def test_abgelehnte_verbindung_laesst_die_vorgeschichte_stehen(tmp_path):
     raus = _lauf(tmp_path, "abgelehnt")
     assert raus["zeilen"][:2] == ["alt 1", "alt 2"]
-    assert raus["zeilen"][-1].startswith("[SYSTEM] Keine Berechtigung")
+    assert raus["zeilen"][-1].startswith("[SYSTEM] Keine Live-Ausgabe mehr")
     assert raus["timer"] == 0
 
 

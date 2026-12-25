@@ -48,7 +48,7 @@ def _neu(client, **werte):
                                   "/wiki/seite/probe/versionen"])
 def test_wiki_ohne_anmeldung_geht_es_zur_anmeldung(client, pfad):
     antwort = client.get(pfad, follow_redirects=False)
-    assert antwort.status_code == 303 and antwort.headers["location"] == "/login"
+    assert antwort.status_code == 303 and antwort.headers["location"].split("?")[0] == "/login"
 
 
 @pytest.mark.parametrize("pfad", ["/wiki", "/wiki/seite/probe"])

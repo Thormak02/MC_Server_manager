@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.constants import UserRole
 from app.db.session import get_db
-from app.services import audit_service, user_service
+from app.services import anmeldung_service, audit_service, user_service
 from app.services.auth_service import get_current_user_from_session
 from app.web.routes.pages import build_context, push_flash, templates
 
@@ -58,6 +58,7 @@ def create_user_action(
     username: Annotated[str, Form()],
     password: Annotated[str, Form()],
     role: Annotated[str, Form()],
+    mail: Annotated[str, Form()] = "",
     db: Session = Depends(get_db),
 ):
     current_user = _require_super_admin(request, db)
@@ -71,6 +72,7 @@ def create_user_action(
             password=password,
             role=role,
             is_active=True,
+            mail=mail,
         )
     except ValueError as exc:
         push_flash(request, str(exc), "error")
@@ -116,6 +118,7 @@ def deactivate_user_action(
         return RedirectResponse(url="/users", status_code=303)
 
     user_service.deactivate_user(db, target_user)
+    anmeldung_service.melde_ueberall_ab(db, target_user.id)
     audit_service.log_action(
         db,
         action="users.deactivate",
@@ -172,6 +175,45 @@ def update_role_action(
         f"Rolle von '{target_user.username}' auf '{target_user.role}' gesetzt.",
         "success",
     )
+    return RedirectResponse(url="/users", status_code=303)
+
+
+@router.post("/users/{user_id}/mail")
+def update_mail_action(
+    request: Request,
+    user_id: int,
+    mail: Annotated[str, Form()] = "",
+    db: Session = Depends(get_db),
+):
+    """Die Adresse eines Benutzers setzen oder leeren. Bestaetigt wird sie mit dem ersten Code;
+    leer hinterlegt der Benutzer sie bei der naechsten Anmeldung selbst."""
+    current_user = _require_super_admin(request, db)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    target_user = user_service.get_user_by_id(db, user_id)
+    if target_user is None:
+        push_flash(request, "Benutzer nicht gefunden.", "error")
+        return RedirectResponse(url="/users", status_code=303)
+    if target_user.id == current_user.id:
+        # Die eigene nur mit Passwort und Code - auf der Seite "Mein Konto".
+        return RedirectResponse(url="/konto", status_code=303)
+    bisher = target_user.mail
+    try:
+        neu = user_service.pruefe_mail(mail)
+    except ValueError as exc:
+        push_flash(request, str(exc), "error")
+        return RedirectResponse(url="/users", status_code=303)
+    if neu != bisher:
+        anmeldung_service.setze_mail(db, target_user, neu, bestaetigt=False)
+        anmeldung_service.benachrichtige(db, "mail_geaendert", target_user, bisher, request)
+        audit_service.log_action(
+            db,
+            action="users.update_mail",
+            user_id=current_user.id,
+            details=f"target_user={target_user.username}",
+        )
+    push_flash(request, f"Mailadresse von '{target_user.username}' gespeichert.", "success")
     return RedirectResponse(url="/users", status_code=303)
 
 
@@ -232,11 +274,21 @@ def reset_password_action(
         push_flash(request, "Benutzer nicht gefunden.", "error")
         return RedirectResponse(url="/users", status_code=303)
 
+    if target_user.id == current_user.id:
+        # Das eigene nur mit dem bisherigen - auf der Seite "Mein Konto".
+        push_flash(request, "Dein eigenes Passwort änderst du hier mit dem bisherigen.", "info")
+        return RedirectResponse(url="/konto", status_code=303)
+
     try:
         user_service.reset_password(db, target_user, new_password)
     except ValueError as exc:
         push_flash(request, str(exc), "error")
         return RedirectResponse(url="/users", status_code=303)
+
+    # Wer das alte Passwort kannte, ist damit draussen.
+    anmeldung_service.melde_ueberall_ab(db, target_user.id)
+    anmeldung_service.benachrichtige(db, "kennwort_geaendert", target_user, target_user.mail,
+                                     request)
 
     audit_service.log_action(
         db,
@@ -246,7 +298,7 @@ def reset_password_action(
     )
     push_flash(
         request,
-        f"Passwort fuer '{target_user.username}' wurde zurueckgesetzt.",
+        f"Passwort für '{target_user.username}' gesetzt. Alle Geräte sind abgemeldet.",
         "success",
     )
     return RedirectResponse(url="/users", status_code=303)

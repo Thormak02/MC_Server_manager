@@ -1,0 +1,74 @@
+# Die Mails zur Anmeldung am Manager (app/services/anmeldung_service.py).
+#
+# PLATZHALTER: {benutzer} {code} {minuten} {geraet} {zeit} {adresse}
+# Mit Absicht ohne Links: Wer nie einen bekommt, faellt auf eine gefaelschte Mail mit Link
+# weniger leicht herein.
+
+fuss: |
+
+  Viele Grüße
+  Die Freimarken
+
+arten:
+  geraet:
+    betreff: "{code} ist dein Code für den Server-Manager"
+    text: |
+      Hallo {benutzer},
+
+      mit diesem Code meldest du dich am Server-Manager an:
+
+        {code}
+
+      Er gilt {minuten} Minuten. Danach fragt der Manager auf diesem Gerät 90 Tage
+      lang nicht mehr nach einem Code.
+
+      Angemeldet hat sich {geraet} am {zeit} Uhr von {adresse}.
+
+      Du bist das nicht? Dann kennt jemand dein Passwort. Gib den Code nicht
+      weiter und ändere das Passwort im Manager unter "Mein Konto".
+
+  mail:
+    betreff: "{code} ist dein Code für den Server-Manager"
+    text: |
+      Hallo {benutzer},
+
+      mit diesem Code hinterlegst du diese Adresse für deine Anmeldung am
+      Server-Manager:
+
+        {code}
+
+      Er gilt {minuten} Minuten.
+
+      Du weißt von nichts? Dann lösche diese Mail. Ohne den Code passiert
+      nichts.
+
+  mail_geaendert:
+    betreff: "Deine Adresse beim Server-Manager ist geändert"
+    text: |
+      Hallo {benutzer},
+
+      am {zeit} Uhr wurde für dein Konto am Server-Manager eine andere
+      Mailadresse hinterlegt. An diese hier kommen keine Codes mehr.
+
+      Du warst das nicht? Dann sag sofort dem Betreiber Bescheid.
+
+  kennwort_geaendert:
+    betreff: "Dein Passwort beim Server-Manager ist geändert"
+    text: |
+      Hallo {benutzer},
+
+      am {zeit} Uhr wurde das Passwort deines Kontos am Server-Manager
+      geändert. Alle anderen Geräte sind abgemeldet.
+
+      Du warst das nicht? Dann sag sofort dem Betreiber Bescheid.
+
+  notfallcode:
+    betreff: "Anmeldung am Server-Manager mit einem Notfallcode"
+    text: |
+      Hallo {benutzer},
+
+      am {zeit} Uhr hat sich {geraet} von {adresse} mit einem deiner Notfallcodes
+      am Server-Manager angemeldet. Dieser Code gilt jetzt nicht mehr.
+
+      Du warst das nicht? Dann ändere sofort dein Passwort im Manager unter
+      "Mein Konto" und erstelle dort neue Notfallcodes.

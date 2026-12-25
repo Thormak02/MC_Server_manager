@@ -24,6 +24,13 @@ class User(Base):
         default=UserRole.VIEW_ONLY.value,
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # An diese Adresse geht der Code fuer ein neues Geraet. Leer: Der Benutzer hinterlegt sie
+    # bei der naechsten Anmeldung (anmeldung_service).
+    mail: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    mail_bestaetigt_am: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

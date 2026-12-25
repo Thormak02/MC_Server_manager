@@ -37,6 +37,8 @@ _AUTH_MARKER = (
 _OEFFENTLICH = (
     re.compile(r"^/$"),                   # leitet auf /login bzw. /dashboard
     re.compile(r"^/login$"),
+    # Zwischen Passwort und Code: Zutritt nur mit dem Vorgang aus der Sitzung (_offen).
+    re.compile(r"^/login/(mail|code|code/neu)$"),
     re.compile(r"^/logout$"),
     re.compile(r"^/static(/|$)"),
     re.compile(r"^/resourcepacks(/|$)"),  # MC-Clients laden Packs ohne Anmeldung
@@ -130,7 +132,7 @@ def test_the_audit_actually_sees_routes():
 
 def test_public_list_stays_short():
     """Die Liste der oeffentlichen Pfade soll auffallen, wenn sie waechst."""
-    assert len(_OEFFENTLICH) == 5
+    assert len(_OEFFENTLICH) == 6
 
 
 @pytest.mark.parametrize(
@@ -142,7 +144,7 @@ def test_public_list_stays_short():
 def test_pages_redirect_to_login(client, pfad):
     antwort = client.get(pfad, follow_redirects=False)
     assert antwort.status_code == 303
-    assert antwort.headers["location"] == "/login"
+    assert antwort.headers["location"] == "/login?weiter=" + pfad
 
 
 @pytest.mark.parametrize(

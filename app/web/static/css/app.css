@@ -2592,3 +2592,104 @@ h5.md-h, h6.md-h { font-size: 0.92rem; }
 .motd-hinweis:empty {
     display: none;
 }
+/* --- Anmeldung und "Mein Konto" --- */
+
+.anmeldung {
+    width: min(26rem, 100%);
+    justify-self: center;
+    margin-top: clamp(0.5rem, 6vh, 4rem);
+    padding: 1.4rem;
+    display: grid;
+    gap: 1rem;
+}
+
+.anmeldung p {
+    margin: 0;
+    line-height: 1.5;
+}
+
+.anmeldung button {
+    min-height: 2.75rem;
+    width: 100%;
+}
+
+.anmeldung details > * + * {
+    margin-top: 0.8rem;
+}
+
+.anmeldung summary {
+    cursor: pointer;
+    padding: 0.3rem 0;
+}
+
+.codefeld {
+    font-family: var(--font-mono);
+    font-size: 1.35rem;
+    letter-spacing: 0.12em;
+}
+
+.konto-formular {
+    max-width: 26rem;
+    margin-bottom: 0.6rem;
+}
+
+.konto-formular button {
+    justify-self: start;
+}
+
+.anmeldung .stack label:not(:first-of-type),
+.konto-formular label:not(:first-of-type),
+.anmeldung .stack button,
+.konto-formular button {
+    margin-top: 0.45rem;
+}
+
+.konto-formular p,
+#sitzung-hinweis p {
+    margin: 0;
+}
+
+.geraeteliste {
+    list-style: none;
+    margin: 0 0 0.9rem;
+    padding: 0;
+}
+
+.geraeteliste li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.geraeteliste li > div {
+    flex: 1 1 16rem;
+}
+
+.notfallcodes {
+    columns: 2 9rem;
+    column-gap: 1.2rem;
+    max-width: 26rem;
+    margin: 0 0 1rem;
+    padding-left: 0;
+    list-style-position: inside;
+    font-size: 1.1rem;
+    line-height: 1.8;
+    white-space: nowrap;
+}
+
+#sitzung-hinweis {
+    width: min(28rem, calc(100vw - 2rem));
+    color: var(--text);
+}
+
+#sitzung-hinweis .modal-inner {
+    padding: 1.3rem;
+}
+
+#sitzung-hinweis [hidden] {
+    display: none;
+}

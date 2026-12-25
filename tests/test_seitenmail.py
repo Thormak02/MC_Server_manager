@@ -67,7 +67,8 @@ def test_ein_auftrag_geht_genau_einmal_hinaus(seite):
     assert sms.takt()["gesendet"] == 1
     assert sms.takt()["gesendet"] == 0
     [(an, betreff, inhalt, antwort_an, stand)] = seite.geschickt
-    assert an == sa.mailadresse("anna") and antwort_an == EINSTELLUNGEN["betreiber_mail"]
+    assert an == sa.mailadresse("anna") and antwort_an == ""
+    assert EINSTELLUNGEN["betreiber_mail"] in inhalt      # sie steht am Ende der Mail
     assert "123456" in betreff and "123456" in inhalt and "15 Minuten" in inhalt
     assert "Die Freimarken" in inhalt and "Probe Betreiber" in inhalt and "Probeweg 1" in inhalt
     assert "{" not in betreff + inhalt and "http" not in inhalt

@@ -11,7 +11,12 @@
         </div>
         <div>
             <label for="password">Passwort</label>
-            <input id="password" name="password" type="password" minlength="8" required>
+            <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+        </div>
+        <div>
+            <label for="mail">Mailadresse</label>
+            <input id="mail" name="mail" type="email" autocomplete="off" maxlength="254" aria-describedby="mail-hilfe">
+            <small id="mail-hilfe" class="muted">Dorthin gehen die Codes für neue Geräte. Bleibt das Feld leer, trägt der Benutzer sie beim ersten Anmelden selbst ein.</small>
         </div>
         <div>
             <label for="role">Rolle</label>
@@ -34,6 +39,7 @@
             <tr>
                 <th>ID</th>
                 <th>Benutzername</th>
+                <th>Mailadresse</th>
                 <th>Rolle</th>
                 <th>Aktiv</th>
                 <th>Erstellt</th>
@@ -46,6 +52,16 @@
             <tr>
                 <td>{{ user.id }}</td>
                 <td>{{ user.username }}</td>
+                <td>
+                    {% if user.id == current_user.id %}
+                    {{ user.mail or "fehlt" }} (<a href="/konto">ändern</a>)
+                    {% else %}
+                    <form method="post" action="/users/{{ user.id }}/mail" class="inline-form">
+                        <input name="mail" type="email" maxlength="254" value="{{ user.mail or '' }}" placeholder="fehlt" autocomplete="off" aria-label="Mailadresse von {{ user.username }}">
+                        <button type="submit" class="ghost">Speichern</button>
+                    </form>
+                    {% endif %}
+                </td>
                 <td>
                     <form method="post" action="/users/{{ user.id }}/role" class="inline-form">
                         <select name="role" aria-label="Rolle fuer {{ user.username }}">
@@ -62,11 +78,13 @@
                 <td>{{ user.created_at }}</td>
                 <td>{{ user.last_login_at or "-" }}</td>
                 <td>
+                    {% if user.id == current_user.id %}
+                    <a href="/konto">Passwort ändern</a>
+                    {% else %}
                     <form method="post" action="/users/{{ user.id }}/reset-password" class="inline-form">
-                        <input name="new_password" type="password" minlength="8" placeholder="Neues Passwort" required>
+                        <input name="new_password" type="password" minlength="8" placeholder="Neues Passwort" autocomplete="new-password" required>
                         <button type="submit">Passwort setzen</button>
                     </form>
-                    {% if user.id != current_user.id %}
                     <form method="post" action="/users/{{ user.id }}/delete" class="inline-form">
                         <button type="submit" class="danger">Entfernen</button>
                     </form>

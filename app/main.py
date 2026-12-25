@@ -14,6 +14,7 @@ from app.api.routers.content import router as content_router
 from app.api.routers.dashboard import router as dashboard_router
 from app.api.routers.files import router as files_router
 from app.api.routers.freimarken import router as freimarken_router
+from app.api.routers.konto import router as konto_router
 from app.api.routers.java_profiles import router as java_profiles_router
 from app.api.routers.modpacks import router as modpacks_router
 from app.api.routers.monitoring import router as monitoring_router
@@ -31,6 +32,7 @@ from app.api.routers.users import router as users_router
 from app.api.routers.wiki import router as wiki_router
 from app.core.config import get_settings
 from app.db.init_db import init_db
+from app.middleware.anmeldung import RuecksprungMiddleware, SichereCookiesMiddleware
 from app.middleware.csrf import CSRFSameOriginMiddleware
 from app.services.schedule_service import sync_all_jobs
 from app.services import gateway_service, hub_lobby_service, lobby_api_service, presence_bridge_service, proxy_service, sleep_proxy_service, viaproxy_service
@@ -182,6 +184,7 @@ def create_app() -> FastAPI:
         CSRFSameOriginMiddleware,
         enabled=settings.csrf_protection_enabled,
     )
+    app.add_middleware(RuecksprungMiddleware)
     app.add_middleware(
         SessionMiddleware,
         secret_key=settings.secret_key,
@@ -190,6 +193,8 @@ def create_app() -> FastAPI:
         same_site="lax",
         https_only=False,
     )
+    # Zuletzt, also ganz aussen: Sie sieht auch das Cookie der SessionMiddleware.
+    app.add_middleware(SichereCookiesMiddleware)
 
     static_dir = Path(__file__).resolve().parent / "web" / "static"
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
@@ -215,6 +220,7 @@ def create_app() -> FastAPI:
     app.include_router(files_router)
     app.include_router(freimarken_router)
     app.include_router(java_profiles_router)
+    app.include_router(konto_router)
     app.include_router(modpacks_router)
     app.include_router(monitoring_router)
     app.include_router(provisioning_router)

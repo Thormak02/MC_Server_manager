@@ -27,7 +27,8 @@ class CSRFSameOriginMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         session = request.scope.get("session")
-        if not session or not session.get("user_id"):
+        # "anmeldung": das Passwort stimmte schon, der Code steht noch aus (api/routers/auth.py).
+        if not session or not (session.get("user_id") or session.get("anmeldung")):
             return await call_next(request)
 
         expected_origin = self._origin_from_url(str(request.base_url))

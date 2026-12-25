@@ -22,6 +22,7 @@
   <p>An <strong class="adresse">{{ mail }}</strong> ist eine Mail unterwegs. Der Code darin gilt
     {{ code_minuten }}.</p>
   {% endif %}
+  <p><strong>Überprüfe auch deinen Spam-Ordner.</strong> Die Mail kommt von „Die Freimarken“.</p>
   <form method="post" action="/anmelden/code" class="codeformular bestellformular">
     <label for="code">Code aus der Mail</label>
     <div class="codezeile">
@@ -41,8 +42,7 @@
     <button type="submit">{{ "Passwort speichern" if zweck == "kennwort" else ("Konto bestätigen" if zweck == "registrieren" else ("Weiter" if zweck == "gast" else "Gerät bestätigen")) }}</button>
   </form>
   <h2>Keine Mail da?</h2>
-  <p>Schau im Spam-Ordner nach. Die Mail kommt von „Die Freimarken“ und braucht manchmal eine
-    Minute.</p>
+  <p>Sie braucht manchmal eine Minute. Kommt sie nicht, lass dir einen neuen Code schicken.</p>
   <form method="post" action="/anmelden/code/neu">
     <button type="submit" class="leise">Neuen Code schicken</button>
   </form>

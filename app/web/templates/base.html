@@ -8,7 +8,7 @@
        uebertraegt die IP jedes Besuchers an Google, bevor er zustimmen konnte (LG Muenchen I,
        20.01.2022, Az. 3 O 17493/20). Siehe static/css/fonts.css. #}
     <link rel="stylesheet" href="{{ request.url_for('static', path='css/fonts.css') }}?v=1">
-    <link rel="stylesheet" href="{{ request.url_for('static', path='css/app.css') }}?v=33">
+    <link rel="stylesheet" href="{{ request.url_for('static', path='css/app.css') }}?v=34">
 </head>
 <body class="{% if current_user %}layout-authenticated{% else %}layout-public{% endif %}">
 {% if current_user %}
@@ -52,6 +52,7 @@
         <a href="/audit-logs" class="{% if path.startswith('/audit-logs') %}active{% endif %}">Audit Logs</a>
         <a href="/security-events" class="{% if path.startswith('/security-events') %}active{% endif %}">Security Events</a>
         {% endif %}
+        <a href="/konto" class="{% if path == '/konto' or path.startswith('/konto/') %}active{% endif %}">Mein Konto</a>
         <form method="post" action="/logout" class="side-logout">
             <button type="submit" class="ghost logout-btn">Logout</button>
         </form>
@@ -82,6 +83,20 @@
     </main>
 </div>
 
+{% if current_user %}
+{# Kurz vor dem Abmelden, siehe static/js/sitzung.js. #}
+<dialog id="sitzung-hinweis" class="modal" role="alertdialog" aria-labelledby="sitzung-titel" aria-describedby="sitzung-text">
+    <div class="modal-inner stack">
+        <h2 id="sitzung-titel">Noch da?</h2>
+        <p id="sitzung-text"></p>
+        <div class="inline-form">
+            <button type="button" id="sitzung-bleiben">Angemeldet bleiben</button>
+            <a href="/login" id="sitzung-anmelden" class="button-like" target="_blank" rel="noopener" hidden>In neuem Tab anmelden</a>
+        </div>
+    </div>
+</dialog>
+<script src="{{ request.url_for('static', path='js/sitzung.js') }}?v=1" defer></script>
+{% endif %}
 <script src="{{ request.url_for('static', path='js/markdown.js') }}?v=1"></script>
 <script src="{{ request.url_for('static', path='js/app.js') }}?v=8" defer></script>
 </body>

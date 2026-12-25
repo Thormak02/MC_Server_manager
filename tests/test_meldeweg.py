@@ -282,10 +282,6 @@ def test_ein_geaendertes_postfach_ist_nicht_mehr_bereit(client, monkeypatch):
     from app.services import meldung_service, shop_service
 
     engine = sa.baue_seite(monkeypatch)
-    with _db() as db:
-        _postfach(db)
-        meldung_service.setze_geheimnis(db, "smtp_kennwort", "pw-probe-12345")
-        assert meldung_service.pruefe_mail(db)[0]
 
     from app.core.security import hash_password
     from app.models.user import User
@@ -294,7 +290,12 @@ def test_ein_geaendertes_postfach_ist_nicht_mehr_bereit(client, monkeypatch):
         db.add(User(username="chef", password_hash=hash_password("Egal12345!"),
                     role="super_admin", is_active=True))
         db.commit()
+    # Vor dem Postfach: Danach verlangt die Anmeldung einen Code (test_anmeldung.py).
     client.post("/login", data={"username": "chef", "password": "Egal12345!"})
+    with _db() as db:
+        _postfach(db)
+        meldung_service.setze_geheimnis(db, "smtp_kennwort", "pw-probe-12345")
+        assert meldung_service.pruefe_mail(db)[0]
     antwort = client.post("/shop/meldeweg", data={
         "smtp_host": "anderer.beispiel.invalid", "smtp_port": "465", "smtp_verfahren": "ssl",
         "smtp_benutzer": "shop", "smtp_absender": sa.mailadresse("shop"),

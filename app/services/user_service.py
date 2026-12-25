@@ -20,6 +20,15 @@ def get_user_by_id(db: Session, user_id: int) -> User | None:
     return db.get(User, user_id)
 
 
+def pruefe_mail(mail: str) -> str | None:
+    from app.services.meldung_service import ist_mailadresse
+
+    adresse = (mail or "").strip()
+    if adresse and not ist_mailadresse(adresse):
+        raise ValueError("Das ist keine Mailadresse.")
+    return adresse or None
+
+
 def create_user(
     db: Session,
     *,
@@ -27,6 +36,7 @@ def create_user(
     password: str,
     role: str,
     is_active: bool = True,
+    mail: str = "",
 ) -> User:
     normalized_username = username.strip()
     if not normalized_username:
@@ -42,6 +52,7 @@ def create_user(
         password_hash=hash_password(password),
         role=role,
         is_active=is_active,
+        mail=pruefe_mail(mail),
     )
     db.add(user)
     db.commit()
