@@ -39,6 +39,9 @@ class Server(Base):
     # Port, auf dem der echte MC-Server laeuft, waehrend der Proxy den
     # oeffentlichen `port` belegt.
     sleep_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Von Hand gestoppt: Ein Server mit Schlafmodus bleibt aus, statt beim naechsten Beitritt
+    # aufzuwachen - bis ihn jemand startet oder schlafen legt (sleep_proxy_service).
+    bleibt_aus: Mapped[bool] = mapped_column(Boolean, default=False)
     sleep_delay_seconds: Mapped[int] = mapped_column(Integer, default=300)
     sleep_internal_port: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Gateway-Routing: Server ist ueber das Gateway per Hostname-Alias erreichbar

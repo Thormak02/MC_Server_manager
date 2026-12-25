@@ -229,6 +229,7 @@ def reconcile_proxies() -> None:
         for server in servers:
             if not (
                 server.sleep_enabled
+                and not server.bleibt_aus
                 and server.port
                 and server.sleep_internal_port
                 and server.port != server.sleep_internal_port
@@ -251,6 +252,27 @@ def reconcile_proxies() -> None:
             start_proxy(server_id, public_port, internal_port, bind_host=bind_host)
 
 
+def halte_an(db, server: Server) -> bool:
+    """Nach "Stoppen" von Hand: Der Weck-Proxy geht weg, der Server bleibt aus."""
+    if not server.sleep_enabled:
+        return False
+    server.bleibt_aus = True
+    db.add(server)
+    db.commit()
+    reconcile_proxies()
+    return True
+
+
+def gib_frei(db, server: Server) -> None:
+    """Vor jedem Start und beim Schlafenlegen: ab jetzt darf ihn ein Beitritt wieder wecken."""
+    if not server.bleibt_aus:
+        return
+    server.bleibt_aus = False
+    db.add(server)
+    db.commit()
+    reconcile_proxies()
+
+
 def sleep_server(
     db, server: Server, initiated_by_user_id: int | None
 ) -> tuple[bool, str]:
@@ -264,6 +286,7 @@ def sleep_server(
         return False, "Sleep-Modus (On-Demand) ist für diesen Server nicht aktiviert."
 
     status = (server.status or "stopped").strip().lower()
+    gib_frei(db, server)
     if status == "stopped":
         # Bereits aus -> nur sicherstellen, dass der Proxy laeuft.
         reconcile_proxies()
@@ -335,6 +358,10 @@ def request_wake(server_id: int) -> tuple[bool, str]:
                 with _IDLE_LOCK:
                     _WAKE_PENDING.discard(server_id)
                 return False, wartung_service.meldung_fuer(server_id)
+            if getattr(ziel, "sleep_enabled", False) and getattr(ziel, "bleibt_aus", False):
+                with _IDLE_LOCK:
+                    _WAKE_PENDING.discard(server_id)
+                return False, "Der Server ist gestoppt und startet nicht von selbst."
     except Exception as exc:  # noqa: BLE001 - DB-Fehler darf den Proxy nicht toeten
         with _IDLE_LOCK:
             _WAKE_PENDING.discard(server_id)

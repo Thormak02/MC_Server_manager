@@ -318,6 +318,7 @@ def server_detail_page(
             motd_zeilen=motd_zerlegen(read_motd(server)),
             motd_hex=_motd_hex(server),
             modpack_anzeige=_modpack_anzeige(db, server),
+            fehlende=_fehlende(db, server),
             online_players=online_players,
             can_change_mc_version=version_change_block_reason is None,
             version_change_block_reason=version_change_block_reason,
@@ -726,6 +727,11 @@ def stop_server_action(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
     ok, message = stop_server(db, server, current_user.id, force=force)
+    if ok:
+        from app.services import sleep_proxy_service
+
+        if sleep_proxy_service.halte_an(db, server):
+            message = "Server gestoppt. Er bleibt aus, bis du ihn startest oder schlafen legst."
     push_flash(request, message, "success" if ok else "error")
     return _redirect_to_referer(request, fallback=f"/servers/{server_id}")
 
@@ -824,6 +830,12 @@ def _motd_hex(server) -> bool:
     from app.services.motd_service import motd_hex_moeglich
 
     return motd_hex_moeglich(server.server_type, server.mc_version)
+
+
+def _fehlende(db: Session, server):
+    from app.services import fehlende_service
+
+    return fehlende_service.ansicht(db, server)
 
 
 def _modpack_anzeige(db, server) -> dict | None:
@@ -1084,9 +1096,10 @@ def delete_server_action(
     except Exception:
         pass
 
-    from app.services import favorit_service
+    from app.services import favorit_service, fehlende_service
 
     favorit_service.vergiss(db, server_id=server.id)
+    fehlende_service.vergiss(db, server.id)
 
     folder_warning: str | None = None
     if delete_folder and base_path_str:

@@ -67,3 +67,5 @@ class ModpackExecuteResponse(BaseModel):
     overrides_copied: int = 0
     warnings: list[str] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
+    # Was CurseForge nicht herausgab: Angaben fuer fehlende_service.merke.
+    nicht_wie_verlangt: list[dict[str, object]] = Field(default_factory=list, exclude=True)

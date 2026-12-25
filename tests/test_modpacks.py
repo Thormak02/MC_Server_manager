@@ -855,12 +855,15 @@ def test_modpack_execute_skips_required_curseforge_distribution_blocked_entry(cl
     from app.db.session import SessionLocal
     from app.models.server import Server
 
-    def fake_install_curseforge(db, server, mod_id, file_id, content_type, user_id, **kwargs):
-        raise ValueError(
-            "Download per CurseForge API fuer dieses Projekt nicht erlaubt "
-            "(allowModDistribution=false)."
-        )
+    from app.services import fehlende_service, modrinth_ersatz_service
 
+    def fake_install_curseforge(db, server, mod_id, file_id, content_type, user_id, **kwargs):
+        raise modpack_service.content_service.CurseforgeNichtLadbar(
+            "nicht erlaubt (allowModDistribution=false).",
+            modrinth_ersatz_service.Gesucht(projekt_id=str(mod_id), datei_id=str(file_id),
+                                            name="Gesperrte Mod", datei="gesperrt.jar"))
+
+    monkeypatch.setattr(modrinth_ersatz_service, "suche", lambda *a, **k: None)
     monkeypatch.setattr(modpack_service.content_service, "install_curseforge", fake_install_curseforge)
 
     archive_bytes = _build_local_curseforge_pack(
@@ -898,7 +901,8 @@ def test_modpack_execute_skips_required_curseforge_distribution_blocked_entry(cl
         )
         assert result is not None
         assert result.installed_count == 0
-        assert any("allowmoddistribution=false" in warning.lower() for warning in result.warnings)
+        assert any("Gesperrte Mod" in warning for warning in result.warnings)
+        assert [z.datei for z in fehlende_service.offene(db, server_id)] == ["gesperrt.jar"]
 
 
 def test_modpack_execute_skips_required_curseforge_client_only_entry_in_fallback(client, monkeypatch, tmp_path):

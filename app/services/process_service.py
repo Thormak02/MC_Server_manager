@@ -1481,6 +1481,11 @@ def start_server(
         # der Zustand von Hand geloescht wurde.
         wartung_service.anzeige_aus(server.id)
 
+        if getattr(server, "bleibt_aus", False):
+            from app.services import sleep_proxy_service
+
+            sleep_proxy_service.gib_frei(db, server)
+
         server.status = "starting"
         db.add(server)
         db.commit()
@@ -1563,6 +1568,21 @@ def start_server(
                     message=message,
                 )
                 return False, message
+
+        # Fehlt eine Mod, die das Pack verlangt, startet NIEMAND - auch nicht Autostart,
+        # Aufwecken oder Zeitplan. Hier und nicht am Anfang: Oft hat gerade erst die
+        # Installation oben festgestellt, dass sie fehlt.
+        from app.services import fehlende_service
+
+        satz = fehlende_service.startsperre(db, server)
+        if satz:
+            server.status = "stopped"
+            db.add(server)
+            db.commit()
+            console_service.append_output(server.id, satz)
+            _set_start_progress(server.id, active=False, stage="stopped", message=satz,
+                                percent=0)
+            return False, satz
 
         _set_start_progress(
             server.id,

@@ -13,9 +13,15 @@ from app.services import (
     ai_service,
     audit_service,
     content_service,
+    fehlende_service,
 )
 from app.services.auth_service import get_current_user_from_session
-from app.services.server_service import can_control_server, can_view_server, get_server_by_id
+from app.services.server_service import (
+    can_control_server,
+    can_edit_server_files,
+    can_view_server,
+    get_server_by_id,
+)
 from app.web.routes.pages import build_context, push_flash, templates
 
 
@@ -107,6 +113,9 @@ def server_content_page(request: Request, server_id: int, db: Session = Depends(
             default_content_type=default_content_type,
             can_manage=can_manage,
             is_modpack_server=is_modpack_server,
+            fehlende=fehlende_service.ansicht(db, server),
+            can_edit_files=can_edit_server_files(db, current_user, server),
+            can_control=can_control_server(db, current_user, server),
         )
         template = templates.get_template("server_content.html")
         rendered = template.render(context)

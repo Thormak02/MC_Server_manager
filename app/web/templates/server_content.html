@@ -4,6 +4,7 @@
 {% set quellen = {"curseforge": "CurseForge", "modrinth": "Modrinth", "bukkit": "Bukkit", "local": "Von Hand", "vanillatweaks": "Vanilla Tweaks"} %}
 {% set arten = {"mod": "Mod", "plugin": "Plugin", "datapack": "Datapack", "resourcepack": "Texturepack"} %}
 <h1>Mods &amp; Inhalte</h1>
+{% include "_fehlende_mods.html" %}
 
 <style>
 .search-results-scroll:has(#search-results:empty) { display: none; }

@@ -12,6 +12,7 @@ from app.api.routers.backups import router as backups_router
 from app.api.routers.console import router as console_router
 from app.api.routers.content import router as content_router
 from app.api.routers.dashboard import router as dashboard_router
+from app.api.routers.fehlende import router as fehlende_router
 from app.api.routers.files import router as files_router
 from app.api.routers.freimarken import router as freimarken_router
 from app.api.routers.konto import router as konto_router
@@ -222,6 +223,7 @@ def create_app() -> FastAPI:
     app.include_router(console_router)
     app.include_router(content_router)
     app.include_router(dashboard_router)
+    app.include_router(fehlende_router)
     app.include_router(files_router)
     app.include_router(freimarken_router)
     app.include_router(java_profiles_router)

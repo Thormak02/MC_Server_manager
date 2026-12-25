@@ -178,14 +178,6 @@ def _is_http_404_error(exc: Exception) -> bool:
     return "HTTP 404" in str(exc).upper()
 
 
-def _is_curseforge_distribution_blocked_error(message: str) -> bool:
-    normalized = message.lower()
-    return (
-        "allowmoddistribution=false" in normalized
-        or "download per curseforge api" in normalized
-    )
-
-
 def _looks_like_server_pack_name(value: str) -> bool:
     normalized = value.strip().lower()
     if not normalized:
@@ -1766,6 +1758,7 @@ def execute_preview(
     warnings = list(snapshot.warnings)
     resolved_notes = list(notes or [])
     installed_count = 0
+    nicht_wie_verlangt: list[dict[str, object]] = []
 
     for entry in snapshot.entries:
         is_required = bool(entry.required)
@@ -1845,16 +1838,27 @@ def execute_preview(
                     f"Eintrag übersprungen ({entry.name}): client-only Mod im Fallback ({message})."
                 )
                 continue
-            if (
-                entry.provider_name == "curseforge"
-                and _is_curseforge_distribution_blocked_error(message)
-            ):
-                warnings.append(
-                    "Eintrag übersprungen "
-                    f"({entry.name}): CurseForge erlaubt keinen API-Download "
-                    "(allowModDistribution=false). Falls nötig, Mod manuell "
-                    "aus dem Modpack/Projekt beziehen."
-                )
+            if isinstance(exc, content_service.CurseforgeNichtLadbar):
+                # Dieselbe Mod bei Modrinth - sonst auf die Liste, die der Betreiber abarbeitet.
+                from app.services import fehlende_service, modrinth_ersatz_service
+
+                gesucht = exc.gesucht
+                name = gesucht.name or entry.name
+                weg = modrinth_ersatz_service.ersetze(
+                    db, server, gesucht, user_id=initiated_by_user_id)
+                nicht_wie_verlangt.append(
+                    fehlende_service.zeile(gesucht, pflicht=is_required, weg=weg))
+                if weg:
+                    installed_count += 1
+                    resolved_notes.append(
+                        f"{name} kam von Modrinth"
+                        + (" (genau dieselbe Datei)." if weg == "gleich"
+                           else " (gleiche Version, andere Datei)."))
+                else:
+                    warnings.append(
+                        f"{name} ({gesucht.fassung or gesucht.datei or entry.version_id}) lässt "
+                        "sich weder bei CurseForge noch bei Modrinth laden. Bitte lade sie selbst "
+                        "herunter und füge sie auf der Seite Details hinzu.")
                 continue
             if is_required:
                 raise ValueError(f"Pflicht-Eintrag fehlgeschlagen ({entry.name}): {exc}") from exc
@@ -1887,6 +1891,7 @@ def execute_preview(
         overrides_copied=overrides_copied,
         warnings=warnings,
         notes=resolved_notes,
+        nicht_wie_verlangt=nicht_wie_verlangt,
     )
 
 

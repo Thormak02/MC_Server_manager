@@ -1,6 +1,7 @@
 from app.models.backup import Backup
 from app.models.app_setting import AppSetting
 from app.models.audit_log import AuditLog
+from app.models.fehlender_inhalt import FehlenderInhalt
 from app.models.freimarken_mitgliedschaft import FreimarkenMitgliedschaft
 from app.models.installed_content import InstalledContent
 from app.models.java_profile import JavaProfile
@@ -32,6 +33,7 @@ __all__ = [
     "ServerTemplateFile",
     "InstalledContent",
     "AppSetting",
+    "FehlenderInhalt",
     "FreimarkenMitgliedschaft",
     "KiSpielerVorgang",
     "Backup",

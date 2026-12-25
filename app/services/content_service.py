@@ -74,6 +74,36 @@ _LOADER_ALIASES = {
 }
 
 
+class CurseforgeNichtLadbar(ValueError):
+    """CurseForge kennt die Datei, gibt sie aber nicht heraus. ``gesucht`` sagt, welche es ist
+    (modrinth_ersatz_service.Gesucht) - daraus sucht der Modpack-Import Ersatz."""
+
+    def __init__(self, satz: str, gesucht) -> None:
+        super().__init__(satz)
+        self.gesucht = gesucht
+
+
+def _gesuchte_datei(mod_id: int, file_id: int, content_type: str, mod_data, data=None):
+    from app.services.modrinth_ersatz_service import Gesucht
+
+    mod = mod_data if isinstance(mod_data, dict) else {}
+    datei = data if isinstance(data, dict) else {}
+    seite = str((mod.get("links") or {}).get("websiteUrl") or "").rstrip("/")
+    if not seite.startswith("https://"):
+        seite = ""
+    sha1 = next((str(h.get("value") or "").lower() for h in datei.get("hashes") or []
+                 if isinstance(h, dict) and h.get("algo") == 1), "")
+    return Gesucht(
+        projekt_id=str(mod_id), datei_id=str(file_id), content_type=content_type,
+        name=str(mod.get("name") or ""), slug=str(mod.get("slug") or ""),
+        fassung=str(datei.get("displayName") or ""),
+        datei=Path(str(datei.get("fileName") or "")).name, sha1=sha1,
+        groesse=int(datei.get("fileLength") or 0),
+        link=f"{seite}/files/{file_id}" if seite else "",
+        autoren=tuple(str(a.get("name") or "") for a in mod.get("authors") or []
+                      if isinstance(a, dict)))
+
+
 def _modrinth_project_types_for_content_type(content_type: str | None) -> list[str]:
     normalized = (content_type or "mod").strip().lower()
     if normalized == "plugin":
@@ -1962,10 +1992,18 @@ def install_curseforge(
         ):
             raise ValueError("Client-only CurseForge-Inhalt (bekanntes Client-Mod).")
 
-        file_payload = _request_json(
-            f"{CURSEFORGE_BASE}/v1/mods/{normalized_mod_id}/files/{normalized_file_id}",
-            headers=_curseforge_headers(),
-        )
+        try:
+            file_payload = _request_json(
+                f"{CURSEFORGE_BASE}/v1/mods/{normalized_mod_id}/files/{normalized_file_id}",
+                headers=_curseforge_headers(),
+            )
+        except ValueError as exc:
+            if "HTTP 404" not in str(exc):
+                raise
+            raise CurseforgeNichtLadbar(
+                "CurseForge hat diese Datei nicht mehr.",
+                _gesuchte_datei(normalized_mod_id, normalized_file_id, content_type, mod_data),
+            ) from exc
         data = file_payload.get("data", {})
         if not isinstance(data, dict):
             raise ValueError("Ungültige CurseForge Dateidaten.")
@@ -2096,18 +2134,25 @@ def install_curseforge(
                 )
                 download_url = (url_payload.get("data") or {}).get("url")
             except ValueError as exc:
+                gesucht = _gesuchte_datei(normalized_mod_id, normalized_file_id, content_type,
+                                          mod_data, data)
                 if "HTTP 403" in str(exc):
                     if isinstance(mod_data, dict) and mod_data.get("allowModDistribution") is False:
-                        raise ValueError(
+                        raise CurseforgeNichtLadbar(
                             "Download per CurseForge API für dieses Projekt nicht erlaubt "
-                            "(allowModDistribution=false)."
+                            "(allowModDistribution=false).", gesucht
                         ) from exc
-                    raise ValueError(
-                        "Download-URL von CurseForge ist nicht per API verfügbar (HTTP 403)."
+                    raise CurseforgeNichtLadbar(
+                        "Download-URL von CurseForge ist nicht per API verfügbar (HTTP 403).",
+                        gesucht
                     ) from exc
+                if "HTTP 404" in str(exc):
+                    raise CurseforgeNichtLadbar("Download-URL fehlt.", gesucht) from exc
                 raise
         if not download_url or not file_name:
-            raise ValueError("Download-URL fehlt.")
+            raise CurseforgeNichtLadbar(
+                "Download-URL fehlt.",
+                _gesuchte_datei(normalized_mod_id, normalized_file_id, content_type, mod_data, data))
 
         _remove_existing_project_entries(
             db,
@@ -2121,7 +2166,10 @@ def install_curseforge(
         try:
             _download_file(download_url, target, headers=_curseforge_headers())
         except Exception as exc:
-            raise ValueError(f"Download fehlgeschlagen: {exc}") from exc
+            raise CurseforgeNichtLadbar(
+                f"Download fehlgeschlagen: {exc}",
+                _gesuchte_datei(normalized_mod_id, normalized_file_id, content_type, mod_data,
+                                data)) from exc
 
         entry = InstalledContent(
             server_id=server.id,

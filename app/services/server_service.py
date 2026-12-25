@@ -1077,16 +1077,20 @@ def server_status_view(server: Server) -> dict[str, object]:
     """
     status = server.status or "stopped"
     schlaf = bool(getattr(server, "sleep_enabled", False))
+    aus = bool(getattr(server, "bleibt_aus", False))
     if status == "running":
         color, kann = "online", ["stop", "restart"] + (["sleep"] if schlaf else [])
     elif status in _PENDING_STATUSES:
         # Aus einem haengenden Start, Neustart oder Stopp muss ein Weg hinausfuehren.
         color = "pending"
         kann = ["stop"] if status in {"starting", "restarting", "stopping"} else []
-    elif schlaf and status == "stopped":
-        status, color, kann = "sleeping", "sleeping", ["start"]
+    elif schlaf and status == "stopped" and not aus:
+        # Stoppen heisst hier: nicht mehr aufwachen.
+        status, color, kann = "sleeping", "sleeping", ["start", "stop"]
     else:
         color, kann = "fehler" if status in {"crashed", "error"} else "offline", ["start"]
+        if schlaf and status == "stopped":
+            kann.append("sleep")
     return {"status": status, "color": color, "kann": kann,
             "text": SERVER_STATUS_TEXT.get(status, status)}
 

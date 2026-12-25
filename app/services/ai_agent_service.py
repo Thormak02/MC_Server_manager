@@ -379,6 +379,11 @@ def _tue_stop(db: Session, user: User, server: Server, _p: dict) -> dict:
     from app.services.process_service import stop_server
 
     ok, meldung = stop_server(db, server, user.id)
+    if ok:
+        from app.services import sleep_proxy_service
+
+        # Wie der Knopf "Stoppen": Er bleibt aus, statt beim naechsten Beitritt aufzuwachen.
+        sleep_proxy_service.halte_an(db, server)
     if not ok:
         raise AgentFehler(meldung)
     return {"meldung": meldung}

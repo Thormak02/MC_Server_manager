@@ -306,6 +306,15 @@ def lies_manifest(basis: Path) -> dict[str, str] | None:
     return {str(k): str(v) for k, v in dateien.items() if _sicherer_pfad(str(k))}
 
 
+def manifest_version(basis: Path) -> str | None:
+    try:
+        daten = json.loads((basis / MANIFEST).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    wert = daten.get("version_id") if isinstance(daten, dict) else None
+    return str(wert) if wert else None
+
+
 def _sicherer_pfad(rel: str) -> bool:
     """Die Liste liegt im Serverordner - dort kann sie jemand mit Dateirecht aendern."""
     pfad = PurePosixPath(rel.replace("\\", "/"))
@@ -1016,6 +1025,9 @@ def _tausche(db: Session, server: Server, snapshot, *, user_id: int | None, noti
             lauf.merke_neu(MANIFEST)
         schreibe_manifest(basis, neu, version_id=snapshot.upstream_version_id)
         db.add(server)
+        from app.services import fehlende_service
+
+        fehlende_service.merke(db, server, ergebnis.nicht_wie_verlangt)
         db.commit()
         lauf.fertig()
     except Exception as fehler:

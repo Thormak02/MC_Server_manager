@@ -3022,6 +3022,65 @@ html[data-theme="dark"] .side-nav a.active {
     overflow-wrap: anywhere;
 }
 
+/* Dateien ablegen: Karte als Ziel, Knopf fuer alle, die nicht ziehen. */
+.fehlende {
+    display: grid;
+    gap: 0.9rem;
+}
+
+.fehlende p,
+.fehlende h2 {
+    margin: 0;
+}
+
+.fehlende.ziel,
+.ablage-ziel {
+    outline: 2px dashed var(--accent);
+    outline-offset: -6px;
+}
+
+.fehlende tr.erledigt > td {
+    opacity: 0.6;
+}
+
+.fehlende-stand {
+    color: var(--accent-strong);
+    font-weight: 700;
+}
+
+.ablegen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    padding: 0.9rem;
+    border: 1px dashed var(--border);
+    border-radius: 0.8rem;
+}
+
+.fehlende-meldungen {
+    display: grid;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fehlende-meldungen:empty {
+    display: none;
+}
+
+.fehlende-meldungen li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.fehlende-meldungen .schlecht {
+    color: color-mix(in srgb, var(--danger) 85%, var(--text));
+}
+
 /* Seltene Aufgaben: zugeklappt, eine Zeile je Aufgabe. */
 details.aufklapp > summary {
     cursor: pointer;
@@ -3275,7 +3334,18 @@ details.aufklapp[open] > summary {
         width: 100%;
     }
 
-    .server-kopf .aktionen {
+    .server-kopf .aktionen,
+    .detail-knoepfe .aktionen {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .server-kopf .aktionen > form,
+    .detail-knoepfe .aktionen > form {
+        flex: 1 1 40%;
+    }
+
+    .detail-knoepfe .aktionen > form > button {
         width: 100%;
     }
 }

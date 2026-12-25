@@ -12,22 +12,25 @@
 {% endmacro %}
 
 {% macro aktionen(server, sicht, spieler=None, mit_seiten=True) %}
+{# mit_seiten: die Zeile im Dashboard - knapp, Neustart und Unterseiten unter "Mehr". Sonst der
+   Kopf des Servers: alles, was gerade geht, liegt offen. #}
 <div class="aktionen" data-server-aktionen="{{ server.id }}" data-server-name="{{ server.name }}"
      data-spieler="{{ spieler if spieler is not none else '' }}">
     {{ knopf(server, sicht, "start", "Starten") }}
+    {% if not mit_seiten %}{{ knopf(server, sicht, "restart", "Neu starten", "ghost") }}{% endif %}
+    {% if server.sleep_enabled %}{{ knopf(server, sicht, "sleep", "Schlafen", "ghost") }}{% endif %}
     {{ knopf(server, sicht, "stop", "Stoppen", "ghost gefahr") }}
-    <details class="mehr"{% if not mit_seiten and "restart" not in sicht.kann %} hidden{% endif %}>
+    {% if mit_seiten %}
+    <details class="mehr">
         <summary aria-label="Weitere Aktionen für {{ server.name }}">Mehr</summary>
         <div class="mehr-liste">
             {{ knopf(server, sicht, "restart", "Neu starten", "ghost") }}
-            {% if server.sleep_enabled %}{{ knopf(server, sicht, "sleep", "Schlafen legen", "ghost") }}{% endif %}
-            {% if mit_seiten %}
             <a href="/servers/{{ server.id }}/console">Konsole</a>
             <a href="/servers/{{ server.id }}/logs">Logs</a>
             <a href="/servers/{{ server.id }}/backups">Backups</a>
             <a href="/servers/{{ server.id }}/files">Dateien</a>
-            {% endif %}
         </div>
     </details>
+    {% endif %}
 </div>
 {% endmacro %}

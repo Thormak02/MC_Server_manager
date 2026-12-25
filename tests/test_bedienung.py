@@ -49,7 +49,7 @@ def _benutzer(name, rolle, server_id=None):
     ("running", False, "läuft", "online", ["stop", "restart"]),
     ("running", True, "läuft", "online", ["stop", "restart", "sleep"]),
     ("stopped", False, "gestoppt", "offline", ["start"]),
-    ("stopped", True, "schläft", "sleeping", ["start"]),
+    ("stopped", True, "schläft", "sleeping", ["start", "stop"]),
     ("crashed", True, "abgestürzt", "fehler", ["start"]),
     ("starting", False, "startet", "pending", ["stop"]),
     ("stopping", False, "stoppt", "pending", ["stop"]),
@@ -60,6 +60,51 @@ def test_ein_zustand_bietet_nur_an_was_geht(client, status, schlaf, text, farbe,
 
     sicht = server_status_view(SimpleNamespace(status=status, sleep_enabled=schlaf))
     assert (sicht["text"], sicht["color"], sicht["kann"]) == (text, farbe, kann)
+
+
+def test_von_hand_gestoppt_wacht_nicht_mehr_auf(client, tmp_path, monkeypatch):
+    """Bis zum 25.12.2026 weckte der naechste Beitritt auch einen gestoppten Server."""
+    from app.db.session import SessionLocal
+    from app.models.server import Server
+    from app.services import sleep_proxy_service as sp
+    from app.services.server_service import server_status_view
+
+    proxies = []
+    monkeypatch.setattr(sp, "start_proxy", lambda nummer, *a, **k: proxies.append(nummer))
+    nummer = _server(tmp_path, sleep_enabled=True, port=25990, sleep_internal_port=35990)
+    _login(client)
+
+    def stand():
+        with SessionLocal() as db:
+            sicht = server_status_view(db.get(Server, nummer))
+        proxies.clear()
+        sp.reconcile_proxies()
+        return sicht["text"], sicht["kann"], proxies == [nummer]
+
+    assert stand() == ("schläft", ["start", "stop"], True)
+    seite = client.post(f"/servers/{nummer}/stop").text
+    assert "Er bleibt aus" in seite
+    assert stand() == ("gestoppt", ["start", "sleep"], False)
+    ok, satz = sp.request_wake(nummer)
+    assert ok is False and "gestoppt" in satz
+    client.post(f"/servers/{nummer}/sleep")
+    assert stand() == ("schläft", ["start", "stop"], True)
+    client.post(f"/servers/{nummer}/stop")
+    with SessionLocal() as db:
+        sp.gib_frei(db, db.get(Server, nummer))     # so beginnt jeder Start
+    assert stand()[2] is True
+
+
+def test_im_serverkopf_liegt_alles_offen_im_dashboard_unter_mehr(client, tmp_path):
+    nummer = _server(tmp_path, sleep_enabled=True)
+    _login(client)
+    kopf = client.get(f"/servers/{nummer}/logs").text
+    dash = client.get("/dashboard").text
+    for seite in (kopf, dash):
+        for aktion in ("start", "stop", "restart", "sleep"):
+            assert seite.count(f'data-aktion="{aktion}"') == 1
+    assert 'class="mehr"' not in kopf and 'class="mehr"' in dash
+    assert dash.index('data-aktion="sleep"') < dash.index('class="mehr"')
 
 
 def test_jeder_zustand_hat_ein_deutsches_wort():

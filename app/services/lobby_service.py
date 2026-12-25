@@ -1167,7 +1167,8 @@ def _hard_join_verdict(server, player_name: str) -> JoinVerdict:
                                    code="wartung")
         except Exception:  # noqa: BLE001 - fail-open wie die uebrigen Gruende
             pass
-    sleeping = not running and bool(getattr(server, "sleep_enabled", False))
+    sleeping = (not running and bool(getattr(server, "sleep_enabled", False))
+                and not getattr(server, "bleibt_aus", False))
     if not running and not sleeping:
         return JoinVerdict(False, f"{server.name} ist offline.", code="offline")
 

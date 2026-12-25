@@ -35,6 +35,12 @@
               data-frage="Server jetzt neu starten? Alle Spieler werden getrennt.">
             <button type="submit" class="ghost">Neu starten</button>
         </form>
+        {% if u.server.sleep_enabled %}
+        <form method="post" action="/servers/{{ u.server.id }}/sleep" class="inline-form"
+              data-frage="Server schlafen legen? Alle Spieler werden getrennt. Der nächste Beitritt weckt ihn.">
+            <button type="submit" class="ghost">Schlafen</button>
+        </form>
+        {% endif %}
         <form method="post" action="/servers/{{ u.server.id }}/stop" class="inline-form"
               data-frage="Server jetzt stoppen? Alle Spieler werden getrennt.">
             <button type="submit" class="ghost gefahr">Stoppen</button>

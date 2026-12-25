@@ -1,0 +1,66 @@
+{#
+  MODS, DIE DAS MODPACK VERLANGT und der Manager nicht laden konnte (fehlende_service).
+  Steht auf Details und auf Mods & Inhalte. Hineinziehen geht ueber die ganze Karte; der Knopf
+  "Dateien auswaehlen" tut dasselbe ohne Ziehen.
+#}
+{% if fehlende %}
+{% set offen = fehlende.offen %}
+<section class="card fehlende" id="fehlende-mods" data-server-id="{{ server.id }}">
+    {% if offen %}
+    <h2>{{ "Eine Mod fehlt noch" if offen|length == 1 else offen|length ~ " Mods fehlen noch" }}</h2>
+    <p>CurseForge und Modrinth geben sie nicht zum automatischen Laden frei. Lade sie über die Links herunter und
+        füge sie hier hinzu, der Manager erkennt sie von selbst.
+        {% if fehlende.sperrt %}Bis dahin startet der Server nicht.{% else %}Der Server startet auch ohne sie.{% endif %}</p>
+    <table>
+        <thead><tr><th>Mod</th><th>Version</th><th>Datei</th><th>Herunterladen</th></tr></thead>
+        <tbody>
+            {% for z in offen %}
+            <tr data-fehlt="{{ z.id }}">
+                <td class="zelle-titel"><strong>{{ z.name }}</strong>{% if not z.pflicht %} <span class="muted">(optional)</span>{% endif %}
+                    <span class="fehlende-stand" role="status"></span></td>
+                <td>{{ z.fassung or "-" }}</td>
+                <td>{{ z.datei or "-" }}{% if z.groesse %} <span class="muted">{{ z.groesse|groesse }}</span>{% endif %}</td>
+                <td class="zelle-aktionen">{% if z.link %}<a class="button-like" href="{{ z.link }}" target="_blank" rel="noopener noreferrer">Bei CurseForge öffnen</a>{% else %}<span class="muted">Kein Link bekannt</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if can_edit_files %}
+    <div class="ablegen">
+        <input type="file" id="fehlende-dateien" multiple accept=".jar,.zip" hidden>
+        <button type="button" id="fehlende-waehlen">Dateien auswählen</button>
+        <span>oder hierher ziehen, auch mehrere auf einmal</span>
+    </div>
+    <ul class="fehlende-meldungen" id="fehlende-meldungen" aria-live="polite"></ul>
+    {% endif %}
+    <div class="inline-form">
+        {% if can_edit_files %}
+        <form method="post" action="/servers/{{ server.id }}/fehlende/erneut"><button type="submit" class="ghost">Noch einmal automatisch versuchen</button></form>
+        {% endif %}
+        {% if can_control and fehlende.sperrt %}
+        <form method="post" action="/servers/{{ server.id }}/fehlende/freigeben"
+              data-frage="Ohne diese Mods starten? Der Server kann abstürzen, oder Spieler mit dem Modpack kommen nicht hinein.">
+            <button type="submit" class="ghost gefahr">Trotzdem starten</button>
+        </form>
+        {% endif %}
+    </div>
+    {% else %}
+    <h2>Mods vollständig</h2>
+    <p>Alle Mods des Modpacks sind da.</p>
+    {% endif %}
+    {% if fehlende.gleich or fehlende.version or fehlende.von_hand %}
+    <details>
+        <summary>Woher die übrigen gesperrten Mods kamen ({{ fehlende.gleich|length + fehlende.version|length + fehlende.von_hand|length }})</summary>
+        {% for titel, liste in [("Von Modrinth, genau dieselbe Datei", fehlende.gleich),
+                                ("Von Modrinth, gleiche Version, aber andere Datei", fehlende.version),
+                                ("Von Hand hinzugefügt", fehlende.von_hand)] if liste %}
+        <h3>{{ titel }}</h3>
+        <ul>{% for z in liste %}<li>{{ z.name }}{% if z.fassung %} <span class="muted">{{ z.fassung }}</span>{% endif %}{% if z.weg == "andere" %} (andere Fassung als verlangt){% endif %}</li>{% endfor %}</ul>
+        {% endfor %}
+    </details>
+    {% endif %}
+</section>
+{% if offen and can_edit_files %}
+<script src="{{ request.url_for('static', path='js/fehlende.js') }}?v=1" defer></script>
+{% endif %}
+{% endif %}
