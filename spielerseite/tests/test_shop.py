@@ -158,7 +158,7 @@ def test_eine_veraenderte_fassung_gilt_nicht(tmp_path, monkeypatch, verderben):
 def test_freigegeben_ist_genau_die_fassung_vom_30_11_2026():
     """Vertrag 7: Freigegeben sind genau diese Fassungen, und sie gelten mit den echten
     Dateien. Eine weitere Freigabe ändert diese Probe."""
-    assert set(RT.FREIGEGEBEN) == {"2026-11-30", "2026-12-04", "2026-12-24"}
+    assert set(RT.FREIGEGEBEN) == {"2026-11-30", "2026-12-04", "2026-12-24", "2026-12-25"}
     for fassung in RT.FREIGEGEBEN:
         assert RT.fassung_gilt(fassung, Path(RT.__file__).resolve().parent / "recht")
 
@@ -1659,10 +1659,10 @@ def test_tabellenliste_ist_das_schema():
         "schema_stand", "sitzungen", "eingeloeste_codes", "bestellungen",
         "vertragserklaerungen", "entbannungsantraege", "ki_fragen", "webkonten",
         "konto_kennwoerter", "konto_sitzungen", "konto_geraete", "konto_vorgaenge",
-        "mail_auftraege", "bestell_angaben"}
+        "mail_auftraege", "bestell_angaben", "zahlwuensche"}
     assert [name for name, t in tabellen.items() if t.manager_liest] == [
         "bestellungen", "vertragserklaerungen", "entbannungsantraege", "ki_fragen", "webkonten",
-        "mail_auftraege", "bestell_angaben"]
+        "mail_auftraege", "bestell_angaben", "zahlwuensche"]
     # Jede Tabelle hat einen Schritt, und kein Schritt legt eine fremde an.
     angelegt = {re.match(r"CREATE TABLE IF NOT EXISTS ([a-z_]+)", s).group(1)
                 for s in (schema.STAND_ANLEGEN, *schema.SCHRITTE)}
@@ -1683,7 +1683,9 @@ def test_rechte_je_konto_von_hand():
                       "ki_einstellungen": ("SELECT", "CREATE"), "webkonten": voll,
                       "konto_kennwoerter": voll, "konto_sitzungen": voll, "konto_geraete": voll,
                       "konto_vorgaenge": voll, "mail_auftraege": voll,
-                      "mail_stand": ("SELECT", "CREATE"), "bestell_angaben": voll}
+                      "mail_stand": ("SELECT", "CREATE"), "bestell_angaben": voll,
+                      "zahlwuensche": voll, "zahlungen": ("SELECT", "CREATE"),
+                      "zahlweg": ("SELECT", "CREATE")}
     schreiben = ("SELECT", "INSERT", "UPDATE", "DELETE")
     assert ET.rechte(ET.lade(), "manager") == {
         "shop_einstellungen": schreiben, "shop_sortiment": schreiben,
@@ -1693,7 +1695,8 @@ def test_rechte_je_konto_von_hand():
         "ki_fragen": ("SELECT",), "ki_antworten": schreiben, "ki_einstellungen": schreiben,
         # Kennwörter, Sitzungen, Geräte und Codes: kein Recht für den Manager.
         "webkonten": ("SELECT",), "mail_auftraege": ("SELECT",), "mail_stand": schreiben,
-        "bestell_angaben": ("SELECT",)}
+        "bestell_angaben": ("SELECT",), "zahlwuensche": ("SELECT",),
+        "zahlungen": schreiben, "zahlweg": schreiben}
 
 
 def test_tabellenliste_ist_einfaches_json_fuer_powershell():

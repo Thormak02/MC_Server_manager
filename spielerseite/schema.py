@@ -373,6 +373,46 @@ SCHRITTE: tuple[str, ...] = (
       KEY ix_bestell_angaben_konto (konto)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """.strip(),
+    # Schritte 23 bis 25: Bezahlen über PayPal Checkout (zahlung.py). Die Seite spricht nicht mit
+    # PayPal: Sie schreibt den Wunsch, der Manager legt die Zahlung an und antwortet.
+    #
+    # Schritt 23: der Zahlwunsch. Schreiber: die Seite. vorgang ist das Zufallszeichen in der
+    # Adresse der Warteseite (nie die Bestellnummer), rueckweg diese Adresse für PayPal;
+    # rueckkehr_am steht, sobald der Käufer von dort zurück ist.
+    """
+    CREATE TABLE IF NOT EXISTS zahlwuensche (
+      nummer       VARCHAR(16)  NOT NULL,
+      vorgang      VARCHAR(32)  NOT NULL UNIQUE,
+      rueckweg     VARCHAR(200) NOT NULL,
+      angefragt_am DATETIME(3)  NOT NULL,
+      rueckkehr_am DATETIME(3)  NULL,
+      PRIMARY KEY (nummer),
+      KEY ix_zahlwuensche_zeit (angefragt_am)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
+    # Schritt 24: die Antwort. Schreiber: der Manager. wunsch_am ist das angefragt_am, auf das
+    # sie antwortet - weicht es ab, steht die Antwort auf den neuen Klick noch aus. link führt
+    # auf PayPals Bezahlseite und ist sonst leer.
+    """
+    CREATE TABLE IF NOT EXISTS zahlungen (
+      nummer       VARCHAR(16)  NOT NULL,
+      zustand      VARCHAR(16)  NOT NULL,
+      link         VARCHAR(200) NOT NULL,
+      wunsch_am    DATETIME(3)  NOT NULL,
+      geaendert_am DATETIME(3)  NOT NULL,
+      PRIMARY KEY (nummer)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
+    # Schritt 25: der Schalter in EINER Zeile (schluessel = 'shop'). Schreiber: der Manager.
+    # Eigene Tabelle, denn shop_einstellungen lässt sich nicht erweitern (kein ALTER).
+    """
+    CREATE TABLE IF NOT EXISTS zahlweg (
+      schluessel   VARCHAR(16) NOT NULL,
+      an           TINYINT     NOT NULL,
+      geaendert_am DATETIME(3) NOT NULL,
+      PRIMARY KEY (schluessel)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """.strip(),
 )
 
 

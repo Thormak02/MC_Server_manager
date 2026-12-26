@@ -59,6 +59,10 @@ def test_die_eigenen_tabellen_kommen_aus_den_schemaschritten(monkeypatch):
         "mail_stand": ["auftrag", "zustand", "versuche", "wieder_am", "geaendert_am"],
         "bestell_angaben": ["nummer", "konto", "geschenk", "fuer", "von", "von_gast", "gruss",
                             "angelegt_am"],
+        # Bezahlen über PayPal Checkout (Schritte 23 bis 25).
+        "zahlwuensche": ["nummer", "vorgang", "rueckweg", "angefragt_am", "rueckkehr_am"],
+        "zahlungen": ["nummer", "zustand", "link", "wunsch_am", "geaendert_am"],
+        "zahlweg": ["schluessel", "an", "geaendert_am"],
     }
     assert eigen.schluessel == {"bestellstand": "nummer", "bestellungen": "nummer",
                                 "eingeloeste_codes": "code_hash", "mitglieder_spiegel": "spieler",
@@ -71,7 +75,9 @@ def test_die_eigenen_tabellen_kommen_aus_den_schemaschritten(monkeypatch):
                                 "webkonten": "konto", "konto_kennwoerter": "konto",
                                 "konto_sitzungen": "token_hash", "konto_geraete": "geraet",
                                 "konto_vorgaenge": "vorgang", "mail_auftraege": "auftrag",
-                                "mail_stand": "auftrag", "bestell_angaben": "nummer"}
+                                "mail_stand": "auftrag", "bestell_angaben": "nummer",
+                                "zahlwuensche": "nummer", "zahlungen": "nummer",
+                                "zahlweg": "schluessel"}
     # Ein neuer Schritt der Seite kommt von selbst mit - es gibt keine zweite Liste.
     neu = ("CREATE TABLE IF NOT EXISTS merkzettel (\n  nummer INT NOT NULL,\n"
            "  text CHAR(10) NOT NULL,\n  PRIMARY KEY (nummer),\n  KEY ix_text (text)\n"

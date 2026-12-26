@@ -562,6 +562,10 @@ seiten:
       Verschleierte (punkt, dot, (.)). Die EIGENE Adresse gehört unter ausnahmen. Keine
       Strafe von selbst: Das Team (freimarken.meldungen) liest einen Hinweis;
       amboss-ruhe-sekunden (0 bis 300) begrenzt den Satz am Amboss.
+      Wortfilter (moderation.wortfilter): grobe Beleidigungen, Rassismus und Drohungen
+      gehen auf denselben Wegen nicht hinaus. "wort" trifft nur das ganze Wort, "*wort*"
+      überall im Wort, mehrere Wörter die Folge; mindestens drei Buchstaben, Umlaute als
+      ae, oe, ue. Auch hier keine Strafe von selbst.
       Zweitkonten (moderation.zweitkonten): Adressen nur als gesalzener Hash, lokale nie;
       aufbewahrung-tage ist die Löschfrist (1 bis 365), stündlich. Ein Gebannter, der
       sich anzumelden versucht, frischt nur seinen schon vorhandenen Eintrag auf (neue

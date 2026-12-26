@@ -7755,6 +7755,11 @@ schutz:
       buch: "Buch"
       amboss: "Amboss"
       fenster: "Textfenster"
+  # Der Wortfilter (config.yml, moderation.wortfilter). {wort} ist das erkannte Wort, {weg}
+  # eines der Woerter oben.
+  wort:
+    abgewiesen: "<warnung>Nicht gesendet: \"{wort}\" geht hier nicht. Bitte sag es anders.</warnung>"
+    hinweis: "<warnung>Wortfilter:</warnung><fliesstext> {spieler} schrieb \"{wort}\" ({weg}) - nicht gesendet.</fliesstext>"
   zweitkonto:
     # Beim Beitritt an das Team (Recht freimarken.zweitkonten): Dieses Konto kam von einer
     # Adresse, von der in der Aufbewahrungsfrist auch andere Konten kamen. KEIN Beweis -

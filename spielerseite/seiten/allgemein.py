@@ -27,7 +27,7 @@ from fastapi import APIRouter
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse, Response
 
-from spielerseite import aufraeumen, auskunft, bremse, shop, vorgaenge, weltkarten
+from spielerseite import aufraeumen, auskunft, bremse, shop, vorgaenge, weltkarten, zahlung
 from spielerseite.anzeige import zahl
 from spielerseite.darstellung import zeige
 from spielerseite.datenbank import DatenFehler
@@ -77,7 +77,18 @@ def datenschutz(request: Request) -> HTMLResponse:
     einstellungen = von(request).einstellungen
     return zeige(request, "datenschutz.html", titel="Datenschutz",
                  adresse=einstellungen.adresse, auskunft_an=auskunft_an(request),
-                 gast=_gastkauf(request), **fristen(einstellungen))
+                 gast=_gastkauf(request), checkout=_checkout(request),
+                 zahlvorgang_tage=zahlung.AUFBEWAHRUNG.days, **fristen(einstellungen))
+
+
+def _checkout(request: Request) -> bool:
+    """Zahlt man gerade über PayPal Checkout? Dann beschreibt Abschnitt 14 diesen Weg mit."""
+    try:
+        zeile = shop.lies_einstellungen(von(request).oeffentlich)
+        return zahlung.gilt(zahlung.lies_an(von(request).oeffentlich),
+                            (zeile or {}).get("fassung"))
+    except DatenFehler:
+        return False
 
 
 def _gastkauf(request: Request) -> bool:

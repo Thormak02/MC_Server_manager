@@ -1,12 +1,13 @@
 package de.freimarken.paper;
 
 import de.freimarken.kern.Werbebremswerte;
+import de.freimarken.kern.Wortfilterwerte;
 import java.util.ArrayList;
 import java.util.List;
 import org.bukkit.configuration.ConfigurationSection;
 
 /**
- * Liest den Abschnitt {@code moderation.werbebremse:} [D40].
+ * Liest die Abschnitte {@code moderation.werbebremse:} [D40] und {@code moderation.wortfilter:}.
  *
  * <p>Dieselbe Bauart wie {@link Gutscheinliste}: Eine FEHLENDE Liste heisst die Vorgabe,
  * eine ausdruecklich leere ({@code []}) gilt, ein kaputter Eintrag wird einzeln
@@ -46,9 +47,11 @@ final class Werbebremsliste {
                 ruhe = ruheGelesen.intValue();
             }
         }
+        Wortfilterwerte wortfilter = wortfilter(wurzel, klagen, bericht);
+        bericht.add(wortfilter.rechenprobe());
         try {
             return fertig(new Werbebremswerte(an == null ? Werbebremswerte.VORGABE.an() : an,
-                    endungen, ausnahmen, frei, ruhe), klagen, bericht);
+                    endungen, ausnahmen, frei, ruhe, wortfilter), klagen, bericht);
         } catch (IllegalArgumentException unbrauchbar) {
             klagen.add("moderation.werbebremse: " + unbrauchbar.getMessage() + " "
                     + Wirtschaftsliste.esBleibt("die Vorgabe des Programms"));
@@ -56,13 +59,41 @@ final class Werbebremsliste {
         }
     }
 
-    /** Eine Liste von Woertern - leere und mehrteilige Eintraege werden uebersprungen. */
+    private static Wortfilterwerte wortfilter(ConfigurationSection wurzel, List<String> klagen,
+                                              List<String> bericht) {
+        Boolean an = Wirtschaftsliste.jaNein(wurzel, Wortfilterwerte.PFAD_AN,
+                Wortfilterwerte.VORGABE.an(), klagen, bericht);
+        List<String> brauchbar = new ArrayList<>();
+        for (String eintrag : liste(wurzel, Wortfilterwerte.PFAD_WOERTER,
+                Wortfilterwerte.VORGABE_WOERTER, klagen, bericht, true)) {
+            try {
+                new Wortfilterwerte(true, List.of(eintrag));
+                brauchbar.add(eintrag);
+            } catch (IllegalArgumentException unbrauchbar) {
+                klagen.add(unbrauchbar.getMessage() + ". Er wird uebersprungen.");
+            }
+        }
+        return new Wortfilterwerte(an == null ? Wortfilterwerte.VORGABE.an() : an, brauchbar);
+    }
+
     private static List<String> liste(ConfigurationSection wurzel, String pfad,
                                       List<String> vorgabe, List<String> klagen,
                                       List<String> bericht) {
+        return liste(wurzel, pfad, vorgabe, klagen, bericht, false);
+    }
+
+    /**
+     * Eine Liste von Woertern - leere Eintraege werden uebersprungen, mehrteilige auch, ausser
+     * {@code mitLeerzeichen}.
+     */
+    private static List<String> liste(ConfigurationSection wurzel, String pfad,
+                                      List<String> vorgabe, List<String> klagen,
+                                      List<String> bericht, boolean mitLeerzeichen) {
         if (!wurzel.contains(pfad, true)) {
             bericht.add(pfad + " fehlt oder hat keinen Wert - es gilt die Vorgabe des"
-                    + " Programms (" + (vorgabe.isEmpty() ? "leer" : String.join(", ", vorgabe))
+                    + " Programms (" + (vorgabe.isEmpty() ? "leer"
+                            : mitLeerzeichen ? vorgabe.size() + " Eintraege"
+                            : String.join(", ", vorgabe))
                     + "). Wer keinen Eintrag will, schreibt eine leere Liste: [].");
             return vorgabe;
         }
@@ -76,7 +107,7 @@ final class Werbebremsliste {
         List<String> namen = new ArrayList<>();
         for (Object eintrag : eintraege) {
             String name = eintrag == null ? "" : String.valueOf(eintrag).trim();
-            if (name.isEmpty() || name.contains(" ")) {
+            if (name.isEmpty() || (!mitLeerzeichen && name.contains(" "))) {
                 klagen.add(pfad + " enthaelt den Eintrag " + Wirtschaftsliste.wieGetippt(eintrag)
                         + " - leer oder mit Leerzeichen. Er wird uebersprungen.");
                 continue;

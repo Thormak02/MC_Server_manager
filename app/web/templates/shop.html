@@ -15,6 +15,7 @@
 .shop-artikel { border-top: 1px solid var(--border); padding: 0.6rem 0; }
 .shop-artikel > summary { cursor: pointer; }
 .shop-artikel > form { margin-top: 0.8rem; }
+#paypal-checkout .inline-form { margin: 0.8rem 0; }
 .shop-artikel input:not([type="checkbox"]), .shop-artikel select, .shop-artikel textarea { box-sizing: border-box; width: 100%; }
 </style>
 
@@ -188,6 +189,67 @@
         </div>
         <div class="align-end"><button type="submit">Einstellungen speichern</button></div>
     </form>
+</section>
+
+<section class="card" id="paypal-checkout">
+    <h2>PayPal Checkout</h2>
+    <p class="muted">Käufer bezahlen direkt bei PayPal, Betrag und Bestellnummer sind eingetragen. Der
+        Manager prüft den Eingang und schaltet frei. Ist es aus, gilt der PayPal-Link oben.</p>
+    <dl class="angaben">
+        <div><dt>PayPal Checkout</dt><dd>{{ "an" if paypal.an else "aus" }}</dd></div>
+        <div><dt>Zugang</dt><dd>{% if not paypal.eingerichtet %}fehlt{% elif paypal.geprueft_am %}geprüft{% else %}noch nicht geprüft{% endif %}</dd></div>
+    </dl>
+    {% if paypal.an and not paypal_fassung %}
+    <p class="transfer-warnung">Noch ohne Wirkung: Die gewählte Fassung der Rechtstexte ({{ einstellungen.fassung or "keine" }})
+        beschreibt nur den PayPal-Link. Wähle oben eine neuere.</p>
+    {% endif %}
+    {% if paypal.an and not takt_an %}
+    <p class="transfer-warnung">Noch ohne Wirkung: Der Takt ist aus.</p>
+    {% endif %}
+    {% if paypal_stoerung %}
+    <p class="transfer-warnung">{{ paypal_stoerung }}</p>
+    {% endif %}
+    {% if paypal.eingerichtet %}
+    <div class="inline-form">
+        {% if not paypal.geprueft_am or not paypal.an %}
+        <form method="post" action="/shop/paypal/pruefen">
+            <button type="submit"{% if paypal.geprueft_am %} class="ghost"{% endif %}>Zugang prüfen</button>
+        </form>
+        {% endif %}
+        {% if paypal.an %}
+        <form method="post" action="/shop/paypal/schalter" data-frage="PayPal Checkout ausschalten? Käufer zahlen dann wieder über den Link, und du bestätigst jede Zahlung von Hand.">
+            <input type="hidden" name="an" value="0"><button type="submit" class="ghost">Ausschalten</button>
+        </form>
+        {% elif paypal.geprueft_am %}
+        <form method="post" action="/shop/paypal/schalter">
+            <input type="hidden" name="an" value="1"><button type="submit">Einschalten</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+    <details class="aufklapp"{% if not paypal.eingerichtet %} open{% endif %}>
+    <summary>Zugangsdaten</summary>
+    <p class="muted">Aus dem <a href="https://developer.paypal.com/dashboard/applications/live" target="_blank" rel="noopener noreferrer">Entwicklerbereich von PayPal</a>:
+        oben auf „Live“ stellen, App anlegen, Client-ID und Secret kopieren. Dafür brauchst du ein
+        PayPal-Geschäftskonto.</p>
+    <form method="post" action="/shop/paypal/zugang" class="grid grid-4" autocomplete="off">
+        <div class="field-span-2">
+            <label for="paypal-client">Client-ID</label>
+            <input id="paypal-client" name="client_id" maxlength="200" required value="{{ paypal.client_id }}">
+        </div>
+        <div>
+            <label for="paypal-geheimnis">Secret</label>
+            <input id="paypal-geheimnis" name="geheimnis" type="password" maxlength="200" autocomplete="new-password"{% if not paypal.maske %} required{% endif %}
+                   placeholder="{{ 'gespeichert: ' ~ paypal.maske if paypal.maske else '' }}">
+        </div>
+        <div class="align-end"><button type="submit"{% if paypal.eingerichtet %} class="ghost"{% endif %}{% if paypal.an %} data-frage="Zugang ändern? PayPal Checkout ist danach aus, bis du den neuen Zugang geprüft hast."{% endif %}>Zugang speichern</button></div>
+    </form>
+    {% if paypal.eingerichtet %}
+    <form method="post" action="/shop/paypal/zugang" data-frage="PayPal-Zugang entfernen? Käufer zahlen dann wieder über den Link.">
+        <input type="hidden" name="loeschen" value="1"><button type="submit" class="ghost gefahr">Zugang entfernen</button>
+    </form>
+    {% endif %}
+    </details>
 </section>
 
 <section class="card">

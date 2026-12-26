@@ -6546,6 +6546,11 @@ class BildGleichTest {
                 new Zeile(SchutzSatz.WERBUNG_HINWEIS, 1L, Einsatz.von("spieler", "Anna")
                         .mit("adresse", "example.de").mit("weg", "Schild"),
                         "&#d9564dWerbebremse:&#a5b4bf Anna schrieb example.de (Schild) - nicht gesendet."),
+                new Zeile(SchutzSatz.WORT_ABGEWIESEN, 1L, Einsatz.von("wort", "arsch"),
+                        "&#d9564dNicht gesendet: \"arsch\" geht hier nicht. Bitte sag es anders."),
+                new Zeile(SchutzSatz.WORT_HINWEIS, 1L, Einsatz.von("spieler", "Anna")
+                        .mit("wort", "arsch").mit("weg", "Chat"),
+                        "&#d9564dWortfilter:&#a5b4bf Anna schrieb \"arsch\" (Chat) - nicht gesendet."),
                 new Zeile(SchutzSatz.ZWEITKONTO_HINWEIS, 1L, Einsatz.von("spieler", "Bert")
                         .mit("andere", "Anna, Carl"),
                         "&#d9564dZweitkonto?&#a5b4bf Bert teilt sich eine Adresse mit: Anna, Carl. Mehr mit /zweitkonten Bert"),

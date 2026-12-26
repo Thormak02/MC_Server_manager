@@ -5,7 +5,8 @@
 
 NUR MIT KONTO (in ``main.PRIVATE_PFADE``, nie zwischengespeichert): ``/shop/bestellen``
 (Formular), ``/shop/uebersicht`` (Übersicht zum Korrigieren, mit den vier Kästchen),
-``/shop/bestellt`` (legt an, dann 303 auf die Liste) und ``/shop/bestellungen``. Jede prüft zuerst
+``/shop/bestellt`` (legt an, dann 303 zur Zahlung oder auf die Liste), ``/shop/bestellungen``,
+``/shop/zahlen`` und ``/shop/zahlung`` (PayPal Checkout, ``zahlung.py``). Jede prüft zuerst
 die Sitzung (``konto._mit_konto``) - nie das bloße Cookie, das die Navigation zeigt. Der Käufer ist
 IMMER das Konto der Sitzung, und die Mails gehen immer an dessen bestätigte Adresse: Mit einem Feld
 dafür ließen sich Fremden Mails schicken. Ein Konto ohne Minecraft-Konto bestellt als GAST, sobald
@@ -36,6 +37,7 @@ from starlette.responses import HTMLResponse, RedirectResponse, Response
 from spielerseite import rechtstexte as RT
 from spielerseite import shop as S
 from spielerseite import weltkarten
+from spielerseite import zahlung as Z
 from spielerseite.anzeige import datum_in
 from spielerseite.darstellung import zeige
 from spielerseite.datenbank import DatenFehler
@@ -277,6 +279,7 @@ def _uebersicht(request: Request, daten: dict[str, Any], *, status_code: int = 2
                  if kennung else "", kaeufer=daten["kaeufer"],
                  status_code=status_code, artikel=daten["artikel"], angaben=angaben,
                  betrag=betrag, empfaenger=daten["empfaenger"], oeffnung=daten["oeffnung"],
+                 checkout=Z.gilt(_checkout_an(request), daten["oeffnung"].fassung),
                  einstellungen=daten["einstellungen"], absage=absage, nummer=nummer,
                  ausgabe=ausgabe, zeichen=S.nummernzeichen(laufzeit.schluessel, ich=daten["kaeufer"].konto,
                                                            nummer=nummer, ausgabe=ausgabe))
@@ -351,7 +354,8 @@ def bestellt(request: Request, form: dict[str, str] = Depends(_form),
         # oder die Grenze offener Bestellungen. Das Formular zeigt den aktuellen Stand.
         return _formular(request, status_code=409, absage=S.SATZ_RIEGEL, **daten["formular"])
     log.info("Bestellung angelegt")
-    return RedirectResponse("/shop/bestellungen", status_code=303)
+    return RedirectResponse(_zur_zahlung(request, daten["kaeufer"], angelegt)
+                            or "/shop/bestellungen", status_code=303)
 
 
 @router.get("/shop/bestellungen", response_class=HTMLResponse)
@@ -370,12 +374,83 @@ def bestellungen(request: Request) -> Response:
         return zeige(request, "shop_bestellungen.html", titel="Deine Bestellungen",
                      fehler=fehler.satz)
     name = S.paypal_name((einstellungen or {}).get("paypal_link"))
+    checkout = _checkout_an(request)
     for eintrag in liste:
+        eintrag["checkout"] = eintrag["zu_zahlen"] and Z.gilt(checkout, eintrag["fassung"])
         eintrag["zahllink"] = (S.zahllink(name, eintrag["preis_cent"])
-                               if name and eintrag["zu_zahlen"] else "")
+                               if name and eintrag["zu_zahlen"] and not eintrag["checkout"]
+                               else "")
     return zeige(request, "shop_bestellungen.html", titel="Deine Bestellungen",
                  bestellungen=liste, gekuerzt=gekuerzt, einstellungen=einstellungen,
                  qr=bool(einstellungen and einstellungen.get("qr_geaendert_am")))
+
+
+# --- Bezahlen über PayPal Checkout ------------------------------------------------------------
+
+def _checkout_an(request: Request) -> bool:
+    """Der Schalter des Managers. Nicht lesbar heißt aus: Dann gilt der Link."""
+    try:
+        return Z.lies_an(von(request).quelle)
+    except DatenFehler as fehler:
+        log.warning("Zahlweg nicht lesbar: %s", fehler.genauer)
+        return False
+
+
+def _zur_zahlung(request: Request, kaeufer: S.Kaeufer, nummer: str) -> str | None:
+    """Stellt den Zahlwunsch ein und gibt die Adresse der Warteseite - None, wenn für diese
+    Bestellung kein Checkout gilt oder der Wunsch nicht durchging (sie steht dann in der Liste)."""
+    laufzeit = von(request)
+    if not _checkout_an(request):
+        return None
+    try:
+        vorgang = Z.wuensche(laufzeit.quelle, kaeufer=kaeufer, nummer=nummer,
+                             herkunft=laufzeit.einstellungen.herkunft, jetzt=laufzeit.uhr())
+    except DatenFehler as fehler:
+        log.warning("Zahlwunsch nicht angelegt: %s", fehler.genauer)
+        return None
+    return None if vorgang is None else "/shop/zahlung?v=" + vorgang
+
+
+@router.post("/shop/zahlen")
+def zahlen(request: Request, nummer: str = Form("")) -> Response:
+    """Der Knopf "Mit PayPal bezahlen" - nur für die eigene, unbezahlte Bestellung."""
+    anmeldung, sonst = _mit_konto(request, "shop_zahlung.html", "Bezahlen")
+    if anmeldung is None:
+        assert sonst is not None
+        return sonst
+    gezeigt = S.pruefe_nummer(nummer)
+    ziel = None if gezeigt is None else _zur_zahlung(request, S.Kaeufer(
+        anmeldung.konto, anmeldung.mail, anmeldung.spieler or ""), gezeigt)
+    return RedirectResponse(ziel or "/shop/bestellungen", status_code=303)
+
+
+@router.get("/shop/zahlung", response_class=HTMLResponse)
+def zahlung(request: Request, v: str = "", zurueck: str = "", abbruch: str = "") -> Response:
+    """Die Warteseite - vor PayPal und nach der Rückkehr. PayPal hängt an den Rückweg eigene
+    Angaben an (token, PayerID); die Seite wertet sie nicht aus und leitet auf die saubere
+    Adresse um. Ob bezahlt ist, sagt allein der Manager."""
+    anmeldung, sonst = _mit_konto(request, "shop_zahlung.html", "Bezahlen")
+    if anmeldung is None:
+        assert sonst is not None
+        return sonst
+    if abbruch:
+        return RedirectResponse("/shop/bestellungen", status_code=303)
+    laufzeit = von(request)
+    try:
+        zeile = Z.lies_vorgang(laufzeit.quelle, vorgang=v, kaeufer=S.Kaeufer(
+            anmeldung.konto, anmeldung.mail, anmeldung.spieler or ""))
+        if zeile is not None and zurueck:
+            Z.merke_rueckkehr(laufzeit.quelle, v, laufzeit.uhr())
+            return RedirectResponse("/shop/zahlung?v=" + v, status_code=303)
+    except DatenFehler as fehler:
+        log.warning("Zahlung nicht lesbar: %s", fehler.genauer)
+        return zeige(request, "shop_zahlung.html", titel="Bezahlen", fehler=fehler.satz)
+    if zeile is None:
+        return zeige(request, "fehler.html", titel="Nicht gefunden", status_code=404,
+                     satz="Diese Zahlung gibt es nicht (mehr). Deine Bestellungen findest du im "
+                          "Shop.")
+    stand = Z.ansicht(zeile, laufzeit.uhr())
+    return zeige(request, "shop_zahlung.html", titel=stand["titel"], stand=stand, b=zeile)
 
 
 # --- Rechtstexte ------------------------------------------------------------------------------

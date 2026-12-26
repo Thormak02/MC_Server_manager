@@ -158,6 +158,9 @@ class ShopBestellung(Base):
     nachricht_am: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, default=None)
     nachricht_versuche: Mapped[int] = mapped_column(Integer, default=0)
+    # [25.12.2026] PayPal Checkout: Der Betreiber hat die Zahlung zugelassen, obwohl die
+    # Bestellung vom Sortiment abweicht (zahlung_takt_service._abweichung).
+    zahlung_zugelassen: Mapped[bool] = mapped_column(Boolean, default=False)
 
     @property
     def ist_geschenk(self) -> bool:

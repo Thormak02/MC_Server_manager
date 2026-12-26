@@ -486,6 +486,7 @@ def test_datenschutz_aus_ist_wort_fuer_wort_der_text_ohne_auskunft():
     kontext = {"seitenname": a.einstellungen.seitenname, "impressum": "/impressum",
                "angemeldet": False, "pfad": "/datenschutz", "titel": "Datenschutz",
                "fehler": "", "adresse": a.einstellungen.adresse, "gast": False,
+               "checkout": False,
                **allgemein.fristen(a.einstellungen)}
     for vorlage in ("datenschutz.html", "datenschutz_spielserver.html"):
         quelle = (darstellung.VORLAGEN / vorlage).read_text(encoding="utf-8")

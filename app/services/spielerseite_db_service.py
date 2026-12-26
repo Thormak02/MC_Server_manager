@@ -54,15 +54,18 @@ ERNEUERN_NACH = 1800
 # Konten: webkonten (Mailadresse, Spieler) und mail_auftraege schreibt die SEITE; mail_stand
 # schreibt der Manager (seitenmail_service). Kennwoerter, Sitzungen, Geraete und Codes der
 # Konten stehen NICHT hier: Der Manager hat darauf kein Leserecht.
+# PayPal Checkout: zahlwuensche schreibt die SEITE; zahlungen und zahlweg schreibt der Manager
+# (zahlung_takt_service).
 TABELLEN_LESEN = frozenset({"shop_einstellungen", "shop_sortiment", "bestellungen",
                             "bestellstand", "mitglieder_spiegel", "vertragserklaerungen",
                             "impressum", "entbannungsantraege", "entbannungsstand",
                             "ki_fragen", "ki_antworten", "ki_einstellungen",
                             "webkonten", "mail_auftraege", "mail_stand",
-                            "bestell_angaben"})
+                            "bestell_angaben", "zahlwuensche", "zahlungen", "zahlweg"})
 TABELLEN_SCHREIBEN = frozenset({"shop_einstellungen", "shop_sortiment", "bestellstand",
                                 "mitglieder_spiegel", "impressum", "entbannungsstand",
-                                "ki_antworten", "ki_einstellungen", "mail_stand"})
+                                "ki_antworten", "ki_einstellungen", "mail_stand",
+                                "zahlungen", "zahlweg"})
 
 _TABELLE = re.compile(r"\b(?:from|join|into|update)\s+`?([a-z_][a-z0-9_]*)`?")
 _ZIEL = re.compile(r"^(?:insert\s+into|update|delete\s+from)\s+`?([a-z_][a-z0-9_]*)`?")

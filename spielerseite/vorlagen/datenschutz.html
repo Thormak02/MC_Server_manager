@@ -375,11 +375,28 @@
     <li><strong>Benachrichtigung des Betreibers:</strong> Von einer neuen Bestellung erfährt
       er per Mail und über den Push-Dienst ntfy. ntfy bekommt dabei nur Bestellnummer, Art
       und Betrag – keine Mailadresse, keinen Namen, keine Kennung und keinen Code.</li>
+    {% if checkout %}
+    <li><strong>Zahlung über PayPal:</strong> Klicken Sie auf „Mit PayPal bezahlen“ oder
+      schließen Sie Ihre Bestellung ab, meldet der Betreiber die Zahlung bei PayPal (Europe)
+      S.à r.l. et Cie, S.C.A. (Luxemburg) an und übermittelt dafür Bestellnummer, Artikel und
+      Betrag, aber weder Ihren Namen noch Ihre Mailadresse oder Minecraft-Kennung. Die Zahlung
+      geben Sie bei PayPal selbst auf; PayPal verarbeitet Ihre Daten dabei als eigener
+      Verantwortlicher nach seiner eigenen Datenschutzerklärung. Von PayPal erfährt die
+      Verwaltung des Servers automatisch, ob und wann bezahlt wurde; zur Bestellung speichert sie
+      das Ergebnis, die Zeitpunkte und die Kennungen der Zahlung bei PayPal. In seinem
+      PayPal-Konto sieht der Betreiber die Zahlung mit Ihrem Namen dort. Rechtsgrundlage ist
+      Art. 6 Abs. 1 lit. b DSGVO. Für den Weg zu PayPal und zurück merkt sich die Seite ein
+      Zufallszeichen und zwei Zeitpunkte, höchstens {{ zahlvorgang_tage }} Tage. Steht dieser Weg
+      gerade nicht zur Verfügung, zeigt sie stattdessen einen Link mit dem Betrag und einen
+      QR-Code; dann ordnet der Betreiber Ihre Zahlung über die Bestellnummer in der Mitteilung
+      zu.</li>
+    {% else %}
     <li><strong>Zahlung über PayPal:</strong> Die Seite zeigt nur einen Link mit dem Betrag
       und einen QR-Code. Die Zahlung geben Sie bei PayPal selbst auf; PayPal (Europe) S.à r.l.
       et Cie, S.C.A. (Luxemburg) verarbeitet Ihre Daten dabei als eigener Verantwortlicher
       nach seiner eigenen Datenschutzerklärung. Der Betreiber sieht bei PayPal die Zahlung mit
       Ihrem Namen dort und der Mitteilung, also der Bestellnummer, und ordnet sie so zu.</li>
+    {% endif %}
     <li><strong>Mailanbieter:</strong> Die Mails verschickt der Betreiber über das Postfach
       eines Mailanbieters, der sie in seinem Auftrag verarbeitet (Auftragsverarbeiter nach
       Art. 28 DSGVO).</li>

@@ -115,6 +115,70 @@ class SchutzBahnD40Test {
         assertEquals(1, gesehen.size());
     }
 
+    @SuppressWarnings("removal")
+    @Test
+    @DisplayName("Wortfilter: Chat, /msg, Schild und Textfenster - der Sprecher liest das Wort,"
+            + " das Team den Hinweis; /melden und harmloser Chat bleiben frei")
+    void wortfilter() {
+        List<Component> annaSieht = new ArrayList<>();
+        List<Component> teamSieht = new ArrayList<>();
+        Spielerprobe anna = new Spielerprobe("Anna", ANNA).schreibtNach(annaSieht);
+        Spielerprobe mod = new Spielerprobe("Mod", BERT, MeldungBefehle.RECHT)
+                .schreibtNach(teamSieht);
+        List<Runnable> spaeter = new ArrayList<>();
+        Adresswache w = wache(Werbebremswerte.VORGABE, spaeter, List.of(mod.spieler()));
+        AsyncChatEvent grob = chat(anna, "du 4rschloch");
+        w.beimSprechen(grob);
+        assertTrue(grob.isCancelled());
+        assertTrue(Sprachprobe.bild(annaSieht).contains("arschloch"),
+                Sprachprobe.bild(annaSieht));
+        spaeter.forEach(Runnable::run);
+        String bild = Sprachprobe.bild(teamSieht);
+        assertTrue(bild.contains("Wortfilter") && bild.contains("Anna")
+                && bild.contains("Chat"), bild);
+        AsyncChatEvent nett = chat(anna, "Klasse Marsch, viel Spass!");
+        w.beimSprechen(nett);
+        assertFalse(nett.isCancelled());
+        assertEquals(Optional.of("arsch"), w.imBefehl("/msg Bert a r s c h"));
+        assertEquals(Optional.empty(), w.imBefehl("/melden Bert nennt mich Arschloch"));
+        SignChangeEvent schild = new SignChangeEvent(null, anna.spieler(), new ArrayList<>(
+                List.of(Component.text("Sieg"), Component.text("Heil"), Component.empty(),
+                        Component.empty())));
+        w.beimSchild(schild);
+        assertTrue(schild.isCancelled());
+        assertEquals(1, w.sperrt(anna.spieler(), "Hurensohn").size());
+        // Der Filter haengt nicht am Schalter der Werbebremse.
+        Adresswache ohneBremse = wache(new Werbebremswerte(false, List.of(), List.of(),
+                List.of(), 0, de.freimarken.kern.Wortfilterwerte.VORGABE), spaeter, List.of());
+        AsyncChatEvent noch = chat(anna, "Arsch");
+        ohneBremse.beimSprechen(noch);
+        assertTrue(noch.isCancelled());
+        AsyncChatEvent werbung = chat(anna, "example.de");
+        ohneBremse.beimSprechen(werbung);
+        assertFalse(werbung.isCancelled());
+    }
+
+    @Test
+    @DisplayName("Wortfilter: config.yml traegt dieselbe Liste wie das Programm; ein kaputter"
+            + " Eintrag faellt einzeln, aus heisst aus")
+    void wortfilterKonfiguration() {
+        org.bukkit.configuration.file.YamlConfiguration werk =
+                org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+                        new java.io.InputStreamReader(SchutzBahnD40Test.class
+                                .getResourceAsStream("/config.yml"),
+                                java.nio.charset.StandardCharsets.UTF_8));
+        Werbebremsliste.Ergebnis e = Werbebremsliste.ausKonfiguration(werk);
+        assertEquals(de.freimarken.kern.Wortfilterwerte.VORGABE, e.werte().wortfilter());
+        assertEquals(List.of(), e.klagen());
+        werk.set("moderation.wortfilter.woerter", List.of("doof", "ab", "ganz doof"));
+        e = Werbebremsliste.ausKonfiguration(werk);
+        assertEquals(List.of("doof", "ganz doof"), e.werte().wortfilter().woerter());
+        assertEquals(1, e.klagen().size());
+        werk.set("moderation.wortfilter.an", false);
+        assertEquals(Optional.empty(), Werbebremsliste.ausKonfiguration(werk).werte()
+                .wortfilter().treffer("doof"));
+    }
+
     @Test
     @DisplayName("40d-13 Adresswache: Textfenster - sperrt gibt den Satz, leer wenn frei;"
             + " Amboss sagt hoechstens alle amboss-ruhe-sekunden etwas (hier 7 s)")

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{# Vor PayPal und nach der Rückkehr (seiten/shop.py zahlung, zahlung.ansicht). Der Link ist gegen
+   zahlung.MUSTER_LINK geprüft. Ohne Skript: neu laden und weiterleiten über meta refresh. #}
+{% block kopf %}
+{% if stand and stand.neu_laden %}
+<meta http-equiv="refresh" content="{{ stand.neu_laden }}">
+{% elif stand and stand.link and stand.sofort %}
+<meta http-equiv="refresh" content="0;url={{ stand.link }}">
+{% endif %}
+{% endblock %}
+{% block inhalt %}
+<section class="blatt schmal">
+  <p class="vorzeile"><a href="/shop/bestellungen">Deine Bestellungen</a></p>
+  {% if not stand %}
+  <h1>Bezahlen</h1>
+  <p class="hinweis warnung" role="alert">{{ fehler }}</p>
+  {% else %}
+  <h1>{{ stand.titel }}</h1>
+  <p><strong>{{ b.name }}</strong> – {{ b.preis_cent|euro }}<br>
+    <span class="leise">Bestellung <span class="nummer">{{ b.nummer }}</span></span></p>
+  <p role="status">{{ stand.satz }}</p>
+  {% if stand.link %}
+  <p><a class="knopf" href="{{ stand.link }}" rel="noopener noreferrer">Bei PayPal {{ b.preis_cent|euro }} bezahlen</a></p>
+  {% elif stand.knopf %}
+  <form method="post" action="/shop/zahlen">
+    <input type="hidden" name="nummer" value="{{ b.nummer }}">
+    <button type="submit">Noch einmal mit PayPal bezahlen</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

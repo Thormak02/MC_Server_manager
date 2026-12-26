@@ -128,13 +128,17 @@ ERWARTETE_EIGEN = {
     "vorgaenge.EIGEN_VORGAENGE_ABLAUFEN", "vorgaenge.EIGEN_VORGAENGE_LOESCHEN",
     "vorgaenge.EIGEN_MAIL_EINREIHEN", "vorgaenge.EIGEN_MAIL_STAND",
     "vorgaenge.EIGEN_MAILS_LOESCHEN",
+    # Bezahlen über PayPal Checkout (zahlwuensche schreibt die Seite, der Rest liest nur).
+    "zahlung.EIGEN_ZAHLWEG", "zahlung.EIGEN_BESTELLUNG_ZU_ZAHLEN", "zahlung.EIGEN_WUNSCH_ANLEGEN",
+    "zahlung.EIGEN_WUNSCH_VORGANG", "zahlung.EIGEN_WUNSCH_ERNEUERN", "zahlung.EIGEN_VORGANG",
+    "zahlung.EIGEN_RUECKKEHR", "zahlung.EIGEN_ALTE_WUENSCHE",
 }
 EIGENE_TABELLEN = {"sitzungen", "eingeloeste_codes", "shop_einstellungen", "shop_sortiment",
                    "bestellungen", "bestellstand", "mitglieder_spiegel", "vertragserklaerungen",
                    "impressum", "entbannungsantraege", "entbannungsstand", "ki_fragen",
                    "ki_antworten", "ki_einstellungen", "webkonten", "konto_kennwoerter",
                    "konto_sitzungen", "konto_geraete", "konto_vorgaenge", "mail_auftraege",
-                   "mail_stand", "bestell_angaben"}
+                   "mail_stand", "bestell_angaben", "zahlwuensche", "zahlungen", "zahlweg"}
 
 
 def _dateien(*endungen: str, mit_proben: bool = True):
@@ -508,7 +512,7 @@ def test_jeder_aufruf_nennt_eine_konstante():
     # Fragen), schreibe_eigen +2 (Frage anlegen, alte Fragen loeschen).
     # Konto (konten.py, vorgaenge.py): frage_eigen +9, schreibe_eigen +35.
     # Gastkauf und Geschenke: frage_eigen -1 (letzte Mail), schreibe_eigen +3 (Angaben).
-    assert befund.gezaehlt == {"frage": 45, "frage_eigen": 34, "schreibe_eigen": 59}
+    assert befund.gezaehlt == {"frage": 45, "frage_eigen": 39, "schreibe_eigen": 63}
     assert set(befund.weiterreicher) == {"_eine", "_liste"}
     assert befund.weitergereicht == 20
     assert befund.durchreicher == ["zwischenspeicher.py:frage",

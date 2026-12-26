@@ -20,7 +20,8 @@ keiner, bliebe alles stehen - länger, als die Datenschutzerklärung zusagt.
   Bann nicht mehr gilt, beantwortete nach ``FMS_ENTBANNUNG_ANTWORT_TAGE``, verworfene sofort
   (``entbannung.raeume_auf``), dazu die Fragen an die Auskunft nach
   ``auskunft.AUFBEWAHRUNG`` (``auskunft.raeume_auf``; ihre Antworten löscht der Manager,
-  ihr Schreiber). Eine Zeile steht also höchstens so lange über ihre
+  ihr Schreiber), dazu die Zahlwünsche nach ``zahlung.AUFBEWAHRUNG``
+  (``zahlung.raeume_auf``). Eine Zeile steht also höchstens so lange über ihre
   Frist hinaus in der Datenbank.
 - Gleich nach dem Start und dann alle ``SCHALTER_TAKT`` liest er, ob die Auskunft an ist
   (``auskunft.lies_schalter``), und merkt es in ``Laufzeit.auskunft_an`` - für den Eintrag in
@@ -46,7 +47,7 @@ from typing import Callable
 
 from starlette.concurrency import run_in_threadpool
 
-from spielerseite import auskunft, entbannung, konten, vorgaenge
+from spielerseite import auskunft, entbannung, konten, vorgaenge, zahlung
 from spielerseite.datenbank import DatenFehler
 from spielerseite.laufzeit import Laufzeit
 from spielerseite.shop import (leere_alte_belege, raeume_stornierte_auf,
@@ -117,6 +118,7 @@ async def _eigen_takt(laufzeit: Laufzeit) -> None:
     antraege = partial(entbannung.raeume_auf, laufzeit.quelle, laufzeit.uhr,
                        laufzeit.einstellungen.entbannung_antwort_tage)
     fragen = partial(auskunft.raeume_auf, laufzeit.quelle, laufzeit.uhr)
+    wuensche = partial(zahlung.raeume_auf, laufzeit.quelle, laufzeit.uhr)
     while True:
         # Erst räumen, dann schlafen: der erste Lauf kommt gleich nach dem Start.
         await _einmal("der Sitzungen", laufzeit.sitzungen.raeume_auf, im_faden=True)
@@ -128,6 +130,7 @@ async def _eigen_takt(laufzeit: Laufzeit) -> None:
         await _einmal("der alten Belege", belege, im_faden=True)
         await _einmal("der Entbannungsantraege", antraege, im_faden=True)
         await _einmal("der Fragen an die Auskunft", fragen, im_faden=True)
+        await _einmal("der Zahlwuensche", wuensche, im_faden=True)
         await asyncio.sleep(EIGEN_TAKT_SEKUNDEN)
 
 

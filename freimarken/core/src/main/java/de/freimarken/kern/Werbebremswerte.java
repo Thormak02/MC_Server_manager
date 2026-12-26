@@ -39,9 +39,13 @@ import java.util.regex.Pattern;
  *                    Adresse nennen koennen, sonst ist Werbung nicht meldbar
  * @param ambossRuheSekunden so oft hoechstens ein Satz am Amboss (0 bis
  *                    {@link #LAENGSTE_AMBOSS_RUHE}) - das Ereignis kommt bei jedem Tastendruck
+ * @param wortfilter  der Wortfilter: laeuft auf denselben Wegen und mit denselben freien
+ *                    Befehlen (eine Beleidigung muss man melden koennen), auch wenn {@code an}
+ *                    false ist
  */
 public record Werbebremswerte(boolean an, List<String> endungen, List<String> ausnahmen,
-                              List<String> freieBefehle, int ambossRuheSekunden) {
+                              List<String> freieBefehle, int ambossRuheSekunden,
+                              Wortfilterwerte wortfilter) {
 
     public static final String PFAD_AN = "moderation.werbebremse.an";
     public static final String PFAD_ENDUNGEN = "moderation.werbebremse.endungen";
@@ -72,7 +76,8 @@ public record Werbebremswerte(boolean an, List<String> endungen, List<String> au
             "strafe", "freimarken", "ban-ip", "pardon-ip", "lp", "luckperms");
 
     public static final Werbebremswerte VORGABE = new Werbebremswerte(true,
-            VORGABE_ENDUNGEN, VORGABE_AUSNAHMEN, VORGABE_FREIE_BEFEHLE, VORGABE_AMBOSS_RUHE);
+            VORGABE_ENDUNGEN, VORGABE_AUSNAHMEN, VORGABE_FREIE_BEFEHLE, VORGABE_AMBOSS_RUHE,
+            Wortfilterwerte.VORGABE);
 
     private static final Pattern IN_KLAMMERN = Pattern.compile(
             "\\s*[(\\[{<]\\s*(?:\\.|punkt|dot)\\s*[)\\]}>]\\s*");
@@ -92,7 +97,17 @@ public record Werbebremswerte(boolean an, List<String> endungen, List<String> au
     private static final Pattern IPV4 = Pattern.compile(
             "(?<![0-9.])(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})(?![0-9])");
 
+    /** Ohne Wortfilter. */
+    public Werbebremswerte(boolean an, List<String> endungen, List<String> ausnahmen,
+                           List<String> freieBefehle, int ambossRuheSekunden) {
+        this(an, endungen, ausnahmen, freieBefehle, ambossRuheSekunden, Wortfilterwerte.AUS);
+    }
+
     public Werbebremswerte {
+        if (wortfilter == null) {
+            throw new IllegalArgumentException("Der Wortfilter fehlt - aus heisst "
+                    + Wortfilterwerte.PFAD_AN + ": false");
+        }
         endungen = rein(endungen, PFAD_ENDUNGEN, true);
         ausnahmen = rein(ausnahmen, PFAD_AUSNAHMEN, true);
         freieBefehle = freieBefehle == null ? List.of() : freieBefehle.stream()

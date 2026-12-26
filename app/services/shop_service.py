@@ -983,19 +983,22 @@ def liste_belege(db: Session, *, nur_offene: bool = False,
     Storno, dessen Stornomail der Takt aufgegeben hat. Die Meldung dazu schickt ihn unter
     Bestellungen zu Grund, Adresse und "Stornomail erneut versuchen" - stuenden die nur
     unter "Alle zeigen", laese er dort "Keine offenen Bestellungen". Ein Storno mit
-    gesendeter oder noch laufender Mail braucht ihn nicht.
+    gesendeter oder noch laufender Mail braucht ihn nicht. Dazu alles, wo Geld von PayPal
+    unterwegs oder zu klaeren ist - auch zu einem Storno.
 
     EIN RIEGEL, ``storno_fehlversuche >= GRENZE_VERSUCHE``: Er sagt "storniert" und "nicht
     gesendet" mit (siehe ``stornomail_erneut``).
     """
     from app.services import shop_takt_service as takt
+    from app.services import zahlung_takt_service
 
     abfrage = select(ShopBestellung)
     if nur_offene:
         abfrage = abfrage.where(
             (ShopBestellung.storniert_am.is_(None)
              & ShopBestellung.freigeschaltet_am.is_(None))
-            | (ShopBestellung.storno_fehlversuche >= takt.GRENZE_VERSUCHE))
+            | (ShopBestellung.storno_fehlversuche >= takt.GRENZE_VERSUCHE)
+            | ShopBestellung.nummer.in_(zahlung_takt_service.ungeklaerte()))
     return list(db.scalars(abfrage.order_by(ShopBestellung.eingelesen_am.desc(),
                                             ShopBestellung.nummer).limit(grenze)))
 
@@ -1009,15 +1012,25 @@ def bestaetige_zahlung(db: Session, nummer: str, user_id: int) -> tuple[bool, st
 
     BEDINGT GESCHRIEBEN: nur, wenn sie weder bezahlt noch storniert ist. Zwei Klicks
     zugleich bestaetigen also einmal, und der zweite bekommt eine eigene Antwort.
+
+    Unter ``SCHLOSS_VERTRAG``: Solange der Zahlungstakt Geld ueber PayPal einzieht, wartet die
+    Bestaetigung - und ist dessen Ausgang offen, wird sie abgelehnt, sonst zahlte der Kaeufer
+    doppelt.
     """
+    from app.services import zahlung_takt_service
+
     if not MUSTER_NUMMER.match(str(nummer or "")):
         return False, "Keine Bestellnummer der Form FM-XXXXXXXX."
-    ergebnis = db.execute(update(ShopBestellung).where(
-        ShopBestellung.nummer == nummer,
-        ShopBestellung.bezahlt_am.is_(None),
-        ShopBestellung.storniert_am.is_(None),
-    ).values(bezahlt_am=_jetzt(), bezahlt_von_user_id=int(user_id), letzter_fehler=""))
-    db.commit()
+    with SCHLOSS_VERTRAG:
+        if zahlung_takt_service.geld_unterwegs(db, nummer):
+            return False, ("Zu dieser Bestellung läuft gerade eine Zahlung über PayPal. Ihr "
+                           "Ausgang steht noch nicht fest, bitte abwarten.")
+        ergebnis = db.execute(update(ShopBestellung).where(
+            ShopBestellung.nummer == nummer,
+            ShopBestellung.bezahlt_am.is_(None),
+            ShopBestellung.storniert_am.is_(None),
+        ).values(bezahlt_am=_jetzt(), bezahlt_von_user_id=int(user_id), letzter_fehler=""))
+        db.commit()
     if ergebnis.rowcount != 1:
         return False, ("Diese Bestellung ist schon bezahlt, storniert oder unbekannt - "
                        "es hat sich nichts geändert.")
@@ -1093,9 +1106,10 @@ def erneut_versuchen(db: Session, nummer: str,
 
 def entferne_gruss(db: Session, nummer: str) -> tuple[bool, str]:
     """Den Gruss eines Geschenks streichen, bevor er im Spiel oder auf dem Gutschein steht - und
-    mit ihm den frei gewaehlten Namen eines Gastes; das Geschenk kommt dann anonym an. Der
-    Betreiber sieht ihn auf der Bestellseite, bevor er die Zahlung bestaetigt - einen Wortfilter
-    gibt es nicht. Nach der Freischaltung ist er heraus."""
+    mit ihm den frei gewaehlten Namen eines Gastes; das Geschenk kommt dann anonym an. Grobe
+    Woerter weist schon die Seite ab (spielerseite/wortfilter.py). Zahlt der Kaeufer ueber den Link,
+    sieht der Betreiber den Gruss vor der Bestaetigung; bei PayPal Checkout nur, solange die
+    Zahlung aussteht. Nach der Freischaltung ist er heraus."""
     if not MUSTER_NUMMER.match(str(nummer or "")):
         return False, "Keine Bestellnummer der Form FM-XXXXXXXX."
     with SCHLOSS_VERTRAG:

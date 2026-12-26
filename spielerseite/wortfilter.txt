@@ -1,0 +1,97 @@
+# Wortfilter für Gruß, Absender und Name auf dem Gutschein (wortfilter.py).
+# Eine Zeile, ein Eintrag; # beginnt eine Bemerkung. Groß und klein, Akzente, ß/ss und
+# Schreibweisen wie "4rsch" oder "a.r.s.c.h" erkennt der Filter selbst.
+#   wort      trifft nur das ganze Wort
+#   *wort*    trifft überall im Wort - nur für Silben, die in keinem harmlosen Wort stecken
+#   zwei wörter   trifft die Wortfolge
+# Milde Kraftausdrücke stehen bewusst nicht hier: Freunde necken sich.
+
+# Beleidigungen
+*arschloch*
+arsch
+arschgeige
+*hurensohn*
+*hurensoehne*
+*hurensohne*
+*hurenkind*
+hure
+huren
+*wichser*
+wichsen
+wixer
+*fotze*
+fotzen
+*missgeburt*
+*schlampe*
+nutte
+nutten
+*schwuchtel*
+*spasti*
+spast
+spasten
+mongo
+mongos
+bastard
+bastarde
+*drecksau*
+*dreckschwein*
+abschaum
+untermensch
+untermenschen
+fick
+ficke
+ficken
+fickt
+ficker
+gefickt
+*motherfuck*
+*fuck*
+cunt
+cunts
+bitch
+bitches
+whore
+slut
+*faggot*
+retard
+retarded
+
+# Rassismus und Nationalsozialismus
+*nigger*
+nigga
+niggas
+neger
+kanake
+kanaken
+*zigeuner*
+*judensau*
+*heilhitler*
+heil hitler
+sieg heil
+hitler
+nazi
+nazis
+vergasen
+vergast
+gaskammer
+
+# Drohungen und Aufforderung zum Selbstmord
+stirb
+verreck
+verrecke
+bring dich um
+bringe dich um
+toete dich
+kys
+kill yourself
+haeng dich auf
+
+# Sexuelle Gewalt
+vergewaltigen
+vergewaltigt
+vergewaltiger
+*kinderfick*
+*paedophil*
+*padophil*
+rape
+rapist

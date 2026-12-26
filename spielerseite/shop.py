@@ -67,6 +67,7 @@ from spielerseite.datenbank import SATZ_GLEICHZEITIG, Doppelt, Quelle
 from spielerseite.rechtstexte import fassung_gilt
 from spielerseite.uhr import Uhr, fuer_datenbank, ganze_sekunden
 from spielerseite.verknuepfung import ALPHABET
+from spielerseite.wortfilter import trifft
 
 NUMMER_VORSILBE = "FM-"
 NUMMER_ZEICHEN = 8
@@ -179,7 +180,7 @@ EIGEN_VERWAISTE_ANGABEN = ("DELETE FROM bestell_angaben WHERE angelegt_am < :gre
 EIGEN_EIGENE_BESTELLUNGEN = (
     "SELECT b.nummer, b.art, b.name, b.preis_cent, b.empfaenger, b.empfaenger_name, "
     "b.tage, b.angelegt_am, t.zustand, t.bezahlt_am, t.freigeschaltet_am, "
-    "b.spieler, a.konto, a.geschenk, a.fuer "
+    "b.spieler, b.fassung, a.konto, a.geschenk, a.fuer "
     "FROM bestellungen b LEFT JOIN bestellstand t ON t.nummer = b.nummer "
     "LEFT JOIN bestell_angaben a ON a.nummer = b.nummer "
     "WHERE " + _meine("b", "a") + " ORDER BY b.angelegt_am DESC, b.nummer DESC LIMIT :grenze")
@@ -293,6 +294,7 @@ SATZ_TEXT_ZEICHEN = ("Im {feld} steht ein Zeichen, das sich nicht anzeigen oder 
                      "Buchstaben, Ziffern und Satzzeichen gehen, Emojis nicht.")
 SATZ_TEXT_DRUCK = ("Im {feld} steht ein Zeichen, das sich auf dem Gutschein nicht drucken lässt – "
                    "es gehen nur lateinische Buchstaben, Ziffern und Satzzeichen.")
+SATZ_WORT = ("Im {feld} steht ein Wort, das wir nicht zustellen. Bitte formuliere es anders.")
 SATZ_NUR_VERKNUEPFT = ("Diesen Artikel gibt es nur für das eigene Spielerkonto. Verknüpfe dafür "
                        "erst dein Minecraft-Konto.")
 SATZ_TEXT_LANG = "Der {feld} darf höchstens {hoechstens} Zeichen haben."
@@ -531,7 +533,8 @@ def druckbar(text: str) -> bool:
 def pruefe_text(text: str, hoechstens: int, feld: str, *, drucken: bool = False
                 ) -> tuple[str, str]:
     """Freier Text in EINER Zeile: ``(gesäubert, "")`` oder ``("", Satz)``. Umbrüche werden
-    Leerzeichen. ``drucken``: Er kommt auf den Gutschein."""
+    Leerzeichen. ``drucken``: Er kommt auf den Gutschein. Der Wortfilter sitzt hier, denn seit
+    PayPal Checkout liest niemand den Text, bevor er im Spiel steht."""
     zeile = " ".join(unicodedata.normalize("NFC", text or "").split())
     stapel = 0
     for z in zeile:
@@ -543,6 +546,8 @@ def pruefe_text(text: str, hoechstens: int, feld: str, *, drucken: bool = False
         return "", SATZ_TEXT_DRUCK.format(feld=feld)
     if len(zeile) > hoechstens:
         return "", SATZ_TEXT_LANG.format(feld=feld, hoechstens=hoechstens)
+    if trifft(zeile):
+        return "", SATZ_WORT.format(feld=feld)
     return zeile, ""
 
 
@@ -684,6 +689,7 @@ def eigene_bestellungen(quelle: Quelle, kaeufer: Kaeufer) -> tuple[list[dict[str
             "zustand": zustand,
             "stand": STAND_WORTE.get(zustand, zustand),
             "zu_zahlen": zustand in ("",) + OFFENE_ZUSTAENDE,
+            "fassung": str(z.get("fassung") or ""),
         })
     return liste, len(zeilen) > LISTE
 

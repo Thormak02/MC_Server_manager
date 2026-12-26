@@ -65,6 +65,7 @@ from sqlalchemy.orm import Session
 
 from app.models.shop_bestellung import ShopBestellung
 from app.models.shop_erklaerung import ShopErklaerung
+from app.models.shop_zahlung import ShopZahlung
 from app.services import shop_service as shop
 from app.services import spielerseite_db_service as sdb
 
@@ -145,6 +146,17 @@ def melde_beim_planer_an() -> None:
     get_scheduler().add_job(_planer_lauf, IntervalTrigger(seconds=TAKT_SEKUNDEN),
                             id=JOB_ID, replace_existing=True, coalesce=True,
                             max_instances=1)
+
+
+def stosse_an() -> None:
+    """Den naechsten Lauf vorziehen - nach einer Zahlung wartet der Kaeufer nicht die Minute ab.
+    Laeuft der Planer nicht, bleibt es beim gewohnten Takt."""
+    from app.tasks.scheduler import get_scheduler
+
+    try:
+        get_scheduler().modify_job(JOB_ID, next_run_time=datetime.now(timezone.utc))
+    except Exception:  # noqa: BLE001 - nur eine Beschleunigung
+        logging.getLogger(__name__).debug("Shop-Takt nicht vorgezogen", exc_info=True)
 
 
 def _planer_lauf() -> None:
@@ -330,7 +342,22 @@ def pruefe_beleg(beleg: ShopBestellung) -> str:
         "stufe", "mail", "konto")})
 
 
+# Shop-Takt und Zahlungstakt lesen neue Bestellungen ein - nie beide zugleich, sonst legten sie
+# denselben Beleg zweimal an.
+_EINLESEN = threading.Lock()
+
+
+def lies_neue_jetzt(db: Session) -> None:
+    """Sofort einlesen, ohne den Takt abzuwarten (zahlung_takt_service)."""
+    _lies_neue(db, {}, {"eingelesen": 0, "fehler": []})
+
+
 def _lies_neue(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -> None:
+    with _EINLESEN:
+        _lies_neue_ein(db, bericht)
+
+
+def _lies_neue_ein(db: Session, bericht: dict[str, Any]) -> None:
     """Neue Bestellungen der Seite als Beleg uebernehmen - samt ihren RECHTEN.
 
     Die Rechte stehen in ``bestellungen.rechte``: Die Seite kopiert sie im selben Satz,
@@ -510,11 +537,18 @@ def _mailpause(fehlschlaege: int) -> timedelta | None:
 
 def _melde_neue(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -> None:
     from app.services import meldung_service
+    from app.services import paypal_service as paypal
 
+    # Bezahlt der Kaeufer ueber PayPal Checkout, hat der Betreiber vor der Zahlung nichts zu tun:
+    # Die Meldung kommt, wenn das Geld da ist.
+    zu_melden = ShopBestellung.gemeldet_am.is_(None)
+    if paypal.ist_an(db):
+        zu_melden = zu_melden & (ShopBestellung.bezahlt_am.is_not(None)
+                                 | ShopBestellung.fassung.in_(paypal.FASSUNGEN_NUR_LINK))
     belege = list(db.scalars(select(ShopBestellung).where(
         ShopBestellung.storniert_am.is_(None),
         ShopBestellung.fehlversuche < GRENZE_VERSUCHE,
-        (ShopBestellung.eingang_mail_am.is_(None)) | (ShopBestellung.gemeldet_am.is_(None)),
+        (ShopBestellung.eingang_mail_am.is_(None)) | zu_melden,
     ).order_by(ShopBestellung.eingelesen_am).limit(100)))
     if not belege:
         return
@@ -522,15 +556,21 @@ def _melde_neue(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -
     einstellungen = _einstellungen(kontext)
     for beleg in belege:
         werte = _werte_fuer(beleg, einstellungen, texte)
+        checkout = paypal.gilt_fuer(db, beleg.fassung)
         if beleg.eingang_mail_am is None:
-            ok, satz = _mail(db, beleg, texte.get("eingang") or {}, werte, einstellungen)
+            eingang = dict(texte.get("eingang") or {})
+            zahlung = str((texte.get("zahlung") or {}).get(
+                "checkout" if checkout else "link") or "").strip()
+            eingang["text"] = str(eingang.get("text") or "").replace("{zahlung}", zahlung)
+            ok, satz = _mail(db, beleg, eingang, werte, einstellungen)
             if ok:
                 beleg.eingang_mail_am = _jetzt()
                 db.commit()
             else:
                 _vermerke(db, beleg, "Eingangsmail: " + satz)
-        if beleg.gemeldet_am is None:
-            meldung = (texte.get("meldung") or {}).get("neu") or {}
+        if beleg.gemeldet_am is None and not (checkout and beleg.bezahlt_am is None):
+            meldung = (texte.get("meldung") or {}).get(
+                "bezahlt" if checkout else "neu") or {}
             # NUR Nummer, Art und Betrag - ntfy ist ein fremder Dienst.
             nur = {"nummer": werte["nummer"], "art": werte["art"], "betrag": werte["betrag"]}
             ok, satz = meldung_service.melde(shop.setze_ein(meldung.get("titel") or "", nur),
@@ -2133,6 +2173,8 @@ def _raeume_auf(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -
     Den Bestellstand einer stornierten Bestellung loescht der Manager erst, wenn die
     Seite ihre Bestellung geloescht hat: Vorher zeigt die Seite ihn noch an.
     """
+    from app.services import zahlung_takt_service
+
     _leere_alte_belege(db)
     grenze = _jetzt() - timedelta(days=shop.frist_storniert_tage())
     # "fetch" und nicht der Abgleich in Python: Haelt die Sitzung noch einen Beleg (etwa
@@ -2142,6 +2184,8 @@ def _raeume_auf(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -
         ShopBestellung.storniert_am.is_not(None),
         ShopBestellung.storniert_am < grenze,
         ShopBestellung.bezahlt_am.is_(None),
+        # Kam zu einem Storno doch noch Geld, ist der Beleg die einzige Spur zum Kaeufer.
+        ShopBestellung.nummer.not_in(zahlung_takt_service.ungeklaerte()),
         ShopBestellung.storno_mail_am.is_not(None)
         | ((ShopBestellung.storno_fehlversuche >= GRENZE_VERSUCHE)
            & (ShopBestellung.storno_fehlversuch_am.is_(None)
@@ -2149,6 +2193,12 @@ def _raeume_auf(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -
     ).execution_options(synchronize_session="fetch"))
     db.commit()
     _raeume_von_der_seite_geloeschte(db)
+    # Die Zahlungen gehen mit ihrem Beleg. Ist noch Geld unterwegs, bleibt die Zeile stehen.
+    db.execute(delete(ShopZahlung).where(
+        ShopZahlung.nummer.not_in(select(ShopBestellung.nummer)),
+        ShopZahlung.zustand.not_in(("einzug", "pruefung", "klaerung"))).execution_options(
+            synchronize_session=False))
+    db.commit()
     _raeume_erklaerungen(db)
     sdb.schreibe("DELETE FROM bestellstand WHERE zustand = 'storniert' AND nummer NOT IN "
                  "(SELECT nummer FROM bestellungen)")
@@ -2207,6 +2257,10 @@ def _leere_alte_belege(db: Session) -> int:
             storniert_von_user_id=None).execution_options(synchronize_session="fetch"))
         db.execute(update(ShopErklaerung).where(ShopErklaerung.nummer.in_(nummern)).values(
             name="", mail="", grund="").execution_options(synchronize_session="fetch"))
+        # Ueber PayPals Kennungen liesse sich der Zahler wiederfinden.
+        db.execute(update(ShopZahlung).where(ShopZahlung.nummer.in_(nummern)).values(
+            paypal_id=None, capture_id="", link="", fehler="").execution_options(
+                synchronize_session="fetch"))
         db.commit()
     return len(nummern) + _leere_alte_mitgliedszeilen(db, jetzt)
 
@@ -2286,9 +2340,12 @@ def _raeume_von_der_seite_geloeschte(db: Session) -> None:
     Endzustand (``bestaetige_zahlung`` nimmt keine stornierte, und ein Storno wird nie
     zurueckgenommen). Im Loeschsatz noch einmal verdeckte sie diese Auswahl.
     """
+    from app.services import zahlung_takt_service
+
     nummern = list(db.scalars(select(ShopBestellung.nummer).where(
         ShopBestellung.storniert_am.is_not(None),
-        ShopBestellung.bezahlt_am.is_(None))))
+        ShopBestellung.bezahlt_am.is_(None),
+        ShopBestellung.nummer.not_in(zahlung_takt_service.ungeklaerte()))))
     noch_da: set[str] = set()
     for anfang in range(0, len(nummern), _NUMMERN_JE_ABFRAGE):
         teil = nummern[anfang:anfang + _NUMMERN_JE_ABFRAGE]

@@ -86,6 +86,7 @@ STATISCH = Path(__file__).resolve().parent / "statisch"
 # setzt ihre Kopfzeile darum selbst (seiten/fragen.py).
 PRIVATE_PFADE = ("/profil", "/meldungen", "/verknuepfen", "/abmelden", "/shop/bestellen",
                  "/shop/uebersicht", "/shop/bestellt", "/shop/bestellungen",
+                 "/shop/zahlen", "/shop/zahlung",
                  "/vertrag/widerrufen", "/vertrag/widerrufen/bestaetigen", "/vertrag/kuendigen",
                  "/entbannung", "/entbannung/stand", "/fragen", "/anmelden", "/anmelden/code",
                  "/anmelden/code/neu", "/anmelden/gast", "/registrieren", "/anmelden/vergessen", "/konto",

@@ -34,7 +34,7 @@
       {% if angaben.gruss %}<tr><th scope="row">Gruß</th><td class="adresse">„{{ angaben.gruss }}“</td></tr>{% endif %}
       {% endif %}
       <tr><th scope="row">Mailadresse</th><td>{{ angaben.mail }}</td></tr>
-      <tr><th scope="row">Zahlweg</th><td>Vorkasse per PayPal – den Link mit dem Betrag zeigt die Seite nach der Bestellung.</td></tr>
+      <tr><th scope="row">Zahlweg</th><td>Vorkasse per PayPal – {% if checkout %}nach der Bestellung geht es direkt dorthin.{% else %}den Link mit dem Betrag zeigt die Seite nach der Bestellung.{% endif %}</td></tr>
       {% if einstellungen and einstellungen.bearbeitungszeit %}
       <tr><th scope="row">Freischaltung</th><td>nach Zahlungseingang, {{ einstellungen.bearbeitungszeit }}</td></tr>
       {% endif %}

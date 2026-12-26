@@ -180,6 +180,11 @@ public final class Wirtschaftsstand {
                 new TreeSet<>(neu.werbebremse().freieBefehle()));
         nenneZahl(geaendert, Werbebremswerte.PFAD_AMBOSS_RUHE,
                 alt.werbebremse().ambossRuheSekunden(), neu.werbebremse().ambossRuheSekunden());
+        nenneJaNein(geaendert, Wortfilterwerte.PFAD_AN, alt.werbebremse().wortfilter().an(),
+                neu.werbebremse().wortfilter().an());
+        nenneMenge(geaendert, Wortfilterwerte.PFAD_WOERTER,
+                new TreeSet<>(alt.werbebremse().wortfilter().woerter()),
+                new TreeSet<>(neu.werbebremse().wortfilter().woerter()));
         nenneJaNein(geaendert, Zweitkontenwerte.PFAD_AN, alt.zweitkonten().an(),
                 neu.zweitkonten().an());
         nenneZahl(geaendert, Zweitkontenwerte.PFAD_FRIST, alt.zweitkonten().aufbewahrungTage(),

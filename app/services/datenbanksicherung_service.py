@@ -388,7 +388,7 @@ def einspielbefehl(pfad_im_serverordner: str) -> str:
 # der Zip (``backup_service.seitenabzug_pfad``), ohne Web-Download.
 
 
-NICHT_IM_ABZUG = frozenset({"mail_auftraege", "mail_stand"})
+NICHT_IM_ABZUG = frozenset({"mail_auftraege", "mail_stand", "zahlwuensche", "zahlungen"})
 
 
 def tabellen_spielerseite() -> tuple[str, ...]:

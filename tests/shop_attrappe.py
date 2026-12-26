@@ -75,6 +75,12 @@ SCHEMA_SEITE = (
     "CREATE TABLE bestell_angaben (nummer TEXT NOT NULL PRIMARY KEY, konto TEXT NOT NULL,"
     " geschenk INTEGER NOT NULL, fuer TEXT NOT NULL, von TEXT NOT NULL,"
     " von_gast INTEGER NOT NULL, gruss TEXT NOT NULL, angelegt_am DATETIME NOT NULL)",
+    "CREATE TABLE zahlwuensche (nummer TEXT NOT NULL PRIMARY KEY, vorgang TEXT NOT NULL UNIQUE,"
+    " rueckweg TEXT NOT NULL, angefragt_am DATETIME NOT NULL, rueckkehr_am DATETIME NULL)",
+    "CREATE TABLE zahlungen (nummer TEXT NOT NULL PRIMARY KEY, zustand TEXT NOT NULL,"
+    " link TEXT NOT NULL, wunsch_am DATETIME NOT NULL, geaendert_am DATETIME NOT NULL)",
+    "CREATE TABLE zahlweg (schluessel TEXT NOT NULL PRIMARY KEY, an INTEGER NOT NULL,"
+    " geaendert_am DATETIME NOT NULL)",
 )
 
 SCHEMA_PLUGIN = (

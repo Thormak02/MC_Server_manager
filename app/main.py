@@ -82,6 +82,11 @@ async def lifespan(app: FastAPI):
     from app.services import seitenmail_service
 
     seitenmail_service.melde_beim_planer_an()
+    # Zahlungen ueber PayPal Checkout (alle 3 s): Der Kaeufer wartet auf der Spielerseite. Ohne
+    # eingerichtetes PayPal tut der Takt nichts.
+    from app.services import zahlung_takt_service
+
+    zahlung_takt_service.melde_beim_planer_an()
     # Der Melder der Bundesprojekte (alle 300 s): sagt dem Betreiber, wenn eines sein Ziel
     # erreicht hat. Meldet nur, wenn ein Meldeweg eingerichtet ist.
     from app.services import bundesprojekte_takt_service

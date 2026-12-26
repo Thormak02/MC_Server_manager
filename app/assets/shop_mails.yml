@@ -73,10 +73,7 @@ eingang:
     Diese Mail bestätigt nur den Eingang. Sie ist noch keine Annahme deiner
     Bestellung - angenommen ist sie, sobald wir sie freischalten.
 
-    Bitte zahle {betrag} per PayPal:
-      {zahllink}
-    und schreibe die Bestellnummer {nummer} in die Mitteilung. Ohne die Nummer
-    können wir die Zahlung nicht zuordnen.
+    {zahlung}
 
     Nach Eingang der Zahlung schalten wir {bearbeitungszeit} frei.
 
@@ -84,6 +81,17 @@ eingang:
 
     Viele Grüße
     {betreiber_name}
+
+# Der Absatz {zahlung} der Eingangsmail - je nachdem, wie diese Bestellung bezahlt wird.
+zahlung:
+  link: |
+    Bitte zahle {betrag} per PayPal:
+      {zahllink}
+    und schreibe die Bestellnummer {nummer} in die Mitteilung. Ohne die Nummer
+    können wir die Zahlung nicht zuordnen.
+  checkout: |
+    Bezahlt wird über PayPal. Ist das noch offen, findest du auf der Spielerseite
+    unter „Deine Bestellungen“ den Knopf „Mit PayPal bezahlen“.
 
 vertrag:
   betreff: "Vertragsbestätigung zu deiner Bestellung {nummer}"
@@ -291,6 +299,25 @@ meldung:
   neu:
     titel: "Neue Bestellung {nummer}"
     text: "Neue Bestellung {nummer}: {art}, {betrag}"
+  # PayPal Checkout: statt "neu", sobald das Geld da ist.
+  bezahlt:
+    titel: "Bezahlt: {nummer}"
+    text: "Über PayPal bezahlt: {nummer}, {art}, {betrag}. Die Freischaltung läuft von selbst."
+  zahlung_gesperrt:
+    titel: "Zahlung angehalten: {nummer}"
+    text: "{nummer} ({art}, {betrag}) lässt sich noch nicht bezahlen. Bitte im Manager unter Bestellungen nachsehen."
+  zahlung_wartet:
+    titel: "PayPal hält Geld zurück: {nummer}"
+    text: "Die Zahlung zu {nummer} ({art}, {betrag}) prüft PayPal noch. Bitte im PayPal-Konto nachsehen, ob du etwas bestätigen musst."
+  zahlung_klaeren:
+    titel: "Zahlung klären: {nummer}"
+    text: "Mit der Zahlung zu {nummer} ({art}, {betrag}) stimmt etwas nicht. Der Grund steht im Manager unter Bestellungen."
+  zahlung_abgelehnt:
+    titel: "PayPal lehnt eine Zahlung ab: {nummer}"
+    text: "PayPal hat die Zahlung zu {nummer} ({art}, {betrag}) nicht angenommen. Es wurde nichts eingezogen. Der Grund steht im Manager unter Bestellungen."
+  paypal_zugang:
+    titel: "PayPal nimmt den Zugang nicht mehr an"
+    text: "PayPal lehnt die Zugangsdaten ab, Zahlungen bleiben stehen. Bitte im Manager unter Shop, PayPal Checkout ein neues Secret eintragen, prüfen und einschalten."
   widerruf:
     titel: "Widerruf zu {nummer}"
     text: "Widerruf zur Bestellung {nummer}. Die Angaben stehen im Manager unter Bestellungen."

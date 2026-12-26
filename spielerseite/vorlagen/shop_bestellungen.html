@@ -14,7 +14,7 @@
   {% if gekuerzt %}
   <p class="hinweis">Gezeigt sind die neuesten {{ bestellungen|length }} Bestellungen.</p>
   {% endif %}
-  {% if bestellungen|selectattr("zu_zahlen")|list %}
+  {% if bestellungen|selectattr("zahllink")|list %}
   <div class="hinweis">
     <p>So bezahlst du: Folge dem PayPal-Link bei deiner Bestellung oder scanne den QR-Code.
       <strong>Schreib die Bestellnummer in die Mitteilung an PayPal</strong> – nur so lässt
@@ -37,7 +37,12 @@
       </div>
       <p><strong>{{ b.name }}</strong> – {{ b.preis_cent|euro }}{% if b.geschenk %} · Geschenk{% if b.empfaenger_name %} für {{ b.empfaenger_name }}{% endif %}{% endif %}</p>
       <p class="leise">bestellt {{ b.angelegt_am|zeit }}</p>
-      {% if b.zahllink %}
+      {% if b.checkout %}
+      <form method="post" action="/shop/zahlen">
+        <input type="hidden" name="nummer" value="{{ b.nummer }}">
+        <button type="submit">Mit PayPal {{ b.preis_cent|euro }} bezahlen</button>
+      </form>
+      {% elif b.zahllink %}
       <p><a class="knopf" href="{{ b.zahllink }}" rel="noopener noreferrer">Mit PayPal {{ b.preis_cent|euro }} bezahlen</a>
         <span class="leise">Mitteilung: {{ b.nummer }}</span></p>
       {% endif %}

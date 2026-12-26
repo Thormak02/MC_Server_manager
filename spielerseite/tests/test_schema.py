@@ -26,9 +26,9 @@ class Ziel:
 
 def test_leeres_schema_bekommt_alle_schritte_in_der_reihenfolge():
     ziel = Ziel(stand=0)
-    assert schema.migriere(ziel, START) == 22
+    assert schema.migriere(ziel, START) == 25
     erwartet = [(schema.STAND_ANLEGEN, {}), (schema.STAND_LESEN, {})]
-    for nummer in range(1, 23):
+    for nummer in range(1, 26):
         erwartet += [(schema.SCHRITTE[nummer - 1], {}),
                      (schema.STAND_SCHREIBEN, {"schritt": nummer, "erledigt": naiv(START)})]
     assert ziel.saetze == erwartet
@@ -36,11 +36,12 @@ def test_leeres_schema_bekommt_alle_schritte_in_der_reihenfolge():
 
 def test_ab_stand_zwei_nur_die_schritte_des_shops():
     ziel = Ziel(stand=2)
-    assert schema.migriere(ziel, START) == 20
+    assert schema.migriere(ziel, START) == 23
     assert [s for s, _ in ziel.saetze] == [schema.STAND_ANLEGEN, schema.STAND_LESEN] + [
         satz for schritt in schema.SCHRITTE[2:] for satz in (schritt, schema.STAND_SCHREIBEN)]
     assert [w["schritt"] for s, w in ziel.saetze if s == schema.STAND_SCHREIBEN] == [
-        3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+        3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+        23, 24, 25]
 
 
 def test_aktuelles_schema_bleibt_unberuehrt():
@@ -118,6 +119,11 @@ def test_schritte_des_shops_wie_im_vertrag(nummer, tabelle, teile):
     (22, "bestell_angaben", ("nummer VARCHAR(16) NOT NULL", "konto VARCHAR(32) NOT NULL",
                              "gruss VARCHAR(200) NOT NULL", "PRIMARY KEY (nummer)")),
     (21, "mail_stand", ("zustand VARCHAR(16) NOT NULL", "PRIMARY KEY (auftrag)")),
+    (23, "zahlwuensche", ("nummer VARCHAR(16) NOT NULL", "vorgang VARCHAR(32) NOT NULL UNIQUE",
+                          "rueckkehr_am DATETIME(3) NULL", "PRIMARY KEY (nummer)")),
+    (24, "zahlungen", ("wunsch_am DATETIME(3) NOT NULL", "link VARCHAR(200) NOT NULL",
+                       "PRIMARY KEY (nummer)")),
+    (25, "zahlweg", ("an TINYINT NOT NULL", "PRIMARY KEY (schluessel)")),
 ])
 def test_schritte_des_kontos_wie_festgelegt(nummer, tabelle, teile):
     satz = _flach(schema.SCHRITTE[nummer - 1])

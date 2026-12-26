@@ -6874,6 +6874,108 @@ moderation:
     # jedem Tastendruck). 0 bis 300; 0 heisst bei jedem Versuch.
     amboss-ruhe-sekunden: 5
 
+  # Der WORTFILTER [25.12.2026]: grobe Beleidigungen, Rassismus und Drohungen gehen nicht
+  # hinaus. Gilt auf denselben Wegen wie die Werbebremse (Chat, /msg und jeder andere Befehl
+  # ausser ihren freie-befehle, Schilder, Buecher, Amboss-Namen, Textfenster). Der Sprecher
+  # liest das Wort, das Team (Recht freimarken.meldungen) einen Hinweis, das Serverprotokoll
+  # eine Zeile. KEINE Strafe von selbst.
+  #
+  # NEULADBAR: ja, beide Zeilen.
+  wortfilter:
+    # true oder false (NICHT ja/nein).
+    an: true
+    # Ein Eintrag je Zeile, in Anfuehrungszeichen, mindestens drei Buchstaben:
+    #   "wort"         trifft nur das ganze Wort
+    #   "*wort*"       trifft ueberall im Wort - nur fuer Silben, die in keinem harmlosen
+    #                  Wort stecken (*arsch* traefe auch den Marsch)
+    #   "zwei worte"   trifft die Folge
+    # Umlaute als ae, oe, ue. Gross und klein, "4rsch", "a.r.s.c.h" und "fiiick" erkennt der
+    # Filter selbst. Milde Kraftausdruecke fehlen ab Werk mit Absicht: Freunde necken sich.
+    # Dieselbe Liste gilt ab Werk fuer Gruesse im Shop (spielerseite/wortfilter.txt).
+    woerter:
+      - "*arschloch*"
+      - "arsch"
+      - "arschgeige"
+      - "*hurensohn*"
+      - "*hurensoehne*"
+      - "*hurensohne*"
+      - "*hurenkind*"
+      - "hure"
+      - "huren"
+      - "*wichser*"
+      - "wichsen"
+      - "wixer"
+      - "*fotze*"
+      - "fotzen"
+      - "*missgeburt*"
+      - "*schlampe*"
+      - "nutte"
+      - "nutten"
+      - "*schwuchtel*"
+      - "*spasti*"
+      - "spast"
+      - "spasten"
+      - "mongo"
+      - "mongos"
+      - "bastard"
+      - "bastarde"
+      - "*drecksau*"
+      - "*dreckschwein*"
+      - "abschaum"
+      - "untermensch"
+      - "untermenschen"
+      - "fick"
+      - "ficke"
+      - "ficken"
+      - "fickt"
+      - "ficker"
+      - "gefickt"
+      - "*motherfuck*"
+      - "*fuck*"
+      - "cunt"
+      - "cunts"
+      - "bitch"
+      - "bitches"
+      - "whore"
+      - "slut"
+      - "*faggot*"
+      - "retard"
+      - "retarded"
+      - "*nigger*"
+      - "nigga"
+      - "niggas"
+      - "neger"
+      - "kanake"
+      - "kanaken"
+      - "*zigeuner*"
+      - "*judensau*"
+      - "*heilhitler*"
+      - "heil hitler"
+      - "sieg heil"
+      - "hitler"
+      - "nazi"
+      - "nazis"
+      - "vergasen"
+      - "vergast"
+      - "gaskammer"
+      - "stirb"
+      - "verreck"
+      - "verrecke"
+      - "bring dich um"
+      - "bringe dich um"
+      - "toete dich"
+      - "kys"
+      - "kill yourself"
+      - "haeng dich auf"
+      - "vergewaltigen"
+      - "vergewaltigt"
+      - "vergewaltiger"
+      - "*kinderfick*"
+      - "*paedophil*"
+      - "*padophil*"
+      - "rape"
+      - "rapist"
+
   # ZWEITKONTEN [D40]: Hinweis ans Team, wenn sich Konten eine Adresse teilen. Gespeichert
   # wird NUR ein Hash der Adresse mit einem geheimen Salz (zweitkonten-salz.txt im
   # Pluginordner, beim ersten Start erzeugt, nie ins Repo) - die Adresse selbst nie.

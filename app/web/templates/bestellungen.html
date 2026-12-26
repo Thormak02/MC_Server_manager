@@ -9,13 +9,22 @@
   die Freischaltung aus, und die ist eine Goldmark-Buchung (Plan 12a.4).
 #}
 
+<style>
+/* Acht Spalten: Mailadresse und Transaktionsnummer duerfen umbrechen, der Rest rollt in der Karte. */
+.bestell-liste { overflow-x: auto; }
+.bestell-liste td:nth-child(4), .bestell-liste td:nth-child(7) { overflow-wrap: anywhere; }
+</style>
+
 <section class="card">
     <p class="muted">
         {% if not takt_an %}<strong>Der Takt ist aus</strong> - neue Bestellungen kommen erst an,
         wenn er auf der Seite Shop eingeschaltet ist. {% endif %}
-        Bestätige die Zahlung, sobald der Betrag mit der Bestellnummer in der Mitteilung bei
+        {% if paypal_an %}Zahlungen über PayPal Checkout prüft der Manager selbst und schaltet dann
+        frei. Von Hand bestätigst du nur, was über den PayPal-Link kam: sobald der Betrag mit der
+        Bestellnummer in der Mitteilung eingegangen ist.
+        {% else %}Bestätige die Zahlung, sobald der Betrag mit der Bestellnummer in der Mitteilung bei
         PayPal eingegangen ist. Danach sendet der Takt erst die Vertragsbestätigung und
-        schaltet dann frei.
+        schaltet dann frei.{% endif %}
     </p>
     <div class="inline-form">
         {% if alle %}
@@ -48,7 +57,7 @@
 </section>
 {% endif %}
 
-<section class="card">
+<section class="card bestell-liste">
     {% if not belege %}
     <p class="muted">{{ "Keine Bestellungen." if alle else "Keine offenen Bestellungen." }}</p>
     {% else %}
@@ -68,6 +77,7 @@
         <tbody>
         {% for b in belege %}
             {% set st = stand(b) %}
+            {% set z = zahlungen.get(b.nummer) %}
             <tr>
                 <td><code>{{ b.nummer }}</code></td>
                 <td>{{ b.angelegt_am|zeitpunkt if b.angelegt_am else '' }}</td>
@@ -82,7 +92,7 @@
                     </form>{% endif %}{% endif %}
                     {% if darf_bestaetigen %}<br><span class="muted">{{ b.mail }}</span>{% endif %}</td>
                 <td>{{ betrag(b.preis_cent) }}</td>
-                <td>{{ {"eingegangen": "wartet auf Zahlungsbestätigung", "bezahlt": "bezahlt", "freigeschaltet": "freigeschaltet", "storniert": "storniert"}.get(st, st) }}</td>
+                <td>{{ {"eingegangen": "wartet auf die Zahlung" if b.nummer in checkout else "wartet auf Zahlungsbestätigung", "bezahlt": "bezahlt", "freigeschaltet": "freigeschaltet", "storniert": "storniert"}.get(st, st) }}</td>
                 <td class="muted">
                     gemeldet: {{ "ja" if b.gemeldet_am else "nein" }},
                     Eingangsmail: {{ "ja" if b.eingang_mail_am else "nein" }}
@@ -95,6 +105,8 @@
                        den Stornozeitpunkt selbst: "erledigt", aber nie gesendet. #}
                     {% if b.storniert_am %}, Stornomail: {% if b.storno_mail_am and b.storno_mail_am == b.storniert_am %}keine (vor ihrer Einführung storniert){% elif b.storno_mail_am %}ja{% elif b.storno_fehlversuche >= grenze_versuche %}nein, aufgegeben{% else %}nein{% endif %}{% endif %}
                     {% if b.art == "mitgliedschaft" and b.mitgliedsmail_fehlversuche >= grenze_versuche %}, <strong>Erinnerungs-/Ablaufmail: aufgegeben</strong>{% endif %}
+                    {% if z %}<br>PayPal: {{ {"offen": "vom Käufer noch nicht bestätigt", "einzug": "Ausgang noch unklar, wird geprüft", "pruefung": "bezahlt, PayPal hält das Geld noch zurück", "bezahlt": "bezahlt", "abgelehnt": "abgelehnt, nichts abgebucht", "abgelaufen": "abgelaufen, nichts abgebucht", "abgebrochen": "nicht eingezogen", "klaerung": "bitte klären", "gesperrt": "Zahlung angehalten"}.get(z.zustand, z.zustand) }}{% if z.capture_id %}, Transaktion <a href="https://www.paypal.com/activity/payment/{{ z.capture_id|urlencode }}" target="_blank" rel="noopener noreferrer"><code>{{ z.capture_id }}</code></a>{% endif %}
+                    {% if z.fehler and z.zustand != "bezahlt" %}<br><span class="transfer-warnung">{{ z.fehler }}</span>{% endif %}{% endif %}
                     {% if b.letzter_fehler %}<br><span class="transfer-warnung">{{ b.letzter_fehler }}</span>{% endif %}
                     {% if b.hinweis %}<br><span class="muted">{{ b.hinweis }}</span>{% endif %}
                 </td>
@@ -102,9 +114,23 @@
                 <td class="zelle-aktionen">
                     {% if st == "eingegangen" and b.fehlversuche < grenze_versuche %}
                     <form method="post" action="/bestellungen/bezahlt" class="inline-form"
-                          data-frage="Zahlung bestätigen? Danach wird die Leistung freigeschaltet.">
+                          data-frage="{% if b.nummer in checkout %}Von Hand bestätigen? Nur, wenn das Geld anders angekommen ist. Zahlungen über PayPal Checkout verbucht der Manager selbst.{% else %}Zahlung bestätigen? Danach wird die Leistung freigeschaltet.{% endif %}">
                         <input type="hidden" name="nummer" value="{{ b.nummer }}">
-                        <button type="submit">Zahlung bestätigen</button>
+                        <button type="submit"{% if b.nummer in checkout %} class="ghost"{% endif %}>{{ "Von Hand bestätigen" if b.nummer in checkout else "Zahlung bestätigen" }}</button>
+                    </form>
+                    {% endif %}
+                    {% if z and z.zustand == "klaerung" %}
+                    <form method="post" action="/bestellungen/zahlung-geklaert" class="inline-form"
+                          data-frage="Zahlung geklärt? Erstatte vorher bei PayPal, was zu viel angekommen ist. Der Käufer kann danach noch einmal bezahlen.">
+                        <input type="hidden" name="nummer" value="{{ b.nummer }}">
+                        <button type="submit" class="ghost">Als geklärt vermerken</button>
+                    </form>
+                    {% endif %}
+                    {% if st == "eingegangen" and z and z.zustand == "gesperrt" and z.fehler.startswith(abweichung) %}
+                    <form method="post" action="/bestellungen/zahlung-zulassen" class="inline-form"
+                          data-frage="Zahlung zulassen? Freigeschaltet wird dann genau das, was in dieser Bestellung steht.">
+                        <input type="hidden" name="nummer" value="{{ b.nummer }}">
+                        <button type="submit">Zahlung zulassen</button>
                     </form>
                     {% endif %}
                     {% if st in ("eingegangen", "bezahlt") and not b.vertragsmail_am %}

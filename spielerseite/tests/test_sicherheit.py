@@ -32,7 +32,7 @@ GET_SEITEN = {"/", "/karten", "/datenschutz", "/verknuepfen", "/anmelden", "/anm
               "/registrieren", "/anmelden/vergessen", "/anmelden/gast", "/konto", "/profil", "/meldungen",
               "/ranglisten", "/staedte", "/staedte/{nummer}", "/bannliste", "/team",
               "/termine", "/chronik", "/chronik/wirtschaft",
-              "/shop", "/shop/bestellen", "/shop/bestellungen", "/shop/qr.png", "/agb",
+              "/shop", "/shop/bestellen", "/shop/bestellungen", "/shop/zahlung", "/shop/qr.png", "/agb",
               "/widerruf", "/widerruf/formular", "/regeln", "/datenschutz/spielserver", "/impressum",
               "/vertrag/widerrufen", "/vertrag/kuendigen", "/altfurt", "/bundesprojekte",
               "/wiki", "/wiki/{seite}", "/profil/wappen.png", "/auftragsbrett", "/markt",
@@ -100,8 +100,8 @@ def test_private_seiten_werden_nie_zwischengespeichert():
     a = baue()
     for pfad in ("/profil", "/meldungen", "/verknuepfen", "/shop/bestellen", "/anmelden",
                  "/anmelden/code", "/registrieren", "/anmelden/vergessen", "/anmelden/gast", "/konto",
-                 "/shop/bestellungen", "/vertrag/widerrufen", "/vertrag/kuendigen",
-                 "/fragen", "/fragen/KI-ABCDEFGH"):                              # ohne Sitzung
+                 "/shop/bestellungen", "/shop/zahlung", "/vertrag/widerrufen",
+                 "/vertrag/kuendigen", "/fragen", "/fragen/KI-ABCDEFGH"):                              # ohne Sitzung
         assert a.client.get(pfad).headers.get("cache-control") == "private, no-store", pfad
     verknuepfe(a, SPIELER_A)
     for pfad in ("/profil", "/meldungen", "/shop/bestellungen", "/fragen", "/konto"):

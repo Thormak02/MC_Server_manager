@@ -99,6 +99,19 @@
       "schreiber": "seite",
       "manager_liest": true,
       "spalten": ["nummer", "konto", "geschenk", "fuer", "von", "von_gast", "gruss", "angelegt_am"]
+    },
+    "zahlwuensche": {
+      "schreiber": "seite",
+      "manager_liest": true,
+      "spalten": ["nummer", "vorgang", "rueckweg", "angefragt_am", "rueckkehr_am"]
+    },
+    "zahlungen": {
+      "schreiber": "manager",
+      "spalten": ["nummer", "zustand", "link", "wunsch_am", "geaendert_am"]
+    },
+    "zahlweg": {
+      "schreiber": "manager",
+      "spalten": ["schluessel", "an", "geaendert_am"]
     }
   }
 }

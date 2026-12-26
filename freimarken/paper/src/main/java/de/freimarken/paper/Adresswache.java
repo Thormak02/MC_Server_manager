@@ -27,8 +27,8 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.meta.BookMeta;
 
 /**
- * Die Werbebremse im Spiel [D40] - JEDER Weg, auf dem ein Spieler Text schreibt, den
- * andere lesen.
+ * Die Werbebremse [D40] und der Wortfilter im Spiel - JEDER Weg, auf dem ein Spieler Text
+ * schreibt, den andere lesen. Beide fragen an denselben Stellen; zuerst die Werbebremse.
  *
  * <p><b>Die Wege</b> (gesucht 11.12.2026 ueber alle Ereignisse und Textargumente):
  * <ul>
@@ -76,18 +76,42 @@ final class Adresswache implements Listener {
         this.millis = millis;
     }
 
+    /** Was nicht hinausgeht: eine Serveradresse oder ein gesperrtes Wort. */
+    record Fund(String was, boolean wort) {
+    }
+
+    private static Optional<Fund> adresse(Optional<String> treffer) {
+        return treffer.map(a -> new Fund(a, false));
+    }
+
+    private static Optional<Fund> wort(Optional<String> treffer) {
+        return treffer.map(w -> new Fund(w, true));
+    }
+
+    private Optional<Fund> fund(String text) {
+        Werbebremswerte gilt = werte.get();
+        return adresse(gilt.treffer(text)).or(() -> wort(gilt.wortfilter().treffer(text)));
+    }
+
+    /** Mehrzeiliges: jede Zeile fuer sich und alle zusammen - "Sieg" / "Heil" auf zwei Zeilen. */
+    private Optional<Fund> fundInZeilen(List<String> zeilen) {
+        Werbebremswerte gilt = werte.get();
+        return adresse(gilt.trefferInZeilen(zeilen))
+                .or(() -> wort(gilt.wortfilter().treffer(String.join(" ", zeilen))));
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
     public void beimSprechen(AsyncChatEvent ereignis) {
         if (ereignis.isCancelled()) {
             return;
         }
-        Optional<String> adresse = werte.get().treffer(klartext(ereignis.originalMessage()))
-                .or(() -> werte.get().treffer(klartext(ereignis.message())));
-        if (adresse.isEmpty()) {
+        Optional<Fund> fund = fund(klartext(ereignis.originalMessage()))
+                .or(() -> fund(klartext(ereignis.message())));
+        if (fund.isEmpty()) {
             return;
         }
         ereignis.setCancelled(true);
-        weise(ereignis.getPlayer(), adresse.get(), SchutzSatz.WEG_CHAT);
+        weise(ereignis.getPlayer(), fund.get(), SchutzSatz.WEG_CHAT);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -95,23 +119,27 @@ final class Adresswache implements Listener {
         if (ereignis.isCancelled()) {
             return;
         }
-        Optional<String> adresse = imBefehl(ereignis.getMessage());
-        if (adresse.isEmpty()) {
+        Optional<Fund> fund = fundImBefehl(ereignis.getMessage());
+        if (fund.isEmpty()) {
             return;
         }
         ereignis.setCancelled(true);
-        weise(ereignis.getPlayer(), adresse.get(), SchutzSatz.WEG_BEFEHL);
+        weise(ereignis.getPlayer(), fund.get(), SchutzSatz.WEG_BEFEHL);
     }
 
-    /** Die Adresse in den Argumenten eines getippten Befehls - oder leer. */
+    /** Die Adresse oder das Wort in den Argumenten eines getippten Befehls - oder leer. */
     Optional<String> imBefehl(String getippt) {
+        return fundImBefehl(getippt).map(Fund::was);
+    }
+
+    private Optional<Fund> fundImBefehl(String getippt) {
         Werbebremswerte gilt = werte.get();
         if (getippt == null || !gilt.prueftBefehl(getippt)) {
             return Optional.empty();
         }
         String rein = getippt.strip();
         int leer = rein.indexOf(' ');
-        return leer < 0 ? Optional.empty() : gilt.treffer(rein.substring(leer + 1));
+        return leer < 0 ? Optional.empty() : fund(rein.substring(leer + 1));
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -121,12 +149,12 @@ final class Adresswache implements Listener {
         }
         // Zeile fuer Zeile an die Bremse: "beispiel" / ".de" und "beispiel." / "de" ueber
         // zwei Zeilen erkennt sie dort (trefferInZeilen), nicht hier.
-        Optional<String> adresse = werte.get().trefferInZeilen(klartexte(ereignis.lines()));
-        if (adresse.isEmpty()) {
+        Optional<Fund> fund = fundInZeilen(klartexte(ereignis.lines()));
+        if (fund.isEmpty()) {
             return;
         }
         ereignis.setCancelled(true);
-        weise(ereignis.getPlayer(), adresse.get(), SchutzSatz.WEG_SCHILD);
+        weise(ereignis.getPlayer(), fund.get(), SchutzSatz.WEG_SCHILD);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -139,25 +167,25 @@ final class Adresswache implements Listener {
         if (neu.hasTitle()) {
             teile.add(Component.text(neu.getTitle()));
         }
-        Optional<String> adresse = werte.get().trefferInZeilen(klartexte(teile));
-        if (adresse.isEmpty()) {
+        Optional<Fund> fund = fundInZeilen(klartexte(teile));
+        if (fund.isEmpty()) {
             return;
         }
         ereignis.setCancelled(true);
-        weise(ereignis.getPlayer(), adresse.get(), SchutzSatz.WEG_BUCH);
+        weise(ereignis.getPlayer(), fund.get(), SchutzSatz.WEG_BUCH);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void beimAmboss(PrepareAnvilEvent ereignis) {
         String name = ereignis.getView().getRenameText();
-        Optional<String> adresse = werte.get().treffer(name);
-        if (adresse.isEmpty()) {
+        Optional<Fund> fund = fund(name);
+        if (fund.isEmpty()) {
             return;
         }
         ereignis.setResult(null);
         if (ereignis.getView().getPlayer() instanceof Player spieler
                 && ambossDarfSagen(spieler.getUniqueId())) {
-            weise(spieler, adresse.get(), SchutzSatz.WEG_AMBOSS);
+            weise(spieler, fund.get(), SchutzSatz.WEG_AMBOSS);
         }
     }
 
@@ -192,33 +220,42 @@ final class Adresswache implements Listener {
     }
 
     /**
-     * Fuer die Textfenster: die Zeilen an den Spieler, wenn sein Text eine Adresse traegt -
+     * Fuer die Textfenster: die Zeilen an den Spieler, wenn sein Text nicht hinausgeht -
      * sonst leer. Der Hinweis ans Team geht dabei mit.
      */
     List<Component> sperrt(Player wer, String text) {
-        Optional<String> adresse = werte.get().treffer(text);
-        if (adresse.isEmpty()) {
+        Optional<Fund> fund = fund(text);
+        if (fund.isEmpty()) {
             return List.of();
         }
-        hinweis(wer.getName(), adresse.get(), SchutzSatz.WEG_FENSTER);
-        return sprache.bau(SchutzSatz.WERBUNG_ABGEWIESEN, 1L,
-                Einsatz.von("adresse", adresse.get()));
+        hinweis(wer.getName(), fund.get(), SchutzSatz.WEG_FENSTER);
+        return abgewiesen(fund.get());
+    }
+
+    private List<Component> abgewiesen(Fund fund) {
+        return fund.wort()
+                ? sprache.bau(SchutzSatz.WORT_ABGEWIESEN, 1L, Einsatz.von("wort", fund.was()))
+                : sprache.bau(SchutzSatz.WERBUNG_ABGEWIESEN, 1L,
+                        Einsatz.von("adresse", fund.was()));
     }
 
     /** Abweisen: der Satz an IHN, der Hinweis ans Team. */
-    private void weise(Player spieler, String adresse, SchutzSatz weg) {
-        sende(spieler, sprache.bau(SchutzSatz.WERBUNG_ABGEWIESEN, 1L,
-                Einsatz.von("adresse", adresse)));
-        hinweis(spieler.getName(), adresse, weg);
+    private void weise(Player spieler, Fund fund, SchutzSatz weg) {
+        sende(spieler, abgewiesen(fund));
+        hinweis(spieler.getName(), fund, weg);
     }
 
     /** Protokoll sofort, das Team im Hauptfaden (der Chat kommt nebenlaeufig). */
-    void hinweis(String name, String adresse, SchutzSatz weg) {
+    void hinweis(String name, Fund fund, SchutzSatz weg) {
         String wo = sprache.wort(weg, Einsatz.keine());
-        protokoll.info("Werbebremse: " + name + " schrieb die Adresse " + adresse + " ("
+        protokoll.info((fund.wort() ? "Wortfilter: " + name + " schrieb "
+                : "Werbebremse: " + name + " schrieb die Adresse ") + fund.was() + " ("
                 + wo + ") - nicht gesendet.");
-        List<Component> zeilen = sprache.bau(SchutzSatz.WERBUNG_HINWEIS, 1L,
-                Einsatz.von("spieler", name).mit("adresse", adresse).mit("weg", wo));
+        List<Component> zeilen = fund.wort()
+                ? sprache.bau(SchutzSatz.WORT_HINWEIS, 1L,
+                        Einsatz.von("spieler", name).mit("wort", fund.was()).mit("weg", wo))
+                : sprache.bau(SchutzSatz.WERBUNG_HINWEIS, 1L,
+                        Einsatz.von("spieler", name).mit("adresse", fund.was()).mit("weg", wo));
         hauptfaden.accept(() -> {
             for (Player team : online.get()) {
                 if (team.hasPermission(MeldungBefehle.RECHT)) {

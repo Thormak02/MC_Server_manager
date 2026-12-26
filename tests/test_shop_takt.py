@@ -2215,7 +2215,7 @@ def test_eine_nach_der_freigabe_geaenderte_datei_haelt_die_vertragsmail_an(aufba
 # Jede Mail, die der Takt an den Kaeufer schickt: Abschnitt -> Platzhalter, die es NUR
 # dort gibt. Hier ausgeschrieben und nicht aus dem Takt gelesen.
 MAILS_DES_TAKTS = {
-    ("eingang",): (),
+    ("eingang",): ("zahlung",),
     ("vertrag",): ("rechtstexte", "zustimmungen"),
     ("freigeschaltet", "goldmark"): (),
     ("freigeschaltet", "gutschein"): ("code", "server", "anhang"),
@@ -2254,6 +2254,10 @@ def test_jede_mail_des_takts_steht_ganz_in_der_datei():
             assert name in gefuellt or name in eigene, (pfad, name)
         gesehen += 1
     assert gesehen == len(MAILS_DES_TAKTS) == 8
+    # Der Absatz {zahlung} der Eingangsmail wird vorher eingesetzt - seine Platzhalter auch.
+    assert set(texte["zahlung"]) == {"link", "checkout"}
+    for absatz in texte["zahlung"].values():
+        assert set(re.findall(r"\{([a-z_]+)\}", absatz)) <= gefuellt
 
 
 def test_der_nachtrag_der_stornomail_stempelt_alte_stornos(monkeypatch, tmp_path):

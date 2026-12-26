@@ -219,6 +219,16 @@ def _nie_wirklich_melden(monkeypatch, request):
 
     monkeypatch.setattr(seitenmail_service, "planer_takt", nur_planer_merken)
     seitenmail_service.zuruecksetzen()
+    # Die Zahlungen alle 3 s - und nie ein Aufruf bei PayPal. Die Proben von PayPal Checkout
+    # setzen ihre eigene Attrappe ein (tests/paypal_attrappe.py).
+    from app.services import paypal_service, zahlung_takt_service
+
+    def nie_paypal(methode, url, kopf, rumpf):
+        raise AssertionError("Aufruf bei PayPal in einer Probe: " + methode + " " + url)
+
+    monkeypatch.setattr(zahlung_takt_service, "planer_takt", nur_planer_merken)
+    monkeypatch.setattr(paypal_service, "_senden", nie_paypal)
+    zahlung_takt_service.zuruecksetzen()
     return mitschrift
 
 

@@ -27,7 +27,8 @@ from app.core.constants import UserRole
 from app.core.permissions import has_minimum_role
 from app.db.session import get_db
 from app.models.user import User
-from app.services import audit_service, meldung_service, shop_service, shop_takt_service
+from app.services import (audit_service, meldung_service, paypal_service, shop_service,
+                          shop_takt_service, zahlung_takt_service)
 from app.services import spielerseite_db_service as sdb
 from app.services.auth_service import get_current_user_from_session
 from app.web.routes.pages import build_context, push_flash, templates
@@ -97,6 +98,9 @@ def shop_seite(request: Request, db: Session = Depends(get_db)):
             fassungen=shop_service.fassungen(),
             fassung_gilt=shop_service.fassung_gilt((einstellungen or {}).get("fassung")),
             meldeweg=meldung_service.einstellungen(db),
+            paypal=paypal_service.einstellungen(db),
+            paypal_fassung=paypal_service.kennt_checkout((einstellungen or {}).get("fassung")),
+            paypal_stoerung=zahlung_takt_service.stoerung(),
             server_liste=shop_service.freimarken_server(db),
             shop_server=shop_service.shop_server(db), takt_an=shop_service.takt_an(db),
             bericht=shop_takt_service.letzter_bericht(),
@@ -241,6 +245,73 @@ async def shop_takt_schalten(request: Request, db: Session = Depends(get_db)):
                     "success")
 
 
+@router.post("/shop/paypal/zugang")
+async def shop_paypal_zugang(request: Request, db: Session = Depends(get_db)):
+    """PayPal-Zugangsdaten speichern oder entfernen. Danach ist Checkout aus."""
+    current_user = _fuer_shop(request, db)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    form = await request.form()
+    ziel = "/shop#paypal-checkout"
+    entfernen = str(form.get("loeschen") or "") == "1"
+    # Ein neues Secret zur selben App geht immer - ist das alte gesperrt, haengt genau davon ab,
+    # dass eine laufende Zahlung zu Ende kommt.
+    dieselbe = not entfernen and str(form.get("client_id") or "").strip() == (
+        paypal_service.einstellungen(db)["client_id"])
+    if not dieselbe and zahlung_takt_service.geld_unterwegs(db):
+        return _zurueck(request, "Gerade läuft noch eine Zahlung über PayPal. Wechsle das Konto "
+                                 "erst, wenn sie abgeschlossen ist.", "error", ziel)
+    try:
+        if entfernen:
+            paypal_service.loesche_zugang(db)
+        else:
+            paypal_service.setze_zugang(db, str(form.get("client_id") or ""),
+                                        str(form.get("geheimnis") or ""))
+    except paypal_service.PayPalFehler as fehler:
+        return _zurueck(request, str(fehler), "error", ziel)
+    if not dieselbe:
+        zahlung_takt_service.beende_offene(db)
+    audit_service.log_action(db, action=shop_service.AKTION_EINSTELLUNGEN,
+                             user_id=current_user.id, details="paypal-zugang "
+                             + ("entfernt" if entfernen else "geändert"))
+    return _zurueck(request, "PayPal-Zugang entfernt. Käufer zahlen wieder über den Link."
+                    if entfernen else "PayPal-Zugang gespeichert. Prüfe ihn jetzt.",
+                    "success", ziel)
+
+
+@router.post("/shop/paypal/pruefen")
+async def shop_paypal_pruefen(request: Request, db: Session = Depends(get_db)):
+    current_user = _fuer_shop(request, db)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    try:
+        await run_in_threadpool(paypal_service.pruefe_zugang, db)
+    except paypal_service.PayPalFehler as fehler:
+        return _zurueck(request, str(fehler), "error", "/shop#paypal-checkout")
+    return _zurueck(request, "PayPal nimmt den Zugang an. Du kannst PayPal Checkout jetzt "
+                             "einschalten.", "success", "/shop#paypal-checkout")
+
+
+@router.post("/shop/paypal/schalter")
+async def shop_paypal_schalter(request: Request, db: Session = Depends(get_db)):
+    """Ein und aus. Wer einschaltet, mit dessen Recht schaltet der Takt danach frei."""
+    current_user = _fuer_shop(request, db)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    form = await request.form()
+    an = str(form.get("an") or "") == "1"
+    try:
+        paypal_service.schalte(db, an, current_user.id)
+    except paypal_service.PayPalFehler as fehler:
+        return _zurueck(request, str(fehler), "error", "/shop#paypal-checkout")
+    audit_service.log_action(db, action=shop_service.AKTION_EINSTELLUNGEN,
+                             user_id=current_user.id,
+                             details="paypal-checkout=" + ("an" if an else "aus"))
+    return _zurueck(request, "PayPal Checkout ist an." if an else
+                    "PayPal Checkout ist aus. Käufer zahlen wieder über den Link.", "success",
+                    "/shop#paypal-checkout")
+
+
 @router.post("/shop/meldeweg/test")
 async def shop_meldeweg_test(request: Request, db: Session = Depends(get_db)):
     current_user = _fuer_shop(request, db)
@@ -263,6 +334,7 @@ def bestellungen_seite(request: Request, db: Session = Depends(get_db)):
         return RedirectResponse(url="/login", status_code=303)
     alle = str(request.query_params.get("alle") or "") == "1"
     belege = shop_service.liste_belege(db, nur_offene=not alle)
+    paypal_an = paypal_service.ist_an(db)
     return templates.TemplateResponse(
         "bestellungen.html",
         build_context(request, current_user=current_user, page_title="Bestellungen",
@@ -270,7 +342,12 @@ def bestellungen_seite(request: Request, db: Session = Depends(get_db)):
                       betrag=shop_service.betrag_text, art_name=shop_service.art_name,
                       grenze_versuche=shop_takt_service.GRENZE_VERSUCHE,
                       darf_bestaetigen=(current_user.role == UserRole.SUPER_ADMIN.value),
-                      takt_an=shop_service.takt_an(db),
+                      takt_an=shop_service.takt_an(db), paypal_an=paypal_an,
+                      checkout={b.nummer for b in belege
+                                if paypal_an and paypal_service.kennt_checkout(b.fassung)},
+                      zahlungen=zahlung_takt_service.letzte_zahlungen(
+                          db, [b.nummer for b in belege]),
+                      abweichung=zahlung_takt_service.VORSATZ_ABWEICHUNG,
                       erklaerungen=shop_service.liste_erklaerungen(db)),
     )
 
@@ -286,10 +363,40 @@ async def bestellung_bezahlt(request: Request, db: Session = Depends(get_db)):
     if current_user is None:
         return RedirectResponse(url="/login", status_code=303)
     nummer = await _nummer(request)
-    ok, satz = shop_service.bestaetige_zahlung(db, nummer, current_user.id)
+    # IM FADENVORRAT, wie storniere: Sie wartet am selben Schloss.
+    ok, satz = await run_in_threadpool(shop_service.bestaetige_zahlung, db, nummer,
+                                       current_user.id)
     if ok:
         audit_service.log_action(db, action=shop_service.AKTION_ZAHLUNG,
                                  user_id=current_user.id, details="bezahlt: " + nummer)
+    return _zurueck(request, satz, "success" if ok else "error", "/bestellungen")
+
+
+@router.post("/bestellungen/zahlung-zulassen")
+async def bestellung_zahlung_zulassen(request: Request, db: Session = Depends(get_db)):
+    """Die Bestellung weicht vom Sortiment ab - der Betreiber laesst die Zahlung trotzdem zu."""
+    current_user = _fuer_shop(request, db)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    nummer = await _nummer(request)
+    ok, satz = zahlung_takt_service.lasse_zu(db, nummer)
+    if ok:
+        audit_service.log_action(db, action=shop_service.AKTION_ZAHLUNG,
+                                 user_id=current_user.id,
+                                 details="Zahlung trotz Abweichung zugelassen: " + nummer)
+    return _zurueck(request, satz, "success" if ok else "error", "/bestellungen")
+
+
+@router.post("/bestellungen/zahlung-geklaert")
+async def bestellung_zahlung_geklaert(request: Request, db: Session = Depends(get_db)):
+    current_user = _fuer_shop(request, db)
+    if current_user is None:
+        return RedirectResponse(url="/login", status_code=303)
+    nummer = await _nummer(request)
+    ok, satz = zahlung_takt_service.geklaert(db, nummer)
+    if ok:
+        audit_service.log_action(db, action=shop_service.AKTION_ZAHLUNG,
+                                 user_id=current_user.id, details="Zahlung geklärt: " + nummer)
     return _zurueck(request, satz, "success" if ok else "error", "/bestellungen")
 
 

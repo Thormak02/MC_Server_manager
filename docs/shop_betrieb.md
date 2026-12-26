@@ -1,12 +1,13 @@
 # Shop betreiben (Plan 12b.7)
 
 Der Shop der Spielerseite verkauft Goldmark-Pakete, Gutscheincodes und Mitgliedschaften
-(Förderer, Stifter) für feste 30 Tage ohne Abo, dazu die Kaffeekasse. Bezahlt wird von
-Hand über das PayPal des Betreibers; der Betreiber bestätigt jede Zahlung im Manager.
+(Förderer, Stifter) für feste 30 Tage ohne Abo, dazu die Kaffeekasse. Bezahlt wird über
+PayPal, auf einem von zwei Wegen: **PayPal Checkout** (1.5a; der Manager prüft die Zahlung und
+schaltet frei) oder der **PayPal-Link** (1.5; der Betreiber bestätigt jede Zahlung im Manager).
 
 | Wer | Was |
 |---|---|
-| **Spielerseite** | zeigt Sortiment, Rechtstexte und Abzeichen, nimmt Bestellungen verknüpfter Spieler an, zeigt Betrag, PayPal-Link und QR-Code. Fasst nie Geld, Mail, ntfy oder Konsole an. |
+| **Spielerseite** | zeigt Sortiment, Rechtstexte und Abzeichen, nimmt Bestellungen verknüpfter Spieler an, zeigt Betrag und PayPal-Link mit QR-Code oder stellt den Zahlwunsch für PayPal Checkout ein. Fasst nie Geld, Mail, ntfy oder Konsole an. |
 | **Manager** | pflegt Sortiment und Einstellungen, liest neue Bestellungen (Takt, höchstens 60 s), mailt, meldet per Mail und ntfy, schaltet nach der bestätigten Zahlung frei. |
 | **Plugin** | bucht Goldmark und legt Gutscheine an (Konsolenzweig `freimarken freischaltung`), löst Codes mit `/gutschein` ein. |
 | **Betreiber** | prüft die Zahlung in PayPal und bestätigt sie auf der Seite **Bestellungen** im Manager (Super-Admin). |
@@ -93,6 +94,49 @@ nie Mail, Namen oder Code. Den Kanalnamen wie ein Kennwort behandeln.
 - Die PayPal-Gebühren trägt der Betreiber. Kein Aufschlag für die Zahlart (§ 312a Abs. 4
   BGB).
 
+### 1.5a PayPal Checkout
+
+Der Käufer bezahlt auf PayPals Seite, Betrag und Bestellnummer sind eingetragen. Der Manager
+zieht die bestätigte Zahlung ein, prüft sie und schaltet frei – meist in wenigen Sekunden. Einen
+Webhook oder einen offenen Port braucht es nicht: Der Manager fragt PayPal.
+
+1. Im [Entwicklerbereich von PayPal](https://developer.paypal.com/dashboard/applications/live)
+   mit dem **Geschäftskonto** anmelden, oben auf **Live** stellen, App anlegen.
+2. Manager → **Shop** → PayPal Checkout: Client-ID und Secret eintragen, **Zugang prüfen**
+   (legt bei PayPal eine Zahlung über 1 € an, die niemand bestätigt; kostet nichts),
+   **Einschalten**. Das Secret liegt verschlüsselt im Manager, nie auf der Spielerseite.
+3. Die **Fassung der Rechtstexte** `2026-12-25` (oder neuer) wählen, sie beschreibt PayPal
+   Checkout. Bestellungen unter einer älteren Fassung bleiben beim Link.
+4. Die **Bearbeitungszeit** anpassen, sie steht in AGB und Mails.
+5. Das kleinste Paket selbst kaufen und in PayPal erstatten.
+
+Wer einschaltet, mit dessen Recht schaltet der Manager frei. Verliert er den Super-Admin, hält
+der Bezahlknopf an, bis ein anderer neu einschaltet.
+
+**Der Manager hält an und meldet sich**, statt Geld anzunehmen, wenn die Bestellung nicht genau
+dem Sortiment entspricht (etwa weil der Preis inzwischen geändert wurde) – unter **Bestellungen**
+steht dann **Zahlung zulassen** – oder wenn die Freischaltung später ohnehin anhielte (kein
+Shop-Server, laufende andere Stufe, Rechtstexte).
+
+| Bestellungen zeigt | Bedeutung |
+|---|---|
+| vom Käufer noch nicht bestätigt | angelegt, kein Geld geflossen |
+| Ausgang noch unklar, wird geprüft | der Einzug läuft, PayPal hat noch nicht geantwortet; nicht von Hand bestätigen |
+| PayPal hält das Geld noch zurück | im PayPal-Konto nachsehen, ob etwas zu bestätigen ist; geht danach von selbst weiter |
+| abgelehnt, abgelaufen, nicht eingezogen | kein Geld geflossen; der Käufer kann es noch einmal versuchen |
+| bitte klären | Geld und Bestellung passen nicht zusammen; der Grund steht daneben. Bei PayPal nachsehen, was zu viel ist erstatten, dann **Als geklärt vermerken** |
+
+Lehnt PayPal die **Zugangsdaten** ab (Secret erneuert oder gesperrt), meldet es der Manager. Neues
+Secret zur selben Client-ID eintragen, prüfen, einschalten: Laufende Zahlungen kommen dann von
+selbst zu Ende.
+
+**Grüße** zu Geschenken gehen mit der Freischaltung ungelesen hinaus. Grobe Wörter weist die
+Spielerseite schon im Formular ab; die Liste steht in `spielerseite/wortfilter.txt`.
+
+**Ausschalten** geht jederzeit: Neue Zahlungen laufen dann über den Link, ein begonnener Einzug
+wird noch zu Ende geprüft. **Erstatten** und **Rückbuchungen** gehen weiter von Hand über PayPal
+(Abschnitt 3). PayPal behält beim Erstatten die Festgebühr.
+
 ### 1.6 QR-Code
 
 Ein PNG, das den PayPal.me-Link enthält (die PayPal-App zeigt einen eigenen QR-Code; sonst
@@ -139,7 +183,7 @@ den Text täglich von der Hauptseite; ein eigener unter Manager → **Shop** hat
 
 ### 1.9 Rechtstexte freigeben
 
-Freigegeben ist die Fassung `2026-12-04` (04.12.2026); die ältere `2026-11-30` nicht mehr wählen. Nach dem Update im Manager →
+Freigegeben ist die Fassung `2026-12-25` (25.12.2026); ältere nicht mehr wählen. Nach dem Update im Manager →
 **Shop** diese Fassung wählen; erst dann gilt sie. Eine spätere Änderung ist eine neue
 Fassung, Ablauf in [spielerseite/recht/LIESMICH.md](../spielerseite/recht/LIESMICH.md).
 
@@ -161,7 +205,8 @@ Fassung, Ablauf in [spielerseite/recht/LIESMICH.md](../spielerseite/recht/LIESMI
 2. **Der Manager** liest sie spätestens nach 60 s: Stand „eingegangen“, Eingangsmail an
    den Käufer (sie ist keine Annahme), Meldung an den Betreiber per Mail und ntfy. Der
    Zähler im Menü zeigt die offenen Bestellungen.
-3. **Der Betreiber** sieht in PayPal nach: Betrag genau, Bestellnummer in der Mitteilung,
+3. **PayPal Checkout:** Der Käufer landet nach der Bestellung bei PayPal; der Manager verbucht
+   die Zahlung selbst und meldet „Bezahlt“. **PayPal-Link:** Der Betreiber sieht in PayPal nach: Betrag genau, Bestellnummer in der Mitteilung,
    Zahlart „Waren und Dienstleistungen“. Stimmt alles, auf **Bestellungen** im Manager
    **Zahlung bestätigen** (nur Super-Admin; seine Kennung wird gespeichert). Stimmt etwas
    nicht, nicht bestätigen, sondern beim Käufer nachfragen.
@@ -325,8 +370,8 @@ laufen von Hand; maßgeblich sind AGB und Widerrufsbelehrung der Fassung an der 
 
 ## 4. Vor dem ersten Verkauf prüfen
 
-- [x] Rechtstexte freigegeben (Fassung `2026-12-04`, 04.12.2026).
-- [ ] Fassung `2026-12-04` im Manager gewählt; Telefonnummer bei den Betreiberangaben
+- [x] Rechtstexte freigegeben (Fassung `2026-12-25`, 25.12.2026).
+- [ ] Fassung `2026-12-25` im Manager gewählt; Telefonnummer bei den Betreiberangaben
       eingetragen (die Widerrufsbelehrung nennt sie).
 - [ ] Shop-Abschnitt der Datenschutzerklärung prüfen lassen; Mailanbieter mit
       Auftragsverarbeitungsvertrag, PayPal als eigener Verantwortlicher.

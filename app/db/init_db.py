@@ -41,6 +41,7 @@ from app.models.server_template import ServerTemplate  # noqa: F401
 from app.models.server_template_file import ServerTemplateFile  # noqa: F401
 from app.models.shop_bestellung import ShopBestellung  # noqa: F401
 from app.models.shop_erklaerung import ShopErklaerung  # noqa: F401
+from app.models.shop_zahlung import ShopZahlung  # noqa: F401
 from app.models.wiki_seite import WikiSeite, WikiVersion  # noqa: F401
 from app.models.user import User
 from app.models.user_favorit import UserFavorit
@@ -358,7 +359,8 @@ def _ensure_shop_schema() -> None:
                               "vorgezogene_knoten TEXT NOT NULL DEFAULT ''"))
     # [24.12.2026] Gastkauf und Geschenke. Leer fuer jede alte Bestellung - ohne konto geht auch
     # keine Nachricht ins Spiel, sonst bekaemen sie alle Kaeufer von frueher nachtraeglich.
-    for spalte, art in (("konto", "VARCHAR(32) NOT NULL DEFAULT ''"),
+    for spalte, art in (("zahlung_zugelassen", "BOOLEAN NOT NULL DEFAULT 0"),
+                        ("konto", "VARCHAR(32) NOT NULL DEFAULT ''"),
                         ("geschenk", "BOOLEAN NOT NULL DEFAULT 0"),
                         ("geschenk_fuer", "VARCHAR(40) NOT NULL DEFAULT ''"),
                         ("geschenk_von", "VARCHAR(40) NOT NULL DEFAULT ''"),

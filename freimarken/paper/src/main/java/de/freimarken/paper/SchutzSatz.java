@@ -3,10 +3,10 @@ package de.freimarken.paper;
 import java.util.Set;
 
 /**
- * Die Saetze des Schutzes im Spiel [D40]: die Werbebremse und die Zweitkonten-Erkennung.
+ * Die Saetze des Schutzes im Spiel [D40]: Werbebremse, Wortfilter und Zweitkonten-Erkennung.
  *
  * <p>Die WEG-Woerter ({@code Art.WORT}) gehen als {@code {weg}} in den Hinweis ans Team -
- * so liest der Moderator, WO die Adresse stand, in seiner eigenen Sprachdatei.
+ * so liest der Moderator, WO es stand, in seiner eigenen Sprachdatei.
  */
 enum SchutzSatz implements Satz {
 
@@ -15,6 +15,12 @@ enum SchutzSatz implements Satz {
 
     /** An das Team, das gerade da ist. */
     WERBUNG_HINWEIS("schutz.werbung.hinweis", Art.SATZ, "spieler", "adresse", "weg"),
+
+    /** Der Wortfilter, an den Sprecher: Die Zeile ist nicht hinausgegangen. */
+    WORT_ABGEWIESEN("schutz.wort.abgewiesen", Art.SATZ, "wort"),
+
+    /** Der Wortfilter, an das Team, das gerade da ist. */
+    WORT_HINWEIS("schutz.wort.hinweis", Art.SATZ, "spieler", "wort", "weg"),
 
     WEG_CHAT("schutz.werbung.weg.chat", Art.WORT),
 
