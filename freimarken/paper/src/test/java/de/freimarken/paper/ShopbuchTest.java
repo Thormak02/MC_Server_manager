@@ -227,7 +227,7 @@ class ShopbuchTest {
     @DisplayName("40b-18 Ein Bundschild ohne Lohn zum Vergleichen wird abgewiesen, freigegeben angelegt")
     void bundschildOhneLohnAbgewiesen() {
         steinBringtVierzigPfennige();
-        leser.gegenstand = "leather";
+        leser.gegenstand = "saddle";
 
         Shopbuch.Anlage blind = anlegeMitBund(ANNA, BUNDWORT, "64", "S 5000", "STONE",
                 true);
@@ -239,9 +239,9 @@ class ShopbuchTest {
         assertEquals(Shopbuch.Bescheid.OHNE_LOHN_ZUM_VERGLEICH, anlegeMitBund(ANNA,
                 BUNDWORT, "64", "S 5000", "STONE", true).bescheid());
 
-        leser.gegenstand = "leather";
+        leser.gegenstand = "saddle";
         wirtschaft.uebernimm(wirtschaft.werte().mitMarkt(wirtschaft.werte().markt()
-                .mitOhneLohn(Set.of("leather"))));
+                .mitOhneLohn(Set.of("saddle"))));
         assertEquals(Shopbuch.Bescheid.ANGELEGT, anlegeMitBund(ANNA, BUNDWORT, "64",
                 "S 5000", "STONE", true).bescheid());
     }

@@ -94,6 +94,22 @@ einmalig-nachtragen:
   - pfad: bundesmarkt.herkunft
     aus-vorgabe: true
     im-eintrag: bundesmarkt
+  # [Nutzer 26.12.2026: "alle kaufen an"] Die 33 abgewiesenen Bundschilder am Markt: Barren
+  # gegen den Lohn ihres Erzes, der Rest auf der Freigabeliste. Danach liest das Plugin die
+  # Schilder beim Start von selbst neu ein (Marktwerte.regelkennung).
+  - pfad: bundesmarkt.herkunft.copper_ingot
+    aus-vorgabe: true
+    im-eintrag: bundesmarkt.herkunft
+  - pfad: bundesmarkt.herkunft.gold_ingot
+    aus-vorgabe: true
+    im-eintrag: bundesmarkt.herkunft
+  - pfad: bundesmarkt.herkunft.iron_ingot
+    aus-vorgabe: true
+    im-eintrag: bundesmarkt.herkunft
+  - pfad: bundesmarkt.ankauf-ohne-lohn
+    aus-vorgabe: true
+    im-eintrag: bundesmarkt
+    auch-wenn-leer: true
   # 43d [Nutzerentscheid 12.12.: Parzellen 24 x 32 statt 64 x 64]: das Raster der
   # Markstadt. welten ist eine Sammlung, der allgemeine Abgleich fuellt den Eintrag nie
   # auf. Erst mit dieser Zeile prueft raster_vor_dem_start die Welt. BEIM UMBENENNEN DER

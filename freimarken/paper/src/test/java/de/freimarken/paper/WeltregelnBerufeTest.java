@@ -235,7 +235,8 @@ class WeltregelnBerufeTest {
         assertEquals(1, e.klagen().size(), e.klagen().toString());
         assertTrue(e.klagen().get(0).contains("seehandel.haefen.kaputt"));
         assertEquals(List.of(), Seehandel.neuladezeilen(e.werte(), e.werte()));
-        assertEquals(List.of("seehandel.mindest-ladung: 64 -> 32",
+        assertEquals(List.of("seehandel.an: false -> true",
+                        "seehandel.mindest-ladung: 64 -> 32",
                         "seehandel.mindest-abstand: 300 -> 400",
                         "seehandel.abklingzeit-minuten: 10 -> 5",
                         "seehandel.haefen: 0 -> 1 Haefen (geaendert)"),

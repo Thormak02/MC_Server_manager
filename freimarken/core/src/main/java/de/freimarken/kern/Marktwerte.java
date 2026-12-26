@@ -48,7 +48,8 @@ import java.util.TreeSet;
  * @param ohneLohn    die Freigabeliste [B40, 12.12.2026]: Gegenstaende, die ein Bundschild
  *                    ankaufen darf, OBWOHL fuer ihre Gewinnung kein Lohn steht. Alles
  *                    andere ohne Lohn zum Vergleichen weist der Riegel ab - ein blinder
- *                    Riegel darf nicht wie ein offenes Tor wirken. Ab Werk leer
+ *                    Riegel darf nicht wie ein offenes Tor wirken. Ab Werk die Waren
+ *                    der gelieferten Marktschilder [Nutzer 26.12.2026]
  */
 public record Marktwerte(long tagesdeckel, int lohnProzent,
                          Map<String, List<String>> herkunft, Set<String> ohneLohn) {
@@ -56,8 +57,17 @@ public record Marktwerte(long tagesdeckel, int lohnProzent,
     /** Wo die Freigabeliste in der Datei steht. */
     public static final String PFAD_OHNE_LOHN = "bundesmarkt.ankauf-ohne-lohn";
 
-    /** Ab Werk: keine Freigabe - was keinen Lohn hat, kauft der Bund nicht an. */
-    public static final Set<String> VORGABE_OHNE_LOHN = Set.of();
+    /**
+     * Ab Werk frei [Nutzer 26.12.2026: "alle kaufen an"]: was die gelieferten Schilder am
+     * Markt von Altfurt ankaufen und wofuer kein Gewinnungslohn steht. Bis dahin war die
+     * Liste leer, und diese Schilder taten nichts.
+     */
+    public static final Set<String> VORGABE_OHNE_LOHN = Set.of(
+            "amethyst_shard", "beef", "blaze_rod", "bone_meal", "bread", "bricks",
+            "chorus_fruit", "egg", "end_stone", "ender_pearl", "feather", "glass",
+            "honeycomb", "ink_sac", "lantern", "leather", "netherrack", "oak_planks",
+            "oak_sapling", "obsidian", "paper", "red_dye", "sandstone", "slime_ball",
+            "string", "terracotta", "white_concrete", "white_wool");
 
     /** Ohne Freigabeliste - fuer Leser und Proben, die sie nicht brauchen. */
     public Marktwerte(long tagesdeckel, int lohnProzent,
@@ -89,9 +99,13 @@ public record Marktwerte(long tagesdeckel, int lohnProzent,
             Map.entry("cobbled_deepslate", List.of("deepslate")),
             Map.entry("cobblestone", List.of("cobblestone", "stone")),
             Map.entry("cocoa_beans", List.of("cocoa")),
+            // Barren gegen den Lohn ihres Erzes [Nutzer 26.12.2026].
+            Map.entry("copper_ingot", List.of("copper_ore", "deepslate_copper_ore")),
             Map.entry("diamond", List.of("diamond_ore", "deepslate_diamond_ore")),
             Map.entry("emerald", List.of("emerald_ore", "deepslate_emerald_ore")),
+            Map.entry("gold_ingot", List.of("gold_ore", "deepslate_gold_ore")),
             Map.entry("gold_nugget", List.of("nether_gold_ore")),
+            Map.entry("iron_ingot", List.of("iron_ore", "deepslate_iron_ore")),
             Map.entry("lapis_lazuli", List.of("lapis_ore", "deepslate_lapis_ore")),
             Map.entry("melon_slice", List.of("melon")),
             Map.entry("potato", List.of("potatoes")),
@@ -221,6 +235,16 @@ public record Marktwerte(long tagesdeckel, int lohnProzent,
     public boolean ohneLohnFreigegeben(String gegenstand) {
         return gegenstand != null && !gegenstand.isBlank()
                 && ohneLohn.contains(gegenstand.trim().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Ein kurzes Kennzeichen der drei Regeln, die ueber ein Ankaufschild entscheiden -
+     * gleicher Inhalt, gleiches Kennzeichen, auch ueber Neustarts. Aendert es sich, koennen
+     * abgewiesene Bundschilder jetzt gelten (und werden neu eingelesen).
+     */
+    public String regelkennung() {
+        return Integer.toHexString((lohnProzent + "|" + herkunft + "|"
+                + new java.util.TreeSet<>(ohneLohn)).hashCode());
     }
 
     /** Ob der Riegel "nie mehr als die Arbeit" greift - die Bedeutung der 0 an EINER Stelle. */

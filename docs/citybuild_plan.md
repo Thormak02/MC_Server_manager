@@ -2439,7 +2439,7 @@ Zwölf Berufe: sechs Grundberufe, jeder mit einer Spezialisierung ab dem Rang B�
 | **Bergmann** | Erze, Stein, Tiefe | **Steinmetz** | veredelten Bausteinen, Statuen |
 | **Holzfäller** | Holz, Aufforstung | **Zimmermann** | Balken, Türen, Fachwerk |
 | **Bauer** | Acker, Tiere, Zucht | **Müller** | Nahrung, Vorratshaltung |
-| **Fischer** | Fang — Bonus auf Hafenwerder | **Reeder** | Seehandel, Bootsrennen |
+| **Fischer** | Fang — Bonus auf Hafenwerder | **Reeder** | Schätze der See, Bootsrennen (Seehandel gebaut, seit 26.12.2026 aus) |
 | **Jäger** | Monster, Beute | **Gerber** | Leder, Rüstung |
 | **Baumeister** | gesetzten Blöcken | **Architekt** | großen Bauten, Auftragsbau |
 

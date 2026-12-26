@@ -253,6 +253,110 @@ class ShopeinlesungTest {
         assertFalse(schild.gewachst);
     }
 
+    @Test
+    @DisplayName("[26.12.2026] Ein zu teurer Ankauf wird im Startlauf gesenkt, der Verkauf bleibt")
+    void startlaufSenktAufDenArbeitslohn() {
+        Shopwache streng = strengeWache();
+        bloecke.put("-30/-61/-30", Material.BARREL);
+        bloecke.put("-28/-61/-30", Material.BARREL);
+        Schild zuTeuer = schild(-30, -60, -30, "Bund", "64", "B 150 : S 120", "stone");
+        Schild passt = schild(-28, -60, -30, "Bund", "64", "S 25", "stone");
+
+        // 64 Stein zu 40 Pfennigen: hoechstens 25 Mark.
+        assertEquals(new Shopwache.Einlesung(2, List.of(), List.of(
+                        new Shopwache.Senkung(-30, -60, -30, "stone", 120L, 25L))),
+                streng.liesBundschilderEin(welt, -20, -60, -20, 16));
+
+        assertEquals(List.of("Bund", "64", "B 150 : S 25", "STONE"), zuTeuer.text());
+        assertEquals(List.of("Bund", "64", "S 25", "STONE"), passt.text());
+        Kistenshop shop = ablage.anDemSchild(WELT, -30, -60, -30);
+        assertEquals(List.of(150L, 25L), List.of(shop.kaufpreis(), shop.verkaufpreis()));
+        assertEquals(0, streng.raeumeAlteBundshops(welt, -20, -60, -20, 16),
+                "das gesenkte Schild passt zu seinem Shop");
+    }
+
+    @Test
+    @DisplayName("[26.12.2026] Der Befehl senkt nicht - dort liest ein Mensch die Absage")
+    void befehlSenktNicht() {
+        bloecke.put("-30/-61/-30", Material.BARREL);
+        Schild zuTeuer = schild(-30, -60, -30, "Bund", "64", "S 120", "stone");
+
+        Shopwache.Einlesung einlesung = strengeWache().liesBundschilderEin(chef.spieler(), 16);
+
+        assertEquals(Shopbuch.Bescheid.MEHR_ALS_DIE_ARBEIT,
+                einlesung.absagen().get(0).anlage().bescheid());
+        assertEquals(List.of("Bund", "64", "S 120", "stone"), zuTeuer.text());
+        assertEquals(List.of(), List.copyOf(ablage.alle()));
+    }
+
+    @Test
+    @DisplayName("[26.12.2026] Haelt den Startlauf etwas anderes auf, bleibt das Schild, wie es war")
+    void ohneKisteKeineSenkung() {
+        Schild ohneKiste = schild(-30, -60, -30, "Bund", "64", "S 120", "stone");
+
+        Shopwache.Einlesung einlesung = strengeWache()
+                .liesBundschilderEin(welt, -20, -60, -20, 16);
+
+        assertEquals(List.of(), einlesung.gesenkt());
+        assertEquals(Shopbuch.Bescheid.KEINE_KISTE,
+                einlesung.absagen().get(0).anlage().bescheid());
+        assertEquals(List.of("Bund", "64", "S 120", "stone"), ohneKiste.text());
+    }
+
+    @Test
+    @DisplayName("[26.12.2026] Neulesen auf dem laufenden Server: Bestehendes bleibt, Abgewiesenes kommt dazu")
+    void neulesenNebenBestehenden() {
+        Shopwache streng = strengeWache();
+        bloecke.put("-30/-61/-30", Material.BARREL);
+        bloecke.put("-28/-61/-30", Material.BARREL);
+        // Ein stehender Shop, dessen gekuerzter Name (CONCRETE) sich nicht zuruecklesen
+        // laesst, neben einem Schild, das der Riegel bis heute abwies.
+        Kistenshop alt = bund(-30, -60, -30, new Warenprobe("CONCRETE", "hellblauer-beton"));
+        ablage.schreibe(alt);
+        schild(-30, -60, -30, de.freimarken.kern.Shopschild.schreibe(null, "Bund", alt));
+        schild(-28, -60, -30, "Bund", "64", "S 20", "stone");
+
+        assertEquals(0, streng.raeumeAlteBundshops(welt, -20, -60, -20, 16));
+        assertEquals(new Shopwache.Einlesung(1, List.of()),
+                streng.liesBundschilderEin(welt, -20, -60, -20, 16));
+
+        assertEquals(alt, ablage.anDemSchild(WELT, -30, -60, -30));
+        assertEquals(20L, ablage.anDemSchild(WELT, -28, -60, -30).verkaufpreis());
+    }
+
+    @Test
+    @DisplayName("[26.12.2026] Ein Bundschild auf einer Mietflaeche uebergeht der Startlauf")
+    void mietflaecheBleibtUnberuehrt() {
+        Shopwache streng = strengeWache();
+        streng.setzeMietflaeche((welt, x, y, z) -> WELT.equals(welt) && x == -30);
+        bloecke.put("-30/-61/-30", Material.BARREL);
+        bloecke.put("-28/-61/-30", Material.BARREL);
+        Schild untergeschoben = schild(-30, -60, -30, "Bund", "64", "S 1000000", "stone");
+        schild(-28, -60, -30, "Bund", "64", "S 20", "stone");
+
+        assertEquals(new Shopwache.Einlesung(1, List.of()),
+                streng.liesBundschilderEin(welt, -20, -60, -20, 16));
+        assertNull(ablage.anDemSchild(WELT, -30, -60, -30));
+        assertEquals(List.of("Bund", "64", "S 1000000", "stone"), untergeschoben.text());
+    }
+
+    /** Dieselbe Wache mit laufendem Lohnriegel: Stein bringt 40 Pfennige. */
+    private Shopwache strengeWache() {
+        Wirtschaftswerte werte = Wirtschaftswerte.VORGABE;
+        return new Shopwache(new Shopbuch(ablage, new Leser() {
+            @Override
+            public String gegenstandsname(Warenprobe ware) {
+                return "stone";
+            }
+        }, (wer, w, x, y, z) -> true, new Wirtschaftsstand(werte.mitVerdienst(
+                werte.verdienst().mitLoehnen(de.freimarken.kern.Lohntafel.ausLoehnen(List.of(
+                        new de.freimarken.kern.Lohntafel.Lohn("bergmann",
+                                de.freimarken.kern.Taetigkeit.ABBAUEN, "stone", 40L)))))),
+                null, (w, x, y, z) -> true, (w, x, z) -> false, Logger.getAnonymousLogger()),
+                null, Sprachprobe.spracheAusDemJar(), naechsterTakt::add,
+                Logger.getAnonymousLogger());
+    }
+
     // --- Veraltete Bundshops vor dem Startlauf [R59] --------------------------------
 
     @Test
@@ -430,7 +534,7 @@ class ShopeinlesungTest {
     }
 
     /** Faesser taugen, und STONE ist eine Ware. */
-    private final class Leser implements Shopbuch.Warenleser {
+    private class Leser implements Shopbuch.Warenleser {
 
         @Override
         public Warenprobe ausNamen(String getippt) {

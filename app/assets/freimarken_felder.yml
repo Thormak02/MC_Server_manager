@@ -173,7 +173,8 @@ seiten:
       verdienst.vorrat nennt die Waren, deren erfüllter Lieferauftrag als Vorratshaltung
       zählt (leer = Ereignis aus). Unter
       seehandel: an, mindest-ladung, mindest-abstand, abklingzeit-minuten und die Häfen
-      (je Name welt, x, z, radius) - unter zwei Häfen gibt es keinen Seehandel.
+      (je Name welt, x, z, radius) - unter zwei Häfen gibt es keinen Seehandel. Ab Werk ist er
+      aus; dann zählt auch die Lohnzeile seehandel nicht.
     bloecke:
       - berufe
       - verdienst

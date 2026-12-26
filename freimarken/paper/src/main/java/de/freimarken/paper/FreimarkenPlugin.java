@@ -3920,7 +3920,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
         List<String> bundortKlagen = new ArrayList<>();
         List<Bundeinlesung.Ort> bundorte = Bundeinlesung.orte(getConfig(), bundortKlagen);
         getServer().getScheduler().runTask(this, () -> Bundeinlesung.beimStart(
-                getDataFolder().toPath(), bundorte, bundortKlagen, this::eigeneWelt,
+                getDataFolder().toPath(), bundorte, bundortKlagen,
+                wirtschaft.werte().markt().regelkennung(), this::eigeneWelt,
                 leser, raeumer,
                 absage -> net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
                         .plainText().serialize(Shoptext.anlageZeilen(sprache,
@@ -4015,6 +4016,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // am Markt mit /shop bund einlesen tat, geschieht im ersten Takt nach dem Start -
         // aber nur, wenn der Manager eine neue Lieferung eingespielt hat (Bundeinlesung).
         // Erst hier: Der Kern braucht die Shopwache, die eben entstanden ist.
+        shopwache.setzeMietflaeche((welt, x, y, z) -> weltschluessel(ladenwelt).equals(welt)
+                && ladenverzeichnis.anDerStelle(x, y, z) != null);
         planeBundeinlesung(shopwache::liesBundschilderEin, shopwache::raeumeAlteBundshops);
         // Der HANDEL, und er wird ZULETZT gesetzt: Das Feld ist die Tuer der
         // Schutzwache, und die steht schon. Solange es null war, galt an jedem

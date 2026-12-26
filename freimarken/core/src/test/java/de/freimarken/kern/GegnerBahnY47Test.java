@@ -223,7 +223,7 @@ class GegnerBahnY47Test {
     // ------------------------------------------------------------------ Bundesmarkt
 
     @Test
-    @DisplayName("47y-4 Ankauf: Beute auf einem Ankaufschild - Warnung, Tagesbeute, Empfehlung; Name und Namensraum zaehlen nicht")
+    @DisplayName("47y-4 Ankauf: Beute auf einem Ankaufschild - eine Zeile je Pruefung, Tagesbeute; Name und Namensraum zaehlen nicht")
     void ankaufGegenBeute() {
         Gegnerwerte w = werte();
         // 3 Mark je 2 Stueck iron_ingot (das bessere von zwei Schildern), Knochen nicht.
@@ -235,7 +235,7 @@ class GegnerBahnY47Test {
         // Je Empfaenger: 2 Wuerfe x (4 Eisen zu 1,5 = 6) = 12; 100/5 = 20 Empfaenger;
         // 2 Runden je Tag nur in Hochwald (wild) -> 12 x 20 x 2 = 480.
         assertEquals(480L, p.tagesbeuteMark());
-        assertEquals(3, p.zeilen().size(), p.zeilen().toString());
+        assertEquals(2, p.zeilen().size(), p.zeilen().toString());
         assertTrue(p.zeilen().get(0).contains("iron_ingot") && p.zeilen().get(0)
                 .contains("grau, moos"), p.zeilen().get(0));
         String summe = p.zeilen().get(1);
@@ -243,7 +243,6 @@ class GegnerBahnY47Test {
                 + " Mark"), summe);
         assertTrue(summe.contains("Lockmittel-Kampf bis 240 Mark"), summe);
         assertTrue(summe.contains("moosling"), summe);
-        assertTrue(p.zeilen().get(2).startsWith("Gegner: Empfehlung"), p.zeilen().get(2));
         // Die Topf-Obergrenze bleibt, wie sie war (45q-p2).
         assertEquals(1200L, Gegnerleser.obergrenzeJeTag(w));
     }

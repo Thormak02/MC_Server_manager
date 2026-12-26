@@ -86,12 +86,16 @@ public final class Gegnerankauf {
         int mindest = w.anteil().mindestProzent();
         long empfaenger = mindest > 0 ? 100L / mindest : 1L;
         List<String> zeilen = new ArrayList<>();
+        // EINE Zeile fuer alle Waren [Nutzer 26.12.2026: "passt so"]: Der Markt kauft seither
+        // fast alles an; je Ware eine Warnung verdeckte im Startprotokoll die echten.
+        List<String> waren = new ArrayList<>();
         treffer.forEach((m, tabellen) -> {
             Preis p = ankauf.get(m);
-            zeilen.add("Gegner: WARNUNG - der Bundesmarkt kauft " + m + " an (" + p.mark()
-                    + " Mark je " + p.menge() + " Stueck), und es ist Beute (Tabellen: "
-                    + String.join(", ", tabellen) + ").");
+            waren.add(m + " (" + p.mark() + " Mark je " + p.menge() + "; "
+                    + String.join(", ", tabellen) + ")");
         });
+        zeilen.add("Gegner: Beute, die der Bundesmarkt ankauft: " + String.join(", ", waren)
+                + ".");
         long tagesbeute = 0L;
         Set<String> ohneGrenze = new TreeSet<>();
         long jeLockmittel = 0L;
@@ -144,9 +148,6 @@ public final class Gegnerankauf {
         satz.setLength(satz.length() - 1);
         satz.append('.');
         zeilen.add(satz.toString());
-        zeilen.add("Gegner: Empfehlung - das Ankaufschild des Bundes fuer "
-                + String.join(", ", treffer.keySet()) + " abbauen oder diese Beute in"
-                + " gegner.yml ersetzen: Bossbeute soll beim Bund nicht zu Geld werden.");
         return new Pruefung(tagesbeute, zeilen);
     }
 

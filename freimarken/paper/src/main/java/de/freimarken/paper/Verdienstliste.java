@@ -116,7 +116,7 @@ final class Verdienstliste {
                 Verdienstwerte.VORGABE_VORRAT, Verdienstliste::warumKeinMaterial,
                 klagen, bericht);
         Lohntafel tafel = tafel(wurzel.getConfigurationSection(
-                Verdienstwerte.PFAD_LOEHNE), gilt, saat, klagen, bericht);
+                Verdienstwerte.PFAD_LOEHNE), gilt, saat, Seehandel.istAn(wurzel), klagen, bericht);
         Map<String, Integer> inselbonus = inselbonus(wurzel, gilt, klagen, bericht);
 
         return new Ergebnis(new Verdienstwerte(deckel, vollBis, stufe, faktor, boden,
@@ -260,7 +260,8 @@ final class Verdienstliste {
      */
     private static Lohntafel tafel(ConfigurationSection abschnitt,
                                    Berufsverzeichnis gilt, Set<String> saat,
-                                   List<String> klagen, List<String> bericht) {
+                                   boolean seehandelAn, List<String> klagen,
+                                   List<String> bericht) {
         if (abschnitt == null) {
             // BERICHT und keine Klage, und der Unterschied ist wichtig: Eine Klage
             // verhindert das ganze Neuladen. Auf einem Server, dessen config.yml den
@@ -298,6 +299,13 @@ final class Verdienstliste {
                 continue;
             }
             loehne.addAll(jeBeruf(jeTaetigkeit, sauber, berufpfad, saat, klagen));
+        }
+        if (!seehandelAn && loehne.removeIf(l -> l.taetigkeit() == Taetigkeit.EREIGNIS
+                && l.material().equals(Seehandel.PFAD))) {
+            // Die Zeile bleibt in der Datei: Wer den Seehandel einschaltet, hat den Lohn
+            // sofort wieder. Bis dahin soll kein Beruf ihn nennen.
+            bericht.add("Der Seehandel ist aus (" + Seehandel.PFAD_AN + ") - seine Lohnzeile"
+                    + " zaehlt nicht.");
         }
         Lohntafel tafel = Lohntafel.ausLoehnen(loehne);
         nenneDoppelte(tafel, saat, klagen);

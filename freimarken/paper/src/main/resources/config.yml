@@ -2639,7 +2639,8 @@ verdienst:
     # nicht die Fische.
     #
     # Dazu die Verdienst-Ereignisse [J44]: eine Seehandelsfahrt und ein Bootsrennen im
-    # Ziel. Gerechnet: Mit 10 Minuten Abklingzeit sind es hoechstens sechs Fahrten je
+    # Ziel. Die Zeile seehandel zaehlt nur, solange seehandel.an true ist (ab Werk aus).
+    # Gerechnet: Mit 10 Minuten Abklingzeit sind es hoechstens sechs Fahrten je
     # Stunde, also bis 900 Mark; ein Bootsrennen gibt es nur zu den geplanten Terminen.
     reeder:
       ereignis:
@@ -2752,10 +2753,13 @@ verdienst:
 # die Lohnliste (verdienst.loehne.<beruf>.ereignis.seehandel) - nur wer den Beruf haelt.
 # Wer unterwegs aussteigt, verliert die Fahrt.
 #
+# AB WERK AUS [Nutzer 26.12.2026]. Aus heisst: keine Fahrt, und der Beruf nennt den Lohn
+# nicht mehr. Wer ihn einschaltet, traegt unten mindestens zwei Haefen ein.
+#
 # /freimarken neuladen uebernimmt alles hier.
 seehandel:
   # true oder false.
-  an: true
+  an: false
   # So viele Gegenstaende muessen beim Ablegen UND beim Anlegen im Boot liegen. 1 bis 1728.
   mindest-ladung: 64
   # So weit muessen zwei Haefen auseinander liegen (Bloecke, waagerecht). 16 bis 100000.
@@ -2847,9 +2851,13 @@ bundesmarkt:
     cobbled_deepslate: [deepslate]
     cobblestone: [cobblestone, stone]
     cocoa_beans: [cocoa]
+    # Barren: gegen den Lohn ihres Erzes.
+    copper_ingot: [copper_ore, deepslate_copper_ore]
     diamond: [diamond_ore, deepslate_diamond_ore]
     emerald: [emerald_ore, deepslate_emerald_ore]
+    gold_ingot: [gold_ore, deepslate_gold_ore]
     gold_nugget: [nether_gold_ore]
+    iron_ingot: [iron_ore, deepslate_iron_ore]
     lapis_lazuli: [lapis_ore, deepslate_lapis_ore]
     melon_slice: [melon]
     potato: [potatoes]
@@ -2860,11 +2868,18 @@ bundesmarkt:
     redstone: [redstone_ore, deepslate_redstone_ore]
     sweet_berries: [sweet_berry_bush]
   # DIE FREIGABELISTE [12.12.2026]: Gegenstaende, die ein Bundschild ankaufen darf,
-  # OBWOHL fuer ihre Gewinnung kein Lohn steht (etwa leather oder iron_ingot). Alles
+  # OBWOHL fuer ihre Gewinnung kein Lohn steht (etwa leather oder obsidian). Alles
   # andere ohne Lohn zum Vergleichen - auch jede Ware mit Besonderheit, etwa umbenannt
   # oder verzaubert - weist der Riegel ab. Start und Neuladen nennen jedes stehende
   # Bundschild ohne Lohn einzeln. Leer heisst: ohne Lohn kein Ankauf des Bundes.
-  ankauf-ohne-lohn: []
+  # Den Preis begrenzt hier NUR das Schild - ein Bundschild setzt allein das Team.
+  # AB WERK [Nutzer 26.12.2026]: die Waren der gelieferten Schilder am Markt von Altfurt.
+  # Eine Aenderung an diesem Abschnitt liest die Bundschilder beim naechsten Start neu ein.
+  ankauf-ohne-lohn: [amethyst_shard, beef, blaze_rod, bone_meal, bread, bricks,
+                     chorus_fruit, egg, end_stone, ender_pearl, feather, glass,
+                     honeycomb, ink_sac, lantern, leather, netherrack, oak_planks,
+                     oak_sapling, obsidian, paper, red_dye, sandstone, slime_ball,
+                     string, terracotta, white_concrete, white_wool]
 
 # Wie Spielzeit gemessen wird und wann ein Tag endet.
 #

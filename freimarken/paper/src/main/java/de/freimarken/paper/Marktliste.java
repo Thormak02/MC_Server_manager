@@ -96,8 +96,9 @@ final class Marktliste {
 
     /**
      * Die Freigabeliste [B40, 12.12.2026]: Gegenstaende, die ein Bundschild ohne Lohn zum
-     * Vergleichen ankaufen darf. Fehlt sie, gilt die leere Vorgabe - ohne Lohn kein
-     * Ankauf. Ein kaputter Eintrag kostet nur sich selbst.
+     * Vergleichen ankaufen darf. Fehlt sie, gelten die Waren der gelieferten
+     * Marktschilder ({@link Marktwerte#VORGABE_OHNE_LOHN}); eine leere Liste heisst: ohne
+     * Lohn kein Ankauf. Ein kaputter Eintrag kostet nur sich selbst.
      */
     private static java.util.Set<String> ohneLohn(ConfigurationSection wurzel,
             List<String> klagen) {

@@ -33,6 +33,10 @@ import org.bukkit.configuration.ConfigurationSection;
  *   <li>Die Ladung wird beim Ablegen UND beim Anlegen gezaehlt.</li>
  * </ul>
  *
+ * <p><b>AB WERK AUS [Nutzer 26.12.2026]:</b> Dann zaehlt auch die Lohnzeile
+ * {@code ereignis.seehandel} nicht ({@code Verdienstliste}) - ein Beruf nennt keinen
+ * Verdienst, den es nicht gibt.
+ *
  * <p>Die Haefen sind eine BAUSEITE (Koordinaten gebauter Anleger): Ab Werk ist die Liste
  * leer, und dann gibt es keinen Seehandel - der Bericht beim Start sagt es.
  */
@@ -65,7 +69,7 @@ final class Seehandel {
     record Werte(boolean an, int mindestLadung, int mindestAbstand, int abklingMinuten,
                  List<Hafen> haefen) {
 
-        static final Werte VORGABE = new Werte(true, 64, 300, 10, List.of());
+        static final Werte VORGABE = new Werte(false, 64, 300, 10, List.of());
 
         Werte {
             haefen = List.copyOf(haefen);
@@ -194,6 +198,11 @@ final class Seehandel {
                     h.getInt("z"), radius));
         }
         return liste;
+    }
+
+    /** Ob es den Seehandel gibt - fuer die Lohnliste, ohne Klage und Bericht. */
+    static boolean istAn(ConfigurationSection wurzel) {
+        return ausKonfiguration(wurzel).werte().an();
     }
 
     /** Je geaendertem Wert eine Zeile fuer /freimarken neuladen. */

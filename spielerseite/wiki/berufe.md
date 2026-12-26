@@ -29,7 +29,6 @@ Manche Spezialisierungen verdienen nicht nur an Blöcken, sondern an ganzen Unte
 
 | Unternehmung | Wer verdient | Wann (Vorgabe) |
 |---|---|---|
-| **Seehandel** | Reeder | Du fährst ein **Kistenboot** mit mindestens 64 Gegenständen an Bord von einem Hafen zu einem anderen, mindestens 300 Blöcke entfernt. Steigst du unterwegs aus, zählt die Fahrt nicht. Höchstens eine bezahlte Fahrt alle 10 Minuten. |
 | **Bootsrennen** | Reeder | Du kommst bei einem Bootsrennen ins Ziel. Fällt das Rennen aus, gibt es keinen Lohn. |
 | **Auftragsbau** | Architekt | Ein Dienstauftrag vom Auftragsbrett, den du erledigt hast, wird abgenommen. |
 | **Vorratshaltung** | Müller | Du erfüllst einen Lieferauftrag vom Auftragsbrett mit Nahrung (zum Beispiel Weizen, Brot, Kartoffeln, Heuballen) – mit der Lieferung, die den Auftrag vollmacht. |

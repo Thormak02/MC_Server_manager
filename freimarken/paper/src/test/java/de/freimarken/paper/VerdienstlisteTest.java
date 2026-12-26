@@ -820,8 +820,8 @@ class VerdienstlisteTest {
             Lohntafel tafel = ergebnis.werte().loehne();
             assertFalse(tafel.leer(),
                     "die ausgelieferte config.yml muss eine Lohnliste tragen");
-            assertEquals(158, tafel.anzahl(),
-                    "einhundertachtundfuenfzig Saetze (vier Verdienst-Ereignisse J44) - jede Zahl darin ist gegen 2.000"
+            assertEquals(157, tafel.anzahl(),
+                    "einhundertsiebenundfuenfzig Saetze (drei Verdienst-Ereignisse, der Seehandel ist aus) - jede Zahl darin ist gegen 2.000"
                             + " bis 5.000 Mark je Spielstunde gerechnet, und zwar gegen"
                             + " die MENSCHLICHE Rate; die Maschine faengt die"
                             + " Stundenmenge");
@@ -965,6 +965,29 @@ class VerdienstlisteTest {
         assertEquals(List.of(), ohneZeilen.klagen(), ohneZeilen.klagen().toString());
         assertEquals(50, ohneAbschnitt.werte().inselbonusFuer("fischer"),
                 "fehlt der ganze Abschnitt, gilt der Fischer des Programms");
+    }
+
+    @Test
+    @DisplayName("[26.12.2026] Ist der Seehandel aus, zaehlt seine Lohnzeile nicht - an, sofort wieder")
+    void seehandelslohnNurWennAn() {
+        String loehne = """
+                verdienst:
+                  loehne:
+                    fischer:
+                      ereignis:
+                        seehandel: 15000
+                        bootsrennen: 8000
+                """;
+        for (String aus : List.of("", "seehandel:\n  an: false\n")) {
+            var ergebnis = lies(loehne + aus);
+            assertEquals(java.util.Set.of("bootsrennen"), java.util.Set.copyOf(
+                    ergebnis.werte().loehne().materialien(Taetigkeit.EREIGNIS)), aus);
+            assertTrue(ergebnis.klagen().isEmpty(), ergebnis.klagen().toString());
+            assertTrue(ergebnis.bericht().stream().anyMatch(z ->
+                    z.startsWith("Der Seehandel ist aus")), ergebnis.bericht().toString());
+        }
+        assertEquals(15_000L, lies(loehne + "seehandel:\n  an: true\n").werte().loehne()
+                .pfennige("fischer", Taetigkeit.EREIGNIS, "seehandel"));
     }
 
     @Test

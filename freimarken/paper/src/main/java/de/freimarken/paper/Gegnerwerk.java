@@ -257,7 +257,7 @@ final class Gegnerwerk {
 
     /**
      * Die Warnzeilen ueber das Umfeld [Y47]: Welten aus gegner.yml, die nicht geladen sind,
-     * und Beute auf einem Ankaufschild des Bundes (mit Tagesbeute und Empfehlung). Leer,
+     * und Beute auf einem Ankaufschild des Bundes (mit Tagesbeute). Leer,
      * wenn alles passt. Fuer Start (Protokoll) und Neuladen (Bericht).
      */
     List<String> umfeld() {

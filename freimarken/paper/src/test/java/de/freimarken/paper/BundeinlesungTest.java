@@ -44,6 +44,7 @@ class BundeinlesungTest {
     private Shopwache.Einlesung antwort = new Shopwache.Einlesung(3, List.of());
     private int abgebaut;
     private RuntimeException raeumerWirft;
+    private String regeln = "r1";
 
     private static final Bundeinlesung.Ort MARKT =
             new Bundeinlesung.Ort("markt", "altfurt", 0, -53, 28, 60);
@@ -81,7 +82,7 @@ class BundeinlesungTest {
     }
 
     private boolean lauf(List<Bundeinlesung.Ort> orte, List<String> klagen) {
-        return Bundeinlesung.beimStart(ordner, orte, klagen,
+        return Bundeinlesung.beimStart(ordner, orte, klagen, regeln,
                 name -> "altfurt".equals(name) ? welt : null,
                 (w, x, y, z, r) -> {
                     // Alle Chunks des Kastens muessen VOR dem Lesen geladen sein.
@@ -132,14 +133,14 @@ class BundeinlesungTest {
         assertEquals(List.of("Bundschilder eingelesen: 3 neu, 0 abgesagt"
                 + " (altfurt 0 -53 28 60)"), texte(Level.INFO));
         assertEquals(List.of(), texte(Level.WARNING));
-        assertEquals("abc123", stand());
+        assertEquals("abc123\nregeln r1", stand());
     }
 
     @Test
     @DisplayName("Gleicher Stand: nichts gelesen, nichts gesagt")
     void gleicherStandTutNichts() throws Exception {
         schreibe(Bundeinlesung.BAUSEITE_STAND, "abc123\n");
-        schreibe(Bundeinlesung.EIGENER_STAND, "abc123\n");
+        schreibe(Bundeinlesung.EIGENER_STAND, "abc123\nregeln r1\n");
 
         assertFalse(lauf(List.of(MARKT), List.of()));
 
@@ -195,12 +196,12 @@ class BundeinlesungTest {
         assertEquals(List.of("Bundschilder eingelesen: 1 neu, 1 abgesagt"
                         + " (altfurt 0 -53 28 60)", "  Absage bei -33/-54/-25: Grund KEINE_KISTE"),
                 texte(Level.WARNING));
-        assertEquals("abc123", stand());
+        assertEquals("abc123\nregeln r1", stand());
 
         schreibe(Bundeinlesung.BAUSEITE_STAND, "def456");
         antwort = new Shopwache.Einlesung(0, List.of(absage(Shopbuch.Bescheid.GESTOERT)));
         assertFalse(lauf(List.of(MARKT), List.of()));
-        assertEquals("abc123", stand(), "mit stummer Datenbank nichts gemerkt");
+        assertEquals("abc123\nregeln r1", stand(), "mit stummer Datenbank nichts gemerkt");
     }
 
     @Test
@@ -211,11 +212,42 @@ class BundeinlesungTest {
         schreibe(Bundeinlesung.RUECKGABE_STAND, "rueck1\n");
 
         assertTrue(lauf(List.of(MARKT), List.of()));
-        assertEquals("abc123\nrueck1", stand());
+        assertEquals("abc123\nrueck1\nregeln r1", stand());
         assertEquals(2, gelesen.size());
 
         assertFalse(lauf(List.of(MARKT), List.of()), "dieselbe Ruecklieferung nur einmal");
         assertEquals(2, gelesen.size());
+    }
+
+    @Test
+    @DisplayName("[26.12.2026] Neue Regeln des Bundesmarkts lesen neu ein - auch vom alten Stand aus")
+    void neueRegelnLoesenAus() throws Exception {
+        schreibe(Bundeinlesung.BAUSEITE_STAND, "abc123");
+        // So steht die Datei auf dem Server: geschrieben, bevor die Regeln dazugehoerten.
+        schreibe(Bundeinlesung.EIGENER_STAND, "abc123\n");
+
+        assertTrue(lauf(List.of(MARKT), List.of()));
+        assertEquals("abc123\nregeln r1", stand());
+        assertFalse(lauf(List.of(MARKT), List.of()), "dieselben Regeln nur einmal");
+        assertEquals(2, gelesen.size());
+
+        regeln = "r2";
+        assertTrue(lauf(List.of(MARKT), List.of()));
+        assertEquals("abc123\nregeln r2", stand());
+    }
+
+    @Test
+    @DisplayName("[26.12.2026] Ein gesenkter Ankaufpreis steht mit Stelle, Ware und Preisen da")
+    void gesenkterPreisStehtDa() throws Exception {
+        schreibe(Bundeinlesung.BAUSEITE_STAND, "abc123");
+        antwort = new Shopwache.Einlesung(1, List.of(), List.of(
+                new Shopwache.Senkung(-31, -54, -25, "diamond", 120L, 24L)));
+
+        assertTrue(lauf(List.of(MARKT), List.of()));
+
+        assertEquals("  Ankaufpreis auf den Arbeitslohn gesenkt bei -31/-54/-25: diamond 120"
+                + " -> 24.", texte(Level.INFO).get(1));
+        assertEquals(List.of(), texte(Level.WARNING));
     }
 
     @Test
@@ -224,7 +256,7 @@ class BundeinlesungTest {
         schreibe(Bundeinlesung.RUECKGABE_STAND, "rueck1\n");
 
         assertTrue(lauf(List.of(MARKT), List.of()));
-        assertEquals("-\nrueck1", stand());
+        assertEquals("-\nrueck1\nregeln r1", stand());
         assertEquals(2, gelesen.size());
 
         assertFalse(lauf(List.of(MARKT), List.of()), "dieselbe Ruecklieferung nur einmal");
@@ -255,7 +287,7 @@ class BundeinlesungTest {
                         + " lautet anders (altfurt 0 -53 28 60).",
                 "Bundschilder eingelesen: 3 neu, 0 abgesagt (altfurt 0 -53 28 60)"),
                 texte(Level.INFO));
-        assertEquals("abc123", stand());
+        assertEquals("abc123\nregeln r1", stand());
     }
 
     @Test
@@ -280,7 +312,7 @@ class BundeinlesungTest {
 
         assertFalse(Bundeinlesung.beimStart(ordner, List.of(
                         new Bundeinlesung.Ort("kaputt", "kaputt", 0, 0, 0, 8), MARKT),
-                List.of(), name -> {
+                List.of(), regeln, name -> {
                     if ("kaputt".equals(name)) {
                         throw new IllegalArgumentException("kein Schluessel");
                     }
@@ -300,7 +332,7 @@ class BundeinlesungTest {
     void ohneShops() throws Exception {
         schreibe(Bundeinlesung.BAUSEITE_STAND, "abc123");
 
-        assertFalse(Bundeinlesung.beimStart(ordner, List.of(MARKT), List.of(),
+        assertFalse(Bundeinlesung.beimStart(ordner, List.of(MARKT), List.of(), regeln,
                 name -> welt, null, null, absage -> "", protokoll));
 
         assertEquals(1, texte(Level.WARNING).size());

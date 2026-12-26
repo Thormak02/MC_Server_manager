@@ -24,6 +24,11 @@ import org.bukkit.configuration.ConfigurationSection;
  * ab, ist die Welt neu - und nur dann wird gelesen. Ein gewoehnlicher Neustart kostet so
  * nichts.
  *
+ * <p><b>Neue Regeln lesen auch neu ein [26.12.2026].</b> Zum Abdruck gehoert das Kennzeichen
+ * der Bundesmarkt-Regeln ({@code Marktwerte.regelkennung}): Gibt der Betreiber eine Ware
+ * frei, werden die bis dahin abgewiesenen Schilder beim naechsten Start zu Staenden - ohne
+ * dass jemand am Markt den Befehl tippt.
+ *
  * <p><b>Der Stand wird nur nach einem VOLLSTAENDIGEN Lauf gemerkt.</b> Fehlt eine Welt,
  * ist ein Ort fehlerhaft, stoert die Datenbank oder gibt es gar keine Orte, bleibt er
  * stehen, und der naechste Start versucht es wieder. Das ist ungefaehrlich: Ein Schild,
@@ -152,12 +157,14 @@ final class Bundeinlesung {
      *
      * @param ordner der Plugin-Ordner (plugins/Freimarken)
      * @param klagen die Klagen aus {@link #orte}; eine Klage haelt den Stand zurueck
+     * @param regeln das Kennzeichen der Bundesmarkt-Regeln ({@code Marktwerte.regelkennung})
      * @param leser   der Kern der Shopwache - {@code null}, wenn es keine Shops gibt
      * @param raeumer baut vor dem Lesen veraltete Bundshops ab - {@code null} wie leser
      * @return ob eingelesen UND der Stand gemerkt wurde
      */
     static boolean beimStart(Path ordner, List<Ort> orte, List<String> klagen,
-            Welten welten, Leser leser, Raeumer raeumer, Grund grund, Logger protokoll) {
+            String regeln, Welten welten, Leser leser, Raeumer raeumer, Grund grund,
+            Logger protokoll) {
         String bauseite = lies(ordner.resolve(BAUSEITE_STAND));
         String rueckgabe = lies(ordner.resolve(RUECKGABE_STAND));
         boolean ohneBauseite = bauseite == null || bauseite.isEmpty();
@@ -169,14 +176,14 @@ final class Bundeinlesung {
         // Eine Ruecklieferung loest auch ohne bauseite-stand.txt aus [R59-Pruefung]: Kam
         // Altfurt einmal von Hand auf den Server, saehe der Lauf sonst die Schilder der
         // bearbeiteten Welt nie. "-" steht dann fuer die fehlende Bauseite.
-        String ausloeser = ohneRueckgabe ? bauseite
-                : (ohneBauseite ? "-" : bauseite) + "\n" + rueckgabe;
+        String ausloeser = (ohneRueckgabe ? bauseite
+                : (ohneBauseite ? "-" : bauseite) + "\n" + rueckgabe) + "\nregeln " + regeln;
         String gemerkt = lies(ordner.resolve(EIGENER_STAND));
         if (ausloeser.equals(gemerkt)) {
             return false;
         }
         if (leser == null || raeumer == null) {
-            protokoll.warning("Bundschilder: Altfurt ist neu eingespielt, aber in diesem Lauf"
+            protokoll.warning("Bundschilder: Altfurt oder der Bundesmarkt ist neu, aber in diesem Lauf"
                     + " gibt es keine Kistenshops (siehe die Zeile der Kistenshops) - nichts"
                     + " eingelesen. Der naechste Start versucht es wieder.");
             return false;
@@ -187,7 +194,7 @@ final class Bundeinlesung {
             vollstaendig = false;
         }
         if (orte.isEmpty()) {
-            protokoll.warning("Bundschilder: Altfurt ist neu eingespielt, aber " + PFAD_ORTE
+            protokoll.warning("Bundschilder: Altfurt oder der Bundesmarkt ist neu, aber " + PFAD_ORTE
                     + " nennt keinen Ort - nichts eingelesen. Abhilfe: die Orte in"
                     + " config-altfurt.yml der Lieferung eintragen (der Installer setzt sie)"
                     + " oder am Markt /shop bund einlesen " + HOECHSTER_RADIUS + " tippen.");
@@ -259,6 +266,11 @@ final class Bundeinlesung {
             protokoll.info(zeile);
         } else {
             protokoll.warning(zeile);
+        }
+        for (Shopwache.Senkung s : einlesung.gesenkt()) {
+            protokoll.info("  Ankaufpreis auf den Arbeitslohn gesenkt bei " + s.x() + "/" + s.y()
+                    + "/" + s.z() + ": " + s.ware() + " " + s.vorher() + " -> " + s.jetzt()
+                    + ".");
         }
         boolean gestoert = false;
         List<Shopwache.Absage> absagen = einlesung.absagen();

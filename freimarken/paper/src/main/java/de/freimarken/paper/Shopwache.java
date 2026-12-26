@@ -184,6 +184,18 @@ final class Shopwache implements Listener {
         this.einsicht = einsicht;
     }
 
+    /** Ob eine Stelle auf einer Mietflaeche liegt - dort haengt nie ein Bundschild. */
+    interface Mietflaeche {
+        boolean liegt(String welt, int x, int y, int z);
+    }
+
+    private Mietflaeche mietflaeche = (welt, x, y, z) -> false;
+
+    /** Setzt die Mietflaechen (Ladeneinheiten), die der Startlauf auslaesst. */
+    void setzeMietflaeche(Mietflaeche frage) {
+        this.mietflaeche = java.util.Objects.requireNonNull(frage, "frage");
+    }
+
     // --- Anlegen --------------------------------------------------------------
 
     /**
@@ -311,6 +323,7 @@ final class Shopwache implements Listener {
             Anleger anleger) {
         int neu = 0;
         List<Absage> absagen = new ArrayList<>();
+        List<Senkung> gesenkt = new ArrayList<>();
         for (int chunkX = (x - radius) >> 4; chunkX <= (x + radius) >> 4; chunkX++) {
             for (int chunkZ = (z - radius) >> 4; chunkZ <= (z + radius) >> 4; chunkZ++) {
                 if (!welt.isChunkLoaded(chunkX, chunkZ)) {
@@ -332,8 +345,38 @@ final class Shopwache implements Listener {
                                     schild.getY(), schild.getZ()) != null) {
                         continue;
                     }
+                    if (anleger == DER_BUND && mietflaeche.liegt(weltVon(schild),
+                            schild.getX(), schild.getY(), schild.getZ())) {
+                        // An einem Mietstand schreibt der MIETER [Pruefung 26.12.2026]: Lief
+                        // beim Schreiben keine Shopwache (Datenbank stumm), steht dort noch
+                        // "Bund" mit seinem Wunschpreis - daraus darf kein Bundstand werden.
+                        protokoll.warning("Bundschild auf einer Mietflaeche uebergangen: "
+                                + schild.getX() + "/" + schild.getY() + "/" + schild.getZ()
+                                + ".");
+                        continue;
+                    }
                     Shopbuch.Anlage anlage = legeAn(anleger, schild, weltVon(schild),
                             zeilen, vorn::line);
+                    if (anleger == DER_BUND && anlage.gebuehr() > 0L && anlage.bescheid()
+                            == Shopbuch.Bescheid.MEHR_ALS_DIE_ARBEIT) {
+                        // Der Bund zahlt zu viel - auf SEINEM gelieferten Schild. Statt es
+                        // tot stehen zu lassen, senkt der Startlauf den Ankaufpreis auf das
+                        // Hoechste, was der Riegel erlaubt [Nutzer 26.12.2026]. Nur hier und
+                        // nicht beim Befehl: Dort sitzt ein Mensch, der den Satz liest.
+                        Shopschild.Gelesen alt = Shopschild.lies(zeilen, buch.bundWort())
+                                .schild();
+                        String[] niedriger = zeilen.clone();
+                        niedriger[2] = Shopschild.preistext(alt.kaufpreis(),
+                                anlage.gebuehr());
+                        long neuerPreis = anlage.gebuehr();
+                        anlage = legeAn(anleger, schild, weltVon(schild), niedriger,
+                                vorn::line);
+                        if (anlage.bescheid() == Shopbuch.Bescheid.ANGELEGT) {
+                            gesenkt.add(new Senkung(schild.getX(), schild.getY(),
+                                    schild.getZ(), zeilen[3], alt.verkaufpreis(),
+                                    neuerPreis));
+                        }
+                    }
                     if (anlage.bescheid() == Shopbuch.Bescheid.ANGELEGT) {
                         tafel.update(true, false);
                         neu++;
@@ -344,11 +387,20 @@ final class Shopwache implements Listener {
                 }
             }
         }
-        return new Einlesung(neu, absagen);
+        return new Einlesung(neu, absagen, gesenkt);
     }
 
     /** Was {@link #liesBundschilderEin} ergeben hat. */
-    record Einlesung(int neu, List<Absage> absagen) {
+    record Einlesung(int neu, List<Absage> absagen, List<Senkung> gesenkt) {
+
+        /** Ohne Senkung - der Normalfall. */
+        Einlesung(int neu, List<Absage> absagen) {
+            this(neu, absagen, List.of());
+        }
+    }
+
+    /** Ein Bundschild, dessen Ankaufpreis der Startlauf auf den Arbeitslohn gesenkt hat. */
+    record Senkung(int x, int y, int z, String ware, long vorher, long jetzt) {
     }
 
     /**

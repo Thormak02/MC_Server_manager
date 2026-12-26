@@ -446,8 +446,8 @@ class WirtschaftslisteTest {
             // Die Zahl steht hier UND in VerdienstlisteTest, und das ist Absicht: Die
             // eine prueft den Leser der Loehne, die andere den Leser der ganzen Datei.
             // Wer eine Lohnzeile loescht, soll an beiden Stellen auflaufen.
-            assertEquals(158, ausDerDateiTafel.anzahl(),
-                    "einhundertachtundfuenfzig Saetze (vier Ereignisse J44) - jede Zahl"
+            assertEquals(157, ausDerDateiTafel.anzahl(),
+                    "einhundertsiebenundfuenfzig Saetze (Seehandel aus) - jede Zahl"
                             + " darin ist gegen 2.000"
                             + " bis 5.000 Mark je Spielstunde gerechnet");
             // Und jeder Schluessel muss WIRKLICH darin stehen. Ohne diese Zeile beweist

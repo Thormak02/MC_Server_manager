@@ -88,7 +88,6 @@ FREIGEGEBEN: tuple[str, ...] = (
     "heimat.warp-grundpreis",
     "berufe.wechselgebuehr",
     "berufe.sperrfrist-stunden",
-    "seehandel.abklingzeit-minuten",
     "freistaedte.gruendungspreis",
     "freistaedte.verkaufsgebuehr-prozent",
     "freistaedte.stadtrecht-preis",
