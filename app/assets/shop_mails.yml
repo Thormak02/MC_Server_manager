@@ -7,22 +7,36 @@
 #   {nummer} {artikel} {inhalt} {art} {betrag} {empfaenger} {goldmark} {tage}
 #   {tage_wort} {bis} {bearbeitungszeit} {betreiber_name} {zahllink} {code} {server}
 #   {fassung} {gebucht} {zustimmungen} {rechtstexte} {geschenk}
-#   {absender} {gruss} {bescheid} {anhang}
+#   {absender} {gruss} {bescheid} {anhang} {adresse} {unterlagen}
 # {geschenk} ist bei einer verschenkten Mitgliedschaft die Zeile "geschenk" unten mit dem
 # Namen des Beschenkten, sonst leer (die Zeile entfaellt dann).
-# {code} und {server} (der Server, auf dem der Gutschein eingeloest wird) gibt es nur
+# {code}, {server} und {adresse} (der Server, auf dem der Gutschein eingeloest wird) gibt es nur
 # in der Mail "freigeschaltet" eines Gutscheins.
 #
 # EINE ZEILE, DIE NUR AUS EINEM PLATZHALTER BESTEHT, entfaellt, wenn sein Wert leer ist
 # - so steht bei der Kaffeekasse keine leere {gebucht}-Zeile in der Mail.
 #
-# DIE RECHTSTEXTE STEHEN NICHT HIER. Die Vertragsbestaetigung haengt mit {rechtstexte}
+# DIE RECHTSTEXTE STEHEN NICHT HIER. Die Vertragsbestaetigung haengt als PDF
 # dieselben Dateien an, die die Seite zeigt: spielerseite/recht/<fassung>/ der Fassung,
 # die in der Bestellung gespeichert ist. Ein zweiter Rechtstext im Manager liefe
 # auseinander.
 #
+# titel ist die Ueberschrift der gestalteten Mail. DAS FORMAT DER TEXTE (Tabelle, Code, Knopf,
+# Kleingedrucktes) steht in app/services/mail_gestalt.py. "fuss" haengt an jeder Mail an den
+# Kaeufer; {betreiber_anschrift} und {betreiber_mail} gibt es nur dort.
+#
 # ntfy bekommt NUR den Titel und den Text unter "meldung" - ohne Mailadresse, ohne
 # Namen und ohne Code. ntfy.sh ist ein fremder Dienst.
+
+fuss: |
+
+  Viele Grüße
+  Die Freimarken
+
+  --
+  {betreiber_name}
+  {betreiber_anschrift}
+  {betreiber_mail}
 
 art_namen:
   goldmark: "Goldmark"
@@ -55,52 +69,49 @@ geschenkzeilen:
   anhang: "Im Anhang ist der Gutschein zum Ausdrucken."
 
 eingang:
+  titel: "Deine Bestellung ist eingegangen"
   betreff: "Deine Bestellung {nummer} ist eingegangen"
   text: |
     Hallo,
 
-    deine Bestellung ist bei uns eingegangen:
+    wir haben deine Bestellung bekommen:
 
       Bestellnummer: {nummer}
       Artikel:       {artikel}
-      Inhalt:        {inhalt}
       {gebucht}
       Empfänger:     {empfaenger}
       {absender}
       {gruss}
       Preis:         {betrag}
-
-    Diese Mail bestätigt nur den Eingang. Sie ist noch keine Annahme deiner
-    Bestellung - angenommen ist sie, sobald wir sie freischalten.
 
     {zahlung}
 
     Nach Eingang der Zahlung schalten wir {bearbeitungszeit} frei.
 
-    Gemäß Paragraf 19 UStG wird keine Umsatzsteuer berechnet.
-
-    Viele Grüße
-    {betreiber_name}
+    ~ Diese Mail bestätigt nur den Eingang. Angenommen ist deine Bestellung, sobald
+      wir sie freischalten. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.
 
 # Der Absatz {zahlung} der Eingangsmail - je nachdem, wie diese Bestellung bezahlt wird.
 zahlung:
   link: |
-    Bitte zahle {betrag} per PayPal:
-      {zahllink}
-    und schreibe die Bestellnummer {nummer} in die Mitteilung. Ohne die Nummer
-    können wir die Zahlung nicht zuordnen.
+    Bitte zahle {betrag} per PayPal und schreib die Bestellnummer {nummer} in die
+    Mitteilung. Ohne die Nummer können wir die Zahlung nicht zuordnen.
+
+      [Mit PayPal bezahlen] {zahllink}
   checkout: |
     Bezahlt wird über PayPal. Ist das noch offen, findest du auf der Spielerseite
     unter „Deine Bestellungen“ den Knopf „Mit PayPal bezahlen“.
 
+# Die Rechtstexte haengen als PDF an (vertrag_pdf). {rechtstexte} ist leer und faellt weg; nur
+# wenn sich das PDF nicht bauen liess, stehen sie dort im Text - ohne sie geht kein Vertrag hinaus.
 vertrag:
+  titel: "Dein Vertrag ist bestätigt"
   betreff: "Vertragsbestätigung zu deiner Bestellung {nummer}"
   text: |
     Hallo,
 
-    deine Zahlung für die Bestellung {nummer} ist eingegangen. Hier ist die
-    Bestätigung deines Vertrags mit allen Bedingungen, wie sie bei deiner
-    Bestellung galten (Fassung {fassung}).
+    deine Zahlung ist da, danke! Hier ist die Bestätigung deines Vertrags. Die
+    Freischaltung folgt gleich, dazu bekommst du eine eigene Mail.
 
       Bestellnummer: {nummer}
       Artikel:       {artikel}
@@ -111,18 +122,21 @@ vertrag:
       {gruss}
       Preis:         {betrag}
 
-    Bei der Bestellung hast du erklärt:
+    ## Das hast du bei der Bestellung erklärt
+
     {zustimmungen}
 
-    Die Freischaltung folgt in Kürze; du bekommst dazu eine eigene Mail.
+    ## Deine Unterlagen
 
-    Gemäß Paragraf 19 UStG wird keine Umsatzsteuer berechnet.
+    {unterlagen}
 
-    Viele Grüße
-    {betreiber_name}
+    ~ Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.
 
-    ------------------------------------------------------------------
     {rechtstexte}
+
+unterlagen:
+  anhang: "Im Anhang findest du die AGB (Fassung {fassung}), die Widerrufsbelehrung und das Muster-Widerrufsformular, so wie sie für deine Bestellung gelten. Bitte heb die Datei auf."
+  text: "Unten in dieser Mail stehen die AGB (Fassung {fassung}), die Widerrufsbelehrung und das Muster-Widerrufsformular, so wie sie für deine Bestellung gelten. Bitte heb die Mail auf."
 
 # Je eine Zeile je Kaestchen, das der Kaeufer angekreuzt hat. Kaestchen (a), die
 # Kenntnisnahme von AGB und Widerrufsbelehrung, ist Voraussetzung jeder Bestellung und
@@ -135,96 +149,104 @@ zustimmungen:
 
 freigeschaltet:
   goldmark:
+    titel: "Deine Goldmark sind da"
     betreff: "Freigeschaltet: {nummer}"
     text: |
       Hallo,
 
-      deine Bestellung {nummer} ist freigeschaltet: {inhalt}
-      Die Goldmark stehen auf dem Konto von {empfaenger}.
+      die Goldmark stehen auf dem Konto von {empfaenger}.
       {bescheid}
 
-      Viele Grüße
-      {betreiber_name}
+        Gutschrift:    {goldmark} Goldmark
+        Empfänger:     {empfaenger}
+        Bestellnummer: {nummer}
   gutschein:
+    titel: "Dein Gutschein ist da"
     betreff: "Dein Gutschein zur Bestellung {nummer}"
     text: |
       Hallo,
 
-      deine Bestellung {nummer} ist freigeschaltet. Dein Gutscheincode:
+      hier ist dein Code über {goldmark} Goldmark:
 
         {code}
 
-      Löse ihn im Spiel auf dem Server {server} ein mit
+      ## So löst du ihn ein
+
+        {adresse}
+
+      Geh in Minecraft (Java Edition) auf den Server {server}. Öffne den Chat mit der
+      Taste T und gib das hier ein:
+
         /gutschein {code}
-      Er verfällt nicht. Gib ihn nur an jemanden weiter, dem du ihn schenken willst -
-      wer den Code kennt, kann ihn einlösen.
+
       {anhang}
 
-      Viele Grüße
-      {betreiber_name}
+      ~ Der Code gilt einmal und verfällt nicht. Wer ihn kennt, kann ihn einlösen. Gib
+        ihn nur an jemanden weiter, dem du ihn schenken willst. Bestellnummer {nummer}.
   mitgliedschaft:
+    titel: "Deine Mitgliedschaft läuft"
     betreff: "Freigeschaltet: {nummer}"
     text: |
       Hallo,
 
-      deine Bestellung {nummer} ist freigeschaltet: {inhalt}
-      Sie gilt für {empfaenger} bis {bis} (UTC) und endet von selbst - es gibt kein
-      Abo und nichts zu kündigen.
+      die Mitgliedschaft ist freigeschaltet. Sie endet von selbst, es gibt kein Abo und
+      nichts zu kündigen.
       {bescheid}
 
-      Viele Grüße
-      {betreiber_name}
+        Mitgliedschaft: {artikel}
+        Inhalt:         {inhalt}
+        Gilt für:       {empfaenger}
+        Läuft bis:      {bis}
+        Bestellnummer:  {nummer}
   kaffeekasse:
+    titel: "Danke für deinen Beitrag"
     betreff: "Danke für deinen Beitrag ({nummer})"
     text: |
       Hallo,
 
       dein Beitrag von {betrag} zur Kaffeekasse ist angekommen. Danke!
 
-      Viele Grüße
-      {betreiber_name}
+        Bestellnummer: {nummer}
 
 # [Teil 8 P2] Erinnerung vor dem Ende und Nachricht beim Ende einer Mitgliedschaft - je
 # Empfaenger EINE Mail, zum Beleg mit dem spaetesten Ende, an die Adresse des Kaeufers.
 # Wie viele Tage vorher: fristen.erinnerung_tage in shop_vorgabe.yml.
 geschenk: "Du hast diese Mitgliedschaft {empfaenger} geschenkt."
 erinnerung:
+  titel: "Deine Mitgliedschaft endet bald"
   betreff: "Deine Mitgliedschaft endet bald ({nummer})"
   text: |
     Hallo,
 
-    die Mitgliedschaft aus deiner Bestellung {nummer} endet am {bis} (UTC).
+    die Mitgliedschaft aus deiner Bestellung {nummer} endet am {bis}.
     {geschenk}
-    Sie endet von selbst - es gibt kein Abo und nichts zu kündigen. Wer verlängern
-    möchte, bestellt im Shop der Spielerseite einfach noch einmal; die Tage werden
-    an das Ende angehängt.
 
-    Viele Grüße
-    {betreiber_name}
+    Sie endet von selbst, es gibt kein Abo und nichts zu kündigen. Zum Verlängern
+    bestellst du im Shop der Spielerseite einfach noch einmal. Die Tage werden an das
+    Ende angehängt.
 abgelaufen:
+  titel: "Deine Mitgliedschaft ist beendet"
   betreff: "Deine Mitgliedschaft ist beendet ({nummer})"
   text: |
     Hallo,
 
-    die Mitgliedschaft aus deiner Bestellung {nummer} ist am {bis} (UTC) zu Ende
-    gegangen.
+    die Mitgliedschaft aus deiner Bestellung {nummer} ist am {bis} zu Ende gegangen.
     {geschenk}
-    Was gebaut ist, bleibt; Zuschläge und die Mitgliederwelt ruhen, bis wieder eine
-    Mitgliedschaft läuft.
 
-    Viele Grüße
-    {betreiber_name}
+    Was gebaut ist, bleibt. Zuschläge und die Mitgliederwelt ruhen, bis wieder eine
+    Mitgliedschaft läuft.
 
 # Die Mail nach einem Storno - bei JEDEM Storno genau eine, aus dem Takt. "bezahlt" gilt,
 # sobald die Zahlung bestaetigt ist: Die Bestellung wird dann nicht angenommen, und die
 # AGB sagen die Erstattung ueber PayPal zu. Sonst "unbezahlt".
 storniert:
   unbezahlt:
+    titel: "Deine Bestellung ist storniert"
     betreff: "Deine Bestellung {nummer} ist storniert"
     text: |
       Hallo,
 
-      deine Bestellung ist storniert:
+      diese Bestellung haben wir storniert:
 
         Bestellnummer: {nummer}
         Artikel:       {artikel}
@@ -232,16 +254,14 @@ storniert:
         Preis:         {betrag}
 
       Bitte zahle für diese Bestellung nichts mehr. Hast du schon gezahlt, antworte
-      bitte auf diese Mail - wir erstatten dir den Betrag dann über PayPal.
-
-      Viele Grüße
-      {betreiber_name}
+      bitte auf diese Mail. Wir erstatten dir den Betrag dann über PayPal.
   bezahlt:
+    titel: "Deine Bestellung ist storniert"
     betreff: "Deine Bestellung {nummer} ist storniert"
     text: |
       Hallo,
 
-      deine Bestellung ist storniert. Wir nehmen sie nicht an:
+      diese Bestellung haben wir storniert und nehmen sie nicht an:
 
         Bestellnummer: {nummer}
         Artikel:       {artikel}
@@ -251,13 +271,11 @@ storniert:
       Deine Zahlung von {betrag} erstatten wir dir nach unseren AGB unverzüglich
       über PayPal. Du musst dafür nichts tun.
 
-      Viele Grüße
-      {betreiber_name}
-
 # Die Eingangsbestaetigung nach "Widerruf bestätigen" und "jetzt kündigen" auf der Seite
 # (Paragraf 356a und 312k BGB). Inhalt, Datum und Uhrzeit sind Pflicht. Platzhalter hier:
 #   {nummer} {name} {eingang} {weise} {grund} {zum} {betreiber_name}
 eingang_widerruf:
+  titel: "Dein Widerruf ist eingegangen"
   betreff: "Dein Widerruf zur Bestellung {nummer} ist eingegangen"
   text: |
     Hallo,
@@ -265,16 +283,15 @@ eingang_widerruf:
     dein Widerruf ist am {eingang} bei uns eingegangen:
 
       Bestellnummer: {nummer}
+      Eingegangen:   {eingang}
       Name:          {name}
       Erklärung:     Hiermit widerrufe ich den Vertrag zu dieser Bestellung.
 
     Diese Mail bestätigt den Eingang. Wir prüfen den Widerruf und melden uns zur
     Rückzahlung.
 
-    Viele Grüße
-    {betreiber_name}
-
 eingang_kuendigung:
+  titel: "Deine Kündigung ist eingegangen"
   betreff: "Deine Kündigung zur Bestellung {nummer} ist eingegangen"
   text: |
     Hallo,
@@ -282,13 +299,11 @@ eingang_kuendigung:
     deine Kündigung ist am {eingang} bei uns eingegangen:
 
       Bestellnummer: {nummer}
+      Eingegangen:   {eingang}
       Name:          {name}
       Art:           {weise}
       Grund:         {grund}
       Kündigung zum: {zum}
-
-    Viele Grüße
-    {betreiber_name}
 
 kuendigung_weisen:
   ordentlich: "ordentliche Kündigung"
@@ -303,6 +318,9 @@ meldung:
   bezahlt:
     titel: "Bezahlt: {nummer}"
     text: "Über PayPal bezahlt: {nummer}, {art}, {betrag}. Die Freischaltung läuft von selbst."
+  bezahlt_hand:
+    titel: "Zahlung bestätigt: {nummer}"
+    text: "Du hast die Zahlung von Hand bestätigt: {nummer}, {art}, {betrag}. Die Freischaltung läuft von selbst."
   zahlung_gesperrt:
     titel: "Zahlung angehalten: {nummer}"
     text: "{nummer} ({art}, {betrag}) lässt sich noch nicht bezahlen. Bitte im Manager unter Bestellungen nachsehen."
@@ -333,6 +351,7 @@ meldung:
     text: "Die Mail zum Storno von {nummer} ({art}, {betrag}) ging nach mehreren Versuchen nicht hinaus; der Takt versucht es nicht mehr. Bitte den Käufer selbst benachrichtigen - der Grund steht im Manager unter Bestellungen."
 
 test:
+  mail_titel: "Das Postfach funktioniert"
   mail_betreff: "Testmail des MC Server Managers"
   mail_text: |
     Diese Mail kommt aus den Shop-Einstellungen des MC Server Managers.

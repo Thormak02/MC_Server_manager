@@ -433,6 +433,30 @@ def _zahl(wert: Any) -> int | None:
 
 # ----------------------------------------------------------------- Mailwerte
 
+def _ortszeit(wann: datetime) -> str:
+    """Ein Zeitpunkt, wie ihn der Kaeufer liest - in der Zone des Managers, nicht in UTC."""
+    from zoneinfo import ZoneInfo
+
+    from app.core.config import get_settings
+
+    ort = wann.astimezone(ZoneInfo(get_settings().scheduler_timezone))
+    return ort.strftime("%d.%m.%Y um %H:%M Uhr")
+
+
+def _einzeilig(text: Any) -> str:
+    """Fremder Text (Namen, Gruss, Grund) in EINER Zeile: Ein Umbruch darin stellte ihn an den
+    Zeilenanfang, und dort machte ``mail_gestalt`` daraus eine Ueberschrift oder einen Knopf."""
+    return " ".join(str(text or "").split())
+
+
+def _mit_fuss(text: str, einstellungen: dict[str, Any]) -> str:
+    """Der Text einer Mail an den Kaeufer mit Gruss und Anschrift - nach dem Einsetzen angehaengt."""
+    fuss = str(shop.mailtexte().get("fuss") or "")
+    return text.rstrip() + chr(10) + shop.setze_ein(fuss, {
+        s: str(einstellungen.get(s) or "").strip()
+        for s in ("betreiber_name", "betreiber_anschrift", "betreiber_mail")})
+
+
 def _werte_fuer(beleg: ShopBestellung, einstellungen: dict[str, Any],
                 texte: dict[str, Any]) -> dict[str, Any]:
     """Was in eine Mail ueber diese Bestellung darf - ohne die Mailadresse selbst.
@@ -445,18 +469,19 @@ def _werte_fuer(beleg: ShopBestellung, einstellungen: dict[str, Any],
     bis = _utc(beleg.mitglied_bis)
     werte = {
         "nummer": beleg.nummer,
-        "artikel": beleg.name,
-        "inhalt": beleg.inhalt,
+        "artikel": _einzeilig(beleg.name),
+        # Mehrzeilig gepflegt, in der Mail eine Zeile der Tabelle.
+        "inhalt": ", ".join(z.strip() for z in str(beleg.inhalt or "").splitlines() if z.strip()),
         "art": shop.art_name(beleg.art),
-        "betrag": shop.betrag_text(beleg.preis_cent),
-        "empfaenger": (beleg.empfaenger_name or beleg.geschenk_fuer
+        "betrag": shop.betrag_text(beleg.preis_cent).replace("EUR", "€"),
+        "empfaenger": (_einzeilig(beleg.empfaenger_name) or _einzeilig(beleg.geschenk_fuer)
                        or ("Gutschein zum Verschenken" if beleg.geschenk else "dich")),
         "goldmark": beleg.goldmark if beleg.goldmark is not None else "",
         "tage": beleg.tage or "",
         # Einzahl und Mehrzahl aus den Mailtexten: "1 Tag", "30 Tage".
         "tage_wort": str((texte.get("tage_wort") or {}).get(
             "eins" if beleg.tage == 1 else "mehr") or ""),
-        "bis": bis.strftime("%d.%m.%Y %H:%M") if bis is not None else "",
+        "bis": _ortszeit(bis) if bis is not None else "",
         "bearbeitungszeit": str(einstellungen.get("bearbeitungszeit") or ""),
         "betreiber_name": str(einstellungen.get("betreiber_name") or ""),
         "zahllink": shop.zahllink(str(einstellungen.get("paypal_link") or ""),
@@ -471,10 +496,10 @@ def _werte_fuer(beleg: ShopBestellung, einstellungen: dict[str, Any],
     werte["absender"] = werte["gruss"] = werte["bescheid"] = ""
     if beleg.geschenk:
         werte["absender"] = shop.setze_ein(str(zeilen.get("absender") or ""), {
-            "von": beleg.geschenk_von or str(zeilen.get("anonym") or "")})
+            "von": _einzeilig(beleg.geschenk_von) or str(zeilen.get("anonym") or "")})
         if beleg.gruss:
             werte["gruss"] = shop.setze_ein(str(zeilen.get("gruss") or ""),
-                                            {"gruss": beleg.gruss})
+                                            {"gruss": _einzeilig(beleg.gruss)})
         if beleg.empfaenger_name:
             werte["bescheid"] = shop.setze_ein(str(zeilen.get("bescheid") or ""), werte)
     return werte
@@ -514,7 +539,8 @@ def _mail(db: Session, beleg: ShopBestellung, abschnitt: dict[str, Any],
         return False, letzter_satz
     ok, satz = meldung_service.sende_mail(
         db, beleg.mail, shop.setze_ein(abschnitt.get("betreff") or "", werte),
-        shop.setze_ein(_ohne_leere_zeilen(abschnitt.get("text") or "", werte), werte),
+        _mit_fuss(shop.setze_ein(_ohne_leere_zeilen(abschnitt.get("text") or "", werte), werte),
+                  einstellungen), titel=shop.setze_ein(abschnitt.get("titel") or "", werte),
         antwort_an=str(einstellungen.get("betreiber_mail") or ""), anhaenge=anhaenge,
         absender=meldung_service.ABSENDER_FREIMARKEN)
     if ok:
@@ -569,10 +595,15 @@ def _melde_neue(db: Session, kontext: dict[str, Any], bericht: dict[str, Any]) -
             else:
                 _vermerke(db, beleg, "Eingangsmail: " + satz)
         if beleg.gemeldet_am is None and not (checkout and beleg.bezahlt_am is None):
-            meldung = (texte.get("meldung") or {}).get(
-                "bezahlt" if checkout else "neu") or {}
+            anlass = "neu"
+            if checkout:
+                anlass = ("bezahlt" if db.scalar(select(ShopZahlung.id).where(
+                    ShopZahlung.nummer == beleg.nummer,
+                    ShopZahlung.zustand == "bezahlt").limit(1)) is not None else "bezahlt_hand")
+            meldung = (texte.get("meldung") or {}).get(anlass) or {}
             # NUR Nummer, Art und Betrag - ntfy ist ein fremder Dienst.
-            nur = {"nummer": werte["nummer"], "art": werte["art"], "betrag": werte["betrag"]}
+            nur = {"nummer": werte["nummer"], "art": werte["art"],
+                   "betrag": shop.betrag_text(beleg.preis_cent)}
             ok, satz = meldung_service.melde(shop.setze_ein(meldung.get("titel") or "", nur),
                                              shop.setze_ein(meldung.get("text") or "", nur),
                                              db=db, ereignis="bestellung")
@@ -709,14 +740,17 @@ def _bearbeite_erklaerungen(db: Session, kontext: dict[str, Any],
             abschnitt = texte.get("eingang_" + erklaerung.art) or {}
             eingang = _utc(erklaerung.eingegangen_am).astimezone()
             werte = {
-                **nur, "name": erklaerung.name, "grund": erklaerung.grund or "-",
+                **nur, "name": _einzeilig(erklaerung.name),
+                "grund": _einzeilig(erklaerung.grund) or "-",
                 "weise": str((texte.get("kuendigung_weisen") or {}).get(erklaerung.weise) or ""),
                 "zum": _tag(erklaerung.zum) or eingang.strftime("%d.%m.%Y"),
                 "eingang": eingang.strftime("%d.%m.%Y um %H:%M Uhr"),
                 "betreiber_name": str(einstellungen.get("betreiber_name") or "")}
             ok, _ = meldung_service.sende_mail(
                 db, erklaerung.mail, shop.setze_ein(abschnitt.get("betreff") or "", werte),
-                shop.setze_ein(_ohne_leere_zeilen(abschnitt.get("text") or "", werte), werte),
+                _mit_fuss(shop.setze_ein(
+                    _ohne_leere_zeilen(abschnitt.get("text") or "", werte), werte), einstellungen),
+                titel=str(abschnitt.get("titel") or ""),
                 antwort_an=str(einstellungen.get("betreiber_mail") or ""),
                 absender=meldung_service.ABSENDER_FREIMARKEN)
             if ok:
@@ -938,8 +972,6 @@ def _bearbeite_eine(db: Session, beleg: ShopBestellung, kontext: dict[str, Any],
                     # gemeldet - nur vermerkt stuende es jeden Takt wieder da.
                     _halte_an(db, beleg, str(fehler))
                     return
-                werte["rechtstexte"] = (chr(10) * 2 + "-" * 66 + chr(10) * 2).join(
-                    inhalt.strip() for _, inhalt in teile)
                 zust = texte.get("zustimmungen") or {}
                 zeilen = [str(zust.get("kenntnis") or "")]
                 for feld, schluessel in (("zustimmung_beginn", "beginn"),
@@ -947,8 +979,15 @@ def _bearbeite_eine(db: Session, beleg: ShopBestellung, kontext: dict[str, Any],
                                          ("zustimmung_alter", "alter")):
                     if getattr(beleg, feld):
                         zeilen.append(str(zust.get(schluessel) or ""))
-                werte["zustimmungen"] = chr(10).join(z for z in zeilen if z)
-                ok, satz = _mail(db, beleg, texte.get("vertrag") or {}, werte, einstellungen)
+                zeilen = [z for z in zeilen if z]
+                werte["zustimmungen"] = chr(10).join(zeilen)
+                anhaenge = _vertrag_anhang(beleg, werte, zeilen, teile, platz)
+                werte["rechtstexte"] = "" if anhaenge else (chr(10) * 2).join(
+                    inhalt.strip() for _, inhalt in teile)
+                werte["unterlagen"] = shop.setze_ein(str((texte.get("unterlagen") or {}).get(
+                    "anhang" if anhaenge else "text") or ""), werte)
+                ok, satz = _mail(db, beleg, texte.get("vertrag") or {}, werte, einstellungen,
+                                 anhaenge=anhaenge)
                 if not ok:
                     _vermerke(db, beleg, "Vertragsbestätigung: " + satz)
                     return
@@ -984,12 +1023,16 @@ def _bearbeite_eine(db: Session, beleg: ShopBestellung, kontext: dict[str, Any],
         werte = _werte_fuer(beleg, einstellungen, texte)
         anhaenge: tuple[tuple[str, bytes], ...] = ()
         if beleg.art == "gutschein":
+            from app.services.app_setting_service import get_network_domain
+
             # Eingeloest wird auf dem Server, dessen Plugin den Gutschein angelegt hat.
             server = _server_fuer(db, beleg)
             werte["code"] = _code_fuer_mail(db, beleg, server)
             if not werte["code"]:
                 return
             werte["server"] = server.name
+            adresse = _spieladresse(server, get_network_domain(db))
+            werte["adresse"] = "Serveradresse: " + adresse if adresse else ""
             anhaenge = _gutschein_anhang(db, beleg, server, werte["code"], einstellungen)
             werte["anhang"] = str((texte.get("geschenkzeilen") or {}).get(
                 "anhang") or "") if anhaenge else ""
@@ -1370,6 +1413,43 @@ def _code_fuer_mail(db: Session, beleg: ShopBestellung, server) -> str:
                              "Mail mit dem Code ist angehalten.")
         return ""
     return shop.anzeigeform(code)
+
+
+# Die Dokumente der Vertragsunterlagen, in der Folge von shop_service.RECHT_DATEIEN.
+_TITEL_RECHT = {"agb.txt": "Allgemeine Geschäftsbedingungen", "widerruf.txt": "Widerrufsbelehrung",
+                "widerrufsformular.txt": "Muster-Widerrufsformular"}
+
+
+def _vertrag_anhang(beleg: ShopBestellung, werte: dict[str, Any], erklaerungen: list[str],
+                    teile: list[tuple[str, str]],
+                    platz: dict[str, str]) -> tuple[tuple[str, bytes], ...]:
+    """Die Vertragsunterlagen als PDF. Scheitert es, stehen die Rechtstexte im Mailtext: Ohne sie
+    ginge kein Vertrag hinaus, und das PDF ist nur ihre bessere Form."""
+    from app.services import vertrag_pdf
+
+    def wert(schluessel: str) -> str:
+        # "Absender:      Oma" -> "Oma"
+        return str(werte.get(schluessel) or "").partition(":")[2].strip()
+
+    gebucht, _, wieviel = str(werte.get("gebucht") or "").partition(":")
+    try:
+        return (("Vertragsunterlagen.pdf", vertrag_pdf.baue(
+            nummer=beleg.nummer, fassung=beleg.fassung,
+            angaben=[("Bestellnummer", beleg.nummer),
+                     ("Bestellt am", _ortszeit(_utc(beleg.angelegt_am)) if beleg.angelegt_am
+                      else ""),
+                     ("Artikel", werte["artikel"]), ("Inhalt", werte["inhalt"]),
+                     (gebucht.strip(), wieviel.strip()), ("Empfänger", werte["empfaenger"]),
+                     ("Absender", wert("absender")), ("Gruß", wert("gruss")),
+                     ("Preis", werte["betrag"] + " (gemäß § 19 UStG ohne Umsatzsteuer)")],
+            erklaerungen=[e.removeprefix("- ") for e in erklaerungen],
+            texte=[(_TITEL_RECHT.get(datei, datei), text) for datei, text in teile],
+            betreiber=chr(10).join(platz[s] for s in (
+                "betreiber_name", "betreiber_anschrift", "betreiber_mail",
+                "betreiber_telefon")))),)
+    except Exception:  # noqa: BLE001 - dann stehen die Texte in der Mail
+        logging.getLogger(__name__).exception("Vertragsunterlagen nicht gebaut")
+        return ()
 
 
 def _spieladresse(server, domain: str) -> str:

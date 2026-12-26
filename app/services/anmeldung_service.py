@@ -349,7 +349,8 @@ def sende(db: Session, art: str, user: User, mail: str, request=None,
             "adresse": adresse_von(request) if request else "",
             "absender": meldung_service.absender_manager(db), **werte}
     return meldung_service.sende_mail(db, mail, setze_ein(vorlage["betreff"], alle),
-                                      setze_ein(vorlage["text"] + texte["fuss"], alle))
+                                      setze_ein(vorlage["text"] + texte["fuss"], alle),
+                                      titel=str(vorlage["titel"]))
 
 
 def benachrichtige(db: Session, art: str, user: User, mail: str | None, request=None) -> None:

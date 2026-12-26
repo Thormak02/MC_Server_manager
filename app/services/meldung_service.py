@@ -330,14 +330,21 @@ def _satz_zum_smtp_fehler(fehler: Exception) -> str:
 
 def sende_mail(db: Session, an: str, betreff: str, inhalt: str, *, antwort_an: str = "",
                anhaenge: tuple[tuple[str, bytes], ...] = (),
-               absender: str = "") -> tuple[bool, str]:
+               absender: str = "", titel: str = "",
+               woertlich: bool = False) -> tuple[bool, str]:
     """Eine Mail senden, auf Wunsch mit PDF-Anhaengen (Dateiname, Bytes).
+
+    ``inhalt`` ist die Quelle nach ``mail_gestalt``: Hinaus gehen schlichter Text und HTML.
+    ``titel`` ist die Ueberschrift im HTML; ohne Angabe der Betreff. ``woertlich`` fuer Text, der
+    nicht aus einer Mailtafel kommt: Kein Zeichen darin wird zu Knopf oder Ueberschrift.
 
     ``absender`` ist nur der Name, die Adresse ist immer die des Postfachs; ohne Angabe steht
     dort der Manager. Rueckgabe ``(gesendet, Satz)`` - der Satz nennt keine Adresse.
     """
     from email.message import EmailMessage
     from email.utils import formataddr, formatdate, make_msgid
+
+    from app.services import mail_gestalt
 
     werte = einstellungen(db)
     if not werte["postfach_eingerichtet"]:
@@ -364,7 +371,12 @@ def sende_mail(db: Session, an: str, betreff: str, inhalt: str, *, antwort_an: s
     # Von selbst verschickt (RFC 3834) - Abwesenheitsnotizen antworten darauf nicht.
     nachricht["Auto-Submitted"] = "auto-generated"
     # Ohne Angabe ginge der Text als 8bit hinaus, ohne dass smtplib es dem Postfach ankuendigt.
-    nachricht.set_content(inhalt, charset="utf-8", cte="quoted-printable")
+    nachricht.set_content(inhalt if woertlich else mail_gestalt.klartext(inhalt), charset="utf-8",
+                          cte="quoted-printable")
+    marke = (mail_gestalt.FREIMARKEN if absender == ABSENDER_FREIMARKEN
+             else mail_gestalt.MANAGER._replace(name=absender_manager(db)))
+    gestaltet = mail_gestalt.html(inhalt, titel or nachricht["Subject"], marke, woertlich=woertlich)
+    nachricht.add_alternative(gestaltet, subtype="html", charset="utf-8", cte="quoted-printable")
     for dateiname, daten in anhaenge:
         nachricht.add_attachment(daten, maintype="application", subtype="pdf",
                                  filename=dateiname)
@@ -466,7 +478,7 @@ def melde(titel: str, inhalt: str, *, db: Session | None = None,
     teile: list[str] = []
     angekommen = False
     if an:
-        ok, satz = sende_mail(db, an, titel, inhalt)
+        ok, satz = sende_mail(db, an, titel, inhalt, woertlich=True)
         angekommen = angekommen or ok
         teile.append("Mail: " + satz)
     if "handy" in wege and _lies(db, "ntfy_kanal"):
@@ -513,7 +525,8 @@ def pruefe_mail(db: Session) -> tuple[bool, str]:
     if not werte["an"]:
         ok, satz = False, "Es fehlt der Empfänger (Einstellungen, Meldungen) - an ihn geht die Testmail."
     else:
-        ok, satz = sende_mail(db, werte["an"], betreff, inhalt, absender=ABSENDER_FREIMARKEN)
+        ok, satz = sende_mail(db, werte["an"], betreff, inhalt, absender=ABSENDER_FREIMARKEN,
+                              titel=str(texte.get("mail_titel") or ""))
     if ok:
         bereit_ok, bereit_satz = shop_service.setze_postfach_bereit(True)
         satz = satz + (" Das Postfach gilt jetzt als bereit." if bereit_ok

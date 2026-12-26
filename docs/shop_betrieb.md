@@ -211,7 +211,9 @@ Fassung, Ablauf in [spielerseite/recht/LIESMICH.md](../spielerseite/recht/LIESMI
    **Zahlung bestätigen** (nur Super-Admin; seine Kennung wird gespeichert). Stimmt etwas
    nicht, nicht bestätigen, sondern beim Käufer nachfragen.
 4. **Der Manager schickt zuerst die Vertragsbestätigung**: AGB, Widerrufsbelehrung und
-   Formular der Fassung, der die Bestellung zugestimmt hat, mit den Zustimmungen. Nur wenn
+   Formular der Fassung, der die Bestellung zugestimmt hat, mit den Zustimmungen. Die
+   Rechtstexte hängen als `Vertragsunterlagen.pdf` an; lässt sich das PDF nicht bauen, stehen
+   sie im Text der Mail. Nur wenn
    diese Mail hinaus ist, schaltet er auf dem Shop-Server frei:
    - Goldmark: Gutschrift über `freimarken freischaltung gold`, Buchungsgrund `goldkauf`.
      Eine weitere Goldbestellung über denselben Betrag für denselben Empfänger wartet

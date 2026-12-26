@@ -3,13 +3,16 @@
 # PLATZHALTER: {benutzer} {code} {minuten} {geraet} {zeit} {adresse} {absender}
 # Mit Absicht ohne Links: Wer nie einen bekommt, faellt auf eine gefaelschte Mail mit Link
 # weniger leicht herein.
+# titel ist die Ueberschrift; das Format der Texte steht in app/services/mail_gestalt.py.
 
 fuss: |
 
+  --
   {absender}
 
 arten:
   geraet:
+    titel: "Anmeldung am Server-Manager"
     betreff: "{code} ist dein Code für den Server-Manager"
     text: |
       Hallo {benutzer},
@@ -24,9 +27,10 @@ arten:
       Angemeldet hat sich {geraet} am {zeit} Uhr von {adresse}.
 
       Du bist das nicht? Dann kennt jemand dein Passwort. Gib den Code nicht
-      weiter und ändere das Passwort im Manager unter "Mein Konto".
+      weiter und ändere das Passwort im Manager unter „Mein Konto“.
 
   mail:
+    titel: "Mailadresse bestätigen"
     betreff: "{code} ist dein Code für den Server-Manager"
     text: |
       Hallo {benutzer},
@@ -42,6 +46,7 @@ arten:
       nichts.
 
   mail_geaendert:
+    titel: "Deine Mailadresse ist geändert"
     betreff: "Deine Adresse beim Server-Manager ist geändert"
     text: |
       Hallo {benutzer},
@@ -52,6 +57,7 @@ arten:
       Du warst das nicht? Dann sag sofort dem Betreiber Bescheid.
 
   kennwort_geaendert:
+    titel: "Dein Passwort ist geändert"
     betreff: "Dein Passwort beim Server-Manager ist geändert"
     text: |
       Hallo {benutzer},
@@ -62,6 +68,7 @@ arten:
       Du warst das nicht? Dann sag sofort dem Betreiber Bescheid.
 
   notfallcode:
+    titel: "Anmeldung mit einem Notfallcode"
     betreff: "Anmeldung am Server-Manager mit einem Notfallcode"
     text: |
       Hallo {benutzer},
@@ -70,4 +77,4 @@ arten:
       am Server-Manager angemeldet. Dieser Code gilt jetzt nicht mehr.
 
       Du warst das nicht? Dann ändere sofort dein Passwort im Manager unter
-      "Mein Konto" und erstelle dort neue Notfallcodes.
+      „Mein Konto“ und erstelle dort neue Notfallcodes.

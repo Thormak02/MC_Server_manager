@@ -942,6 +942,18 @@ def test_ein_fremder_link_geht_nie_an_die_seite(lage):
 
 # ---------------------------------------------------------------- Mails und Seiten
 
+def test_von_hand_bestaetigt_steht_so_in_der_meldung(lage):
+    """Eine Checkout-Bestellung, die der Betreiber selbst bestaetigt, meldet nicht "PayPal"."""
+    from test_shop_takt import _bezahlt
+
+    lage.bestelle()
+    _takt()
+    assert lage.titel() == []
+    _bezahlt(lage.a)
+    _takt()
+    assert lage.titel()[0] == "Zahlung bestätigt: " + NUMMER
+
+
 def test_die_eingangsmail_nennt_den_passenden_weg(lage):
     lage.bestelle()
     lage.bestelle(ZWEITE, fassung="2026-12-24")
@@ -952,7 +964,7 @@ def test_die_eingangsmail_nennt_den_passenden_weg(lage):
     neu = texte["Deine Bestellung " + NUMMER + " ist eingegangen"]
     alt = texte["Deine Bestellung " + ZWEITE + " ist eingegangen"]
     assert "Mit PayPal bezahlen" in neu and "paypal.me" not in neu
-    assert "https://paypal.me/Probe/5EUR" in alt and "in die Mitteilung" in alt
+    assert "https://paypal.me/Probe/5EUR" in alt and "in die\nMitteilung" in alt
     assert "{" not in neu + alt
     # Gemeldet wird vor der Zahlung nur, was der Betreiber von Hand pruefen muss.
     assert lage.titel() == ["Neue Bestellung " + ZWEITE]

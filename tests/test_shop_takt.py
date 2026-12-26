@@ -152,8 +152,17 @@ def _an(nachricht) -> str:
 
 
 def _text(nachricht) -> str:
-    # Die Gutscheinmail traegt das PDF als Anhang, dann steckt der Text in einem Teil.
     return nachricht.get_body(("plain",)).get_content()
+
+
+def _unterlagen(nachricht) -> str:
+    """Der Text der Vertragsunterlagen, die als PDF an der Vertragsmail haengen."""
+    from test_vertrag_pdf import ohne_fuss, text_aus
+
+    [anhang] = nachricht.iter_attachments()
+    assert anhang.get_filename() == "Vertragsunterlagen.pdf"
+    assert anhang.get_content_type() == "application/pdf"
+    return ohne_fuss(text_aus(anhang.get_content()))
 
 
 # ------------------------------------------------------------------ ab Werk aus
@@ -209,7 +218,8 @@ def test_eine_neue_bestellung_wird_eingelesen_und_gemeldet(aufbau):
     assert len(an_kaeufer) == 1
     assert NUMMER in str(an_kaeufer[0]["Subject"])
     inhalt = _text(an_kaeufer[0])
-    assert "keine Annahme" in inhalt
+    assert "bestätigt nur den Eingang" in inhalt
+    assert "Angenommen ist deine Bestellung, sobald" in inhalt
     assert "https://paypal.me/Probe/5EUR" in inhalt
     an_betreiber = [m for m in aufbau.mails if _an(m) == sa.mailadresse("betreiber")]
     assert len(an_betreiber) == 1
@@ -305,13 +315,38 @@ def test_die_vertragsmail_traegt_rechtstexte_und_zustimmungen(aufbau):
     vertrag = [m for m in aufbau.mails if "Vertragsbest" in str(m["Subject"])]
     assert len(vertrag) == 1
     inhalt = _text(vertrag[0])
-    for kopf in ("## AGB", "## Widerrufsbelehrung", "## Muster-Widerrufsformular"):
-        assert kopf in inhalt, kopf
-    assert "Vertragspartner ist Probebetrieb." in inhalt
-    assert "{betreiber_name}" not in inhalt
     assert "vor Ablauf der Widerrufsfrist" in inhalt
     assert "volljährig" in inhalt
-    assert "Fassung " + FASSUNG in inhalt
+    assert "Fassung " + FASSUNG in inhalt and "Im Anhang findest du die AGB" in inhalt
+    assert "Vertragspartner ist Probebetrieb." not in inhalt, "die Rechtstexte stehen im PDF"
+    unterlagen = _unterlagen(vertrag[0])
+    for titel in ("Allgemeine Geschäftsbedingungen", "Widerrufsbelehrung",
+                  "Muster-Widerrufsformular", NUMMER, "Fassung " + FASSUNG,
+                  "Vertragspartner ist Probebetrieb.", "vor Ablauf der Widerrufsfrist"):
+        assert titel in unterlagen, titel
+    assert "{betreiber_name}" not in unterlagen
+
+
+def test_ohne_pdf_stehen_die_rechtstexte_in_der_vertragsmail(aufbau, monkeypatch):
+    """Ohne die Rechtstexte geht kein Vertrag hinaus - auch wenn sich das PDF nicht bauen laesst."""
+    from app.services import vertrag_pdf
+
+    def kaputt(**_):
+        raise RuntimeError("Probe")
+
+    monkeypatch.setattr(vertrag_pdf, "baue", kaputt)
+    sa.lege_bestellung(aufbau.engine, NUMMER)
+    _takt()
+    _bezahlt(aufbau)
+
+    _takt()
+
+    [vertrag] = [m for m in aufbau.mails if "Vertragsbest" in str(m["Subject"])]
+    assert list(vertrag.iter_attachments()) == []
+    inhalt = _text(vertrag)
+    assert "Vertragspartner ist Probebetrieb." in inhalt and "{" not in inhalt
+    assert "Unten in dieser Mail" in inhalt and "Im Anhang" not in inhalt
+    assert _beleg().freigeschaltet_am is not None
 
 
 def test_die_vertragsmail_traegt_die_echten_entwuerfe_ganz(aufbau, monkeypatch):
@@ -342,7 +377,7 @@ def test_die_vertragsmail_traegt_die_echten_entwuerfe_ganz(aufbau, monkeypatch):
 
     vertrag = [m for m in aufbau.mails if "Vertragsbest" in str(m["Subject"])]
     assert len(vertrag) == 1
-    inhalt = _text(vertrag[0])
+    inhalt = _unterlagen(vertrag[0])
     gezaehlt = 0
     for datei in dateien:
         for zeile in (entwurf / datei).read_text(encoding="utf-8").split(chr(10)):
@@ -350,6 +385,7 @@ def test_die_vertragsmail_traegt_die_echten_entwuerfe_ganz(aufbau, monkeypatch):
                 continue
             for name, wert in werte.items():
                 zeile = zeile.replace("{" + name + "}", wert)
+            zeile = " ".join(zeile.removeprefix("## ").removeprefix("- ").split())
             assert zeile in inhalt, datei + ": " + zeile[:60]
             gezaehlt += 1
     assert gezaehlt > 100, gezaehlt
@@ -1228,8 +1264,9 @@ def test_eingang_und_vertrag_nennen_was_gebucht_wird(aufbau, art, felder, zeile)
     for mail in (eingang[0], vertrag[0]):
         zeilen = _text(mail).split(chr(10))
         assert zeile in zeilen, zeilen[:14]
-        assert zeilen.index(zeile) == zeilen.index("  Inhalt:        Inhalt von "
-                                                    + felder["artikel"]) + 1
+    zeilen = _text(vertrag[0]).split(chr(10))
+    assert zeilen.index(zeile) == zeilen.index("  Inhalt:        Inhalt von "
+                                                + felder["artikel"]) + 1
 
 
 def test_die_kaffeekasse_hat_keine_leere_zeile_fuer_das_gebuchte(aufbau):
@@ -1240,7 +1277,7 @@ def test_die_kaffeekasse_hat_keine_leere_zeile_fuer_das_gebuchte(aufbau):
     _takt()
 
     zeilen = _text(_mails_an_kaeufer(aufbau, "eingegangen")[0]).split(chr(10))
-    stelle = zeilen.index("  Inhalt:        Inhalt von kaffeekasse")
+    stelle = zeilen.index("  Artikel:       Artikel kaffeekasse")
     assert zeilen[stelle + 1].startswith("  Empfänger:"), zeilen[stelle:stelle + 3]
     assert not any("{gebucht}" in z or "Gutschrift" in z for z in zeilen)
 
@@ -1268,7 +1305,7 @@ def test_die_gutscheinmail_nennt_den_server_zum_einloesen(aufbau):
     _takt()
 
     inhalt = _text(_mails_an_kaeufer(aufbau, "Gutschein")[0])
-    assert "Löse ihn im Spiel auf dem Server stadt ein mit" in inhalt
+    assert "auf den Server stadt." in inhalt and "  /gutschein " in inhalt
 
 
 def test_ein_schlafender_server_kostet_weder_audit_noch_konsolenaufruf(aufbau):
@@ -1695,7 +1732,7 @@ def test_ein_bezahltes_storno_nennt_die_erstattung_und_bleibt_ein_bezahlter_bele
     _takt()
 
     inhalt = _text(_mails_an_kaeufer(aufbau, "storniert")[0])
-    assert ("Deine Zahlung von 5,00 EUR erstatten wir dir nach unseren AGB unverzüglich"
+    assert ("Deine Zahlung von 5,00 € erstatten wir dir nach unseren AGB unverzüglich"
             in inhalt.split(chr(10)))
     assert "nichts mehr" not in inhalt
     assert aufbau.plugin.befehle() == [] and not _mails_an_kaeufer(aufbau, "Vertragsbest")
@@ -2216,9 +2253,9 @@ def test_eine_nach_der_freigabe_geaenderte_datei_haelt_die_vertragsmail_an(aufba
 # dort gibt. Hier ausgeschrieben und nicht aus dem Takt gelesen.
 MAILS_DES_TAKTS = {
     ("eingang",): ("zahlung",),
-    ("vertrag",): ("rechtstexte", "zustimmungen"),
+    ("vertrag",): ("rechtstexte", "zustimmungen", "unterlagen"),
     ("freigeschaltet", "goldmark"): (),
-    ("freigeschaltet", "gutschein"): ("code", "server", "anhang"),
+    ("freigeschaltet", "gutschein"): ("code", "server", "adresse", "anhang"),
     ("freigeschaltet", "mitgliedschaft"): (),
     ("freigeschaltet", "kaffeekasse"): (),
     ("storniert", "unbezahlt"): (),
@@ -2249,7 +2286,7 @@ def test_jede_mail_des_takts_steht_ganz_in_der_datei():
         for teil in pfad:
             abschnitt = abschnitt.get(teil) or {}
         betreff, text = str(abschnitt.get("betreff") or ""), str(abschnitt.get("text") or "")
-        assert betreff.strip() and text.strip(), pfad
+        assert betreff.strip() and text.strip() and abschnitt.get("titel"), pfad
         for name in re.findall(r"\{([a-z_]+)\}", betreff + text):
             assert name in gefuellt or name in eigene, (pfad, name)
         gesehen += 1
@@ -2518,7 +2555,7 @@ def test_die_erinnerung_geht_genau_einmal_an_den_kaeufer(aufbau):
     assert _an(mails[0]) == sa.mailadresse("kaeufer")
     beleg = _beleg()
     assert beleg.erinnerung_mail_am is not None
-    text = mails[0].get_content() if hasattr(mails[0], "get_content") else str(mails[0])
+    text = _text(mails[0])
     assert "geschenkt" in text and (beleg.empfaenger_name or "") in text
 
 

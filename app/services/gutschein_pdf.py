@@ -174,10 +174,17 @@ def textbreite(text: str, schrift: str, groesse: float, sperrung: float = 0.0) -
 
 
 def _umbruch(text: str, schrift: str, groesse: float, breite: float) -> list[str]:
-    """Wortweise umbrechen; ein Wort, das allein zu breit ist, wird hart getrennt."""
+    """Wortweise umbrechen; ein Wort, das allein zu breit ist, wird hart getrennt. "§ 13" und
+    "z. B." bleiben zusammen."""
+    woerter: list[str] = []
+    for wort in text.split():
+        if woerter and woerter[-1].lstrip("(") in ("§", "§§", "z."):
+            woerter[-1] += " " + wort
+        else:
+            woerter.append(wort)
     zeilen: list[str] = []
     zeile = ""
-    for wort in text.split():
+    for wort in woerter:
         versuch = f"{zeile} {wort}" if zeile else wort
         if textbreite(versuch, schrift, groesse) <= breite:
             zeile = versuch
@@ -267,9 +274,10 @@ def _kreis(x: float, y: float, r: float) -> str:
             f"{x + k:.2f} {y - r:.2f} {x + r:.2f} {y - k:.2f} {x + r:.2f} {y:.2f} c h")
 
 
-def _wappen(blatt: _Blatt, oben: float, massstab: float) -> None:
+def _wappen(blatt: _Blatt, oben: float, massstab: float, links: float | None = None) -> None:
     """spielerseite/statisch/wappen.svg nachgezeichnet (26 x 32, y nach unten)."""
-    links = MITTE - 13 * massstab
+    if links is None:
+        links = MITTE - 13 * massstab
     schild = ("1 1 m 25 1 l 25 14 l 25 22.5 19.6 28.2 13 31 c "
               "6.4 28.2 1 22.5 1 14 c h")
     blatt.roh(f"q {massstab} 0 0 {-massstab} {links:.2f} {oben:.2f} cm "
@@ -415,18 +423,27 @@ def _setze(code: str, goldmark: int, fuer: str, von: str, gruss: str, server: st
     return blatt
 
 
-def _datei(inhalt: bytes) -> bytes:
-    schriften = " ".join(f"/F{n} {n + 4} 0 R" for n in range(1, len(_SCHRIFTEN) + 1))
-    info = 5 + len(_SCHRIFTEN)
+def _datei(seiten: list[bytes], titel: bytes) -> bytes:
+    """Die Datei aus dem Inhalt ihrer Seiten. ``titel`` in cp1252, ohne Klammern."""
+    erste_schrift = 3 + 2 * len(seiten)
+    schriften = " ".join(f"/F{n} {erste_schrift + n - 1} 0 R"
+                         for n in range(1, len(_SCHRIFTEN) + 1))
+    info = erste_schrift + len(_SCHRIFTEN)
+    kinder = " ".join(f"{3 + 2 * i} 0 R" for i in range(len(seiten)))
+    blaetter: list[bytes] = []
+    for i, inhalt in enumerate(seiten):
+        blaetter.append(
+            (f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {SEITE_B} {SEITE_H}] "
+             f"/Contents {4 + 2 * i} 0 R /Resources << /Font << {schriften} >> >> >>"
+             ).encode("ascii"))
+        blaetter.append(b"<< /Length %d >>\nstream\n%s\nendstream" % (len(inhalt), inhalt))
     objekte = [
-        b"<< /Type /Catalog /Pages 2 0 R >>",
-        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        (f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {SEITE_B} {SEITE_H}] "
-         f"/Contents 4 0 R /Resources << /Font << {schriften} >> >> >>").encode("ascii"),
-        b"<< /Length %d >>\nstream\n%s\nendstream" % (len(inhalt), inhalt),
+        b"<< /Type /Catalog /Pages 2 0 R /Lang (de-DE) >>",
+        f"<< /Type /Pages /Kids [{kinder}] /Count {len(seiten)} >>".encode("ascii"),
+        *blaetter,
         *(f"<< /Type /Font /Subtype /Type1 /BaseFont /{name} "
           f"/Encoding /WinAnsiEncoding >>".encode("ascii") for name in _SCHRIFTEN.values()),
-        b"<< /Title (Gutschein - Die Freimarken) >>",
+        b"<< /Title (" + titel + b") >>",
     ]
     aus = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
     versaetze = []
@@ -446,4 +463,4 @@ def baue(*, code: str, goldmark: int, fuer: str = "", von: str = "", gruss: str 
          server: str = "", adresse: str = "", betreiber: str = "") -> bytes:
     """Der Gutschein als PDF. Leere Felder lassen ihre Zeile ohne Luecke entfallen."""
     blatt = _setze(code, goldmark, fuer, von, gruss, server, adresse, betreiber)
-    return _datei(b"\n".join(blatt.befehle))
+    return _datei([b"\n".join(blatt.befehle)], b"Gutschein - Die Freimarken")

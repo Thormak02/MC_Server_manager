@@ -82,7 +82,7 @@ def test_neues_geraet_braucht_den_code_danach_nicht_mehr(client, post):
     assert _an(client).headers["location"] == "/login/code"
     assert not _ist_drin(client)                       # das Passwort allein ist noch nichts
     [mail] = post
-    text = mail.get_content()
+    text = mail.get_body(("plain",)).get_content()
     assert mail["To"] == MAIL and "http" not in text and "admin" in text
     seite = client.get("/login/code").text
     assert MAIL not in seite and "c…" in seite and "Spam-Ordner" in seite
@@ -859,6 +859,11 @@ def test_mails_gehen_lesbar_und_ohne_verdaechtige_kopfzeilen_hinaus(client, post
     _setze_mail()
     _an(client)
     [mail] = post
-    assert mail["Content-Transfer-Encoding"] == "quoted-printable"
+    schlicht, gestaltet = mail.iter_parts()
+    assert mail.get_content_type() == "multipart/alternative"
+    assert schlicht.get_content_type() == "text/plain" and "<" not in schlicht.get_content()
+    assert gestaltet.get_content_type() == "text/html"
+    for teil in (schlicht, gestaltet):
+        assert teil["Content-Transfer-Encoding"] == "quoted-printable"
     assert mail["Auto-Submitted"] == "auto-generated" and mail["Reply-To"] is None
     assert max(mail.as_bytes()) < 128

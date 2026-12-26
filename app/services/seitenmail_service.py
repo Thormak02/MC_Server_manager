@@ -119,8 +119,8 @@ def texte() -> dict[str, Any]:
 
 
 def baue(art: str, code: str, minuten: int,
-         einstellungen: dict[str, Any]) -> tuple[str, str] | None:
-    """(Betreff, Text) - oder None fuer eine Art, die es nicht gibt, oder einen Code, der
+         einstellungen: dict[str, Any]) -> tuple[str, str, str] | None:
+    """(Betreff, Text, Ueberschrift) - oder None fuer eine Art, die es nicht gibt, oder einen Code, der
     keiner ist."""
     from app.services import shop_service as shop
 
@@ -132,7 +132,7 @@ def baue(art: str, code: str, minuten: int,
              **{s: str(einstellungen.get(s) or "").strip()
                 for s in ("betreiber_name", "betreiber_anschrift", "betreiber_mail")}}
     return (shop.setze_ein(vorlage["betreff"], werte),
-            shop.setze_ein(vorlage["text"] + alle["fuss"], werte))
+            shop.setze_ein(vorlage["text"] + alle["fuss"], werte), str(vorlage["titel"]))
 
 
 def takt() -> dict[str, Any]:
@@ -184,7 +184,7 @@ def _sende_offene(db: Session, bericht: dict[str, Any]) -> None:
         mail = baue(str(z["art"]), str(z["code"] or ""), minuten, einstellungen)
         # Ohne Antwortadresse: Die des Betreibers steht am Ende der Mail (Spamfilter).
         ok, satz = (False, "unbekannte Art") if mail is None else meldung_service.sende_mail(
-            db, str(z["mail"]), mail[0], mail[1],
+            db, str(z["mail"]), mail[0], mail[1], titel=mail[2],
             absender=meldung_service.ABSENDER_FREIMARKEN)
         _GESENDET.append(_jetzt())
         versuche = int(z["versuche"] or 0) + 1

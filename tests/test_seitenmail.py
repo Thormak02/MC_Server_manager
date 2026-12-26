@@ -53,7 +53,8 @@ def seite(monkeypatch, tmp_path, client):
     s = Seite()
     s.geschickt = []
 
-    def sende(db, an, betreff, inhalt, *, antwort_an="", absender=""):
+    def sende(db, an, betreff, inhalt, *, antwort_an="", absender="", titel=""):
+        assert titel, "jede Mail hat eine Ueberschrift"
         assert absender == "Die Freimarken", "Spieler bekommen Post von der Spielerseite"
         # Vor dem Senden steht der Auftrag schon auf 'laeuft'.
         s.geschickt.append((an, betreff, inhalt, antwort_an, dict(s.stand())))
@@ -80,8 +81,8 @@ def test_ein_auftrag_geht_genau_einmal_hinaus(seite):
 @pytest.mark.parametrize("art", ["registrieren", "gast", "konto_vorhanden", "geraet", "kennwort",
                                  "kennwort_geaendert", "verknuepfung_weg"])
 def test_jede_art_hat_einen_text_ohne_offene_platzhalter(art):
-    betreff, inhalt = sms.baue(art, "123456", 15, EINSTELLUNGEN)
-    assert betreff and "{" not in betreff + inhalt
+    betreff, inhalt, titel = sms.baue(art, "123456", 15, EINSTELLUNGEN)
+    assert betreff and titel and "{" not in betreff + inhalt + titel
     assert ("123456" in inhalt) is (art in sms.MIT_CODE)
     assert all(len(z) <= 78 for z in inhalt.split("\n"))
 

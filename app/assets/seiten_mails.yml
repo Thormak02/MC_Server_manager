@@ -4,6 +4,7 @@
 # PLATZHALTER: {code} {minuten} {betreiber_name} {betreiber_anschrift} {betreiber_mail}
 # Der Fuss haengt an jeder Mail. Mit Absicht ohne Links: Wer nie einen bekommt, faellt auf
 # eine gefaelschte Mail mit Link weniger leicht herein.
+# titel ist die Ueberschrift; das Format der Texte steht in app/services/mail_gestalt.py.
 
 fuss: |
 
@@ -17,6 +18,7 @@ fuss: |
 
 arten:
   registrieren:
+    titel: "Bestätige dein neues Konto"
     betreff: "{code} ist dein Code für Die Freimarken"
     text: |
       Hallo,
@@ -32,6 +34,7 @@ arten:
       entsteht kein Konto.
 
   gast:
+    titel: "Weiter mit deiner Bestellung"
     betreff: "{code} ist dein Code für Die Freimarken"
     text: |
       Hallo,
@@ -47,18 +50,20 @@ arten:
       passiert nichts.
 
   konto_vorhanden:
+    titel: "Du hast schon ein Konto"
     betreff: "Du hast schon ein Konto bei Die Freimarken"
     text: |
       Hallo,
 
       gerade wollte jemand mit dieser Mailadresse ein Konto erstellen. Es gibt
       aber schon eins. Melde dich auf der Seite damit an. Ist das Passwort weg,
-      wählst du dort unter "Passwort vergessen" ein neues.
+      wählst du dort unter „Passwort vergessen“ ein neues.
 
       Du warst das nicht? Dann ist nichts zu tun, an deinem Konto hat sich
       nichts geändert.
 
   geraet:
+    titel: "Anmeldung auf einem neuen Gerät"
     betreff: "{code} ist dein Code für Die Freimarken"
     text: |
       Hallo,
@@ -71,9 +76,10 @@ arten:
       Er gilt {minuten} Minuten.
 
       Du bist das nicht? Dann kennt jemand dein Passwort. Gib den Code nicht
-      weiter und wähle auf der Seite unter "Passwort vergessen" ein neues.
+      weiter und wähle auf der Seite unter „Passwort vergessen“ ein neues.
 
   kennwort:
+    titel: "Neues Passwort wählen"
     betreff: "{code} ist dein Code für ein neues Passwort"
     text: |
       Hallo,
@@ -88,6 +94,7 @@ arten:
       gilt weiter.
 
   kennwort_geaendert:
+    titel: "Dein Passwort ist geändert"
     betreff: "Dein Passwort bei Die Freimarken ist geändert"
     text: |
       Hallo,
@@ -95,10 +102,11 @@ arten:
       das Passwort deines Kontos wurde gerade geändert. Alle anderen Geräte
       sind abgemeldet.
 
-      Du warst das nicht? Dann wähle auf der Seite unter "Passwort vergessen"
+      Du warst das nicht? Dann wähle auf der Seite unter „Passwort vergessen“
       sofort ein neues und schreib uns.
 
   verknuepfung_weg:
+    titel: "Dein Minecraft-Konto ist nicht mehr verknüpft"
     betreff: "Dein Minecraft-Konto ist jetzt mit einem anderen Konto verknüpft"
     text: |
       Hallo,
