@@ -700,6 +700,7 @@ befehl:
     #   freimarken.meldungen und ist ab Werk nur fuer Operatoren sichtbar.
     melden: "Einen Spieler melden - mit Grund, ein Moderator sieht es sich an"
     meldung: "Offene Meldungen ansehen, annehmen und erledigen"
+    bugreport: "Einen Fehler im Spiel melden und den Stand deiner Berichte sehen"
     strafe: "Stummschalten, hinauswerfen, sperren - mit Dauer und Grund"
     bannliste: "Wer gesperrt ist, warum und bis wann"
     # /portal - das Betreiberwerkzeug fuer die Tore in den Torhaeusern. Dieser Text
@@ -8509,5 +8510,47 @@ geschenk:
   # Der Gruss, eine eigene Zeile darunter.
   # {gruss}
   gruss: "<fliesstext>\"{gruss}\"</fliesstext>"
+
+# ----------------------------------------------------------------------------
+# /bugreport [27.12.2026]: einen Fehler im Spiel melden. Bearbeitet wird er im Manager auf
+# der Seite Fehlerberichte; die Antwort liest der Spieler sofort oder beim naechsten Betreten.
+# ----------------------------------------------------------------------------
+bugreport:
+  # {nummer} die Nummer des Berichts.
+  angelegt: "<bestaetigung>Danke! Dein Fehlerbericht hat die Nummer {nummer}.</bestaetigung> <gedaempft>Du bekommst Bescheid, sobald er bearbeitet ist.</gedaempft>"
+  # Steht bei /bugreport ohne Text.
+  hilfe: "<hinweis>Fehler gefunden? Schreib /bugreport und dahinter, was passiert ist.</hinweis> <gedaempft>Ort und Uhrzeit kommen von selbst dazu.</gedaempft>"
+  # {sekunden} wie lange er noch warten muss (moderation.melden.abklingzeit-sekunden).
+  abklingzeit:
+    eins: "<hinweis>Noch 1 Sekunde, dann kannst du den naechsten Fehler melden.</hinweis>"
+    viele: "<hinweis>Noch {sekunden} Sekunden, dann kannst du den naechsten Fehler melden.</hinweis>"
+  # {grenze} wie viele offene Berichte erlaubt sind (moderation.melden.hoechste-offene-fehlerberichte).
+  zu-viele-offene:
+    eins: "<hinweis>Du hast schon 1 offenen Fehlerbericht. Sobald er bearbeitet ist, kannst du den naechsten schreiben.</hinweis>"
+    viele: "<hinweis>Du hast schon {grenze} offene Fehlerberichte. Sobald einer bearbeitet ist, kannst du den naechsten schreiben.</hinweis>"
+  # {mindestens} {hoechstens} die erlaubte Laenge.
+  text-unbrauchbar: "<warnung>Beschreib den Fehler in gewoehnlichen Worten, mit {mindestens} bis {hoechstens} Zeichen.</warnung>"
+  nur-spieler: "<warnung>Fehler meldet ein Spieler - der Bericht haelt den Ort fest, und die Konsole steht nirgends.</warnung>"
+  gestoert: "<warnung>Die Fehlerberichte antworten gerade nicht - versuch es spaeter noch einmal.</warnung>"
+  # An das anwesende Team (Recht freimarken.meldungen). DARF LEER BLEIBEN: ansage: ""
+  # {nummer} {melder} {text}
+  ansage: "<hinweis>Fehlerbericht {nummer} von {melder}:</hinweis> <fliesstext>{text}</fliesstext> <gedaempft>- im Manager unter Fehlerberichte</gedaempft>"
+  liste:
+    kopf: "<kopf>Deine letzten Berichte:</kopf>"
+    # {nummer} {stand} {text} (gekuerzt)
+    zeile: "<fliesstext>  {nummer} - {stand}:</fliesstext> <gedaempft>{text}</gedaempft>"
+  # Die Neuigkeit zu einem Bericht. {nummer}
+  neu:
+    in-arbeit: "<hinweis>Neues zu deinem Fehlerbericht {nummer}:</hinweis>"
+    behoben: "<bestaetigung>Dein Fehlerbericht {nummer} ist behoben. Danke fuers Melden!</bestaetigung>"
+    kein-fehler: "<hinweis>Dein Fehlerbericht {nummer} ist geprueft: Das ist kein Fehler.</hinweis>"
+    # Steht darunter, wenn das Team etwas dazugeschrieben hat. {antwort}
+    antwort: "<fliesstext>  {antwort}</fliesstext>"
+  # Eingesetzt in die Liste - KEIN Farbtag.
+  stand:
+    offen: "offen"
+    in-arbeit: "in Arbeit"
+    behoben: "behoben"
+    kein-fehler: "kein Fehler"
 
 # BAHN-J56: neue Satzbereiche (eigener Top-Level-Block je Bereich) direkt UEBER dieser Zeile

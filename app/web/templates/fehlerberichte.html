@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Fehlerberichte</h1>
+{# Texte der Spieler sind nicht vertrauenswuerdig: alles maskiert, nichts mit |safe. #}
+<nav class="inline-form" aria-label="Berichte filtern">
+    <a class="button-like{% if welche == 'offen' %} aktiv{% endif %}" href="/fehlerberichte"{% if welche == 'offen' %} aria-current="page"{% endif %}>Offen</a>
+    <a class="button-like{% if welche == 'erledigt' %} aktiv{% endif %}" href="/fehlerberichte?welche=erledigt"{% if welche == 'erledigt' %} aria-current="page"{% endif %}>Erledigt</a>
+</nav>
+
+{% if fehler %}
+<section class="card"><p class="error">{{ fehler }}</p></section>
+{% elif not berichte %}
+<section class="card">
+    <p>{% if welche == "erledigt" %}Noch kein Bericht ist erledigt.{% else %}Kein offener Bericht.{% endif %}
+    <span class="muted">Spieler melden Fehler im Spiel mit <code>/bugreport</code> und einer Beschreibung.</span></p>
+</section>
+{% else %}
+{% if berichte|length >= grenze %}<p class="muted">Hier stehen die {{ "neuesten" if welche == "erledigt" else "ältesten" }} {{ grenze }} Berichte.</p>{% endif %}
+{% for b in berichte %}
+<section class="card ticket" id="bericht-{{ b.nummer }}">
+    <h2>{{ b.text }}</h2>
+    <p class="muted">Nr. {{ b.nummer }} von <span title="{{ b.melder }}">{{ b.melder_name }}</span>,
+        {{ b.gemeldet_am|zeitpunkt }} Uhr.
+        Stand: <strong>{{ b.stand_wort }}</strong>{% if b.bearbeiter %}, zuletzt {{ b.bearbeiter }} am {{ b.geaendert_am|zeitpunkt }} Uhr{% endif %}{% if b.wartet %}. <strong>Noch nicht im Spiel angekommen</strong>{% endif %}</p>
+    <p>{{ b.welt.split(':')|last }}, {{ b.ort }}{% if b.umgebung %}<br><span class="muted">{{ b.umgebung }}</span>{% endif %}</p>
+    <details class="aufklapp">
+        <summary>Bearbeiten</summary>
+        <form method="post" action="/fehlerberichte/{{ b.nummer }}" class="stack">
+            <input type="hidden" name="melder" value="{{ b.melder }}">
+            <input type="hidden" name="welche" value="{{ welche }}">
+            <label for="stand-{{ b.nummer }}">Stand</label>
+            <select id="stand-{{ b.nummer }}" name="stand">
+                {% for wert, wort in staende.items() %}<option value="{{ wert }}"{% if wert == b.stand %} selected{% endif %}>{{ wort }}</option>{% endfor %}
+            </select>
+            <label for="antwort-{{ b.nummer }}">Antwort an den Spieler (freiwillig)</label>
+            <textarea id="antwort-{{ b.nummer }}" name="antwort" rows="2" maxlength="{{ antwort_hoechstens }}" aria-describedby="antwort-hinweis-{{ b.nummer }}">{{ b.antwort }}</textarea>
+            <p class="muted" id="antwort-hinweis-{{ b.nummer }}">Bei „Behoben“ und „Kein Fehler“ bekommt der Spieler immer Bescheid, sonst nur mit einer Antwort.</p>
+            <label for="notiz-{{ b.nummer }}">Notiz fürs Team</label>
+            <textarea id="notiz-{{ b.nummer }}" name="notiz" rows="2" maxlength="{{ notiz_hoechstens }}">{{ b.notiz }}</textarea>
+            <div class="inline-form"><button type="submit">Speichern</button></div>
+        </form>
+        <p>An die Stelle springen, im Spiel eingeben:<br><code>/execute in {{ b.welt }} run tp @s {{ b.ort }}</code></p>
+    </details>
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}

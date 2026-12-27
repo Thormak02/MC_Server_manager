@@ -124,6 +124,8 @@ final class Sprachschluessel {
             KiSatz.class,
             // [24.12.2026] Die Nachricht zum Shop-Kauf.
             GeschenkSatz.class,
+            // [27.12.2026] /bugreport.
+            FehlerSatz.class,
             // [R61b] Die Ankunftshaeuser.
             AnkunftsSatz.class);
 
@@ -666,6 +668,12 @@ final class Sprachschluessel {
         for (de.freimarken.kern.Meldestand stand
                 : de.freimarken.kern.Meldestand.values()) {
             pfade.add(MeldeSatz.standwort(stand).pfad());
+        }
+        // Die vier Standworte der Fehlerberichte [27.12.2026], gewaehlt ueber
+        // FehlerSatz.standwort. Gedeckt in FehlerBefehlTest.
+        for (de.freimarken.kern.Fehlerstand stand
+                : de.freimarken.kern.Fehlerstand.values()) {
+            pfade.add(FehlerSatz.standwort(stand).pfad());
         }
         // Die drei Artworte der Strafen [Schritt 16a Teil B] - dieselbe Bauart und
         // derselbe Grund: Sie werden ueber StrafSatz.artwort gewaehlt und nirgends

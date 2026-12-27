@@ -30,9 +30,26 @@ import java.util.List;
  * @param hoechsteOffeneJeMelder wie viele unerledigte Meldungen ein Spieler gleichzeitig
  *                              haben darf
  * @param zeilenJeSeite         wie viele Meldungen {@code /meldung liste} auf einmal zeigt
+ * @param hoechsteOffeneBerichte wie viele offene Fehlerberichte ({@code /bugreport}) ein
+ *                              Spieler gleichzeitig haben darf - mehr als bei den Meldungen,
+ *                              denn ein Fehler bleibt oft laenger offen als ein Streit
  */
 public record Meldewerte(boolean an, long abklingzeitSekunden,
-                         int hoechsteOffeneJeMelder, int zeilenJeSeite) {
+                         int hoechsteOffeneJeMelder, int zeilenJeSeite,
+                         int hoechsteOffeneBerichte) {
+
+    /** Der Pfad der Hoechstzahl offener Fehlerberichte je Spieler [27.12.2026]. */
+    public static final String PFAD_HOECHSTE_BERICHTE =
+            "moderation.melden.hoechste-offene-fehlerberichte";
+
+    /** Zehn offene Fehlerberichte je Spieler ab Werk. */
+    public static final int VORGABE_BERICHTE = 10;
+
+    /** Mit der Vorgabe fuer die Fehlerberichte. */
+    public Meldewerte(boolean an, long abklingzeitSekunden, int hoechsteOffeneJeMelder,
+                      int zeilenJeSeite) {
+        this(an, abklingzeitSekunden, hoechsteOffeneJeMelder, zeilenJeSeite, VORGABE_BERICHTE);
+    }
 
     /** Ob ueberhaupt gemeldet werden kann. */
     public static final String PFAD_AN = "moderation.melden.an";
@@ -86,6 +103,10 @@ public record Meldewerte(boolean an, long abklingzeitSekunden,
                     + ". Eine 0 waere ein abgeschaltetes Meldewesen mit an: true - wer"
                     + " keines will, nimmt den Schalter");
         }
+        if (!brauchbareOffene(hoechsteOffeneBerichte)) {
+            throw new IllegalArgumentException("Erlaubt sind 1 bis " + HOECHSTE_GRENZE
+                    + " offene Fehlerberichte je Spieler, nicht " + hoechsteOffeneBerichte);
+        }
         if (zeilenJeSeite < 1 || zeilenJeSeite > HOECHSTE_ZEILEN) {
             throw new IllegalArgumentException("Eine Seite hat 1 bis " + HOECHSTE_ZEILEN
                     + " Zeilen, nicht " + zeilenJeSeite);
@@ -134,22 +155,25 @@ public record Meldewerte(boolean an, long abklingzeitSekunden,
     /** Dieselben Werte mit anderem Schalter - fuer das Neuladen und fuer Proben. */
     public Meldewerte mitAn(boolean anders) {
         return new Meldewerte(anders, abklingzeitSekunden, hoechsteOffeneJeMelder,
-                zeilenJeSeite);
+                zeilenJeSeite, hoechsteOffeneBerichte);
     }
 
     /** Dieselben Werte mit anderer Abklingzeit. */
     public Meldewerte mitAbklingzeit(long sekunden) {
-        return new Meldewerte(an, sekunden, hoechsteOffeneJeMelder, zeilenJeSeite);
+        return new Meldewerte(an, sekunden, hoechsteOffeneJeMelder, zeilenJeSeite,
+                hoechsteOffeneBerichte);
     }
 
     /** Dieselben Werte mit anderer Hoechstzahl offener Meldungen. */
     public Meldewerte mitHoechsteOffene(int anzahl) {
-        return new Meldewerte(an, abklingzeitSekunden, anzahl, zeilenJeSeite);
+        return new Meldewerte(an, abklingzeitSekunden, anzahl, zeilenJeSeite,
+                hoechsteOffeneBerichte);
     }
 
     /** Dieselben Werte mit anderer Seitenlaenge. */
     public Meldewerte mitZeilenJeSeite(int zeilen) {
-        return new Meldewerte(an, abklingzeitSekunden, hoechsteOffeneJeMelder, zeilen);
+        return new Meldewerte(an, abklingzeitSekunden, hoechsteOffeneJeMelder, zeilen,
+                hoechsteOffeneBerichte);
     }
 
     /** Ob aus dieser Zahl eine Abklingzeit werden kann - fuer den Leser der Datei. */

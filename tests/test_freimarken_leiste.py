@@ -142,7 +142,7 @@ ERWARTET = {
     "view_only": (("/servers/{}", "/servers/{}/console", "/servers/{}/files"),
                   ("/freimarken", "/wiki", "/freimarken/{}/konten", "/servers/{}/vorlage",
                    "/bestellungen", "/shop")),
-    "moderator": (("/freimarken", "/wiki", "/entbannungen", "/freimarken/{}/konten",
+    "moderator": (("/freimarken", "/wiki", "/entbannungen", "/fehlerberichte", "/freimarken/{}/konten",
                    "/servers/{}/console"),
                   ("/shop", "/dsgvo", "/bestellungen", "/freimarken/betrieb",
                    "/servers/{}/vorlage")),
@@ -191,7 +191,7 @@ def test_ohne_sicht_auf_den_server_keine_serverlinks(client, tmp_path, ohne_spie
     _anmelden(client, "admin")
     seite = client.get("/freimarken").text
     assert _ziele(seite) == ["/freimarken", "/freimarken/betrieb", "/entbannungen",
-                             "/bestellungen", "/wiki"]
+                             "/fehlerberichte", "/bestellungen", "/wiki"]
     assert "Kein Zugriff auf den Freimarken-Server" in seite and "unsichtbar" not in seite
     assert client.get(f"/freimarken/{server_id}/konten").status_code == 403
 

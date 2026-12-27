@@ -24,7 +24,7 @@ final class Meldeliste {
     /** Die Zeilen, die das Plugin mitbringt - fuer den Bericht ueber Fehlende. */
     static final List<String> SCHLUESSEL = List.of(Meldewerte.PFAD_AN,
             Meldewerte.PFAD_ABKLINGZEIT, Meldewerte.PFAD_HOECHSTE_OFFENE,
-            Meldewerte.PFAD_ZEILEN_JE_SEITE);
+            Meldewerte.PFAD_ZEILEN_JE_SEITE, Meldewerte.PFAD_HOECHSTE_BERICHTE);
 
     record Ergebnis(Meldewerte werte, List<String> klagen, List<String> bericht) {
     }
@@ -55,8 +55,12 @@ final class Meldeliste {
         long zeilen = zahl(wurzel, Meldewerte.PFAD_ZEILEN_JE_SEITE,
                 Meldewerte.VORGABE.zeilenJeSeite(), Meldewerte::brauchbareZeilen,
                 "1 bis " + Meldewerte.HOECHSTE_ZEILEN, klagen);
+        long berichte = zahl(wurzel, Meldewerte.PFAD_HOECHSTE_BERICHTE,
+                Meldewerte.VORGABE_BERICHTE, Meldewerte::brauchbareOffene,
+                "1 bis " + Meldewerte.HOECHSTE_GRENZE, klagen);
         try {
-            return fertig(new Meldewerte(an, abkling, (int) offene, (int) zeilen),
+            return fertig(new Meldewerte(an, abkling, (int) offene, (int) zeilen,
+                            (int) berichte),
                     klagen, bericht);
         } catch (IllegalArgumentException unbrauchbar) {
             // Kommt aus einer Zusage, die dieser Leser nicht selbst prueft. Heute kann

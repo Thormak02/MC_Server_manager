@@ -272,6 +272,19 @@ final class BundBefehle {
         void hilfe(Audience empfaenger);
     }
 
+    /**
+     * Stand und Antwort zu einem Fehlerbericht [27.12.2026]:
+     * {@code freimarken bugreport <nummer> <spieler-uuid> <nutzlast>}. Nur die Konsole, wie
+     * {@link Geschenkzweig}; eingehaengt ueber {@link #fehlerEinhaengen}.
+     */
+    interface Fehlerzweig {
+
+        void nimm(Audience empfaenger, long nummer, String spieler, String nutzlast);
+
+        /** Die Benutzung - fuer jede unvollstaendige Form des Zweigs. */
+        void hilfe(Audience empfaenger);
+    }
+
     /** Das letzte darstellbare Ende einer DATETIME-Spalte, in Epochsekunden. */
     static final long MITGLIED_BIS_HOECHSTENS = 253402300799L;
 
@@ -429,6 +442,17 @@ final class BundBefehle {
     BundBefehle geschenkEinhaengen(Geschenkzweig zweig) {
         if (zweig != null) {
             this.geschenk = zweig;
+        }
+        return this;
+    }
+
+    /** Der Zweig {@code bugreport} - bis zum Einhaengen "nicht bereit". */
+    private volatile Fehlerzweig fehlerzweig = Fehlerbote.NICHT_BEREIT;
+
+    /** Haengt den Rueckweg der Fehlerberichte ein, wie {@link #geschenkEinhaengen}. */
+    BundBefehle fehlerEinhaengen(Fehlerzweig zweig) {
+        if (zweig != null) {
+            this.fehlerzweig = zweig;
         }
         return this;
     }
@@ -796,6 +820,18 @@ final class BundBefehle {
                                         .then(Commands.argument("nutzlast",
                                                         StringArgumentType.greedyString())
                                                 .executes(this::geschenkNehmen)))))
+                // DIE ANTWORT AUF EINEN FEHLERBERICHT [27.12.2026]: nur die Konsole, die
+                // Nutzlast wie bei geschenk.
+                .then(Commands.literal("bugreport")
+                        .requires(quelle -> quelle.getSender() instanceof ConsoleCommandSender)
+                        .executes(z -> fehlerHilfe(z))
+                        .then(Commands.argument("nummer", LongArgumentType.longArg(1L))
+                                .executes(z -> fehlerHilfe(z))
+                                .then(Commands.argument("spieler", StringArgumentType.word())
+                                        .executes(z -> fehlerHilfe(z))
+                                        .then(Commands.argument("nutzlast",
+                                                        StringArgumentType.greedyString())
+                                                .executes(this::fehlerNehmen)))))
                 // DER TEAM-WEG DER SPEZIALWERKZEUGE [08.12.2026, F5]: ohne Geld, eigenes
                 // Recht. Jede unvollstaendige Form hat ihr eigenes .executes (Benutzung).
                 .then(werkzeugbaum())
@@ -1011,6 +1047,22 @@ final class BundBefehle {
             com.mojang.brigadier.context.CommandContext<CommandSourceStack> z) {
         geschenk.nimm(z.getSource().getSender(),
                 StringArgumentType.getString(z, "bestellung"),
+                StringArgumentType.getString(z, "spieler"),
+                StringArgumentType.getString(z, "nutzlast"));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** {@code bugreport} unvollstaendig - die Benutzung. */
+    private int fehlerHilfe(
+            com.mojang.brigadier.context.CommandContext<CommandSourceStack> z) {
+        fehlerzweig.hilfe(z.getSource().getSender());
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** {@code bugreport <nummer> <spieler> <nutzlast>} - nur die Konsole (requires). */
+    private int fehlerNehmen(
+            com.mojang.brigadier.context.CommandContext<CommandSourceStack> z) {
+        fehlerzweig.nimm(z.getSource().getSender(), LongArgumentType.getLong(z, "nummer"),
                 StringArgumentType.getString(z, "spieler"),
                 StringArgumentType.getString(z, "nutzlast"));
         return Command.SINGLE_SUCCESS;

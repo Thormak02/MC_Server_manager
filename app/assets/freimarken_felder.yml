@@ -1340,3 +1340,7 @@ tabellen-ohne-seite:
     Die Nachricht an den Empfaenger eines Shop-Kaufs (was, von wem, Gruss). Schreiber ist das
     Plugin; der Manager liest nur, ob die Bestellung angekommen ist. Personenbezogen, daher
     keine Managerseite. Gelesene Zeilen loescht das Plugin nach 90 Tagen.
+  fehlerberichte: >-
+    Die Fehlerberichte aus /bugreport. Schreiber ist das Plugin; der Manager zeigt sie auf der
+    eigenen Seite Spieler -> Fehlerberichte (/fehlerberichte) und schickt Stand und Antwort
+    ueber die Konsole (freimarken bugreport).

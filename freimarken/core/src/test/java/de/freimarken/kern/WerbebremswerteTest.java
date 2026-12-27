@@ -124,6 +124,9 @@ class WerbebremswerteTest {
     void freieBefehle() {
         assertFalse(V.prueftBefehl("/melden Hans wirbt fuer example.de"));
         assertFalse(V.prueftBefehl("/MINECRAFT:meldung 3"));
+        // [27.12.2026] Fehlerberichte liest nur das Team - frei auch ohne Eintrag in der Datei.
+        assertFalse(V.prueftBefehl("/bugreport example.de laedt nicht"));
+        assertFalse(V.prueftBefehl("/freimarken:bug example.de laedt nicht"));
         assertTrue(V.prueftBefehl("/msg Hans example.de"));
         assertTrue(V.prueftBefehl("/buendnis chat example.de"));
         assertFalse(V.prueftBefehl("/ban-ip 203.0.113.5"));

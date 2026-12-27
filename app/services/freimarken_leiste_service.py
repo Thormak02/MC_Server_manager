@@ -8,7 +8,7 @@ selbst ein. Hier entsteht nur das Modell (``leiste``), die Vorlage
 
 JEDER EINTRAG NUR FUER DIE STUFE, DIE SEINE ROUTE HEREINLAESST - sonst ein Reiter, der mit
 403 antwortet. Die Stufen stehen in GRUPPEN und spiegeln die Tore der Routen (freimarken.py,
-shop.py, dsgvo.py, entbannung.py, wiki.py, datei_vorlagen.py); die Probe
+shop.py, dsgvo.py, entbannung.py, fehlerberichte.py, wiki.py, datei_vorlagen.py); die Probe
 test_freimarken_leiste ruft je Rolle jedes Ziel wirklich auf.
 
 KOSTEN: hoechstens zwei kleine Abfragen an die Datenbank des MANAGERS (welcher Server, darf
@@ -82,6 +82,7 @@ GRUPPEN: tuple[tuple[str, str, tuple[tuple[str, str, str | None, str], ...]], ..
         ("katalog", "blockbuch", None, _MODERATOR),
         ("katalog", "vorgaenge", None, _MODERATOR),
         ("global", "/entbannungen", "Entbannungsanträge", _MODERATOR),
+        ("global", "/fehlerberichte", "Fehlerberichte", _MODERATOR),
         ("katalog", "mitglieder", None, _MODERATOR),
         ("katalog", "protokoll", None, _MODERATOR),
     )),
@@ -105,7 +106,8 @@ AUFFANG = "weitere"
 KATALOGNAMEN = {"betrieb": "Betrieb-Einstellungen"}
 
 # Was zum Bereich gehoert, ohne dass ein Server gefragt werden muss.
-_BEREICH = ("/freimarken", "/shop", "/bestellungen", "/dsgvo", "/entbannungen", "/wiki")
+_BEREICH = ("/freimarken", "/shop", "/bestellungen", "/dsgvo", "/entbannungen",
+            "/fehlerberichte", "/wiki")
 _SERVERSEITE = re.compile(r"^/servers/(\d+)(?:/|$)")
 
 

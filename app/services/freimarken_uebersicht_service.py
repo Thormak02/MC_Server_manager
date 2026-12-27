@@ -139,6 +139,15 @@ def _lass_ruhen(schluessel: str, grund: str) -> None:
         _RUHT_BIS[schluessel] = (time.monotonic() + RUHE_SEKUNDEN, grund)
 
 
+def _offene_berichte(server: Any) -> int:
+    # Eigene Sitzung: Die Abfragen laufen in einem Faden neben der Seite.
+    from app.db.session import SessionLocal
+    from app.services import fehlerbericht_service
+
+    with SessionLocal() as db:
+        return fehlerbericht_service.offene_zahl(db, server)
+
+
 def _spielblock(server: Any) -> Block:
     from app.services import (freimarken_db_service, freimarken_moderation_service,
                               freimarken_spieldaten_service, freimarken_vorgaenge_service)
@@ -147,6 +156,7 @@ def _spielblock(server: Any) -> Block:
         "probe": lambda: freimarken_db_service.frage(server, "SELECT 1 AS eins", grenze=1),
         "moderation": lambda: freimarken_moderation_service.zahlen(server),
         "vorgaenge": lambda: freimarken_vorgaenge_service.offene_zahlen(server),
+        "fehlerberichte": lambda: _offene_berichte(server),
         "spieler": lambda: freimarken_spieldaten_service.spielerzahl(server),
         "besitz": lambda: freimarken_spieldaten_service.zusammenfassung(server),
     })
@@ -206,6 +216,7 @@ def _aufgaben(db: Session, rolle: str, server: Any, spiel: dict,
         zeilen += [
             _zeile("Meldungen von Spielern",
                    (spiel.get("moderation") or {}).get("meldungen_offen"), basis + "strafen"),
+            _zeile("Fehlerberichte", spiel.get("fehlerberichte"), "/fehlerberichte"),
             _zeile("Streitfälle", vorgaenge.get("streitfaelle"), basis + "vorgaenge"),
             _zeile("Gedenk-Anträge", vorgaenge.get("gedenken"), basis + "vorgaenge"),
         ]

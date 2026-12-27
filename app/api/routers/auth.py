@@ -64,7 +64,9 @@ def login_page(
     weiter: str = "",
     db: Session = Depends(get_db),
 ):
-    ziel = anmeldung.sicheres_ziel(weiter)
+    # "Zurueck zur Anmeldung" auf der Code-Seite: Das Ziel steht noch in der Sitzung.
+    ziel = (anmeldung.sicheres_ziel(weiter)
+            or anmeldung.sicheres_ziel(request.session.get("weiter")))
     if get_current_user_from_session(request, db):
         return RedirectResponse(url=ziel or "/dashboard", status_code=303)
     return templates.TemplateResponse(

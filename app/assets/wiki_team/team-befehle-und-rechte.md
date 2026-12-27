@@ -20,6 +20,7 @@ Die Rollen sind eine **Liste in der config.yml**, keine festen Rollen im Program
 | Befehl | Recht | Wozu |
 |---|---|---|
 | `/meldung` | `freimarken.meldungen` | Offene Meldungen ansehen, annehmen, zurueckgeben, abschliessen, abweisen |
+| `/bugreport` | `freimarken.bugreport` (jeder) | Fehler im Spiel melden; bearbeitet im Manager unter Fehlerberichte |
 | `/strafe stumm`, `/strafe rauswurf`, `/strafe bann` | `freimarken.strafen.stumm`, `.rauswurf`, `.bann` | Strafen mit Dauer und Grund |
 | `/strafe aufheben <nummer> <grund>` | `freimarken.strafen.aufheben` | Strafe zuruecknehmen |
 | `/strafe verlauf <spieler>` | (wie oben) | Vorstrafen eines Spielers |

@@ -290,6 +290,7 @@ def _manager(db, kennung: str, dritte: dict[str, Any],
 
     from app.models.shop_bestellung import ShopBestellung
 
+    from app.models.fehler_ticket import FehlerTicket
     from app.models.ki_spieler_vorgang import KiSpielerVorgang
 
     gefunden: dict[str, list] = {}
@@ -309,6 +310,13 @@ def _manager(db, kennung: str, dritte: dict[str, Any],
         gefunden["ki_spieler_vorgaenge"] = [
             schwaerze({s: _wert(getattr(v, s)) for s in spalten}, kennung, dritte,
                       "ki_spieler_vorgaenge") for v in vorgaenge]
+    # Die Bearbeitung seiner Fehlerberichte (/bugreport), mit Antwort und Notiz.
+    tickets = db.query(FehlerTicket).filter(FehlerTicket.melder == kennung).limit(GRENZE).all()
+    if tickets:
+        spalten = [c.name for c in FehlerTicket.__table__.columns]
+        gefunden["fehler_tickets"] = [
+            schwaerze({s: _wert(getattr(t, s)) for s in spalten}, kennung, dritte,
+                      "fehler_tickets") for t in tickets]
     return gefunden
 
 

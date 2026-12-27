@@ -283,6 +283,8 @@ record Hilfeplan(List<Gruppe> gruppen) {
                     // Zeile soll auch dann stehen, wenn ein Betreiber es umhaengt - wer
                     // es wirklich entzieht, nimmt den Eintrag hier mit heraus.
                     new Eintrag("melden", JEDER, BundSatz.BEFEHL_MELDEN),
+                    // /bugreport steht fuer jeden in der Liste, wie /melden.
+                    new Eintrag("bugreport", JEDER, BundSatz.BEFEHL_BUGREPORT),
                     new Eintrag("meldung", MeldungBefehle.RECHT,
                             BundSatz.BEFEHL_MELDUNG),
                     // /strafe mit dem Recht fuer die SPERRE davor [Teil B]: Es ist

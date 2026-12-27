@@ -30,6 +30,7 @@ def spiel(monkeypatch):
             ("AS eins", [{"eins": 1}]),
             ("FROM strafen", [{"dauerhaft": 1, "befristet": 0, "gesamt": 1}]),
             ("FROM meldungen", [{"offen": 3, "gesamt": 9}]),
+            ("FROM fehlerberichte", [{"nummer": 1, "melder": "a"}, {"nummer": 2, "melder": "a"}]),
             ("FROM auftraege", [{"streitfaelle": 2, "gedenken": 0}]),
             ("FROM spielernamen", [{"zahl": 1234}]),
             ("FROM parzellen", [{"art": "parzelle", "zahl": 40}, {"art": "gruppe", "zahl": 5},
@@ -71,6 +72,7 @@ def test_die_zahlen_stehen_da(client, tmp_path, spiel, monkeypatch):
     werte = _werte(seite)
     assert werte["Offene Bestellungen"] == "6" and werte["Entbannungsanträge"] == "4"
     assert werte["Meldungen von Spielern"] == "3" and werte["Streitfälle"] == "2"
+    assert werte["Fehlerberichte"] == "2"
     assert werte["Gedenk-Anträge"] == "0", "eine echte 0 bleibt eine 0"
     assert werte["Spieler"] == "1.234"
     assert werte["Belegte Parzellen"] == "40", "das Grundstück zählt seine Felder nicht doppelt"

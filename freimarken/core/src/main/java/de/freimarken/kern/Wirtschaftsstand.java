@@ -504,6 +504,8 @@ public final class Wirtschaftsstand {
                 neu.melden().hoechsteOffeneJeMelder());
         nenneZahl(geaendert, Meldewerte.PFAD_ZEILEN_JE_SEITE,
                 alt.melden().zeilenJeSeite(), neu.melden().zeilenJeSeite());
+        nenneZahl(geaendert, Meldewerte.PFAD_HOECHSTE_BERICHTE,
+                alt.melden().hoechsteOffeneBerichte(), neu.melden().hoechsteOffeneBerichte());
         // DIE STRAFEN [Schritt 16a Teil B]: die Hoechstdauer je Art, zwei Schalter,
         // die Seitenlaenge und die Liste der mitgesperrten Befehle. Die erste Zeile
         // ist die wichtigste dieses Blockes - sie ist die Grenze zwischen dem, was

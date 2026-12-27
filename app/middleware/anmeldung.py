@@ -45,6 +45,10 @@ def _herkunft(scope) -> str:
     if scope["method"] in ("GET", "HEAD"):
         if kopf.get("sec-fetch-mode") not in (None, "navigate"):
             return ""
+        if scope["path"] == "/dashboard" and not kopf.get("referer"):
+            # Frisch geoeffnet (Adresszeile, Lesezeichen, App): kein Ziel, sondern der Anfang.
+            # Dann darf static/js/login.js die zuletzt benutzte Seite einsetzen.
+            return ""
         abfrage = scope.get("query_string", b"").decode("latin-1")
         pfad = quote(scope["path"], safe="/:@!$&'()*+,;=~")
         return pfad + ("?" + abfrage if abfrage else "")

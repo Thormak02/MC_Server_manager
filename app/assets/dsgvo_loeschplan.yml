@@ -81,6 +81,8 @@ regeln:
   freimarken.ki_hinweis: {regel: loeschen, grund: "Vermerk Hinweis gelesen"}
   # [24.12.2026] Die Nachricht an den Empfaenger eines Shop-Kaufs, samt Gruss.
   freimarken.geschenk_gruesse: {regel: loeschen, grund: "Nachricht an den Spieler selbst - gelesen sonst nach 90 Tagen"}
+  freimarken.fehlerberichte: {regel: loeschen, grund: "Fehlerbericht des Spielers (/bugreport) - Zweck entfaellt"}
+  manager.fehler_tickets: {regel: loeschen, grund: "Bearbeitung des Fehlerberichts - geht mit ihm"}
   manager.ki_spieler_vorgaenge: {regel: loeschen, grund: "Arbeitsbuch der Auskunft ohne Text - sonst nach 30 Tagen"}
 
 # Drittdaten (Art. 15 Abs. 4 DSGVO) - die Auskunft gibt keine Daten anderer Personen heraus:

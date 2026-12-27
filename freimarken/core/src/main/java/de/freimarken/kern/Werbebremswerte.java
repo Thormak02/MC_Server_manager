@@ -75,6 +75,12 @@ public record Werbebremswerte(boolean an, List<String> endungen, List<String> au
     public static final List<String> VORGABE_FREIE_BEFEHLE = List.of("melden", "meldung",
             "strafe", "freimarken", "ban-ip", "pardon-ip", "lp", "luckperms");
 
+    /**
+     * Auch ohne Eintrag in der Datei frei [27.12.2026]: Ein Fehlerbericht muss ein gesperrtes
+     * Wort oder eine Adresse nennen koennen, und lesen kann ihn nur das Team.
+     */
+    private static final java.util.Set<String> IMMER_FREI = java.util.Set.of("bugreport", "bug");
+
     public static final Werbebremswerte VORGABE = new Werbebremswerte(true,
             VORGABE_ENDUNGEN, VORGABE_AUSNAHMEN, VORGABE_FREIE_BEFEHLE, VORGABE_AMBOSS_RUHE,
             Wortfilterwerte.VORGABE);
@@ -167,7 +173,7 @@ public record Werbebremswerte(boolean an, List<String> endungen, List<String> au
     /** Ob der Text dieses getippten Befehls geprueft wird. */
     public boolean prueftBefehl(String getippt) {
         String name = Befehlsname.ausGetippt(getippt);
-        return !name.isEmpty() && !freieBefehle.contains(name);
+        return !name.isEmpty() && !freieBefehle.contains(name) && !IMMER_FREI.contains(name);
     }
 
     /**

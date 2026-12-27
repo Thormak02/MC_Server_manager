@@ -8,6 +8,13 @@ kategorie: Moderation
 - Im Manager: Freimarken -> Spieler -> **Strafen und Meldungen** zeigt Meldungen in Arbeit, dauerhafte Strafen und wer eine Teamrolle hat (nur Anzeige).
 - Im Manager gibt es die Seite **Vorgaenge** (lesen ab Moderator, nur Anzeige): offene und entschiedene Streitfaelle der Dienstauftraege, Gedenk-Antraege (Tafeln und Statuen) und Stadtfeste. Entschieden wird weiter im Spiel (`/auftrag entscheiden`, Freigabe am Spendenverwalter, Absage eines Festes). Je Liste zeigt die Seite hoechstens 200 Zeilen (offene zuerst, danach die neuesten); gibt es mehr, steht darunter "Mehr als 200 Zeilen - hier stehen die offenen zuerst, danach die neuesten; die aeltesten fehlen.", und der Zaehler der offenen sagt "oder mehr", wenn alle gezeigten offen sind.
 
+## Fehlerberichte
+- Spieler melden Fehler im Spiel mit `/bugreport <was passiert ist>` (kurz `/bug`). Ort, Uhrzeit, Spielmodus und die Plugin-Version kommen von selbst dazu. `/bugreport` ohne Text zeigt dem Spieler den Stand seiner letzten fuenf Berichte.
+- Je Spieler hoechstens 10 offene Berichte (`moderation.melden.hoechste-offene-fehlerberichte`); die Wartezeit ist die von `/melden`, aber getrennt gezaehlt. Werbebremse und Wortfilter pruefen `/bugreport` nicht. Abstellen: das Recht `freimarken.bugreport` entziehen.
+- Bearbeitet wird im Manager: Freimarken -> Spieler -> **Fehlerberichte** (ab Moderator). Je Bericht Stand (Offen, In Arbeit, Behoben, Kein Fehler), eine Antwort an den Spieler und eine Notiz nur fuers Team.
+- Der Spieler liest die Antwort sofort oder beim naechsten Betreten. Bei Behoben und Kein Fehler bekommt er immer Bescheid, sonst nur mit einer Antwort. Steht der Server, wartet sie bis zum naechsten Start; die Seite sagt solange "Noch nicht im Spiel angekommen".
+- Das anwesende Team (Recht `freimarken.meldungen`) liest jeden neuen Bericht als Ansage. Leerer Satz `bugreport.ansage` = keine Ansage.
+
 ## Strafen
 - `/strafe <art> <spieler> <dauer> <grund>` - Arten: stumm, rauswurf, bann. Immer mit Grund; der Grund steht in der oeffentlichen `/bannliste`. Die Dauer darf mehrteilig sein: `1d12h`, `2h30m` (ein Wort, Einheiten d/h/m/s absteigend, jede einmal). Hoechstens 3650 Tage. Wer laenger will, nimmt `dauerhaft`.
 - Die **Hoechstdauer je Art** steht im Manager unter Moderation (moderation.strafen). Laenger oder dauerhaft nur mit `freimarken.strafen.dauerhaft` (Verwalter). Eine 0 sperrt die Art ganz.

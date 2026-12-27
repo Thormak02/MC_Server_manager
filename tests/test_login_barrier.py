@@ -161,7 +161,9 @@ def test_public_list_stays_short():
 def test_pages_redirect_to_login(client, pfad):
     antwort = client.get(pfad, follow_redirects=False)
     assert antwort.status_code == 303
-    assert antwort.headers["location"] == "/login?weiter=" + pfad
+    # Das Dashboard frisch geoeffnet ist kein Ziel (static/js/login.js).
+    assert antwort.headers["location"] == "/login" + (
+        "" if pfad == "/dashboard" else "?weiter=" + pfad)
 
 
 @pytest.mark.parametrize(

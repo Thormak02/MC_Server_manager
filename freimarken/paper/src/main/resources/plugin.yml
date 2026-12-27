@@ -411,6 +411,10 @@ permissions:
   freimarken.melden:
     description: Darf einen Spieler mit Grund melden
     default: true
+  # /bugreport [27.12.2026]: einen Fehler im Spiel melden. Bearbeitet wird im Manager.
+  freimarken.bugreport:
+    description: Darf Fehler im Spiel melden
+    default: true
   freimarken.meldungen:
     # Ein eigenes Recht und NICHT freimarken.verwalten - dieselbe Begruendung wie bei
     # freimarken.blockbuch: Meldungen zu bearbeiten ist Moderation und keine Verwaltung.

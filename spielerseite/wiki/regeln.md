@@ -42,6 +42,10 @@ Damit der Server für alle flüssig bleibt, hat jeder Chunk (16 mal 16 Blöcke, 
 
 Siehst du, dass jemand gegen die Regeln verstößt, melde es mit `/melden <spieler> <grund>`. Der Grund muss etwas zeigen; Leerzeichen und unsichtbare Zeichen allein nimmt das Spiel nicht an. Ein Moderator sieht es sich an. Wer gesperrt ist, warum und bis wann, steht öffentlich auf der [Bannliste](/bannliste) – so muss jede Sperre gut begründet sein.
 
+## Einen Fehler melden
+
+Funktioniert etwas im Spiel nicht richtig, schreib `/bugreport` und dahinter, was passiert ist. Stell dich dafür am besten an die Stelle des Fehlers: Ort und Uhrzeit kommen von selbst dazu. `/bugreport` ohne Text zeigt dir, wie weit deine letzten Berichte sind. Sobald das Team deinen Bericht bearbeitet hat, bekommst du im Spiel Bescheid.
+
 ## Reparieren ohne Mending
 
 Im Freimarkenbund gibt es **kein Mending**. Werkzeuge, Waffen und Rüstung repariert nur der Schmied in Altfurt, gegen eine Gebühr – auch am Amboss, am Schleifstein und in der Werkbank lässt sich nichts mehr reparieren. Warum und wie, steht unter [Schmied](/wiki/schmied).

@@ -88,6 +88,9 @@ enum BundSatz implements Satz {
     /** Die Beschreibung von {@code /meldung} in der Befehlsliste [Schritt 16a Teil C]. */
     BEFEHL_MELDUNG("befehl.beschreibung.meldung", Art.WORT),
 
+    /** Die Beschreibung von {@code /bugreport} in der Befehlsliste [27.12.2026]. */
+    BEFEHL_BUGREPORT("befehl.beschreibung.bugreport", Art.WORT),
+
     /** Die Beschreibung von {@code /strafe} in der Befehlsliste [Schritt 16a Teil B]. */
     BEFEHL_STRAFE("befehl.beschreibung.strafe", Art.WORT),
 

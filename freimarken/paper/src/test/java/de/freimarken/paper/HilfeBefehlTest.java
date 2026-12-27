@@ -175,6 +175,7 @@ class HilfeBefehlTest {
                         // /meldung haengt an freimarken.meldungen und steht nur in
                         // dieser Liste, weil hier jedes Recht gesetzt ist.
                         "&#e3c57e/melden&#6e7a82 - &#a5b4bfEinen Spieler melden - mit Grund, ein Moderator sieht es sich an",
+                        "&#e3c57e/bugreport&#6e7a82 - &#a5b4bfEinen Fehler im Spiel melden und den Stand deiner Berichte sehen",
                         "&#e3c57e/meldung&#6e7a82 - &#a5b4bfOffene Meldungen ansehen, annehmen und erledigen",
                         // Schritt 16a Teil B: /strafe haengt am Recht fuer die Sperre
                         // (das schwerste der drei Artrechte), /bannliste gehoert
@@ -215,6 +216,7 @@ class HilfeBefehlTest {
                         // genau wie /parzelle, /mark und /freimarken darueber. Plan
                         // 12c.4 macht die Bannliste ausdruecklich oeffentlich.
                         "&#e3c57e/melden&#6e7a82 - &#a5b4bfEinen Spieler melden - mit Grund, ein Moderator sieht es sich an",
+                        "&#e3c57e/bugreport&#6e7a82 - &#a5b4bfEinen Fehler im Spiel melden und den Stand deiner Berichte sehen",
                         "&#e3c57e/bannliste&#6e7a82 - &#a5b4bfWer gesperrt ist, warum und bis wann",
                         // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                         // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
@@ -244,6 +246,7 @@ class HilfeBefehlTest {
                         // genau wie /parzelle, /mark und /freimarken darueber. Plan
                         // 12c.4 macht die Bannliste ausdruecklich oeffentlich.
                         "&#e3c57e/melden&#6e7a82 - &#a5b4bfEinen Spieler melden - mit Grund, ein Moderator sieht es sich an",
+                        "&#e3c57e/bugreport&#6e7a82 - &#a5b4bfEinen Fehler im Spiel melden und den Stand deiner Berichte sehen",
                         "&#e3c57e/bannliste&#6e7a82 - &#a5b4bfWer gesperrt ist, warum und bis wann",
                         // BAHN-A: neue Eintraege direkt UEBER dieser Zeile
                         // BAHN-B: neue Eintraege direkt UEBER dieser Zeile
@@ -344,7 +347,7 @@ class HilfeBefehlTest {
                 + Hilfeplan.ALLE.eintraege().size();
 
         assertEquals(erwartet, ALLES.size());
-        assertEquals(69, ALLES.size()); // [R56 J56: 68 -> 69, /frage] [G49b: 67 -> 68, /ueberfall] Merge 44/45: H44 /auktion + P44 /fertigkeiten + Q45 /lockmittel + V45 /hochwald
+        assertEquals(70, ALLES.size()); // [27.12.2026: 69 -> 70, /bugreport] [R56 J56: 68 -> 69, /frage] [G49b: 67 -> 68, /ueberfall] Merge 44/45: H44 /auktion + P44 /fertigkeiten + Q45 /lockmittel + V45 /hochwald
     }
 
     @Test

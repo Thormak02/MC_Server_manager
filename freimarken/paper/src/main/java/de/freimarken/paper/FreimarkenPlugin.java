@@ -1119,6 +1119,47 @@ public final class FreimarkenPlugin extends JavaPlugin {
      */
     private Meldeablage meldeablage;
 
+    /** Die Fehlerberichte aus {@code /bugreport} [27.12.2026] - ohne Zwischenspeicher. */
+    private de.freimarken.kern.Fehlerablage fehlerablage;
+
+    /** Bringt die Antworten des Managers - {@code null} bis {@link #richteFehlerboteEin}. */
+    private Fehlerbote fehlerbote;
+
+    /** Der Rueckweg der Fehlerberichte: sofort oder beim Betreten. */
+    private void richteFehlerboteEin() {
+        fehlerbote = new Fehlerbote(fehlerablage, sprache,
+                wer -> getServer().getPlayer(wer), uhr::instant, getLogger());
+        getServer().getPluginManager().registerEvents(fehlerbote, this);
+    }
+
+    /** Baut {@code /bugreport} - Ort und Ansagekreis wie bei {@code /melden}. */
+    private FehlerBefehle fehlerBefehle() {
+        return new FehlerBefehle(new de.freimarken.kern.Fehlerbuch(fehlerablage,
+                () -> wirtschaft.werte().melden()), sprache,
+                // Der Schluessel und nicht der Name: Der Manager zeigt damit einen fertigen
+                // Sprungbefehl (/execute in <schluessel> run tp).
+                spieler -> new MeldeBefehle.Ort(spieler.getWorld().getKey().asString(),
+                        spieler.getLocation().getBlockX(),
+                        spieler.getLocation().getBlockY(),
+                        spieler.getLocation().getBlockZ()),
+                spieler -> "Freimarken " + getPluginMeta().getVersion() + ", Minecraft "
+                        + getServer().getMinecraftVersion() + ", Modus "
+                        + spieler.getGameMode().name().toLowerCase(java.util.Locale.ROOT)
+                        + ", Hand " + spieler.getInventory().getItemInMainHand().getType()
+                                .getKey().getKey(),
+                () -> {
+                    List<net.kyori.adventure.audience.Audience> kreis =
+                            new java.util.ArrayList<>();
+                    for (org.bukkit.entity.Player wer : getServer().getOnlinePlayers()) {
+                        if (wer.hasPermission(MeldungBefehle.RECHT)) {
+                            kreis.add(wer);
+                        }
+                    }
+                    return kreis;
+                },
+                uhr::instant, getLogger());
+    }
+
     /**
      * Die Wache, die die Antworten beim Beitritt ausliefert.
      *
@@ -3652,6 +3693,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
         richteKiAuskunftEin();
         // Die Nachricht zum Shop-Kauf: Zustellung beim Betreten, Aufraeumlauf.
         richteGeschenkboteEin();
+        // Die Antworten auf Fehlerberichte: Zustellung beim Betreten.
+        richteFehlerboteEin();
         // Die Rangwache [Schritt 12 Teil C/D]. OHNE DIESE ZWEI ZEILEN ist die ganze
         // Leiter unsichtbar wirkungslos: Teil A rechnet, Teil B liest, Teil C legt
         // ab - und kein Spieler merkt davon etwas. Tafel 31cr haelt sie fest.
@@ -4299,6 +4342,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // Melder hat gemeldet, nichts geschah, und er meldet nicht wieder -
             // genau der Zustand, gegen den Plan 12c.3 die Rueckmeldung gesetzt hat.
             meldeablage = new SpeicherMeldungen();
+            fehlerablage = new de.freimarken.kern.SpeicherFehlerberichte();
             // Die Strafen - fluechtig, und das ist die SCHLIMMSTE Richtung dieser
             // ganzen Liste: Ein Neustart entsperrt jeden gebannten Spieler. Ein
             // Server, der einen Wiederholungstaeter dauerhaft bannt und ihn am
@@ -4536,6 +4580,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
             // greift der Riegel erst beim Schreiben - also richtig, aber die Liste
             // hat sie vorher beide als offen gezeigt.
             meldeablage = new MariaMeldungen(datenbank);
+            fehlerablage = new de.freimarken.daten.MariaFehlerberichte(datenbank);
             // KEIN Zwischenspeicher, und hier mit dem strengsten Grund: Ein
             // gemerkter Stand, der nach dem Aufheben die alte Zeile haelt, ist eine
             // Sperre, die weiterwirkt, nachdem sie zurueckgenommen wurde. Der Riegel
@@ -5796,6 +5841,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
                         sprache.wort(BundSatz.BEFEHL_MELDUNG, Einsatz.keine()),
                         List.of()));
             }
+            // /bugreport [27.12.2026]: Fehler im Spiel melden, bearbeitet im Manager.
+            if (fehlerablage != null) {
+                angemeldet.addAll(verzeichnis.register(fehlerBefehle().bugreport(),
+                        sprache.wort(BundSatz.BEFEHL_BUGREPORT, Einsatz.keine()),
+                        List.of("bug")));
+            }
             // /strafe und /bannliste [Schritt 16a Teil B]. ZWEI Befehle, aber anders
             // getrennt als bei /melden und /meldung: Dort waren es zwei
             // Leserschaften, hier sind es die SELBEN Moderatoren - darum hat /strafe
@@ -6184,6 +6235,8 @@ public final class FreimarkenPlugin extends JavaPlugin {
                 .kiAntwortEinhaengen(kiauskunft)
                 // [24.12.2026] freimarken geschenk - nur die Konsole.
                 .geschenkEinhaengen(geschenkbote)
+                // [27.12.2026] freimarken bugreport - nur die Konsole.
+                .fehlerEinhaengen(fehlerbote)
                 .vorgabenEinhaengen(Vorgabeabgleich.zeigezweig(this),
                         Vorgabeabgleich.okzweig(this))
                 // [F37] Das FELD beim Aufruf lesen: ohne Markstadt keine Parzellenbefehle.

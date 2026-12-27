@@ -407,6 +407,7 @@ class VorlageTest {
                 "KiSatz",
                 // 24.12.2026: die Nachricht zum Shop-Kauf.
                 "GeschenkSatz",
+                "FehlerSatz",
                 // 23.12.2026, R61b: die Ankunftshaeuser.
                 "AnkunftsSatz"));
         Set<String> gefuehrt = new LinkedHashSet<>();

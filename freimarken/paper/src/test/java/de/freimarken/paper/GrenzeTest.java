@@ -355,6 +355,8 @@ class GrenzeTest {
             "Kiauskunft.java",
             // [24.12.2026] Die Nachricht zum Shop-Kauf: Zustellung und Konsole.
             "Geschenkbote.java",
+            // [27.12.2026] /bugreport und der Rueckweg der Antwort: je EINE Sendestelle.
+            "FehlerBefehle.java", "Fehlerbote.java",
             // [V45] /hochwald.
             "HochwaldBefehle.java",
             "BundBefehle.java", "LadenBefehle.java", "FreistadtBefehle.java",
@@ -691,6 +693,8 @@ class GrenzeTest {
             Map.entry("Kiauskunft.java", 1),
             // [24.12.2026] EINE Sendestelle (Empfaenger und Konsole).
             Map.entry("Geschenkbote.java", 1),
+            Map.entry("FehlerBefehle.java", 1),
+            Map.entry("Fehlerbote.java", 1),
             // E37 [11.12.2026]: die dritte - /freimarken farben sendet die Palette.
             Map.entry("BundBefehle.java", 3),
             // 44 + 6 fuer besitzzweig() [22.11.2026] + 14 fuer den Altfurtzweig
@@ -1560,7 +1564,8 @@ class GrenzeTest {
             "BEFEHL_WETTBEWERB -> WORT",
             "BEFEHL_TEAM -> WORT",
             "BEFEHL_MELDEN -> WORT",
-            "BEFEHL_MELDUNG -> WORT", "BEFEHL_STRAFE -> WORT",
+            "BEFEHL_MELDUNG -> WORT", "BEFEHL_BUGREPORT -> WORT",
+            "BEFEHL_STRAFE -> WORT",
             "BEFEHL_BANNLISTE -> WORT",
             "BEFEHL_EINSEHEN -> WORT",
             "BEFEHL_VERKNUEPFEN -> WORT",
@@ -6523,6 +6528,10 @@ class GrenzeTest {
                                 + "freimarken()>\"freimarken\">\"boden\">\"x\">\"z\"; "
                                 + "freimarken()>\"freimarken\">\"boden\">\"x\">\"z\">"
                                 + "\"ok\"; "
+                                + "freimarken()>\"freimarken\">\"bugreport\"; "
+                                + "freimarken()>\"freimarken\">\"bugreport\">\"nummer\"; "
+                                + "freimarken()>\"freimarken\">\"bugreport\">\"nummer\">\"spieler\"; "
+                                + "freimarken()>\"freimarken\">\"bugreport\">\"nummer\">\"spieler\">\"nutzlast\"; "
                                 + "freimarken()>\"freimarken\">\"farben\"; "
                                 + "freimarken()>\"freimarken\">\"figuren\"; "
                                 + "freimarken()>\"freimarken\">\"figuren\">\"neu\"; "
@@ -6594,6 +6603,8 @@ class GrenzeTest {
                         "einsehen()>ARGUMENT; "
                                 + "einsehen()>ARGUMENT>AN; "
                                 + "einsehen()>ARGUMENT>AUS"),
+                Map.entry("FehlerBefehle",
+                        "bugreport()>ARGUMENT; bugreport()>ARGUMENT>\"text\""),
                 Map.entry("FreistadtBefehle",
                         "freistadt()>ARGUMENT; "
                                 + "freistadt()>ARGUMENT>\"angebote\"; "
@@ -7310,6 +7321,9 @@ class GrenzeTest {
                                 + "uelle.getSender().hasPermission(RECHT_BESITZ"
                                 + "); "
                                 + "freimarken()>\"freimarken\">\"boden\"=darfVerwalten(); "
+                                // [27.12.2026] bugreport: nur die Konsole.
+                                + "freimarken()>\"freimarken\">\"bugreport\"=quelle -> q"
+                                + "uelle.getSender() instanceof ConsoleCommandSender; "
                                 + "freimarken()>\"freimarken\">\"farben\"=darfVerwalten(); "
                                 + "freimarken()>\"freimarken\">\"figuren\"=darfVerwalten(); "
                                 + "freimarken()>\"freimarken\">\"freischaltung\"=quelle -> "
@@ -7346,6 +7360,9 @@ class GrenzeTest {
                                 + "uelle.getSender().hasPermission(RECHT_WERKZEUG)"),
                 Map.entry("EinsichtBefehle",
                         "einsehen()>ARGUMENT=quelle -> q"
+                                + "uelle.getSender().hasPermission(RECHT)"),
+                Map.entry("FehlerBefehle",
+                        "bugreport()>ARGUMENT=quelle -> q"
                                 + "uelle.getSender().hasPermission(RECHT)"),
                 Map.entry("FreistadtBefehle",
                         "freistadt()>ARGUMENT=quelle -> q"
@@ -7755,6 +7772,7 @@ class GrenzeTest {
             // F5: op - Spezialwerkzeuge ohne Geld geben oder ersetzen.
             "BundBefehle.RECHT_WERKZEUG=freimarken.werkzeug.verwalten",
             "EinsichtBefehle.RECHT=freimarken.einsehen",
+            "FehlerBefehle.RECHT=freimarken.bugreport",
             "FreistadtBefehle.RECHT=freimarken.freistadt",
             "FreistadtBefehle.RECHT_AUFGEBEN=freimarken.freistadt.aufgeben",
             "FreistadtBefehle.RECHT_GRUENDEN=freimarken.freistadt.gruenden",
@@ -7904,6 +7922,8 @@ class GrenzeTest {
             "freimarken.beruf.spezialisierung=op",
             "freimarken.beruf.stufe=true",
             "freimarken.beruf=true",
+            // [27.12.2026] Fehler melden darf jeder.
+            "freimarken.bugreport=true",
             "freimarken.besitz=op",
             "freimarken.blockbuch.zurueck=op",
             "freimarken.blockbuch=op",
@@ -8101,6 +8121,7 @@ class GrenzeTest {
             "bannliste()",
             "beruf()",
             "buendnis()",
+            "bugreport()",
             "bundesprojekt()",
             "einsehen()",
             "fertigkeiten()",

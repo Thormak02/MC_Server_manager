@@ -312,6 +312,11 @@ class SendewegTest {
                 : de.freimarken.kern.Meldestand.values()) {
             alle.add(MeldeSatz.standwort(stand).pfad());
         }
+        // [27.12.2026] Die vier Standworte der Fehlerberichte - gedeckt in FehlerBefehlTest.
+        for (de.freimarken.kern.Fehlerstand stand
+                : de.freimarken.kern.Fehlerstand.values()) {
+            alle.add(FehlerSatz.standwort(stand).pfad());
+        }
         // SCHRITT 16a TEIL B: die drei Artworte der Strafen, ueber StrafSatz.artwort
         // gewaehlt. Dieselbe Bauart und dieselbe Deckung an anderer Stelle: In
         // StrafBefehlTest geht JEDE Art durch die echte Zeile der ausgelieferten

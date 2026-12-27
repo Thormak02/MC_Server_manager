@@ -3137,6 +3137,30 @@ public final class Datenbank implements AutoCloseable {
               KEY ix_geschenk_gruesse_gelesen (gelesen)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """,
+            // Schritt 129 - FEHLERBERICHTE [27.12.2026]: /bugreport. Schreiber ist allein das
+            // Plugin; Stand und Antwort schickt der Manager ueber die Konsole
+            // (freimarken bugreport). gelesen = 0 heisst: Der Spieler hat eine Neuigkeit vor
+            // sich. Die Laengen sind die von Fehlerbericht. Geloescht wird nie von selbst.
+            """
+            CREATE TABLE IF NOT EXISTS fehlerberichte (
+              nummer       BIGINT       NOT NULL AUTO_INCREMENT,
+              melder       CHAR(36)     NOT NULL,
+              text         VARCHAR(256) NOT NULL,
+              welt         VARCHAR(64)  NOT NULL,
+              x            INT          NOT NULL,
+              y            INT          NOT NULL,
+              z            INT          NOT NULL,
+              umgebung     VARCHAR(256) NOT NULL,
+              gemeldet_am  DATETIME(3)  NOT NULL,
+              stand        VARCHAR(16)  NOT NULL,
+              antwort      VARCHAR(256) NOT NULL,
+              geaendert_am DATETIME(3)  NULL,
+              gelesen      TINYINT(1)   NOT NULL,
+              PRIMARY KEY (nummer),
+              KEY ix_fehlerberichte_melder (melder, gelesen),
+              KEY ix_fehlerberichte_stand (stand, gemeldet_am)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
             // ENDWAECHTER [08.12.2026, R0]: der leere Text haelt das Listenende fest, damit
             // keine Bahn die Schlusszeile aendert; der Filter nimmt ihn wieder heraus, die
             // Nummern der Schritte bleiben ihre Positionen.
@@ -3883,6 +3907,7 @@ public final class Datenbank implements AutoCloseable {
         }
         try (Statement anweisung = verbindung().createStatement()) {
             // Tabellen der Bahnen zuerst [08.12.2026, R0]: Kinder vor allen alten Tabellen.
+            anweisung.execute("DELETE FROM fehlerberichte");
             anweisung.execute("DELETE FROM auktionen");
             // BAHN-H44-LEEREN: neue Eintraege direkt UEBER dieser Zeile
             anweisung.execute("DELETE FROM gegner_wochenpreis");

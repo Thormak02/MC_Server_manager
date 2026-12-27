@@ -8526,6 +8526,53 @@ class BildGleichTest {
         assertEquals(22, tabelleJ56().size());
     }
 
+    /** /bugreport [27.12.2026]: Text des Spielers und Antwort des Teams bleiben Text. */
+    private static List<Zeile> tabelleFehlerberichte() {
+        return List.of(
+                new Zeile(FehlerSatz.ANGELEGT, 1L, Einsatz.von("nummer", 7L),
+                        "&#73bf96Danke! Dein Fehlerbericht hat die Nummer 7. &#6e7a82Du bekommst Bescheid, sobald er bearbeitet ist."),
+                new Zeile(FehlerSatz.HILFE, 1L, Einsatz.keine(),
+                        "&#e3c57eFehler gefunden? Schreib /bugreport und dahinter, was passiert ist. &#6e7a82Ort und Uhrzeit kommen von selbst dazu."),
+                new Zeile(FehlerSatz.ABKLINGZEIT, 1L, Einsatz.von("sekunden", 1L),
+                        "&#e3c57eNoch 1 Sekunde, dann kannst du den naechsten Fehler melden."),
+                new Zeile(FehlerSatz.ABKLINGZEIT, 2L, Einsatz.von("sekunden", 2L),
+                        "&#e3c57eNoch 2 Sekunden, dann kannst du den naechsten Fehler melden."),
+                new Zeile(FehlerSatz.ABKLINGZEIT, 0L, Einsatz.von("sekunden", 0L),
+                        "&#e3c57eNoch 0 Sekunden, dann kannst du den naechsten Fehler melden."),
+                new Zeile(FehlerSatz.ZU_VIELE_OFFENE, 1L, Einsatz.von("grenze", 1L),
+                        "&#e3c57eDu hast schon 1 offenen Fehlerbericht. Sobald er bearbeitet ist, kannst du den naechsten schreiben."),
+                new Zeile(FehlerSatz.ZU_VIELE_OFFENE, 2L, Einsatz.von("grenze", 2L),
+                        "&#e3c57eDu hast schon 2 offene Fehlerberichte. Sobald einer bearbeitet ist, kannst du den naechsten schreiben."),
+                new Zeile(FehlerSatz.ZU_VIELE_OFFENE, 0L, Einsatz.von("grenze", 0L),
+                        "&#e3c57eDu hast schon 0 offene Fehlerberichte. Sobald einer bearbeitet ist, kannst du den naechsten schreiben."),
+                new Zeile(FehlerSatz.TEXT_UNBRAUCHBAR, 1L, Einsatz.von("mindestens", 10L).mit("hoechstens", 256L),
+                        "&#d9564dBeschreib den Fehler in gewoehnlichen Worten, mit 10 bis 256 Zeichen."),
+                new Zeile(FehlerSatz.NUR_SPIELER, 1L, Einsatz.keine(),
+                        "&#d9564dFehler meldet ein Spieler - der Bericht haelt den Ort fest, und die Konsole steht nirgends."),
+                new Zeile(FehlerSatz.GESTOERT, 1L, Einsatz.keine(),
+                        "&#d9564dDie Fehlerberichte antworten gerade nicht - versuch es spaeter noch einmal."),
+                new Zeile(FehlerSatz.ANSAGE, 1L, Einsatz.von("nummer", 7L).mit("melder", "Anna").mit("text", "Tor <red>klemmt"),
+                        "&#e3c57eFehlerbericht 7 von Anna: &#a5b4bfTor <red>klemmt&#e3c57e &#6e7a82- im Manager unter Fehlerberichte"),
+                new Zeile(FehlerSatz.LISTE_KOPF, 1L, Einsatz.keine(),
+                        "&#c6a15bDeine letzten Berichte:"),
+                new Zeile(FehlerSatz.LISTE_ZEILE, 1L, Einsatz.von("nummer", 7L).mit("stand", "in Arbeit").mit("text", "Tor <red>klemmt"),
+                        "&#a5b4bf  7 - in Arbeit: &#6e7a82Tor <red>klemmt"),
+                new Zeile(FehlerSatz.NEU_IN_ARBEIT, 1L, Einsatz.von("nummer", 7L),
+                        "&#e3c57eNeues zu deinem Fehlerbericht 7:"),
+                new Zeile(FehlerSatz.NEU_BEHOBEN, 1L, Einsatz.von("nummer", 7L),
+                        "&#73bf96Dein Fehlerbericht 7 ist behoben. Danke fuers Melden!"),
+                new Zeile(FehlerSatz.NEU_KEIN_FEHLER, 1L, Einsatz.von("nummer", 7L),
+                        "&#e3c57eDein Fehlerbericht 7 ist geprueft: Das ist kein Fehler."),
+                new Zeile(FehlerSatz.NEU_ANTWORT, 1L, Einsatz.von("antwort", "Tor <red>neu"),
+                        "&#a5b4bf  Tor <red>neu"));
+    }
+
+    @Test
+    @DisplayName("11fb - die Tafel zu /bugreport haelt 18 Zeilen")
+    void tabelleFehlerberichteHatAlleZeilen() {
+        assertEquals(18, tabelleFehlerberichte().size());
+    }
+
     /** Die Nachricht zum Shop-Kauf [24.12.2026]: Werte des Kaeufers bleiben Text. */
     private static List<Zeile> tabelleGeschenk() {
         return List.of(
@@ -8769,7 +8816,7 @@ class BildGleichTest {
             "tabelleBahnK44", "tabelleShopmeldungK44", "tabelleGegnerQ45", "tabelleBahnV45",
             "tabelleK48", "tabelleB48", "tabelleD49", "tabelleE49", "tabelleC49", "tabelleF49",
             "tabelleG49", "tabelleF49b", "tabelleF49c", "tabelleG49b", "tabelleA50", "tabelleB50",
-            "tabelleF50", "tabelleB52", "tabelleR53", "tabelleJ56", "tabelleGeschenk",
+            "tabelleF50", "tabelleB52", "tabelleR53", "tabelleJ56", "tabelleGeschenk", "tabelleFehlerberichte",
             "tabelleR61b"})
     @DisplayName("11 - jede Zeile der Tabelle ist zeichengleich dem heutigen Bild")
     void bildIstZeichengleich(Zeile zeile) {
@@ -8838,6 +8885,7 @@ class BildGleichTest {
         tabelleR61b().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R61b]
         tabelleJ56().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R56 J56]
         tabelleGeschenk().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
+        tabelleFehlerberichte().forEach(zeile -> aufgeschrieben.add(zeile.marke()));
         tabelleF50().forEach(zeile -> aufgeschrieben.add(zeile.marke())); // [R50 F50]
         // assertEquals auf die MENGE und nicht contains: Rot, wenn ein Schluessel keine
         // Zeile hat (Menge zu klein) UND wenn eine Zeile zu einem Schluessel steht, den es

@@ -6793,6 +6793,11 @@ moderation:
     # hinausgeht, schiebt ihren eigenen Kopf weg.
     zeilen-je-seite: 10
 
+    # Wie viele offene FEHLERBERICHTE (/bugreport) ein Spieler gleichzeitig haben darf, 1 bis
+    # 100. Mehr als bei den Meldungen: Ein Fehler bleibt oft laenger offen als ein Streit.
+    # Die Wartezeit oben gilt auch fuer /bugreport, wird dort aber getrennt gezaehlt.
+    hoechste-offene-fehlerberichte: 10
+
   strafen:
     # Wie lange ein Moderator OHNE das Recht freimarken.strafen.dauerhaft
     # hoechstens sperren darf, je Art, in Stunden.

@@ -180,7 +180,7 @@ class BahnE37Test {
             // [V45] /hochwald.
             "HochwaldBefehle.hochwald", "JagdBefehle.jagd",
             "LadenBefehle.laden", "LotterieBefehle.lotterie", "MarktBefehle.markt",
-            "MeldeBefehle.melden", "MeldungBefehle.meldung", "MenueBefehle.menu",
+            "MeldeBefehle.melden", "FehlerBefehle.bugreport", "MeldungBefehle.meldung", "MenueBefehle.menu",
             "MitgliedBefehle.mitglied", "ParzellenBefehle.mark", "ParzellenBefehle.parzelle",
             "PferdBefehle.pferd", "PortalBefehle.portal", "RangBefehle.rang",
             "RegelnBefehle.regeln", "RennBefehle.rennen", "RueckwegBefehle.zurueck",

@@ -402,8 +402,8 @@ def test_nur_bedienung_haelt_die_sitzung(client, monkeypatch):
     for kopf in ({"sec-fetch-dest": "empty"}, {"accept": "application/json"}):
         assert client.get("/api/resources", headers=kopf).status_code == 200
     uhr["stunden"] = 15.1
-    antwort = client.get("/dashboard", headers=seite, follow_redirects=False)
-    assert antwort.headers["location"] == "/login?weiter=/dashboard"
+    antwort = client.get("/konto", headers=seite, follow_redirects=False)
+    assert antwort.headers["location"] == "/login?weiter=/konto"
     assert "8 Stunden" in _hinweis(client, "/login")
 
 
@@ -693,7 +693,17 @@ def test_nach_der_anmeldung_zurueck_auf_die_seite(client, post):
     weiter = "/settings?tab=ki&x=1"
     assert _an(client, {**ADMIN, "password": "falsch"}, weiter=weiter).headers["location"] == ziel
     _an(client, weiter=weiter)
+    # "Zurück zur Anmeldung" auf der Code-Seite auch nicht.
+    assert 'name="weiter" value="/settings?tab=ki&amp;x=1"' in client.get("/login").text
     assert _gib(client, _code(post)).headers["location"] == weiter
+
+
+def test_frisch_geoeffnet_ist_kein_ziel_aber_ein_klick_aufs_dashboard(client):
+    # Ohne Ziel setzt static/js/login.js die zuletzt benutzte Seite ein.
+    assert client.get("/dashboard", follow_redirects=False).headers["location"] == "/login"
+    klick = client.get("/dashboard", headers={"referer": "http://testserver/konto"},
+                       follow_redirects=False)
+    assert klick.headers["location"] == "/login?weiter=/dashboard"
 
 
 def test_nach_einem_formular_zurueck_auf_dessen_seite(client):

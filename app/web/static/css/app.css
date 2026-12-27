@@ -3444,6 +3444,13 @@ details.aufklapp[open] > summary {
     margin-bottom: 0.8rem;
 }
 
+/* Fehlerberichte: Die Ueberschrift ist der Satz des Spielers, bis 256 Zeichen lang. */
+.ticket h2 {
+    font-size: 1.1rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
 .fehlerseite {
     display: grid;
     gap: 1rem;

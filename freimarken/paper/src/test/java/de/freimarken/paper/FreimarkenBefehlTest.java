@@ -657,42 +657,45 @@ class FreimarkenBefehlTest {
      * Zweig hier eintraegt, nimmt ihn aus der Tafel - das soll man begruenden
      * muessen.
      */
-    private static final Map<String, String> NICHT_IN_DER_UEBERSICHT = Map.of(
-            "vorgenerieren", "Laeuft einmal beim Einrichten und erzeugt Last fuer"
+    private static final Map<String, String> NICHT_IN_DER_UEBERSICHT = Map.ofEntries(
+            Map.entry("vorgenerieren", "Laeuft einmal beim Einrichten und erzeugt Last fuer"
                     + " Minuten. Wer ihn braucht, bekommt ihn im Startbericht"
                     + " genannt; in einer Zeile, die bei jedem /freimarken kommt,"
-                    + " waere er eine Einladung.",
-            "preis", "Steht in der Spielerzeile mit seinem Argument\\<anzahl> und"
+                    + " waere er eine Einladung."),
+            Map.entry("preis", "Steht in der Spielerzeile mit seinem Argument\\<anzahl> und"
                     + " wird darum von der Wortsuche unten nicht als blankes Wort"
-                    + " gefunden - er IST genannt.",
-            "mitglied", "Nur fuer den MANAGER an der Konsole [08.12.2026, Teil 8 M1],"
-                    + " wie freischaltung: Er setzt Mitgliedsrechte nach dem Shop-Takt.",
-            "vorgaben", "Erst gebraucht, wenn ein Update eine Vorgabe aendert [10.12.2026,"
+                    + " gefunden - er IST genannt."),
+            Map.entry("mitglied", "Nur fuer den MANAGER an der Konsole [08.12.2026, Teil 8 M1],"
+                    + " wie freischaltung: Er setzt Mitgliedsrechte nach dem Shop-Takt."),
+            Map.entry("vorgaben", "Erst gebraucht, wenn ein Update eine Vorgabe aendert [10.12.2026,"
                     + " F28]: Dann nennt ihn die letzte Zeile unter \"Vorgabe geaendert\""
-                    + " bei jedem Start und neuladen - dort, wo er gebraucht wird.",
-            "boden", "Erst gebraucht, wenn ein Zurueckbau abbricht [11.12.2026, F37]: Dann"
+                    + " bei jedem Start und neuladen - dort, wo er gebraucht wird."),
+            Map.entry("boden", "Erst gebraucht, wenn ein Zurueckbau abbricht [11.12.2026, F37]: Dann"
                     + " nennt ihn die Klage des Bodenlaufs im Protokoll - dort, wo er"
-                    + " gebraucht wird.",
-            "spawner", "Rueckfall fuer das Team [13.12.2026, R49 Bahn D]: setzt einen"
+                    + " gebraucht wird."),
+            Map.entry("spawner", "Rueckfall fuer das Team [13.12.2026, R49 Bahn D]: setzt einen"
                     + " Server-Spawner in einem Farmgebiet. Ein Menue am Ort folgt; bis"
                     + " dahin nennt ihn die Beschreibung von farmschutz.farmgebiete in der"
-                    + " config.yml - dort, wo das Team die Gebiete anlegt.",
-            "werkzeug", "Eigenes Team-Recht, nicht verwalten [08.12.2026, F5]: der Weg nach"
+                    + " config.yml - dort, wo das Team die Gebiete anlegt."),
+            Map.entry("werkzeug", "Eigenes Team-Recht, nicht verwalten [08.12.2026, F5]: der Weg nach"
                     + " einem ungewissen Werkzeugkauf. Die Protokollzeile des Schmieds nennt"
                     + " ihn dort, wo er gebraucht wird; die Verwaltungszeile liest, wer ihn"
-                    + " gar nicht benutzen darf.",
-            "ki-antwort", "Nur fuer den MANAGER an der Konsole [19.12.2026, R56 J56]:"
+                    + " gar nicht benutzen darf."),
+            Map.entry("ki-antwort", "Nur fuer den MANAGER an der Konsole [19.12.2026, R56 J56]:"
                     + " der Rueckweg der Auskunft. Fuer jeden anderen Absender gibt"
                     + " es den Zweig nicht - in einer Zeile, die Menschen lesen,"
-                    + " waere er ein Befehl, der ihnen nie gelingt.",
-            "geschenk", "Nur fuer den MANAGER an der Konsole [24.12.2026]: die Nachricht"
+                    + " waere er ein Befehl, der ihnen nie gelingt."),
+            Map.entry("bugreport", "Nur fuer den MANAGER an der Konsole [27.12.2026]: Stand und Antwort"
+                    + " zu einem Fehlerbericht. Fuer jeden anderen Absender gibt es den Zweig"
+                    + " nicht, wie bei ki-antwort."),
+            Map.entry("geschenk", "Nur fuer den MANAGER an der Konsole [24.12.2026]: die Nachricht"
                     + " an den Empfaenger eines Shop-Kaufs. Fuer jeden anderen Absender"
-                    + " gibt es den Zweig nicht, wie bei ki-antwort.",
-            "freischaltung","Nur fuer den MANAGER an der Konsole [Plan 12b.7]:"
+                    + " gibt es den Zweig nicht, wie bei ki-antwort."),
+            Map.entry("freischaltung", "Nur fuer den MANAGER an der Konsole [Plan 12b.7]:"
                     + " Er sendet ihn nach der bestaetigten Zahlung, und im Spiel"
                     + " sagt der Zweig jedem ab. Die Verwaltungszeile liest ein"
                     + " Mensch im Spiel - dort waere er eine Einladung zu einem"
-                    + " Befehl, der ihm nie gelingt.");
+                    + " Befehl, der ihm nie gelingt."));
 
     @Test
     @DisplayName("Jeder Zweig von /freimarken steht in einer Uebersichtszeile")

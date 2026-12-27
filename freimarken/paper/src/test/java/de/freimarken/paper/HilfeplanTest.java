@@ -232,6 +232,7 @@ class HilfeplanTest {
                         // siehe die Begruendung am Eintrag selbst: Die Zeile soll
                         // auch dann stehen, wenn ein Betreiber das Recht umhaengt.
                         Map.entry("melden", Hilfeplan.JEDER),
+                        Map.entry("bugreport", Hilfeplan.JEDER),
                         Map.entry("meldung", MeldungBefehle.RECHT),
                         // Schritt 16a Teil B: /strafe traegt das Recht fuer die
                         // SPERRE - das schwerste der drei Artrechte. Ein Eintrag
@@ -324,7 +325,7 @@ class HilfeplanTest {
         // Vorfall sieht, soll den Befehl in seiner Liste finden, ohne jemanden zu
         // fragen. Die Ueberschrift sagt "drei" und ist damit ueberholt; was die Probe
         // haelt, ist der Vergleich hier.
-        assertEquals(new TreeSet<>(List.of("bannliste", "freimarken", "handel", "mark", "melden",
+        assertEquals(new TreeSet<>(List.of("bannliste", "bugreport", "freimarken", "handel", "mark", "melden",
                 "parzelle")), ohneRecht);
     }
 }

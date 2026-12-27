@@ -165,7 +165,8 @@ def _planer_lauf() -> None:
 
 def planer_takt() -> None:
     """Was der Planer ruft. Das Netz in tests/conftest.py ersetzt GENAU diesen Namen."""
-    from app.services import entbannung_service, impressum_service
+    from app.services import entbannung_service, fehlerbericht_service, impressum_service
+    from app.services import freimarken_db_service as fdb
 
     takt()
     impressum_service.uebernimm()
@@ -175,6 +176,12 @@ def planer_takt() -> None:
         pass  # Spielerseite nicht eingerichtet oder nicht erreichbar - naechster Takt
     except Exception:  # noqa: BLE001 - der Planer darf nie sterben
         logging.getLogger(__name__).exception("Entbannung: verwaiste Antworten nicht geräumt")
+    try:
+        fehlerbericht_service.takt()
+    except fdb.FreimarkenDbFehler:
+        pass  # Spieldatenbank nicht erreichbar oder Plugin noch ohne die Tabelle - naechster Takt
+    except Exception:  # noqa: BLE001 - der Planer darf nie sterben
+        logging.getLogger(__name__).exception("Fehlerberichte: Antworten nicht zugestellt")
 
 
 # ------------------------------------------------------------------- Takt
