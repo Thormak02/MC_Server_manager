@@ -499,6 +499,34 @@ final class Shopbuch {
                 wirtschaft.werte().verdienst().loehne());
     }
 
+    /**
+     * Was ein Ankaufschild des Bundes nach der Preisliste zahlen soll - {@code -1}, wenn die
+     * Liste nichts dazu sagt. Nie mehr als der eigene Verkaufspreis des Schildes, sonst
+     * kaufte man vorn und verkaufte hinten mit Gewinn.
+     */
+    long listenpreis(Warenprobe ware, int menge, long kaufpreis) {
+        if (ware == null) {
+            return -1L;
+        }
+        long liste = wirtschaft.werte().markt().listenpreis(waren.gegenstandsname(ware),
+                menge);
+        if (liste < 1L) {
+            return -1L;
+        }
+        return kaufpreis > 0L ? Math.min(liste, kaufpreis) : liste;
+    }
+
+    /** Stellt den Ankaufpreis eines Bundshops um. Wirft, wenn die Datenbank schweigt. */
+    void stelleAnkauf(Kistenshop shop, long neuerPreis) {
+        if (!shop.demBund()) {
+            throw new IllegalArgumentException("Kein Bundshop: " + shop.schluessel());
+        }
+        ablage.schreibe(new Kistenshop(shop.schildWelt(), shop.schildX(), shop.schildY(),
+                shop.schildZ(), shop.kisteX(), shop.kisteY(), shop.kisteZ(), null,
+                shop.menge(), shop.kaufpreis(), neuerPreis, shop.ware(),
+                shop.freigegeben()));
+    }
+
     /** Der Startbericht des Lohnriegels ueber alle stehenden Schilder. */
     List<String> arbeitsbericht() {
         List<Arbeitsriegel.Benannt> zeilen = new java.util.ArrayList<>();

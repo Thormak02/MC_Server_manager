@@ -1935,6 +1935,10 @@ Soll der Geldweg noch enger werden, ist der Wechseldeckel der Hebel — 5.000 Ma
 ergäben 80 Tage statt 40. Der Kurs selbst bleibt davon unberührt. [empfohlen: bei 10.000
 belassen und beobachten]
 
+> Seit dem 26.12.2026 rechnet der Plan mit 3.000–10.000 Mark je Stunde, also 40–130 Stunden
+> für die Freistadt ([8.2](#82-quellen-und-senken)). Der Geldweg ist damit im Vergleich noch
+> unattraktiver geworden.
+
 > Das Konzept-PDF nennt als Gestaltungsgrundsatz, Mark und Goldmark sollten nicht
 > automatisch ineinander umtauschbar sein. Direkt entschieden wurde dagegen der Tausch in
 > beide Richtungen mit Deckel nach unten — und das gilt (siehe Rangfolge in
@@ -1961,7 +1965,16 @@ Jede CityBuild-Wirtschaft kippt nach einem halben Jahr, wenn die Senken fehlen.
 | Marktgebühr beim Verkauf | 5 % | laufend |
 | Reparatur, Teleport, weitere Heimatpunkte | klein | laufend |
 
-**Kalibrierung** [entschieden 01.11.2026]: Ein **Spieler** verdient 2.000–5.000 Mark je
+**Preise nach Lumia** [entschieden 26.12.2026]: Der Bund kauft einen **Diamanten für 100
+Mark** an, alle anderen Waren nach Sammelzeit (Gold 20, Eisen 10, Kohle 2, Stamm 1,5, Stein
+0,4 …; die Liste steht in `bundesmarkt.grundpreise`). Die großen Preise sind die von Lumia
+und bleiben: Eine Freistadt sind damit wieder 4.000 Diamanten. Die Löhne bleiben ebenfalls,
+der Verkauf kommt dazu. Zusammen sind das geschätzt **3.000–10.000 Mark je Spielstunde**, die
+Freistadt liegt bei 40–130 Stunden. Der Satz „der Markt zahlt nie mehr als die Arbeit" gilt
+nur noch für Waren, die nicht auf der Liste stehen. Der folgende Absatz beschreibt seither
+nur den Lohn.
+
+**Kalibrierung** [entschieden 01.11.2026, Lohn]: Ein **Spieler** verdient 2.000–5.000 Mark je
 Spielstunde — nicht jeder Beruf einzeln. Dann ist die zweite Parzelle nach 5–10 Stunden
 erreichbar, eine Meerinsel nach 15–35, eine Freistadt nach 80–200. Die Freistadt soll ein
 Jahresziel sein, kein Wochenendprojekt.

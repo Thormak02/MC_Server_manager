@@ -45,6 +45,7 @@ class BundeinlesungTest {
     private int abgebaut;
     private RuntimeException raeumerWirft;
     private String regeln = "r1";
+    private int gesichert;
 
     private static final Bundeinlesung.Ort MARKT =
             new Bundeinlesung.Ort("markt", "altfurt", 0, -53, 28, 60);
@@ -75,6 +76,10 @@ class BundeinlesungTest {
                                         "der Startlauf erzeugt nie Gelaende");
                                 geladen.add(werte[0] + "/" + werte[1]);
                                 yield true;
+                            }
+                            case "save" -> {
+                                gesichert++;
+                                yield null;
                             }
                             default -> throw new UnsupportedOperationException(
                                     methode.getName());
@@ -237,17 +242,19 @@ class BundeinlesungTest {
     }
 
     @Test
-    @DisplayName("[26.12.2026] Ein gesenkter Ankaufpreis steht mit Stelle, Ware und Preisen da")
-    void gesenkterPreisStehtDa() throws Exception {
+    @DisplayName("[26.12.2026] Gestellte Ankaufpreise stehen in EINER Zeile mit Ware und Preisen")
+    void gestelltePreiseStehenDa() throws Exception {
         schreibe(Bundeinlesung.BAUSEITE_STAND, "abc123");
         antwort = new Shopwache.Einlesung(1, List.of(), List.of(
-                new Shopwache.Senkung(-31, -54, -25, "diamond", 120L, 24L)));
+                new Shopwache.Preisstellung("diamond", 24L, 100L),
+                new Shopwache.Preisstellung("COAL", 8L, 32L)));
 
         assertTrue(lauf(List.of(MARKT), List.of()));
 
-        assertEquals("  Ankaufpreis auf den Arbeitslohn gesenkt bei -31/-54/-25: diamond 120"
-                + " -> 24.", texte(Level.INFO).get(1));
+        assertEquals("  Ankaufpreise gestellt (2): diamond 24 -> 100, COAL 8 -> 32.",
+                texte(Level.INFO).get(1));
         assertEquals(List.of(), texte(Level.WARNING));
+        assertEquals(1, gesichert, "sonst zeigte das Schild nach einem Absturz den alten Preis");
     }
 
     @Test

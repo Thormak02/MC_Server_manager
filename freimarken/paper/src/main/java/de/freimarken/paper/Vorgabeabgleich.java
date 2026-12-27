@@ -94,7 +94,7 @@ final class Vorgabeabgleich {
             Jagdliste.PFAD,
             "lotterie", Lotteriewerte.PFAD_GEWINNE,
             // B40: die Herkunftstafel nennt Marktliste als Ganzes, wenn sie fehlt.
-            "bundesmarkt.herkunft",
+            "bundesmarkt.herkunft", "bundesmarkt.grundpreise",
             Mitgliedschaftsliste.PFAD, Mitgliedschaftsliste.PFAD_STUFEN,
             Muenzwerte.PFAD_KATALOG,
             Rangwerte.PFAD_LEITER,
@@ -330,6 +330,8 @@ final class Vorgabeabgleich {
             "lotterie.gewinne", "wolken.erze.tabelle", "wolken.aufgaben.liste",
             // B40: die Herkunftstafel des Lohnriegels - je Gegenstand eine Zeile.
             "bundesmarkt.herkunft",
+            // Die Preisliste - ein gestrichener Gegenstand ist kein Fehler.
+            "bundesmarkt.grundpreise",
             "laeden.einheiten", "schmied.verzierung.muster", "spezialwerkzeuge.arten",
             "bankfach.groessen", "berufsstufen.faehigkeiten", "berufsstufen.werte", "welten",
             "berufsstufen.stufen",

@@ -71,6 +71,10 @@ weltartwechsel:
 #               Steht er schon in der Liste, wird nur vermerkt. Fehlt die Rolle oder ist die
 #               Liste keine Blockliste (Flow [..], leer, kein Eintrag): EINE Meldung, vermerkt,
 #               nichts geschrieben. Textweise, Einrueckung und Kommentare bleiben.
+#   statt:      zu wert/aus-vorgabe [27.12.2026]: der Wert wird ERSETZT, aber nur, wenn dort
+#               noch genau dieser alte Wert steht. Hat der Betreiber etwas anderes
+#               eingestellt oder fehlt die Zeile (dann gilt die neue Vorgabe), wird nur
+#               vermerkt: pfad[statt <alt>].
 einmalig-nachtragen:
   # Rundgang ist Pflicht fuer Siedler und soll live automatisch gelten [Nutzer 12.12.].
   # Nur mit Stationen (kommen mit der Altfurt-Einspielung) - sonst waere der Siedler
@@ -110,6 +114,25 @@ einmalig-nachtragen:
     aus-vorgabe: true
     im-eintrag: bundesmarkt
     auch-wenn-leer: true
+  # [Nutzer 26.12.2026: Diamant 100 wie bei Lumia] Die Preisliste des Bundes. Fehlt sie,
+  # gilt dieselbe Vorgabe - eingetragen, damit der Betreiber sie sieht und aendert.
+  - pfad: bundesmarkt.grundpreise
+    aus-vorgabe: true
+    im-eintrag: bundesmarkt
+  # [Nutzer 27.12.2026] Folgen des Diamantpreises 100: weniger Erz aus dem Generator der
+  # Wolkeninseln, und ein Ausschlag der Wuenschelrute kostet 200 statt 40 Mark.
+  - pfad: wolken.erze.grund-prozent
+    aus-vorgabe: true
+    statt: 15
+  - pfad: wolken.erze.je-stufe-prozent
+    aus-vorgabe: true
+    statt: 2
+  - pfad: wolken.erze.hoechst-prozent
+    aus-vorgabe: true
+    statt: 40
+  - pfad: spezialwerkzeuge.arten.wuenschelrute.reparatur-je-punkt
+    aus-vorgabe: true
+    statt: 40
   # 43d [Nutzerentscheid 12.12.: Parzellen 24 x 32 statt 64 x 64]: das Raster der
   # Markstadt. welten ist eine Sammlung, der allgemeine Abgleich fuellt den Eintrag nie
   # auf. Erst mit dieser Zeile prueft raster_vor_dem_start die Welt. BEIM UMBENENNEN DER

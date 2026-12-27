@@ -323,7 +323,7 @@ final class Shopwache implements Listener {
             Anleger anleger) {
         int neu = 0;
         List<Absage> absagen = new ArrayList<>();
-        List<Senkung> gesenkt = new ArrayList<>();
+        List<Preisstellung> gestellt = new ArrayList<>();
         for (int chunkX = (x - radius) >> 4; chunkX <= (x + radius) >> 4; chunkX++) {
             for (int chunkZ = (z - radius) >> 4; chunkZ <= (z + radius) >> 4; chunkZ++) {
                 if (!welt.isChunkLoaded(chunkX, chunkZ)) {
@@ -355,8 +355,14 @@ final class Shopwache implements Listener {
                                 + ".");
                         continue;
                     }
+                    String[] soll = anleger == DER_BUND ? nachListe(zeilen) : zeilen;
                     Shopbuch.Anlage anlage = legeAn(anleger, schild, weltVon(schild),
-                            zeilen, vorn::line);
+                            soll, vorn::line);
+                    if (soll != zeilen && anlage.bescheid()
+                            == Shopbuch.Bescheid.ANGELEGT) {
+                        gestellt.add(new Preisstellung(zeilen[3], ankauf(zeilen),
+                                anlage.shop().verkaufpreis()));
+                    }
                     if (anleger == DER_BUND && anlage.gebuehr() > 0L && anlage.bescheid()
                             == Shopbuch.Bescheid.MEHR_ALS_DIE_ARBEIT) {
                         // Der Bund zahlt zu viel - auf SEINEM gelieferten Schild. Statt es
@@ -372,8 +378,7 @@ final class Shopwache implements Listener {
                         anlage = legeAn(anleger, schild, weltVon(schild), niedriger,
                                 vorn::line);
                         if (anlage.bescheid() == Shopbuch.Bescheid.ANGELEGT) {
-                            gesenkt.add(new Senkung(schild.getX(), schild.getY(),
-                                    schild.getZ(), zeilen[3], alt.verkaufpreis(),
+                            gestellt.add(new Preisstellung(zeilen[3], alt.verkaufpreis(),
                                     neuerPreis));
                         }
                     }
@@ -387,20 +392,88 @@ final class Shopwache implements Listener {
                 }
             }
         }
-        return new Einlesung(neu, absagen, gesenkt);
+        return new Einlesung(neu, absagen, gestellt);
+    }
+
+    /**
+     * Dieselben Zeilen mit dem Ankaufpreis der Preisliste - oder genau {@code zeilen},
+     * wenn sie nichts dazu sagt oder der Preis schon stimmt.
+     */
+    private String[] nachListe(String[] zeilen) {
+        Shopschild.Ergebnis lesung = Shopschild.lies(zeilen, buch.bundWort());
+        if (!lesung.gelungen() || lesung.schild().verkaufpreis() <= 0L
+                || lesung.schild().warenangabe() != Shopschild.Warenangabe.NAME) {
+            return zeilen;
+        }
+        Shopschild.Gelesen alt = lesung.schild();
+        long soll = buch.listenpreis(buch.wareAusNamen(alt.material()), alt.menge(),
+                alt.kaufpreis());
+        if (soll < 0L || soll == alt.verkaufpreis()) {
+            return zeilen;
+        }
+        String[] neu = zeilen.clone();
+        neu[2] = Shopschild.preistext(alt.kaufpreis(), soll);
+        return neu;
+    }
+
+    private long ankauf(String[] zeilen) {
+        return Shopschild.lies(zeilen, buch.bundWort()).schild().verkaufpreis();
+    }
+
+    /**
+     * Stellt die laufenden Ankaufstaende des Bundes im Kasten auf die Preisliste um
+     * [Nutzer 26.12.2026] - Datenbank und Schild, nach oben wie nach unten.
+     *
+     * <p>Erst die Datenbank, dann das Schild: Stuerzt der Server ab, bevor der Lauf
+     * gemerkt ist, passt das Schild nicht mehr zu seinem Shop, und der naechste Start liest
+     * es neu ein. Gemerkt wird erst, wenn die Welt gespeichert ist ({@code Bundeinlesung}).
+     *
+     * @throws RuntimeException wenn die Datenbank schweigt - dann merkt der Lauf keinen
+     *         Stand und kommt wieder
+     */
+    List<Preisstellung> stelleBundpreise(World welt, int x, int y, int z, int radius) {
+        List<Preisstellung> gestellt = new ArrayList<>();
+        for (Kistenshop shop : buch.bundshopsIm(welt.key().asString(), x, y, z, radius)) {
+            long soll = shop.kauftWare()
+                    ? buch.listenpreis(shop.ware(), shop.menge(), shop.kaufpreis()) : -1L;
+            if (soll < 0L || soll == shop.verkaufpreis()
+                    || !welt.isChunkLoaded(shop.schildX() >> 4, shop.schildZ() >> 4)
+                    || !(welt.getBlockAt(shop.schildX(), shop.schildY(), shop.schildZ())
+                            .getState(false) instanceof Sign tafel)) {
+                continue;
+            }
+            buch.stelleAnkauf(shop, soll);
+            tafel.getSide(Side.FRONT).line(2, Component.text(
+                    Shopschild.preistext(shop.kaufpreis(), soll)));
+            tafel.update(true, false);
+            gestellt.add(new Preisstellung(shop.ware().name(), shop.verkaufpreis(), soll));
+        }
+        return gestellt;
+    }
+
+    /**
+     * Der ganze Startlauf an einem Ort: erst die laufenden Staende auf die Preisliste
+     * stellen, dann die neuen Schilder lesen.
+     */
+    Einlesung leseStartlauf(World welt, int x, int y, int z, int radius) {
+        List<Preisstellung> gestellt = new ArrayList<>(
+                stelleBundpreise(welt, x, y, z, radius));
+        Einlesung einlesung = liesBundschilderEin(welt, x, y, z, radius);
+        gestellt.addAll(einlesung.gestellt());
+        return new Einlesung(einlesung.neu(), einlesung.absagen(), gestellt);
     }
 
     /** Was {@link #liesBundschilderEin} ergeben hat. */
-    record Einlesung(int neu, List<Absage> absagen, List<Senkung> gesenkt) {
+    record Einlesung(int neu, List<Absage> absagen, List<Preisstellung> gestellt) {
 
-        /** Ohne Senkung - der Normalfall. */
+        /** Ohne geaenderten Preis - der Normalfall. */
         Einlesung(int neu, List<Absage> absagen) {
             this(neu, absagen, List.of());
         }
     }
 
-    /** Ein Bundschild, dessen Ankaufpreis der Startlauf auf den Arbeitslohn gesenkt hat. */
-    record Senkung(int x, int y, int z, String ware, long vorher, long jetzt) {
+    /** Ein Bundschild, dessen Ankaufpreis das Programm gestellt hat (Mark je Schildmenge). */
+    record Preisstellung(String ware, long vorher, long jetzt) {
     }
 
     /**

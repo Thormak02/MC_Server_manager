@@ -164,6 +164,30 @@ def test_zahlenfeld_nimmt_keinen_text():
     assert "keine Zahl" in str(fehler.value)
 
 
+PREISE = "bundesmarkt:\n  tagesdeckel: 0\n  grundpreise:\n    diamond: 100\n    stone: 0.4\n"
+
+
+@pytest.mark.parametrize("ware,eingabe,erwartet", [
+    ("diamond", "99.5", "diamond: 99.5"), ("diamond", "99,50", "diamond: 99.50"),
+    ("diamond", "120", "diamond: 120"), ("stone", "0,45", "stone: 0.45"),
+    ("stone", "1", "stone: 1"),
+])
+def test_preisliste_nimmt_kommazahlen(ware, eingabe, erwartet):
+    """Steht dort gerade eine ganze Zahl, darf trotzdem ein Preis mit Komma hinein."""
+    assert erwartet + "\n" in _speichern(PREISE, **{"bundesmarkt.grundpreise." + ware: eingabe})
+
+
+@pytest.mark.parametrize("eingabe", ["1.000", "0,456", "-3", "1e2", "teuer"])
+def test_preisliste_lehnt_anderes_ab(eingabe):
+    with pytest.raises(ya.YamlAssistentFehler):
+        _speichern(PREISE, **{"bundesmarkt.grundpreise.stone": eingabe})
+
+
+def test_andere_ganze_zahlen_bleiben_ganz():
+    with pytest.raises(ya.YamlAssistentFehler):
+        _speichern(PREISE, **{"bundesmarkt.tagesdeckel": "0,5"})
+
+
 def test_zahlenfeld_darf_nicht_leer_bleiben():
     """Leer waere in YAML null - und ein null bei netty-threads kippt den Serverstart."""
     with pytest.raises(ya.YamlAssistentFehler):

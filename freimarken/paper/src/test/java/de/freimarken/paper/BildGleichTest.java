@@ -1556,8 +1556,7 @@ class BildGleichTest {
                 new Zeile(ShopSatz.SHOP_MEHR_ALS_DIE_ARBEIT, 1L,
                         Einsatz.von("gebuehr", "25 Mark"),
                         "&#d9564dDer Bund zahlt fuer diese Menge hoechstens 25 Mark.\n"
-                                + "&#a5b4bfMehr, als die Arbeit fuer die Gewinnung"
-                                + " einbringt, kauft er nicht an."),
+                                + "&#a5b4bfMehr gibt er fuer diese Ware nicht."),
                 new Zeile(ShopSatz.SHOP_OHNE_LOHN, 1L, Einsatz.keine(),
                         "&#d9564dFuer diese Ware steht kein Lohn zum Vergleichen.\n"
                                 + "&#a5b4bfDer Bund kauft sie nur an, wenn der Betreiber"

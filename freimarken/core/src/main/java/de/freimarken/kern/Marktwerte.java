@@ -50,9 +50,78 @@ import java.util.TreeSet;
  *                    andere ohne Lohn zum Vergleichen weist der Riegel ab - ein blinder
  *                    Riegel darf nicht wie ein offenes Tor wirken. Ab Werk die Waren
  *                    der gelieferten Marktschilder [Nutzer 26.12.2026]
+ * @param grundpreise die Preisliste des Bundes [Nutzer 26.12.2026, nach Lumia: ein Diamant
+ *                    kostet 100]: je Gegenstand, was der Bund fuer EIN Stueck zahlt, in
+ *                    Pfennigen. Sie geht dem Lohnvergleich vor - und die Ankaufschilder
+ *                    am Markt richten sich nach ihr
  */
 public record Marktwerte(long tagesdeckel, int lohnProzent,
-                         Map<String, List<String>> herkunft, Set<String> ohneLohn) {
+                         Map<String, List<String>> herkunft, Set<String> ohneLohn,
+                         Map<String, Long> grundpreise) {
+
+    /** Wo die Preisliste in der Datei steht - dort in Mark, hier in Pfennigen. */
+    public static final String PFAD_GRUNDPREISE = "bundesmarkt.grundpreise";
+
+    /** Hoechstens 100.000 Mark je Stueck - darueber ist es ein Vertipper. */
+    public static final long HOECHSTER_GRUNDPREIS = 10_000_000L;
+
+    /**
+     * Die ausgelieferte Preisliste - dieselbe wie in der config.yml.
+     *
+     * <p>Gerechnet nach SAMMELZEIT und nicht als Vielfaches der alten Preise: Eine Stunde
+     * bringt je nach Ware rund 2.000 bis 4.000 Mark, Diamanten als Spitze rund 6.000. Stein
+     * faellt zu Tausenden - waere er mit dem Diamanten gestiegen, braechte er mehr als
+     * dieser. EIER bleiben beim alten Preis: Huehner legen von allein. SMARAGD BLEIBT BEI 15: Ein Dorfbewohner gibt ihn fuer 32 Stoecke.
+     */
+    public static final Map<String, Long> VORGABE_GRUNDPREISE = ordnePreise(Map.ofEntries(
+            Map.entry("diamond", 10_000L),
+            Map.entry("nautilus_shell", 10_000L),
+            Map.entry("gold_ingot", 2_000L),
+            Map.entry("blaze_rod", 1_500L),
+            Map.entry("emerald", 1_500L),
+            Map.entry("ender_pearl", 1_500L),
+            Map.entry("iron_ingot", 1_000L),
+            Map.entry("amethyst_shard", 500L),
+            Map.entry("cod", 500L),
+            Map.entry("leather", 500L),
+            Map.entry("obsidian", 400L),
+            Map.entry("beef", 300L),
+            Map.entry("chorus_fruit", 300L),
+            Map.entry("copper_ingot", 300L),
+            Map.entry("honeycomb", 300L),
+            Map.entry("quartz", 300L),
+            Map.entry("slime_ball", 300L),
+            Map.entry("coal", 200L),
+            Map.entry("lantern", 200L),
+            Map.entry("birch_log", 150L),
+            Map.entry("bread", 150L),
+            Map.entry("bricks", 150L),
+            Map.entry("dark_oak_log", 150L),
+            Map.entry("ink_sac", 150L),
+            Map.entry("oak_log", 150L),
+            Map.entry("spruce_log", 150L),
+            Map.entry("white_wool", 150L),
+            Map.entry("red_dye", 130L),
+            Map.entry("string", 130L),
+            Map.entry("wheat", 130L),
+            Map.entry("egg", 50L),
+            Map.entry("oak_sapling", 100L),
+            Map.entry("feather", 90L),
+            Map.entry("carrot", 80L),
+            Map.entry("paper", 80L),
+            Map.entry("potato", 80L),
+            Map.entry("terracotta", 60L),
+            Map.entry("white_concrete", 60L),
+            Map.entry("bone_meal", 50L),
+            Map.entry("deepslate", 50L),
+            Map.entry("glass", 50L),
+            Map.entry("sandstone", 50L),
+            Map.entry("andesite", 40L),
+            Map.entry("end_stone", 40L),
+            Map.entry("granite", 40L),
+            Map.entry("stone", 40L),
+            Map.entry("oak_planks", 30L),
+            Map.entry("netherrack", 10L)));
 
     /** Wo die Freigabeliste in der Datei steht. */
     public static final String PFAD_OHNE_LOHN = "bundesmarkt.ankauf-ohne-lohn";
@@ -69,10 +138,10 @@ public record Marktwerte(long tagesdeckel, int lohnProzent,
             "oak_sapling", "obsidian", "paper", "red_dye", "sandstone", "slime_ball",
             "string", "terracotta", "white_concrete", "white_wool");
 
-    /** Ohne Freigabeliste - fuer Leser und Proben, die sie nicht brauchen. */
+    /** Ohne Freigabeliste und OHNE Preisliste - fuer Proben des Lohnvergleichs. */
     public Marktwerte(long tagesdeckel, int lohnProzent,
                       Map<String, List<String>> herkunft) {
-        this(tagesdeckel, lohnProzent, herkunft, VORGABE_OHNE_LOHN);
+        this(tagesdeckel, lohnProzent, herkunft, VORGABE_OHNE_LOHN, Map.of());
     }
 
     /** Wo der Riegel in der Datei steht. */
@@ -116,9 +185,10 @@ public record Marktwerte(long tagesdeckel, int lohnProzent,
             Map.entry("redstone", List.of("redstone_ore", "deepslate_redstone_ore")),
             Map.entry("sweet_berries", List.of("sweet_berry_bush"))));
 
-    /** Nur den Deckel setzen - Riegel und Herkunft ab Werk. */
+    /** Nur den Deckel setzen - Riegel, Herkunft und Preisliste ab Werk. */
     public Marktwerte(long tagesdeckel) {
-        this(tagesdeckel, VORGABE_LOHN_PROZENT, VORGABE_HERKUNFT);
+        this(tagesdeckel, VORGABE_LOHN_PROZENT, VORGABE_HERKUNFT, VORGABE_OHNE_LOHN,
+                VORGABE_GRUNDPREISE);
     }
 
     public static final String PFAD_TAGESDECKEL = "bundesmarkt.tagesdeckel";
@@ -187,6 +257,11 @@ public record Marktwerte(long tagesdeckel, int lohnProzent,
             frei.add(g.trim().toLowerCase(Locale.ROOT));
         }
         ohneLohn = Collections.unmodifiableSet(frei);
+        if (grundpreise == null) {
+            throw new IllegalArgumentException("Ohne Preisliste - eine leere ist erlaubt und"
+                    + " heisst: nur der Lohnvergleich");
+        }
+        grundpreise = ordnePreise(grundpreise);
         if (!brauchbarerDeckel(tagesdeckel)) {
             throw new IllegalArgumentException("Der Markt-Tagesdeckel ist " + tagesdeckel
                     + " und liegt nicht zwischen " + KEIN_DECKEL + " und "
@@ -209,22 +284,38 @@ public record Marktwerte(long tagesdeckel, int lohnProzent,
 
     /** Dieselben Werte mit anderem Deckel - fuer die Proben und den Leser. */
     public Marktwerte mitDeckel(long anderer) {
-        return new Marktwerte(anderer, lohnProzent, herkunft, ohneLohn);
+        return new Marktwerte(anderer, lohnProzent, herkunft, ohneLohn, grundpreise);
     }
 
     /** Dieselben Werte mit anderem Lohnriegel. */
     public Marktwerte mitLohnProzent(int anderer) {
-        return new Marktwerte(tagesdeckel, anderer, herkunft, ohneLohn);
+        return new Marktwerte(tagesdeckel, anderer, herkunft, ohneLohn, grundpreise);
     }
 
     /** Dieselben Werte mit anderer Herkunftstafel. */
     public Marktwerte mitHerkunft(Map<String, List<String>> andere) {
-        return new Marktwerte(tagesdeckel, lohnProzent, andere, ohneLohn);
+        return new Marktwerte(tagesdeckel, lohnProzent, andere, ohneLohn, grundpreise);
     }
 
     /** Dieselben Werte mit anderer Freigabeliste. */
     public Marktwerte mitOhneLohn(Set<String> andere) {
-        return new Marktwerte(tagesdeckel, lohnProzent, herkunft, andere);
+        return new Marktwerte(tagesdeckel, lohnProzent, herkunft, andere, grundpreise);
+    }
+
+    /** Dieselben Werte mit anderer Preisliste (Pfennige je Stueck). */
+    public Marktwerte mitGrundpreisen(Map<String, Long> andere) {
+        return new Marktwerte(tagesdeckel, lohnProzent, herkunft, ohneLohn, andere);
+    }
+
+    /**
+     * Was der Bund fuer diese Menge zahlt, in ganzen Mark und abgerundet - {@code -1}, wenn
+     * der Gegenstand nicht auf der Preisliste steht (auch: eine Ware mit Besonderheit,
+     * {@code null}) oder die Preise frei sind ({@link #lohnGeriegelt} ist aus).
+     */
+    public long listenpreis(String gegenstand, int menge) {
+        Long jeStueck = gegenstand == null || !lohnGeriegelt() ? null
+                : grundpreise.get(gegenstand.trim().toLowerCase(Locale.ROOT));
+        return jeStueck == null ? -1L : Math.multiplyExact((long) menge, jeStueck) / 100L;
     }
 
     /**
@@ -238,18 +329,35 @@ public record Marktwerte(long tagesdeckel, int lohnProzent,
     }
 
     /**
-     * Ein kurzes Kennzeichen der drei Regeln, die ueber ein Ankaufschild entscheiden -
+     * Ein kurzes Kennzeichen der Regeln, die ueber ein Ankaufschild entscheiden -
      * gleicher Inhalt, gleiches Kennzeichen, auch ueber Neustarts. Aendert es sich, koennen
      * abgewiesene Bundschilder jetzt gelten (und werden neu eingelesen).
      */
     public String regelkennung() {
         return Integer.toHexString((lohnProzent + "|" + herkunft + "|"
-                + new java.util.TreeSet<>(ohneLohn)).hashCode());
+                + new java.util.TreeSet<>(ohneLohn) + "|" + grundpreise).hashCode());
     }
 
     /** Ob der Riegel "nie mehr als die Arbeit" greift - die Bedeutung der 0 an EINER Stelle. */
     public boolean lohnGeriegelt() {
         return lohnProzent > KEIN_RIEGEL;
+    }
+
+    /** Kleingeschrieben, sortiert, unveraenderlich - und jeder Preis ueber 0. */
+    private static Map<String, Long> ordnePreise(Map<String, Long> roh) {
+        TreeMap<String, Long> geordnet = new TreeMap<>();
+        for (Map.Entry<String, Long> zeile : roh.entrySet()) {
+            if (zeile.getKey() == null || zeile.getKey().isBlank() || zeile.getValue() == null
+                    || !brauchbarerGrundpreis(zeile.getValue())) {
+                throw new IllegalArgumentException("Keine Zeile der Preisliste: " + zeile);
+            }
+            geordnet.put(zeile.getKey().trim().toLowerCase(Locale.ROOT), zeile.getValue());
+        }
+        return Collections.unmodifiableMap(geordnet);
+    }
+
+    public static boolean brauchbarerGrundpreis(long pfennige) {
+        return pfennige > 0L && pfennige <= HOECHSTER_GRUNDPREIS;
     }
 
     public static boolean brauchbarerDeckel(long mark) {

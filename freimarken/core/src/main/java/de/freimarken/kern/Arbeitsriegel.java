@@ -20,6 +20,11 @@ import java.util.Set;
  * und seine Quellen aus {@link Marktwerte#herkunft} zaehlen; der hoechste Satz gilt,
  * dieselbe freundliche Lesart wie in {@link Lohntafel}.
  *
+ * <p><b>DIE PREISLISTE GEHT VOR [Nutzer 26.12.2026]:</b> Steht der Gegenstand in
+ * {@link Marktwerte#grundpreise}, gilt allein sie, und der Lohn wird nicht gefragt - ein
+ * Diamant bringt 100 Mark, obwohl sein Erz 24 Lohn zahlt. Der Lohnvergleich bleibt fuer
+ * alles, was nicht auf der Liste steht.
+ *
  * <p><b>Was NICHT verglichen werden kann</b>, sagt der Ausgang
  * {@link Ausgang#NICHT_VERGLEICHBAR}: eine Ware mit Besonderheit (Name, Verzauberung) oder
  * ein Gegenstand, fuer dessen Gewinnung kein Lohn steht. <b>Seit dem 12.12.2026 (B40) ist er
@@ -60,7 +65,8 @@ public final class Arbeitsriegel {
      * @param ausgang        wie es steht
      * @param hoechsterPreis was das Schild fuer seine Menge hoechstens zahlen duerfte, in
      *                       ganzen Mark - nur bei ERLAUBT und ZU_TEUER sinnvoll, sonst 0
-     * @param lohnJeStueck   der verglichene Lohn in Pfennigen, sonst 0
+     * @param lohnJeStueck   der verglichene Lohn in Pfennigen, sonst 0 - auch, wenn die
+     *                       Preisliste entschieden hat
      */
     public record Urteil(Ausgang ausgang, long hoechsterPreis, long lohnJeStueck) {
 
@@ -114,6 +120,11 @@ public final class Arbeitsriegel {
         if (menge < 1) {
             throw new IllegalArgumentException("Ein Schild mit " + menge + " Stueck");
         }
+        long liste = markt.listenpreis(gegenstand, menge);
+        if (liste >= 0L) {
+            return new Urteil(verkaufpreis <= liste ? Ausgang.ERLAUBT : Ausgang.ZU_TEUER,
+                    liste, 0L);
+        }
         long lohn = lohnJeStueck(gegenstand, markt, loehne);
         if (lohn == 0L) {
             return new Urteil(markt.ohneLohnFreigegeben(gegenstand) ? Ausgang.FREIGEGEBEN
@@ -150,10 +161,17 @@ public final class Arbeitsriegel {
                 case ERLAUBT -> verglichen++;
                 case ZU_TEUER -> {
                     verglichen++;
-                    verstoesse.add(zeile.name() + " zahlt mehr als die Arbeit: hoechstens "
-                            + zeile.urteil().hoechsterPreis() + " Mark fuer diese Menge ("
-                            + zeile.urteil().lohnJeStueck() + " Pfennige Lohn je Stueck, "
-                            + markt.lohnProzent() + " Prozent)");
+                    verstoesse.add(zeile.name() + (zeile.urteil().lohnJeStueck() == 0L
+                            ? " zahlt mehr als die Preisliste: hoechstens "
+                                    + zeile.urteil().hoechsterPreis()
+                                    + " Mark fuer diese Menge ("
+                                    + Marktwerte.PFAD_GRUNDPREISE + ")"
+                            : " zahlt mehr als die Arbeit: hoechstens "
+                                    + zeile.urteil().hoechsterPreis()
+                                    + " Mark fuer diese Menge ("
+                                    + zeile.urteil().lohnJeStueck()
+                                    + " Pfennige Lohn je Stueck, " + markt.lohnProzent()
+                                    + " Prozent)"));
                 }
                 case NICHT_VERGLEICHBAR -> {
                     // Einzeln genannt [B40]: eine Zahl allein sagt nicht, WELCHES Schild

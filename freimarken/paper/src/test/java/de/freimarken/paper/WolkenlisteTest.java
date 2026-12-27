@@ -428,8 +428,8 @@ class WolkenlisteTest {
         // tippt, soll beim Start lesen, dass der Deckel schon bei Stufe 2 erreicht ist -
         // und nicht erst merken, dass seine Herausforderungen ab der dritten nichts mehr
         // bringen.
-        assertEquals("Kobbelsteingenerator: 15 Prozent Erz bei Stufe 0, je Stufe 2 mehr"
-                        + " bis 40 Prozent ab Stufe 13; 9 Erze, davon 2 von Anfang an.",
+        assertEquals("Kobbelsteingenerator: 10 Prozent Erz bei Stufe 0, je Stufe 1 mehr"
+                        + " bis 20 Prozent ab Stufe 10; 9 Erze, davon 2 von Anfang an.",
                 Wolkenliste.erzprobe(Erzwerte.VORGABE));
         assertEquals("Kobbelsteingenerator: 20 Prozent Erz bei Stufe 0, je Stufe 20 mehr"
                         + " bis 40 Prozent ab Stufe 1; 9 Erze, davon 2 von Anfang an.",
@@ -437,8 +437,8 @@ class WolkenlisteTest {
         assertEquals("Kobbelsteingenerator: 15 Prozent Erz bei Stufe 0, keine Steigerung"
                         + " je Stufe; 9 Erze, davon 2 von Anfang an.",
                 Wolkenliste.erzprobe(Erzwerte.VORGABE.mitProzent(15, 0, 40)));
-        assertEquals("Kobbelsteingenerator: 15 Prozent Erz bei Stufe 0, je Stufe 2 mehr"
-                        + " bis 40 Prozent ab Stufe 13; 9 Erze, davon 2 von Anfang an;"
+        assertEquals("Kobbelsteingenerator: 10 Prozent Erz bei Stufe 0, je Stufe 1 mehr"
+                        + " bis 20 Prozent ab Stufe 10; 9 Erze, davon 2 von Anfang an;"
                         + " OHNE Blockmarke, der Abbau zahlt Lohn.",
                 Wolkenliste.erzprobe(Erzwerte.VORGABE.mitMarken(false)));
         assertEquals("Kobbelsteingenerator: nur Kobbelstein - wolken.erze.an ist aus.",

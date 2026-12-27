@@ -148,6 +148,46 @@ class MarktlisteTest {
     }
 
     @Test
+    @DisplayName("[26.12.2026] Preisliste: Mark mit zwei Stellen; kaputte Zeilen kosten nur sich selbst")
+    void preislisteWirdGelesen() {
+        var ergebnis = lies("""
+                bundesmarkt:
+                  grundpreise:
+                    "minecraft:diamond": 100
+                    stone: 0.4
+                    coal: 2.05
+                    wheat: 1.234
+                    beef: 0
+                    egg: -3
+                    cod: teuer
+                    leather: true
+                    iron_ingot: 100001
+                    diamand: 100
+                """);
+        assertEquals(java.util.Map.of("diamond", 10_000L, "stone", 40L, "coal", 205L),
+                ergebnis.werte().grundpreise());
+        for (String kaputt : java.util.List.of("wheat", "beef", "egg", "cod", "leather",
+                "iron_ingot", "diamand")) {
+            assertTrue(klagtUeber(ergebnis, "bundesmarkt.grundpreise." + kaputt), kaputt);
+        }
+        assertEquals(7, ergebnis.klagen().size(), ergebnis.klagen().toString());
+    }
+
+    @Test
+    @DisplayName("[26.12.2026] Preisliste: fehlend gilt die Vorgabe, die ausgelieferte Datei traegt dieselbe")
+    void preislisteAbWerk() throws Exception {
+        assertEquals(de.freimarken.kern.Marktwerte.VORGABE_GRUNDPREISE,
+                lies(VOLLSTAENDIG).werte().grundpreise());
+        try (var rein = getClass().getResourceAsStream("/config.yml")) {
+            var jar = Marktliste.ausKonfiguration(YamlConfiguration.loadConfiguration(
+                    new java.io.InputStreamReader(rein,
+                            java.nio.charset.StandardCharsets.UTF_8)));
+            assertEquals(java.util.List.of(), jar.klagen());
+            assertEquals(de.freimarken.kern.Marktwerte.VORGABE, jar.werte());
+        }
+    }
+
+    @Test
     @DisplayName("Kein Abschnitt heisst: die Vorgaben, und keine Klage")
     void ohneAbschnitt() {
         assertEquals(Marktwerte.VORGABE, Marktliste.ausKonfiguration(null).werte());

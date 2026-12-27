@@ -27,7 +27,9 @@ import org.bukkit.configuration.ConfigurationSection;
  * <p><b>Neue Regeln lesen auch neu ein [26.12.2026].</b> Zum Abdruck gehoert das Kennzeichen
  * der Bundesmarkt-Regeln ({@code Marktwerte.regelkennung}): Gibt der Betreiber eine Ware
  * frei, werden die bis dahin abgewiesenen Schilder beim naechsten Start zu Staenden - ohne
- * dass jemand am Markt den Befehl tippt.
+ * dass jemand am Markt den Befehl tippt. Dasselbe gilt fuer die Preisliste
+ * ({@code bundesmarkt.grundpreise}): Die Staende richten sich danach, auch gleich nach
+ * {@code /freimarken neuladen}.
  *
  * <p><b>Der Stand wird nur nach einem VOLLSTAENDIGEN Lauf gemerkt.</b> Fehlt eine Welt,
  * ist ein Ort fehlerhaft, stoert die Datenbank oder gibt es gar keine Orte, bleibt er
@@ -236,8 +238,9 @@ final class Bundeinlesung {
         String wo = "(" + ort.welt() + " " + ort.x() + " " + ort.y() + " " + ort.z() + " "
                 + ort.radius() + ")";
         Shopwache.Einlesung einlesung;
+        World welt;
         try {
-            World welt = welten.von(ort.welt());
+            welt = welten.von(ort.welt());
             if (welt == null) {
                 protokoll.warning("Bundschilder: Welt " + ort.welt() + " ist nicht geladen -"
                         + " Ort " + ort.name() + " nicht eingelesen " + wo + ".");
@@ -267,10 +270,17 @@ final class Bundeinlesung {
         } else {
             protokoll.warning(zeile);
         }
-        for (Shopwache.Senkung s : einlesung.gesenkt()) {
-            protokoll.info("  Ankaufpreis auf den Arbeitslohn gesenkt bei " + s.x() + "/" + s.y()
-                    + "/" + s.z() + ": " + s.ware() + " " + s.vorher() + " -> " + s.jetzt()
-                    + ".");
+        if (!einlesung.gestellt().isEmpty()) {
+            // Die Datenbank kennt den neuen Preis schon. Stuerzte der Server ab, bevor die
+            // Welt gespeichert ist, staende auf dem Schild fuer immer der alte - der Stand
+            // waere gemerkt und kein Lauf kaeme wieder. Selten (nur bei neuen Preisen).
+            welt.save();
+            List<String> teile = new ArrayList<>();
+            for (Shopwache.Preisstellung s : einlesung.gestellt()) {
+                teile.add(s.ware() + " " + s.vorher() + " -> " + s.jetzt());
+            }
+            protokoll.info("  Ankaufpreise gestellt (" + teile.size() + "): "
+                    + String.join(", ", teile) + ".");
         }
         boolean gestoert = false;
         List<Shopwache.Absage> absagen = einlesung.absagen();

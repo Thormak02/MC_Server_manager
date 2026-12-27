@@ -53,6 +53,45 @@ class ArbeitsriegelTest {
     }
 
     @Test
+    @DisplayName("[26.12.2026] Die Preisliste geht dem Lohn vor - hoeher wie niedriger")
+    void preislisteGehtVor() {
+        Marktwerte liste = MARKT.mitGrundpreisen(Map.of("raw_iron", 1_000L, "stone", 10L,
+                "leather", 500L));
+        // 10 Mark je Stueck statt 2,90 Lohn.
+        Arbeitsriegel.Urteil eisen = Arbeitsriegel.pruefe(true, "raw_iron", 10, 100L, liste,
+                LOEHNE);
+        assertEquals(new Arbeitsriegel.Urteil(Arbeitsriegel.Ausgang.ERLAUBT, 100L, 0L), eisen);
+        assertEquals(Arbeitsriegel.Ausgang.ZU_TEUER, Arbeitsriegel.pruefe(true, "raw_iron", 10,
+                101L, liste, LOEHNE).ausgang());
+        // Und niedriger als der Lohn: 6,40 abgerundet auf 6, obwohl der Lohn 25 erlaubte.
+        assertEquals(6L, Arbeitsriegel.pruefe(true, "stone", 64, 7L, liste, LOEHNE)
+                .hoechsterPreis());
+        // Ohne Lohn und ohne Freigabe: Die Liste genuegt.
+        assertEquals(Arbeitsriegel.Ausgang.ERLAUBT, Arbeitsriegel.pruefe(true, "leather", 16,
+                80L, liste, LOEHNE).ausgang());
+        // Riegel aus: Dann ist auch die Liste aus, das Schild sagt den Preis.
+        assertEquals(-1L, liste.mitLohnProzent(0).listenpreis("raw_iron", 10));
+        assertEquals(-1L, liste.listenpreis(null, 1), "eine Ware mit Besonderheit");
+        List<String> bericht = Arbeitsriegel.bericht(List.of(new Arbeitsriegel.Benannt(
+                "Schild", Arbeitsriegel.pruefe(true, "raw_iron", 10, 101L, liste, LOEHNE))),
+                liste);
+        assertTrue(bericht.get(1).contains("mehr als die Preisliste: hoechstens 100"),
+                bericht.toString());
+    }
+
+    @Test
+    @DisplayName("[26.12.2026] Diamant 100 und Smaragd 15 ab Werk; jede Aenderung aendert die Kennung")
+    void preislisteAbWerk() {
+        assertEquals(100L, Marktwerte.VORGABE.listenpreis("Diamond", 1));
+        assertEquals(15L, Marktwerte.VORGABE.listenpreis("emerald", 1),
+                "ein Dorfbewohner gibt ihn fuer 32 Stoecke");
+        assertEquals(48, Marktwerte.VORGABE_GRUNDPREISE.size());
+        assertEquals(Marktwerte.VORGABE.regelkennung(), new Marktwerte(0L).regelkennung());
+        assertFalse(Marktwerte.VORGABE.regelkennung().equals(Marktwerte.VORGABE
+                .mitGrundpreisen(Map.of("diamond", 10_000L)).regelkennung()));
+    }
+
+    @Test
     @DisplayName("40b-5 Prozentsatz wirkt; 0 schaltet den Riegel ab")
     void prozentUndAus() {
         Marktwerte halb = MARKT.mitLohnProzent(50);
@@ -109,7 +148,7 @@ class ArbeitsriegelTest {
                 Marktwerte.VORGABE.herkunft().get("sweet_berries"));
         // "64 carrot S 5000" aus dem Befund: 64 mal 30 Pfennige sind 19 Mark.
         Arbeitsriegel.Urteil wucher = Arbeitsriegel.pruefe(true, "carrot", 64, 5_000L,
-                Marktwerte.VORGABE, bauer);
+                Marktwerte.VORGABE.mitGrundpreisen(Map.of()), bauer);
         assertEquals(Arbeitsriegel.Ausgang.ZU_TEUER, wucher.ausgang());
         assertEquals(19L, wucher.hoechsterPreis());
     }

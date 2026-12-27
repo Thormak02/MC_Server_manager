@@ -71,7 +71,7 @@ class PflanzenwacheE49Test {
                 Material.SWEET_BERRY_BUSH, Material.CHORUS_PLANT, Material.CHORUS_FLOWER,
                 Material.KELP, Material.KELP_PLANT, Material.CAVE_VINES,
                 Material.TWISTING_VINES, Material.WEEPING_VINES, Material.BROWN_MUSHROOM,
-                Material.RED_MUSHROOM, Material.SEA_PICKLE)) {
+                Material.RED_MUSHROOM, Material.SEA_PICKLE, Material.AMETHYST_CLUSTER)) {
             assertTrue(s.arten().contains(m), m.name());
         }
         // Gras, Farn, Blumen, Ackerland und Stein-Generatoren sind NIE betroffen.
@@ -84,6 +84,33 @@ class PflanzenwacheE49Test {
         assertEquals(Set.of(Material.SHEARS, Material.GLASS_BOTTLE), s.stock());
         assertTrue(s.bauBloecke().containsAll(Set.of(Material.PISTON, Material.STICKY_PISTON,
                 Material.OBSERVER, Material.DISPENSER)));
+    }
+
+    @Test
+    @DisplayName("[27.12.2026] Fehlt der Abschnitt in der Datei, schuetzt die Vorgabe des Jars - nicht nichts")
+    void fehlenderAbschnittNimmtVorgabe() throws Exception {
+        org.bukkit.configuration.file.YamlConfiguration jar;
+        try (var rein = getClass().getResourceAsStream("/config.yml")) {
+            jar = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+                    new java.io.InputStreamReader(rein,
+                            java.nio.charset.StandardCharsets.UTF_8));
+        }
+        var alt = new org.bukkit.configuration.file.YamlConfiguration();
+        alt.setDefaults(jar);
+        Pflanzenwerte voll = Pflanzenwerte.lies(ausgeliefert()).werte();
+        assertEquals(voll, Pflanzenwerte.lies(FreimarkenPlugin.pflanzenAbschnitt(alt)).werte());
+
+        // Ein einzelner Schluessel der Datei gilt, der Rest kommt weiter aus dem Jar.
+        alt.set("farmschutz.pflanzen.bauhinweis-minuten", 7);
+        Pflanzenwerte gemischt = Pflanzenwerte.lies(FreimarkenPlugin.pflanzenAbschnitt(alt))
+                .werte();
+        assertEquals(voll.arten(), gemischt.arten());
+        assertEquals(7, gemischt.bauhinweisMinuten());
+
+        // Und die bewusste leere Liste heisst weiter: nichts geschuetzt.
+        alt.set("farmschutz.pflanzen.arten", List.of());
+        assertEquals(Set.of(), Pflanzenwerte.lies(FreimarkenPlugin.pflanzenAbschnitt(alt))
+                .werte().arten());
     }
 
     @Test

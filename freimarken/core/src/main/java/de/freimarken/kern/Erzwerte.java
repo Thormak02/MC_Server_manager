@@ -112,10 +112,10 @@ public record Erzwerte(boolean an, int grundProzent, int jeStufeProzent,
     public static final int HOECHSTE_STUFE = 100;
 
     /** Ab Werk kommt bei Stufe 0 jeder siebte Kobbelstein als Erz. */
-    public static final int VORGABE_GRUND = 15;
+    public static final int VORGABE_GRUND = 10;
 
     /** Und jede Stufe legt zwei Prozentpunkte darauf. */
-    public static final int VORGABE_JE_STUFE = 2;
+    public static final int VORGABE_JE_STUFE = 1;
 
     /**
      * Der Deckel - vierzig Prozent.
@@ -124,7 +124,7 @@ public record Erzwerte(boolean an, int grundProzent, int jeStufeProzent,
      * der Deckel ist der Grund, warum der Zuschlag je Stufe klein sein darf: Er greift
      * ab Stufe 13, und bis dahin ist der Fortschritt zu spueren.
      */
-    public static final int VORGABE_HOECHST = 40;
+    public static final int VORGABE_HOECHST = 20;
 
     /**
      * Die ausgelieferte Erztabelle - neun Zeilen, und die Reihenfolge der Stufen IST der

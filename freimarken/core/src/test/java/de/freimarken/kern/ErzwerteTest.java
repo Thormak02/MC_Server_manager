@@ -163,7 +163,9 @@ class ErzwerteTest {
         assertEquals(1, Erzwerte.VORGABE_TABELLE.get("iron_ore").abStufe(),
                 "Eisen ab Stufe 1 - der Lohn der ersten Aufgabe");
         assertTrue(Erzwerte.VORGABE.greift());
-        assertEquals(15, Erzwerte.VORGABE.prozentFuer(0));
+        assertEquals(10, Erzwerte.VORGABE.prozentFuer(0));
+        assertEquals(20, Erzwerte.VORGABE.prozentFuer(10), "alle zehn Aufgaben [27.12.2026]");
+        assertEquals(20, Erzwerte.VORGABE.prozentFuer(50));
 
         for (var zeile : Erzwerte.VORGABE_TABELLE.entrySet()) {
             assertFalse(Erzwerte.istAusgang(zeile.getKey()),

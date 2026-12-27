@@ -69,7 +69,10 @@ seiten:
       (Ansage an alle nach einer Trauung, ab Werk an) und pfarrer-bloecke (so nah am
       Pfarrer, Figur mit menue trauung, bestätigt man die Trauung; 0 bis 64, ab Werk
       8, 0 = überall). Die Scheidungsgebühr ist erst beim Vollzug fällig;
-      Steuerschuld sperrt Trauung und Vollzug der Scheidung.
+      Steuerschuld sperrt Trauung und Vollzug der Scheidung. bundesmarkt.grundpreise ist die
+      Preisliste des Bundes: was er für ein Stück zahlt, in Mark (auch 0,4). Nach
+      dem Neuladen stellen sich die Schilder am Markt in Altfurt selbst um. Smaragd und
+      Eier niedrig lassen: Dorfbewohner geben Smaragde für Stöcke her, Hühner legen von allein.
     bloecke:
       - wirtschaft
       - parzellen

@@ -723,8 +723,8 @@ def _einmal_pfade(liste: list[dict[str, Any]]) -> set[str]:
     """Die Pfade selbst und jede Ebene zwischen Eintrag (``im-eintrag``) und Pfad."""
     aus: set[str] = set()
     for eintrag in liste:
-        if eintrag.get("dazu") is not None:
-            continue  # Listeneintrag [Merge 45]: der Abgleich fuellt keine Listen auf
+        if eintrag.get("dazu") is not None or "statt" in eintrag:
+            continue  # Listeneintrag [Merge 45] oder Ersetzen: der Abgleich bleibt zustaendig
         pfad = str(eintrag["pfad"]).split(".")
         anker = len(str(eintrag.get("im-eintrag") or "").split(".")) \
             if eintrag.get("im-eintrag") else 0
@@ -751,6 +751,8 @@ def _vermerk(eintrag: dict[str, Any]) -> str:
     """Der Vermerkschluessel: der Pfad, bei einem Listeneintrag (``dazu``) ``pfad[wert]``."""
     if eintrag.get("dazu") is not None:
         return str(eintrag["pfad"]) + "[" + str(eintrag["dazu"]) + "]"
+    if "statt" in eintrag:
+        return str(eintrag["pfad"]) + "[statt:" + str(eintrag["statt"]) + "]"
     return str(eintrag["pfad"])
 
 
@@ -793,6 +795,9 @@ def nachtrage_einmalig(live: str, liste: list[dict[str, Any]], erledigt: set[str
     Vermerk: Der naechste Start versucht es wieder. Fehlt der Eintrag (``im-eintrag``) oder
     ist der Ort kein Block, kommt EINE Meldung, und es wird vermerkt (von Hand).
 
+    ``statt`` [27.12.2026]: eine Zahl wird ersetzt, wenn dort noch die alte Vorgabe steht -
+    sonst nur vermerkt (``pfad[statt:alt]``).
+
     ``dazu`` [Merge 45]: ein Wert wird einer Blockliste angehaengt - einmal je (pfad, wert),
     vermerkt als ``pfad[wert]``. Steht er schon in der Liste, wird nur vermerkt; fehlt die
     Rolle oder ist die Liste keine Blockliste, kommt EINE Meldung (vermerkt, nichts
@@ -822,6 +827,22 @@ def nachtrage_einmalig(live: str, liste: list[dict[str, Any]], erledigt: set[str
                 erwartet = daten
                 _hole(erwartet, pfad).append(eintrag["dazu"])
                 if yaml.safe_load(kandidat) != erwartet:
+                    raise ValueError("Die config.yml hätte danach einen anderen Inhalt")
+                neu = kandidat
+                dazu.append(name)
+            vermerkt.append(name)
+            continue
+        if "statt" in eintrag:
+            if eintrag["wert"] == eintrag["statt"]:
+                continue  # Ein altes Jar liefert selbst noch den alten Wert: nicht vermerken.
+            daten = yaml.safe_load(neu) or {}
+            alt = _hole(daten, pfad)
+            if type(alt) is type(eintrag["statt"]) and alt == eintrag["statt"]:
+                knoten = _knoten(yaml.compose(neu), pfad)
+                kandidat = (neu[:knoten.start_mark.index] + str(eintrag["wert"])
+                            + neu[knoten.end_mark.index:])
+                _setze_neu(daten, pfad, eintrag["wert"])
+                if yaml.safe_load(kandidat) != daten:
                     raise ValueError("Die config.yml hätte danach einen anderen Inhalt")
                 neu = kandidat
                 dazu.append(name)

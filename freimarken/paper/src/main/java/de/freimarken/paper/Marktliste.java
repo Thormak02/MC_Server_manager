@@ -30,7 +30,8 @@ final class Marktliste {
     /** Alle Schluessel, die diese Klasse liest - fuer die Meldung ueber fehlende Zeilen. */
     private static final List<String> SCHLUESSEL = List.of(
             Marktwerte.PFAD_TAGESDECKEL, Marktwerte.PFAD_LOHN_PROZENT,
-            Marktwerte.PFAD_HERKUNFT, Marktwerte.PFAD_OHNE_LOHN);
+            Marktwerte.PFAD_HERKUNFT, Marktwerte.PFAD_OHNE_LOHN,
+            Marktwerte.PFAD_GRUNDPREISE);
 
     /**
      * Der Abschnitt, den es nicht mehr gibt - und ueber den geklagt wird.
@@ -69,7 +70,7 @@ final class Marktliste {
         nenneAlteTafel(wurzel, klagen);
         return new Ergebnis(new Marktwerte(deckel(wurzel, klagen, bericht),
                 lohnProzent(wurzel, klagen), herkunft(wurzel, klagen),
-                ohneLohn(wurzel, klagen)), klagen, bericht);
+                ohneLohn(wurzel, klagen), grundpreise(wurzel, klagen)), klagen, bericht);
     }
 
     /**
@@ -122,6 +123,62 @@ final class Marktliste {
             frei.add(wort);
         }
         return frei;
+    }
+
+    /**
+     * Die Preisliste [Nutzer 26.12.2026]: je Gegenstand der Preis EINES Stuecks in Mark,
+     * hoechstens zwei Nachkommastellen. Fehlt sie, gilt die Vorgabe. Eine kaputte Zeile
+     * kostet NUR SICH SELBST - ihr Gegenstand steht dann auf keiner Liste.
+     */
+    private static Map<String, Long> grundpreise(ConfigurationSection wurzel,
+            List<String> klagen) {
+        if (!wurzel.contains(Marktwerte.PFAD_GRUNDPREISE, true)) {
+            return Marktwerte.VORGABE_GRUNDPREISE;
+        }
+        ConfigurationSection tafel = wurzel.getConfigurationSection(
+                Marktwerte.PFAD_GRUNDPREISE);
+        Map<String, Long> gelesen = new LinkedHashMap<>();
+        if (tafel == null) {
+            klagen.add(Marktwerte.PFAD_GRUNDPREISE + " ist keine Tafel - erwartet wird je"
+                    + " Gegenstand ein Preis in Mark (diamond: 100). Es gilt eine leere"
+                    + " Liste.");
+            return gelesen;
+        }
+        for (String gegenstand : tafel.getKeys(false)) {
+            String pfad = Marktwerte.PFAD_GRUNDPREISE + "." + gegenstand;
+            org.bukkit.Material material = org.bukkit.Material.matchMaterial(gegenstand);
+            if (material == null) {
+                klagen.add(pfad + ": Den Gegenstand gibt es nicht - diese Zeile faellt weg,"
+                        + " die uebrigen gelten.");
+                continue;
+            }
+            long pfennige = pfennige(tafel.get(gegenstand));
+            if (!Marktwerte.brauchbarerGrundpreis(pfennige)) {
+                klagen.add(pfad + " ist " + Wirtschaftsliste.wieGetippt(tafel.get(gegenstand))
+                        + " - verworfen. Erlaubt ist 0.01 bis "
+                        + Marktwerte.HOECHSTER_GRUNDPREIS / 100L + " Mark je Stueck mit"
+                        + " hoechstens zwei Stellen nach dem Punkt. Was der Bund nicht"
+                        + " mehr nach Liste ankaufen soll, hat hier keine Zeile.");
+                continue;
+            }
+            // Der Name des Spiels und nicht der getippte: minecraft:diamond ist diamond.
+            gelesen.put(material.name().toLowerCase(java.util.Locale.ROOT), pfennige);
+        }
+        return gelesen;
+    }
+
+    /** Mark aus der Datei in Pfennige - {@code -1}, wenn es keine solche Zahl ist. */
+    private static long pfennige(Object roh) {
+        if (!(roh instanceof Integer || roh instanceof Long || roh instanceof Double)) {
+            return -1L;
+        }
+        try {
+            // Ueber den Text der Zahl: 0.4 ist als Double nicht genau 0,4.
+            return new java.math.BigDecimal(roh.toString()).movePointRight(2)
+                    .longValueExact();
+        } catch (ArithmeticException | NumberFormatException keinPreis) {
+            return -1L;
+        }
     }
 
     /**

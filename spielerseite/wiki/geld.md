@@ -18,7 +18,7 @@ Neben der Laufspur gibt es Spuren für den **Pfeil** (hinter deinem Geschoss), d
 | Weg | So geht's |
 |---|---|
 | **Beruf** | Jede Arbeit in deinem Beruf zahlt: Erz graben, Holz schlagen, ernten, angeln, jagen, bauen. Der Lohn erscheint über deiner Handleiste. Siehe [Berufe](/wiki/berufe). |
-| **An den Bund verkaufen** | Die Stände am Bundesmarkt kaufen Waren an. `/markt` zeigt, was der Bund gerade ankauft und zu welchem Preis. |
+| **An den Bund verkaufen** | Die Stände am Bundesmarkt kaufen Waren an. `/markt` zeigt, was der Bund gerade ankauft und zu welchem Preis. Ein Diamant bringt zum Beispiel 100 Mark (Vorgabe). |
 | **Handel mit Spielern** | Eigener Laden, eigene Kistenshops oder direkter Tausch mit `/handel`. Siehe [Läden und Markt](/wiki/laeden-und-markt). Versteigern und mitbieten: [Auktion](/wiki/auktion). |
 | **Tagesbonus** | Wer an vielen Tagen hintereinander vorbeischaut, bekommt jeden Tag etwas mehr (Vorgabe: 500 Mark, je Serientag +100, höchstens 2.000). |
 | ![Papier](/statisch/bilder/gegenstand/paper.webp) **Lotterie** | Im Kontor beim Kontorschreiber (Knopf **Lotterie**): Das erste Los am Tag ist gratis (`/lotterie`). |

@@ -167,7 +167,7 @@ public record Werkzeugwerte(boolean an, int ersatzProzent, Map<Werkzeugart, Art>
 
     /** Die Werte ab Werk - so steht es in der ausgelieferten config.yml. */
     public static final Werkzeugwerte VORGABE = new Werkzeugwerte(true, 25, Map.of(
-            Werkzeugart.WUENSCHELRUTE, new Art("stick", 40_000L, 200, 1, 40L),
+            Werkzeugart.WUENSCHELRUTE, new Art("stick", 40_000L, 200, 1, 200L),
             Werkzeugart.VERMESSERSTAB, new Art("spyglass", 15_000L, 300, 1, 20L),
             Werkzeugart.LATERNE, new Art("lantern", 20_000L, 600, 1, 10L),
             Werkzeugart.SAMMELBEUTEL, new Art("bundle", 50_000L, 500, 1, 20L)), Rute.VORGABE);

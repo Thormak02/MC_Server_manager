@@ -3158,8 +3158,8 @@ shop:
     #   und raten heisst hier, Mark zu sammeln, ohne zu wissen, wie viele.
     ladengebuehr-zu-teuer: "<warnung>Ein Laden in dieser Stadt kostet {gebuehr} - das hast du nicht.</warnung><fliesstext>\nDie Gebuehr geht in die Stadtkasse; sie stellt der Betreiber ein.</fliesstext>"
     # {gebuehr} - der hoechste Ankaufpreis, den dieses Bundschild fuer seine Menge tragen
-    #   darf: Der Bund zahlt nie mehr als die Arbeit (bundesmarkt.ankauf-hoechstens-lohn-prozent).
-    mehr-als-die-arbeit: "<warnung>Der Bund zahlt fuer diese Menge hoechstens {gebuehr}.</warnung><fliesstext>\nMehr, als die Arbeit fuer die Gewinnung einbringt, kauft er nicht an.</fliesstext>"
+    #   darf: Preisliste (bundesmarkt.grundpreise), sonst der Arbeitslohn.
+    mehr-als-die-arbeit: "<warnung>Der Bund zahlt fuer diese Menge hoechstens {gebuehr}.</warnung><fliesstext>\nMehr gibt er fuer diese Ware nicht.</fliesstext>"
     # Ein Bundschild fuer eine Ware, fuer deren Gewinnung kein Lohn steht (oder mit
     #   Besonderheit) - der Riegel kann sie nicht vergleichen und weist sie darum ab. Frei
     #   gibt sie der Betreiber in bundesmarkt.ankauf-ohne-lohn.

@@ -475,7 +475,7 @@ class ShopwacheTafel {
         // Plugin - oder bekommt er nie die echte Wache -, bliebe alles gruen und am Markt
         // stuende nach dem Einspielen kein einziger Bundstand.
         String start = methode("FreimarkenPlugin.java", "richteShopsEin");
-        int lauf = start.indexOf("planeBundeinlesung(shopwache::liesBundschilderEin,"
+        int lauf = start.indexOf("planeBundeinlesung(shopwache::leseStartlauf,"
                 + " shopwache::raeumeAlteBundshops)");
         assertTrue(lauf > 0, "richteShopsEin ruft den Startlauf - mit dem Kern und dem"
                 + " Raeumer der ECHTEN Wache");

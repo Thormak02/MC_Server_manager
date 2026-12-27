@@ -335,6 +335,8 @@ public final class Wirtschaftsstand {
                 neu.markt().herkunft());
         nenneMenge(geaendert, Marktwerte.PFAD_OHNE_LOHN, alt.markt().ohneLohn(),
                 neu.markt().ohneLohn());
+        nenneTabelle(geaendert, Marktwerte.PFAD_GRUNDPREISE, alt.markt().grundpreise(),
+                neu.markt().grundpreise());
         // Die Messstelle: beide Zahlen und die Artenliste. Die Liste wird VERGLICHEN und
         // nicht gezaehlt, aus demselben Grund wie beim Sortiment - wer "benutzen" gegen
         // "kaempfen" tauscht, hat weiter sechs Arten und eine andere Messung.

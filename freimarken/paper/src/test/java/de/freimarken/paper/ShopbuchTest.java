@@ -204,6 +204,9 @@ class ShopbuchTest {
         wirtschaft.uebernimm(wirtschaft.werte().mitVerdienst(wirtschaft.werte().verdienst()
                 .mitLoehnen(Lohntafel.ausLoehnen(List.of(new Lohntafel.Lohn("bergmann",
                         Taetigkeit.ABBAUEN, "stone", 40L))))));
+        // Ohne Preisliste - sie ginge dem Lohn vor (ArbeitsriegelTest prueft sie).
+        wirtschaft.uebernimm(wirtschaft.werte().mitMarkt(wirtschaft.werte().markt()
+                .mitGrundpreisen(java.util.Map.of())));
         leser.gegenstand = "stone";
     }
 

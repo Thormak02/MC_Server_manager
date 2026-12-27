@@ -264,7 +264,7 @@ class ShopeinlesungTest {
 
         // 64 Stein zu 40 Pfennigen: hoechstens 25 Mark.
         assertEquals(new Shopwache.Einlesung(2, List.of(), List.of(
-                        new Shopwache.Senkung(-30, -60, -30, "stone", 120L, 25L))),
+                        new Shopwache.Preisstellung("stone", 120L, 25L))),
                 streng.liesBundschilderEin(welt, -20, -60, -20, 16));
 
         assertEquals(List.of("Bund", "64", "B 150 : S 25", "STONE"), zuTeuer.text());
@@ -297,7 +297,7 @@ class ShopeinlesungTest {
         Shopwache.Einlesung einlesung = strengeWache()
                 .liesBundschilderEin(welt, -20, -60, -20, 16);
 
-        assertEquals(List.of(), einlesung.gesenkt());
+        assertEquals(List.of(), einlesung.gestellt());
         assertEquals(Shopbuch.Bescheid.KEINE_KISTE,
                 einlesung.absagen().get(0).anlage().bescheid());
         assertEquals(List.of("Bund", "64", "S 120", "stone"), ohneKiste.text());
@@ -340,19 +340,101 @@ class ShopeinlesungTest {
         assertEquals(List.of("Bund", "64", "S 1000000", "stone"), untergeschoben.text());
     }
 
-    /** Dieselbe Wache mit laufendem Lohnriegel: Stein bringt 40 Pfennige. */
+    // --- Die Preisliste [26.12.2026] ---------------------------------------------
+
+    @Test
+    @DisplayName("Preisliste: laufender Stand und neues Schild werden gestellt, hinauf wie hinunter")
+    void preislisteStelltSchilder() {
+        Shopwache wache = wacheMitListe(100L);
+        bloecke.put("-30/-61/-30", Material.BARREL);
+        bloecke.put("-28/-61/-30", Material.BARREL);
+        bloecke.put("-26/-61/-30", Material.BARREL);
+        // Ein laufender Stand zu 80 fuer 16, dessen gekuerzter Name nicht zuruecklesbar ist.
+        Kistenshop alt = bund(-30, -60, -30, new Warenprobe("CONCRETE", "hellblauer-beton"));
+        ablage.schreibe(alt);
+        Schild laufend = schild(-30, -60, -30,
+                de.freimarken.kern.Shopschild.schreibe(null, "Bund", alt));
+        Schild zuBillig = schild(-28, -60, -30, "Bund", "64", "B 150 : S 13", "stone");
+        Schild zuTeuer = schild(-26, -60, -30, "Bund", "16", "S 500", "stone");
+
+        assertEquals(0, wache.raeumeAlteBundshops(welt, -20, -60, -20, 16));
+        assertEquals(new Shopwache.Einlesung(2, List.of(), List.of(
+                        new Shopwache.Preisstellung("CONCRETE", alt.verkaufpreis(), 16L),
+                        new Shopwache.Preisstellung("stone", 13L, 64L),
+                        new Shopwache.Preisstellung("stone", 500L, 16L))),
+                wache.leseStartlauf(welt, -20, -60, -20, 16));
+
+        assertEquals("S 16", laufend.text().get(2));
+        assertEquals("CONCRETE", laufend.text().get(3));
+        assertEquals("B 150 : S 64", zuBillig.text().get(2));
+        assertEquals("S 16", zuTeuer.text().get(2));
+        Kistenshop neu = ablage.anDemSchild(WELT, -30, -60, -30);
+        assertEquals(16L, neu.verkaufpreis());
+        assertEquals(alt.ware(), neu.ware(), "die genaue Ware bleibt");
+        // Der naechste Lauf findet nichts mehr zu tun.
+        assertEquals(0, wache.raeumeAlteBundshops(welt, -20, -60, -20, 16));
+        assertEquals(new Shopwache.Einlesung(0, List.of()),
+                wache.leseStartlauf(welt, -20, -60, -20, 16));
+    }
+
+    @Test
+    @DisplayName("Preisliste: nie mehr Ankauf als Verkauf am selben Schild, Spielershops bleiben")
+    void preislisteOhneKreislauf() {
+        Shopwache wache = wacheMitListe(1_000L);
+        bloecke.put("-30/-61/-30", Material.BARREL);
+        Schild schild = schild(-30, -60, -30, "Bund", "64", "B 150 : S 13", "stone");
+        Kistenshop spieler = new Kistenshop(WELT, -26, -60, -30, -26, -61, -30, BERT, 16, 0L,
+                5L, new Warenprobe("STONE", "inhalt-von-stein"), Set.of());
+        ablage.schreibe(spieler);
+        schild(-26, -60, -30, de.freimarken.kern.Shopschild.schreibe("Bert", "Bund", spieler));
+
+        wache.leseStartlauf(welt, -20, -60, -20, 16);
+
+        assertEquals("B 150 : S 150", schild.text().get(2), "640 waere ein Kreislauf");
+        assertEquals(spieler, ablage.anDemSchild(WELT, -26, -60, -30));
+    }
+
+    @Test
+    @DisplayName("Preisliste: der Befehl stellt keinen Preis - er lehnt nur ab, was darueber liegt")
+    void befehlStelltKeinenPreis() {
+        Shopwache wache = wacheMitListe(100L);
+        bloecke.put("-30/-61/-30", Material.BARREL);
+        bloecke.put("-28/-61/-30", Material.BARREL);
+        Schild darunter = schild(-30, -60, -30, "Bund", "16", "S 5", "stone");
+        schild(-28, -60, -30, "Bund", "16", "S 17", "stone");
+
+        Shopwache.Einlesung einlesung = wache.liesBundschilderEin(chef.spieler(), 16);
+
+        assertEquals(1, einlesung.neu());
+        assertEquals("S 5", darunter.text().get(2));
+        assertEquals(16L, einlesung.absagen().get(0).anlage().gebuehr());
+    }
+
+    /** Eine Wache, deren Preisliste nur Stein kennt; Stein bringt keinen Lohn. */
+    private Shopwache wacheMitListe(long pfennigeJeStueck) {
+        return wacheMit(new Wirtschaftsstand(Wirtschaftswerte.VORGABE.mitMarkt(
+                Marktwerte.VORGABE.mitGrundpreisen(
+                        java.util.Map.of("stone", pfennigeJeStueck)))));
+    }
+
+    /** Dieselbe Wache mit laufendem Lohnriegel, ohne Preisliste: Stein bringt 40 Pfennige. */
     private Shopwache strengeWache() {
-        Wirtschaftswerte werte = Wirtschaftswerte.VORGABE;
+        Wirtschaftswerte werte = Wirtschaftswerte.VORGABE.mitMarkt(
+                Marktwerte.VORGABE.mitGrundpreisen(java.util.Map.of()));
+        return wacheMit(new Wirtschaftsstand(werte.mitVerdienst(
+                werte.verdienst().mitLoehnen(de.freimarken.kern.Lohntafel.ausLoehnen(List.of(
+                        new de.freimarken.kern.Lohntafel.Lohn("bergmann",
+                                de.freimarken.kern.Taetigkeit.ABBAUEN, "stone", 40L)))))));
+    }
+
+    private Shopwache wacheMit(Wirtschaftsstand wirtschaft) {
         return new Shopwache(new Shopbuch(ablage, new Leser() {
             @Override
             public String gegenstandsname(Warenprobe ware) {
                 return "stone";
             }
-        }, (wer, w, x, y, z) -> true, new Wirtschaftsstand(werte.mitVerdienst(
-                werte.verdienst().mitLoehnen(de.freimarken.kern.Lohntafel.ausLoehnen(List.of(
-                        new de.freimarken.kern.Lohntafel.Lohn("bergmann",
-                                de.freimarken.kern.Taetigkeit.ABBAUEN, "stone", 40L)))))),
-                null, (w, x, y, z) -> true, (w, x, z) -> false, Logger.getAnonymousLogger()),
+        }, (wer, w, x, y, z) -> true, wirtschaft, null,
+                (w, x, y, z) -> true, (w, x, z) -> false, Logger.getAnonymousLogger()),
                 null, Sprachprobe.spracheAusDemJar(), naechsterTakt::add,
                 Logger.getAnonymousLogger());
     }

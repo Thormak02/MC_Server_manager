@@ -15,6 +15,7 @@ waere die unsichere Seite von PyYAML), sondern nur die Liste der Felder.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 import yaml
@@ -383,6 +384,11 @@ def _einfach_moeglich(wert: str) -> bool:
     return True
 
 
+def _ist_preisliste(pfad) -> bool:
+    """Die Preisliste des Bundes (Freimarken): Mark je Stueck, auch mit Nachkommastellen."""
+    return len(pfad) == 3 and [str(p) for p in pfad[:2]] == ["bundesmarkt", "grundpreise"]
+
+
 def _skalar_text(wert: str, art: str, stil: str, label: str) -> tuple[str, Any]:
     """Baut den Text, der in die Datei geht, und den Wert, der danach herauskommen muss."""
     if "\n" in wert or "\r" in wert:
@@ -398,6 +404,8 @@ def _skalar_text(wert: str, art: str, stil: str, label: str) -> tuple[str, Any]:
         roh = wert.strip()
         if not roh:
             raise YamlAssistentFehler(f"'{label}': hier muss eine Zahl stehen.")
+        if art == "float" and re.fullmatch(r"-?\d+,\d+", roh):
+            roh = roh.replace(",", ".")  # deutsches Komma
         try:
             zahl: Any = int(roh) if art == "int" else float(roh)
         except ValueError as exc:
@@ -483,8 +491,13 @@ def schreibe(aktuell: str, form_data: dict[str, str], meta_roh: str) -> str:
                 f"'{label}' hat sich seit dem Öffnen geändert. Bitte die Seite neu laden, "
                 f"damit nichts überschrieben wird.")
 
-        text, wert = _skalar_text(neu, str(eintrag.get("art") or "text"),
-                                  str(eintrag.get("stil") or ""), label)
+        art = str(eintrag.get("art") or "text")
+        if art == "int" and _ist_preisliste(pfad):
+            art = "float"  # Steht dort gerade 10, darf trotzdem 9.5 hinein.
+        text, wert = _skalar_text(neu, art, str(eintrag.get("stil") or ""), label)
+        if _ist_preisliste(pfad) and not re.fullmatch(r"\d+(\.\d{1,2})?", text):
+            raise YamlAssistentFehler(f"'{label}': ein Preis in Mark mit höchstens zwei "
+                                      f"Stellen nach dem Komma, zum Beispiel 0,4 oder 100.")
         if text and von == bis and von > 0 and aktuell[von - 1] not in " \t\n":
             text = " " + text   # leerer Schluessel: "key:" braucht das Leerzeichen
         ersetzungen.append((von, bis, text))

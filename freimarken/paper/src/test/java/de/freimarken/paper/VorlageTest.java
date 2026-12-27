@@ -1145,6 +1145,9 @@ class VorlageTest {
             "Lotterieliste.java -> \"Mark\"",
             "Lotterieliste.java -> \"Mark\"",
             "Marktliste.java -> \"Mark\"",
+            // [26.12.2026] Die Klagen ueber eine kaputte Zeile der Preisliste - Betreiber.
+            "Marktliste.java -> \" Gegenstand ein Preis in Mark (diamond: 100). Es gilt eine leere\"",
+            "Marktliste.java -> \" Mark je Stueck mit\"",
             // Teil B: Zwei Protokollzeilen des Mietbuchs - die Kaution, die nach dem
             // Loeschen des Vertrags nicht zurueckgezahlt werden konnte, und eine
             // gescheiterte Erstattung. Beide sind SEVERE und von Hand zu heilen; sie

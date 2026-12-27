@@ -3913,20 +3913,26 @@ public final class FreimarkenPlugin extends JavaPlugin {
      * Kern der Wache, oder mit {@code null}, wenn es in diesem Lauf keine Shops gibt (dann
      * sagt er nur, dass er nichts einlesen konnte).
      *
-     * <p>Im Takt danach und nicht sofort: Erst dann stehen alle Welten. Die Orte NUR BEIM
-     * START gelesen, wie alle Bauseiten-Orte.
+     * <p>Im Takt danach und nicht sofort: Erst dann stehen alle Welten. Dasselbe nach einem
+     * Neuladen, das die Regeln des Bundesmarkts geaendert hat.
      */
     private void planeBundeinlesung(Bundeinlesung.Leser leser, Bundeinlesung.Raeumer raeumer) {
         List<String> bundortKlagen = new ArrayList<>();
         List<Bundeinlesung.Ort> bundorte = Bundeinlesung.orte(getConfig(), bundortKlagen);
-        getServer().getScheduler().runTask(this, () -> Bundeinlesung.beimStart(
+        getServer().getScheduler().runTask(this, () -> {
+            if (!Bundeinlesung.beimStart(
                 getDataFolder().toPath(), bundorte, bundortKlagen,
                 wirtschaft.werte().markt().regelkennung(), this::eigeneWelt,
                 leser, raeumer,
                 absage -> net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
                         .plainText().serialize(Shoptext.anlageZeilen(sprache,
                                 absage.anlage(), absage.getippteWare()).get(0)),
-                getLogger()));
+                    getLogger())) {
+                return;
+            }
+            // Erst JETZT stimmt der Bericht: Der vor dem Umstellen sah noch die alten Preise.
+            arbeitsbericht().forEach(getLogger()::info);
+        });
     }
 
     /**
@@ -4018,7 +4024,7 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Erst hier: Der Kern braucht die Shopwache, die eben entstanden ist.
         shopwache.setzeMietflaeche((welt, x, y, z) -> weltschluessel(ladenwelt).equals(welt)
                 && ladenverzeichnis.anDerStelle(x, y, z) != null);
-        planeBundeinlesung(shopwache::liesBundschilderEin, shopwache::raeumeAlteBundshops);
+        planeBundeinlesung(shopwache::leseStartlauf, shopwache::raeumeAlteBundshops);
         // Der HANDEL, und er wird ZULETZT gesetzt: Das Feld ist die Tuer der
         // Schutzwache, und die steht schon. Solange es null war, galt an jedem
         // Shopschild der gewoehnliche Bauschutz - also genau der Zustand, den die
@@ -6815,7 +6821,14 @@ public final class FreimarkenPlugin extends JavaPlugin {
             return;
         }
 
+        String marktregeln = wirtschaft.werte().markt().regelkennung();
         var uebernahme = wirtschaft.uebernimm(gelesen.werte());
+        if (shopwache != null
+                && !marktregeln.equals(wirtschaft.werte().markt().regelkennung())) {
+            // Neue Preisliste oder Freigabe [Nutzer 26.12.2026]: Die Schilder am Markt
+            // stellen sich im naechsten Takt um - ohne Neustart.
+            planeBundeinlesung(shopwache::leseStartlauf, shopwache::raeumeAlteBundshops);
+        }
         // Die Bahnen [08.12.2026, R0]: dieselbe frisch gelesene Datei, nach der Wirtschaft.
         // Bahn A nennt geaenderte Wappenwerte mit [09.12.2026, A4 Block 0].
         List<String> geaendert = new java.util.ArrayList<>(uebernahme.geaendert());
@@ -6848,7 +6861,12 @@ public final class FreimarkenPlugin extends JavaPlugin {
         // Der Vorgabe-Abgleich [09.12.2026, F7]: ein Hinweis wie die anderen im Bericht.
         List<String> bericht = new java.util.ArrayList<>(gelesen.bericht());
         vorgabeluecken().ifPresent(bericht::add);
-        bericht.addAll(arbeitsbericht());
+        if (marktregeln.equals(wirtschaft.werte().markt().regelkennung())) {
+            bericht.addAll(arbeitsbericht());
+        } else {
+            bericht.add("Bundesmarkt: neue Regeln - die Ankaufschilder am Markt stellen sich"
+                    + " gleich um, das Ergebnis steht im Protokoll.");
+        }
         bericht.addAll(berichtRunde49()); // Runde 49 [N49]
         // [Q45] Die Gegner: Umfang und Obergrenze neuen Geldes - auch beim Neuladen.
         if (gegnerwerk != null) {
@@ -12536,11 +12554,28 @@ public final class FreimarkenPlugin extends JavaPlugin {
     }
 
     /** {@code farmschutz.pflanzen} als einfache Maps und Listen fuer den Kern - oder null. */
-    private static java.util.Map<String, Object> pflanzenAbschnitt(
+    static java.util.Map<String, Object> pflanzenAbschnitt(
             org.bukkit.configuration.ConfigurationSection datei) {
-        org.bukkit.configuration.ConfigurationSection s = datei == null ? null
-                : datei.getConfigurationSection(Pflanzenwerte.PFAD);
-        return s == null ? null : pflanzenAlsMap(s);
+        if (datei == null) {
+            return null;
+        }
+        // ERST DIE VORGABE DES JARS, darueber die Datei - Schluessel fuer Schluessel. Eine
+        // config.yml von vor dem Farmschutz hat den Abschnitt nicht, und Bukkit gibt dafuer
+        // einen LEEREN zurueck: Bis zum 27.12.2026 stand darum live bei jedem Start "0
+        // geschuetzte Arten", und jede Kolbenfarm lief. Wer nichts schuetzen will, schreibt
+        // arten: [] hin.
+        java.util.Map<String, Object> raus = new java.util.LinkedHashMap<>();
+        org.bukkit.configuration.Configuration vorgabe =
+                datei instanceof org.bukkit.configuration.Configuration c ? c.getDefaults()
+                        : null;
+        if (vorgabe != null && vorgabe.isConfigurationSection(Pflanzenwerte.PFAD)) {
+            raus.putAll(pflanzenAlsMap(vorgabe.getConfigurationSection(Pflanzenwerte.PFAD)));
+        }
+        if (datei.contains(Pflanzenwerte.PFAD, true)
+                && datei.isConfigurationSection(Pflanzenwerte.PFAD)) {
+            raus.putAll(pflanzenAlsMap(datei.getConfigurationSection(Pflanzenwerte.PFAD)));
+        }
+        return raus.isEmpty() ? null : raus;
     }
 
     private static java.util.Map<String, Object> pflanzenAlsMap(
